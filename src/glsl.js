@@ -1,0 +1,73 @@
+// Sdílené části shaderů: obloha, světlo, stíny, mlha, počasí
+export const ATM = /* glsl */`
+#define PI 3.14159265359
+const float Rg=6360., Rt=6460.;                      // km
+const vec3 bR=vec3(5.802,13.558,33.1)*1e-3;          // Rayleigh /km
+const vec3 bO=vec3(.650,1.881,.085)*1e-3;            // ozon /km
+uniform float mieK;                                  // zákal (1 = čistý vzduch)
+void medium(float h,out vec3 sR,out float sM,out vec3 ex){
+  float r=exp(-h/8.),m=exp(-h/1.2)*mieK,o=max(0.,1.-abs(h-25.)/15.);
+  sR=bR*r; sM=3.996e-3*m; ex=sR+4.44e-3*m+bO*o;
+}
+float raySph(vec3 o,vec3 d,float R){ float b=dot(o,d),c=dot(o,o)-R*R,k=b*b-c; if(k<0.)return -1.; k=sqrt(k); float a=-b-k; return a>0.?a:-b+k; }
+vec2 uvT(float h,float mu){ float H=sqrt(Rt*Rt-Rg*Rg),r=Rg+h,rho=sqrt(max(0.,r*r-Rg*Rg)),D=max(0.,-r*mu+sqrt(max(0.,r*r*(mu*mu-1.)+Rt*Rt))),a=Rt-r,b=rho+H; return vec2((D-a)/(b-a),rho/H); }
+`;
+export const NOISE = /* glsl */`
+float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
+float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+float fbm(vec2 p){ return vn(p)*.5+vn(p*2.03+7.1)*.27+vn(p*4.1+3.3)*.15+vn(p*8.3+1.7)*.08; }
+`;
+// proměnné společné všem materiálům světa
+export const COMMON = /* glsl */`
+precision highp float; precision highp int; precision highp sampler2DShadow; precision highp sampler2DArray; precision highp sampler3D;
+#define PI 3.14159265359
+uniform float uTime,uExp,uNight,uFogD,uFogH,uFogY,uWet,uPud,uSnow,uSeason,uLampK,uShadowOn,uCloudSh,uHour,uFlash;
+uniform float uAmbK; uniform vec3 uSun,uSunCol,uFogCol,uCam,uLampA,uLampB; uniform vec2 uWind,uCloudOff;
+uniform sampler2D tSky,tAmb,tLamp,tAO,tH,tCov; uniform vec4 uRect;    // x0,z0,šířka,hloubka hero oblasti
+uniform vec4 uTuA[2],uTuB[2]; uniform float uTuN; uniform sampler2DShadow tSh; uniform mat4 uShM[3]; uniform vec4 uShD; uniform vec3 uShB,uShT;
+`;
+export const LIGHT = /* glsl */`
+${NOISE}
+vec3 skyLut(vec3 d){ float el=asin(clamp(d.y,-1.,1.)); float v=.5+.5*sign(el)*sqrt(abs(el)/(PI*.5)); return textureLod(tSky,vec2(atan(d.z,d.x)/(2.*PI)+.5,clamp(v,.004,.996)),0.).rgb; }
+vec3 amb(vec3 n){ vec3 q=n*n*uAmbK; ivec3 s=ivec3(n.x<0.?1:0,n.y<0.?3:2,n.z<0.?5:4); return texelFetch(tAmb,ivec2(s.x,0),0).rgb*q.x+texelFetch(tAmb,ivec2(s.y,0),0).rgb*q.y+texelFetch(tAmb,ivec2(s.z,0),0).rgb*q.z; }
+float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
+float shC(vec3 P,vec3 N,int c,float r,vec2 rot){ vec4 q=uShM[c]*vec4(P+N*uShT[c],1.); vec3 s=q.xyz; vec2 o=vec2(c==1?.5:0.,c==2?.5:0.); if(any(lessThan(s.xy,vec2(.004)))||any(greaterThan(s.xy,vec2(.996)))||s.z>1.)return -1.; float z=s.z-uShB[c]; float a=0.; vec2 t=vec2(r*uShD.w);
+#if SHQ>1
+  const vec2 K[8]=vec2[8](vec2(-.33,-.94),vec2(.71,-.61),vec2(-.92,-.12),vec2(.18,-.22),vec2(.95,.24),vec2(-.42,.44),vec2(.38,.68),vec2(-.24,.95));
+  for(int i=0;i<8;i++){ vec2 k=vec2(K[i].x*rot.x-K[i].y*rot.y,K[i].x*rot.y+K[i].y*rot.x); a+=textureLod(tSh,vec3(o+clamp(s.xy+k*t,.003,.997)*.5,z),0.); } return a/8.;
+#else
+  a=textureLod(tSh,vec3(o+s.xy*.5,z),0.)+textureLod(tSh,vec3(o+clamp(s.xy+vec2(t.x,t.y*.4),.003,.997)*.5,z),0.)+textureLod(tSh,vec3(o+clamp(s.xy-vec2(t.x*.4,-t.y),.003,.997)*.5,z),0.); return a/3.;
+#endif
+}
+float shadow(vec3 P,vec3 N,float nl){ float cs=1.;
+  if(uCloudSh>0.){ vec2 q=(P.xz+uSun.xz/max(uSun.y,.12)*(1500.-P.y)+uCloudOff)/14000.; float c=textureLod(tCov,q,0.).r; cs=1.-uCloudSh*c; }
+  if(uShadowOn<.5||nl<=0.)return cs; vec3 v=P-uCam; float d=length(v); N*=1.1+1.6*(1.-nl); float a=ign(gl_FragCoord.xy)*6.2832; vec2 rot=vec2(cos(a),sin(a)); float s=-1.;
+  if(d<uShD.x){ s=shC(P,N,0,1.5,rot); if(s>=0.&&d>uShD.x*.8){ float s2=shC(P,N,1,1.2,rot); if(s2>=0.)s=mix(s,s2,smoothstep(uShD.x*.8,uShD.x,d)); } }
+  if(s<0.&&d<uShD.y)s=shC(P,N,1,1.2,rot);
+  if(s<0.)s=shC(P,N,2,1.,rot);
+  if(s<0.)return cs; return cs*mix(s,1.,smoothstep(uShD.z*.8,uShD.z,d)); }
+vec2 heroUv(vec3 P){ return (P.xz-uRect.xy)/uRect.zw; }
+bool inHero(vec2 u){ return all(greaterThan(u,vec2(.001)))&&all(lessThan(u,vec2(.999))); }
+float groundY(vec2 u){ return textureLod(tH,u,0.).r; }
+vec3 lampL(vec3 P,vec3 N,float gy){ if(uLampK<=0.)return vec3(0); vec2 u=heroUv(P+N*1.2); if(!inHero(u))return vec3(0); vec2 l=textureLod(tLamp,u,0.).rg; l*=l; float h=max(0.,P.y-gy); float f=h<4.?1.:exp(-(h-4.)*.17); f*=.55+.45*max(N.y,0.)+.25*(1.-abs(N.y)); return (uLampA*l.x+uLampB*l.y)*uLampK*f; }
+vec3 fog(vec3 c,vec3 P){ vec3 v=P-uCam; float d=length(v); vec3 r=v/max(d,1e-3); float a=uFogD*d; float ky=r.y*uFogH; float e=exp(-max(0.,uCam.y-uFogY)*uFogH); float t=abs(ky*d)<1e-3?1.:(1.-exp(-ky*d))/(ky*d); a*=e*clamp(t,0.,30.); float T=exp(-a); vec3 s=normalize(vec3(r.x,max(abs(r.y)*.6,.035),r.z)); vec3 f=mix(skyLut(s),uFogCol,.35); float mu=max(dot(r,uSun),0.); f+=uSunCol*(.018*pow(mu,6.)+.10*pow(mu,48.))*clamp(uSun.y*6.+.6,0.,1.)*(1.-T); return c*T+f*(1.-T); }
+float D_(float a,float nh){ float a2=a*a,d=nh*nh*(a2-1.)+1.; return a2/(PI*d*d); }
+float G_(float a,float nl,float nv){ float k=a*.5; return .25/((nl*(1.-k)+k)*(nv*(1.-k)+k)); }
+float tunel(vec3 P){ float r=1.; for(int i=0;i<2;i++){ vec2 a=uTuA[i].xy,b=uTuA[i].zw-a,q=P.xz-a; float L=length(b); vec2 d=b/L; float t=dot(q,d),e=abs(dot(q,vec2(-d.y,d.x))-uTuB[i].z); float y=mix(uTuB[i].x,uTuB[i].y,clamp(t/L,0.,1.)); if(t>-1.&&t<L+1.&&e<uTuB[i].w&&P.y<y+6.&&P.y>y-2.)r=exp(-max(0.,min(t,L-t))/7.); } return r; }
+struct Mat{ vec3 a; vec3 n; float r; float f0; float ao; vec3 em; float sh; float sss; float so; };
+vec3 lit(Mat m,vec3 P,vec3 V,float gy){ vec3 L=uSun; float nl=dot(m.n,L),nv=clamp(dot(m.n,V),.04,1.); float sh=nl>0.||m.sss>0.?shadow(P+L*m.so,m.n,max(nl,.1)):0.; sh*=m.sh; float d=max(nl,0.); if(m.sss>0.)d=mix(d,clamp(nl*.5+.5,0.,1.)*.62,m.sss)+m.sss*.22*pow(max(dot(-V,L),0.),3.);
+  float tu=uTuN>.5?tunel(P):1.; m.ao*=tu; vec3 up=amb(vec3(0,1,0))*tu; vec3 bo=(uSunCol*max(L.y,0.)*.62*tu+up)*vec3(.36,.345,.31);          // světlo odražené od okolních ploch
+  vec3 c=m.a/PI*(uSunCol*d*sh+amb(m.n)*m.ao+bo*(1.-m.ao)*.85+bo*(1.-abs(m.n.y))*.30+lampL(P,m.n,gy)+uFlash*vec3(.8,.85,1.)*(.35+.65*max(m.n.y,0.)));
+  float F=(m.f0+(1.-m.f0)*pow(1.-nv,5.)*(1.-m.r*.75))*mix(1.,.22,smoothstep(.15,.44,m.sss)); vec3 R=reflect(-V,m.n); vec3 e=skyLut(normalize(vec3(R.x,max(R.y,.02),R.z)))*(R.y<0.?.35:1.); vec3 av=amb(R)/PI; e=mix(e,vec3(dot(e,vec3(.25,.6,.15))),.42); e=mix(e,av,smoothstep(.25,.75,m.r)); c+=e*F*mix(m.ao,1.,.2)*(1.-m.r*.55)*tu+m.a*vec3(1.,.86,.64)*.0042*uExp*(1.-tu);
+  if(nl>0.){ vec3 H=normalize(V+L); float a=max(m.r*m.r,.0025); c+=uSunCol*sh*nl*(m.sss>.4?.10:1.)*D_(a,max(dot(m.n,H),0.))*G_(a,nl,nv)*(m.f0+(1.-m.f0)*pow(clamp(1.-dot(V,H),0.,1.),5.)*mix(1.,.22,smoothstep(.87,.95,m.r))); }
+  return c+m.em; }
+vec3 faceN(vec3 n,vec3 P,vec3 V){ vec3 g=cross(dFdx(P),dFdy(P)); if(dot(g,V)<0.)g=-g; return dot(n,g)<0.?-n:n; }
+vec3 toLin(vec3 c){ return c*(c*(c*.305306011+.682171111)+.012522878); }
+`;
+export const OUT = /* glsl */`
+layout(location=0) out vec4 oCol;
+void fin(vec3 c,vec3 P,float refl){ c=fog(c*1.,P); if(!(c.r+c.g+c.b<400.))c=vec3(1.); c=clamp(c,vec3(0.),vec3(60.)); oCol=vec4(c,refl); }
+`;
+export const FSQ_V = /* glsl */`out vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,1.,1.); }`;

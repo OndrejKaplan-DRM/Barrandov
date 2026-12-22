@@ -1,0 +1,5 @@
+// Přeloží všechny shadery z /tmp/glsl.json ve WebGL 2 a vypíše chyby
+import { createRequire } from 'module'; import fs from 'fs'; const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright');
+const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] }); const pg = await br.newPage(); const S = JSON.parse(fs.readFileSync('/tmp/glsl.json', 'utf8'));
+const r = await pg.evaluate(S => { const gl = document.createElement('canvas').getContext('webgl2'), o = []; for (const k in S) { const f = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(f, S[k]); gl.compileShader(f); if (!gl.getShaderParameter(f, gl.COMPILE_STATUS)) { const L = gl.getShaderInfoLog(f).split('\n').slice(0, 3); const n = +(L[0].match(/0:(\d+)/)?.[1] || 0); o.push([k, L.join(' | '), S[k].split('\n')[n - 1]?.slice(0, 700)]); } else o.push([k, 'ok']); } return o; }, S);
+for (const x of r) if (x[1] !== 'ok') console.log(x.join('\n   ')); console.log('v pořádku', r.filter(x => x[1] === 'ok').length, 'z', r.length); await br.close();

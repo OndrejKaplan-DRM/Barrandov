@@ -1,0 +1,54 @@
+// Barrandov – vstupní bod: sestavení scény, smyčka, úrovně kvality
+import * as THREE from 'three';
+import { Sky, Pass } from './sky.js';
+import { Env, POCASI } from './env.js';
+import { World } from './world.js';
+import { Shadows } from './shadow.js';
+import { Post } from './post.js';
+import { Veg } from './veg.js';
+import { Props } from './props.js';
+import { vchody } from './vchody.js';
+import { semafory } from './semafory.js';
+import { Fleet } from './vehicles.js';
+import { Parked } from './parked.js';
+import { People } from './people.js';
+import { Trams } from './trams.js';
+import { Traffic } from './traffic.js';
+import { Walkers } from './walkers.js';
+import { Weather } from './pocasi.js';
+import { voda } from './voda.js';
+import * as A from './assets.js';
+const $ = s => document.querySelector(s);
+export const KVALITA = {
+  usporna: { name: 'Úsporná', tex: .5, aniso: 2, near: 95, par: 1, shadow: 1024, casc: [42, 170, 900], shEvery: [4, 60], shq: 1, clouds: 0, msaa: 0, ao: 0, ssr: 0, ringFine: false, dpr: .85, veg: .45, people: 120, cars: 60, grass: 0 },
+  stredni: { name: 'Střední', tex: 1, aniso: 4, near: 170, par: 2, shadow: 1536, casc: [45, 190, 1100], shEvery: [2, 30], shq: 1, clouds: 1, msaa: 2, ao: 1, ssr: 0, ringFine: true, dpr: 1, veg: .75, people: 260, cars: 110, grass: .5 },
+  vysoka: { name: 'Vysoká', tex: 1, aniso: 8, near: 260, par: 3, shadow: 2048, casc: [45, 200, 1200], shEvery: [1, 16], shq: 2, clouds: 2, msaa: 4, ao: 1, ssr: 1, ringFine: true, dpr: 1.25, veg: 1, people: 420, cars: 160, grass: 1 },
+  ultra: { name: 'Ultra', tex: 1, aniso: 16, near: 380, par: 4, shadow: 3072, casc: [50, 230, 1400], shEvery: [1, 8], shq: 2, clouds: 2, msaa: 4, ao: 2, ssr: 1, ringFine: true, dpr: 1.75, veg: 1.35, people: 640, cars: 220, grass: 1.6 },
+};
+const app = window.__B = { ready: false, KVALITA, THREE };
+async function boot(opt = {}) {
+  const canvas = $('#c'), r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; r.shadowMap.enabled = false;
+  const qn = opt.q || new URLSearchParams(location.search).get('q') || 'stredni', q = { ...KVALITA[qn], id: qn }; Object.assign(q, opt.qx || {});
+  const v = x => ({ value: x }), U = { uTime: v(0), uExp: v(1), uNight: v(0), uFogD: v(1e-4), uFogH: v(.0016), uFogY: v(20), uWet: v(0), uPud: v(0), uSnow: v(0), uSeason: v(1), uLampK: v(0), uShadowOn: v(0), uCloudSh: v(0), uHour: v(12), uFlash: v(0), uAmbK: v(1), uSun: v(new THREE.Vector3(0, 1, 0)), uSunTrue: v(new THREE.Vector3(0, 1, 0)), uSunCol: v(new THREE.Vector3()), uFogCol: v(new THREE.Vector3()), uCam: v(new THREE.Vector3()), uLampA: v(new THREE.Vector3(1, .60, .27)), uLampB: v(new THREE.Vector3(1, .86, .68)), uWind: v(new THREE.Vector2()), uCloudOff: v(new THREE.Vector2(2300, 900)), tSky: v(null), tAmb: v(null), tLamp: v(null), tAO: v(null), tH: v(null), tCov: v(null), uRect: v(new THREE.Vector4()), tSh: v(null), uShM: v([new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]), uShD: v(new THREE.Vector4()), uShB: v(new THREE.Vector3()), uShT: v(new THREE.Vector3()), uTuA: v([new THREE.Vector4(), new THREE.Vector4(0, 0, 1, 1)]), uTuB: v([new THREE.Vector4(), new THREE.Vector4()]), uTuN: v(0), uLit: v(.4) };
+  const s3 = await A.initWorkers(r, Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))); if (!s3 && q.tex === 1) q.tex = .5;
+  const cam = new THREE.PerspectiveCamera(58, 1, .3, 30000); cam.position.set(-120, 95, 190); cam.lookAt(80, 10, -120);
+  const sky = new Sky(r, U, q); U.tSky.value = sky.rtS.texture; U.tAmb.value = sky.rtA.texture; U.tCov.value = sky.rtC.texture; const env = new Env(U), world = new World(U, q, r), sh = new Shadows(r, U, q), post = new Post(r, q); const lt = new THREE.DataTexture(new Uint8Array(8), 2, 2, THREE.RGFormat); lt.needsUpdate = true; U.tLamp.value = lt;
+  Object.assign(app, { r, q, U, cam, sky, env, world, sh, post, A }); A.st.onprog = app.onProg || null;
+  // shadery se překládají souběžně na pozadí už během stahování, první snímek pak na ně nečeká (ve Windows by to byly desítky sekund)
+  const zname = new Set(), prekl = (...Z) => { const L = [], d = o => { const m = o.material; if (m && !Array.isArray(m) && !zname.has(m)) { zname.add(m); L.push(o); } }; for (const z of Z) z.traverse(d); if (!L.length) return; const g = new THREE.Group(); g.traverse = f => L.forEach(f); g.traverseVisible = () => {}; r.compile(g, cam); };
+  const prelozeno = async () => { if (!r.extensions.has('KHR_parallel_shader_compile')) return; for (const t = performance.now(); ;) { const P = r.info.programs, k = P.filter(p => p.isReady()).length; app.onPrekl?.(k / Math.max(1, P.length)); if (k >= P.length || performance.now() - t > 150000) return; await new Promise(q => setTimeout(q, 25)); } };
+  prekl(...Pass.vse); await world.load(); world.scene.add(sky.mesh); prekl(world.scene, new THREE.Mesh(world.G[0], world.mTN), new THREE.Mesh(world.geoB[0].g, world.mBN));
+  const dm = app.depthMat = new THREE.ShaderMaterial({ vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', side: THREE.DoubleSide }); for (const e of world.geoB) { const m = new THREE.Mesh(e.g, dm); m.matrixAutoUpdate = false; sh.scene.add(m); }
+  app.props = await new Props(app).load(); const veg = app.veg = await new Veg(app).load(); app.fleet = new Fleet(app); app.parked = await new Parked(app).load(); app.people = await new People(app).load(); app.trams = new Trams(app); app.traffic = await new Traffic(app).load(); app.walkers = new Walkers(app).load(); app.weather = new Weather(app); app.voda = await voda(app); app.vchody = await vchody(app); app.semafory = semafory(app); env.onFlash = d => { if (Math.random() < .55) app.weather.strike(d); app.onThunder?.(d); }; await app.after?.(app);
+  const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(q.dpr, devicePixelRatio || 1) * (app.scale || 1); r.setPixelRatio(d); r.setSize(w, h, false); const W = Math.max(2, Math.floor(w * d)), H = Math.max(2, Math.floor(h * d)); post.setSize(W, H); sky.setSize(W, H); cam.aspect = w / h; cam.updateProjectionMatrix(); }; app.size = size; size(); addEventListener('resize', size);
+  const fr = new THREE.Frustum(), pm = new THREE.Matrix4();
+  app.simulate = (dt, vdt) => { app.trams.update(vdt); app.traffic.update(dt, vdt); app.semafory?.update(); app.walkers.update(dt, vdt); };
+  app.frame = (dt, vdt = dt) => {
+    app.pre?.(dt, vdt); const g = Math.max(cam.position.y - world.hAt(cam.position.x, cam.position.z), .5); cam.near = Math.max(.12, Math.min(4, g * .06)); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); U.uCam.value.copy(cam.position); env.update(dt, vdt, cam); sky.update(env.skyIn, cam); world.update(cam); if (app.autosim !== false) app.simulate(dt, vdt); app.weather.update(dt, vdt); app.mid?.(dt, vdt); r.info.reset(); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); app.frustum = fr; world.cull(fr); veg.update(cam, fr); app.props.update(cam, dt); app.fleet.begin(cam); app.parked.draw(app.fleet, fr, q.id === 'usporna' ? 260 : 700); app.people.begin(cam); app.fleet.uIn.value = env.lamps(); app.trams.draw(app.fleet); app.traffic.draw(app.fleet); app.walkers.draw(app.people); app.cars?.(dt, vdt); app.fleet.end(); app.people.end(); app.cull?.(fr); sh.update(cam, U.uSun.value, app.forceSh); sky.cu.sunC.value.fromArray(env.cloudSun); if (q.clouds) sky.clouds(cam, env.skyIn); else { sky.invOnly(cam); sky.su.useC.value = 0; }
+    const S = sky.su; S.sunD.value.set(...env.sunTrue).multiplyScalar(env.exp * Math.pow(1 - env.w.over, 3) * 900 / 20); S.moonC.value = env.A.moon.y > -.01 ? env.exp * .0011 * (1 - env.w.over) : 0; S.star.value = env.exp * 9e-5 * Math.max(0, 1 - Math.max(0, (env.A.sun.y + .14) / .10)) * (1 - env.w.over) * (env.night); const l = env.A.lst, la = 50.03 * Math.PI / 180; S.eqm.value.set(-Math.sin(l), Math.cos(l) * Math.cos(la), Math.cos(l) * Math.sin(la), Math.cos(l), Math.sin(l) * Math.cos(la), Math.sin(l) * Math.sin(la), 0, Math.sin(la), -Math.cos(la));
+    r.setRenderTarget(post.main); r.autoClear = false; r.setClearColor(0, 0); r.clear(true, true, false); r.render(world.scene, cam); const C = post.uC; C.time.value = U.uTime.value; C.night.value = env.night; if (C.ssr) C.ssr.value = q.ssr ? Math.max(env.wet, 0) * (1 - env.snowC) : 0; app.prePost?.(); post.render(cam, null);
+  };
+  app.skip = (sec, d = .1) => { for (let i = 0; i < sec / d; i++) { env.ms += d * 1000; app.trams.update(d); app.traffic.update(d, d); app.walkers.update(d, d); } };
+  prekl(world.scene, sh.scene, ...Pass.vse, ...(veg.gm ? [new THREE.Mesh(veg.gg, veg.gm)] : [])); await prelozeno(); app.ready = true; document.body.classList.add('ready'); return app;
+}
+app.boot = boot; if (!window.__NOBOOT) boot().then(() => { if (window.__TEST) return; let t = performance.now(); r_(); function r_() { const n = performance.now(), dt = Math.min(.1, (n - t) / 1000); t = n; app.frame(dt); requestAnimationFrame(r_); } }).catch(e => { console.error(e); $('#err') && ($('#err').textContent = String(e)); });

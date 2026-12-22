@@ -1,0 +1,4 @@
+// Skutečné spuštění stránky: zapisuje popisky načítání, čas do prvního obrazu a chyby
+import { page } from './ui.mjs'; const o = await page({ w: 1280, h: 720, q: process.argv[2] || 'usporna' }); const t0 = Date.now(), S = []; let m = '';
+for (;;) { const s = await o.pg.evaluate(() => [document.querySelector('#krok')?.textContent, document.querySelector('#procent')?.textContent, !!window.__B?.ui]); if (s[0] !== m) { m = s[0]; S.push([((Date.now() - t0) / 1000).toFixed(1), s[1], s[0]].join(' ')); } if (s[2] || Date.now() - t0 > 120000) break; await new Promise(r => setTimeout(r, 40)); }
+console.log(S.join('\n')); console.log('hotovo', ((Date.now() - t0) / 1000).toFixed(1), 's, chyby:', [...new Set(o.errs)].slice(0, 4)); await o.pg.waitForTimeout(2500); await o.pg.screenshot({ path: '/tmp/start.png', timeout: 180000 }); await o.close();

@@ -1,0 +1,20 @@
+# std
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+__pycache__/
+# vyrobená data a výstupy (běhová data jsou ve větvi „data“, sestavení v Releases)
+/data/
+/dist/
+/release/
+/shell/app/
+/shell/release/
+unreal/BarrandovUE/Zdroj/
+unreal/BarrandovUE/Saved/
+unreal/BarrandovUE/Intermediate/
+unreal/BarrandovUE/Binaries/
+unreal/BarrandovUE/DerivedDataCache/
+*.so
