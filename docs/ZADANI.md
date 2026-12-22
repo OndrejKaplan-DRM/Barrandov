@@ -33,3 +33,18 @@ keřů a aut, nastavení kvality.
 ## 22. 12. 2026, 01:28 – první zadání
 „S využitím Unreal Enginu pro mě naprogramuj simulaci Barrandova. Mapu, ulice, auta, lidi, počasí, tramvaje, paneláky… Chci něco
 ultrarealistického, co každého ohromí mírou dokonalosti a promyšlenosti.“ Samostatná práce bez otázek.
+
+## Pět sond (22. 12. 2026, 21:40)
+Každá sonda sleduje svůj obor, najde nesrovnalosti a navrhne opravy grafiky, mapy, vrstevnic, povrchů a průchodů. Postup i referenční data ukládat jako podklad pro skill.
+Stav vede `docs/SONDY.md`.
+
+| Sonda | Co má hlídat (zkráceně z Ondřejovy zprávy) |
+|---|---|
+| **1 auto** (jako Street View) | povrch vozovek, značení, pruhy, zebry, křižovatky, parkoviště, provoz. Vady: nápadné zakřivení, strom nebo zelený ostrov ve vozovce, plocha, která se „nemůže rozhodnout“ mezi trávou a silnicí, klínovité poškození a zlom, auto tam, kde nejde projet, cikcak čáry a krajnice, zastávka s jinými rozměry než obvyklé. Srovnat s dobře čitelnými úseky. Jsou přechody všude, kde to dává smysl? Odpovídají čáry pravidlům silničního provozu? |
+| **2 tramvaj** | koleje na sebe hladce navazují, troleje, tunely, točna, křížení s chodníkem a silnicí; zastávky „tam“ a „zpět“ nejsou nápadně posunuté nebo daleko od sebe |
+| **3 chodec** (nejvíc práce) | cesty z turistických map a leteckých snímků z různých let; stálé × proměnlivé prvky (stromy z roku 2008 × dnes, zimní snímky); přesná poloha stromů, laviček, automatů, košů, zábradlí, sloupů; cesty dávají smysl ve svahu (schody), podbíhají domy, navazují na přechody, vedou do Prokopského, Dalejského údolí a Chuchelského háje; ke každé budově se dá dojít, z chodníku jsou vidět vchody (50 m domů bez dveří = chyba); u malé zástavby brány a branky |
+| **4 dron** | domy jako celek: střechy (sokl, dveře, okno, komín, světlík, výtahová šachta), balkony (skoro každý byt, pravidelně), schodiště, výtahy a okna, která je osvětlují, vchody a podchody |
+| **5 architekt** | málo typových prvků → odhad vnitřku všech budov (dispozice, plocha bytů, sklepy, chodby, výtahy, podzemní garáže i z počtu bytů a aut); zatřídění budov (byty, obchody, herny, hřiště, parkoviště, garáže, náměstí, zastávky, nebytové prostory, supermarkety, školy, úřady, domy, bytovky) a promítnutí do mapy |
+
+Omezení: Mapy.cz a Google Maps zakazují obkreslování, jako náhrada otevřená data (IPR Praha, ČÚZK, OpenStreetMap, RÚIAN).
+

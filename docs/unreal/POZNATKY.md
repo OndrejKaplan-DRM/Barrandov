@@ -7,7 +7,7 @@ Projekt: `unreal/BarrandovUE/` (Python v editoru), vývoz dat `tools/unreal/`, z
 | | Prohlížeč (Three.js) | Unreal 5.8 |
 |---|---|---|
 | Počítač | i Lenovo T460 (kvalita `usporna`) | od RTX 2070 / RX 6700, 32 GB RAM |
-| Předání | odkaz nebo `.exe` ~200 MB | projekt, první stavba 20–60 min (odhad), hotový `.exe` jen z editoru na Windows |
+| Předání | odkaz nebo `.exe` ~220 MB | projekt ~100 MB, první stavba 30–90 min (odhad), hotový `.exe` jen z editoru na Windows |
 | Světlo | vlastní shadery, stíny, zákryt | Lumen, Nanite, objemové mraky a mlha hotové |
 | Kontrola | snímky a zkoušky v sandboxu | jen proti náhradnímu modulu; obraz ověří až člověk nebo agent u počítače |
 
@@ -34,6 +34,9 @@ Závěr: dokud Claude nemá spuštěný editor, je prohlížeč místo, kde jde 
 - Opakované věci (okna, stromy, lampy) přes `HierarchicalInstancedStaticMeshComponent`, `add_instances` po tisících; dohled `set_cull_distances`.
 - Průhledné a „masked“ materiály s Nanite opatrně: listí `preserve_area`, sklo bez Nanite.
 - `complex as simple` kolize jen pro terén a domy.
+- **Verze 2 světa:** buňky 128 × 128 m, zvlášť povrch (770), domy s vyříznutými otvory oken (472) a stavby (649). Fasády nejsou textury, ale geometrie a shader
+  s tabulkou panelů, takže stačí asi 50 textur místo 620. Velikosti a počty: `tools/unreal/export_svet2.py`, výsledek zkoušky v `unreal/BarrandovUE/PRECTI_ME.md`.
+- Vývoz musí spadnout na neplatném čísle (`Number.isFinite`): `null` v poloze lampy prošel celou stavbou a shodil až simulaci za soumraku.
 
 ## 5. Materiály
 - Malý graf vstupů + jeden uzel **Custom** s HLSL (`shadery.py`), graf staví Python (`MaterialEditingLibrary`). Popis materiálů je bez závislosti na Unrealu, takže jde zkoušet zvlášť.
