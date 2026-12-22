@@ -15,6 +15,7 @@ from shapely.geometry import LineString
 sys.path.insert(0, "/home/claude/barrandov/gen")
 import geo  # noqa: E402
 
+import skvrny  # noqa: E402
 import zastavba  # noqa: E402
 from spolecne import OUT, X0, X1, Z0, Z1, uloz, vystup  # noqa: E402, F401
 
