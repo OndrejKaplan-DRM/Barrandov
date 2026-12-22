@@ -173,6 +173,64 @@ def obecny(W, V, druh, r, patra=None, prvni=True):
     return P, yp, nk, o
 
 
+def raz_noveho(r, T, hlavni, namesti=False):
+    """Barvy a rytmus jednoho nového domu (stejné pro všechny jeho stěny)."""
+    dop = np.array([[.115, .118, .125], [.27, .275, .28], [.30, .105, .065], [.36, .33, .27], [.20, .13, .085]][r.randint(5)])
+    return dict(zaklad=T.barva(hlavni), doplnek=T.barva(dop), zabradli=T.barva([[.07, .072, .077], [.20, .205, .21], [.42, .44, .45]][r.randint(3)]), sokl=T.barva([.21, .205, .20] if not namesti else [.215, .080, .048]),
+                lodzie=r.uniform(.26, .44), vypln=r.rand() < .6, pruhy=int(r.randint(1, 4)) if r.rand() < .22 else 0, okno=r.choice([1.5, 1.8, 2.1]), krok=r.uniform(3.0, 3.7), posun=r.choice([0., .45, .6, .9]), francouzske=r.rand() < .45, obchod=namesti)
+
+
+def novy(W, V, r, patra, S):
+    """Fasáda bytového domu z posledních let: tmavé rámy, okna v nepravidelném rytmu po patrech, sloupce lodžií, barevné výplně mezi okny.
+
+    S = barvy domu (základ, doplněk, zábradlí) a sklon k lodžiím. Vrací P, yp, nk, okna, pole barev."""
+    nk = max(1, int(round(V / 3.05))) if not patra else max(1, min(patra, int((V + .6) // 2.75)))
+    P = float(np.clip(V / nk, 2.85, 3.25))
+    yp = float(np.clip(V - (nk - 1) * P, 2.75, P + .7))
+    pole = np.full((2 * nk + 2, max(1, int(np.ceil(W / .3)))), S["zaklad"], int)
+    O_, m = [], (1 << nk) - 1
+    sud = sum(1 << k for k in range(0, nk, 2))
+    prz = 1 << (nk - 1)                                  # přízemí
+    if W < 2.4:
+        return P, yp, nk, O_, pole
+    n = max(1, int((W - .5) // S["krok"]))
+    kr = W / n
+    lod = r.rand(n) < S["lodzie"] if W > 7 and nk > 1 else np.zeros(n, bool)
+    lod[1:] &= ~lod[:-1]                                 # lodžie nejsou v sousedních osách
+    for i in range(n):
+        c = (i + .5) * kr
+        if lod[i]:
+            w = min(kr - .5, 3.4)
+            O_.append([c - w / 2, c + w / 2, 0., 2.45, 1, 1.35, 0, 0., m & ~prz, 0, S["zabradli"]])
+            if not S["obchod"]:
+                O_.append([c - .9, c + .9, .9, 1.45, 0, .16, 2, 0., prz, 2, 0])
+            continue
+        w = min(S["okno"] if i % 3 != 1 else .9, kr - .9)
+        fr = S["francouzske"] and i % 2 == 0
+        d = S["posun"] if w > 1.2 and kr - w - .9 > S["posun"] else 0.
+        dolni, v_ = (.10, 2.25) if fr else (.85, 1.5)
+        for ms, a in ((sud, -d / 2), (m & ~sud, d / 2)) if d else ((m, 0.),):
+            if S["obchod"]:
+                ms &= ~prz
+            O_.append([c + a - w / 2, c + a + w / 2, dolni, v_, 0, .17, 1 if w < 1 else 2, 0., ms, 2, 0])
+            if S["vypln"] and w > 1.2:
+                q = .6 if not d else d
+                a0 = c + a + w / 2 if a <= 0 else c + a - w / 2 - q
+                for k in range(nk):
+                    if ms >> k & 1:
+                        pole[2 * k, max(0, int(round(a0 / .3))):int(round((a0 + q) / .3))] = S["doplnek"]
+    if S["obchod"] and W > 5:                            # obchody v přízemí: velké výlohy v rezavém obkladu
+        for i in range(n):
+            O_.append([(i + .5) * kr - min(1.35, kr / 2 - .25), (i + .5) * kr + min(1.35, kr / 2 - .25), .12, 2.45, 0, .22, 2, 0., prz, 2, 0])
+        pole[2 * nk - 3:] = S["sokl"]
+    if S["pruhy"]:                                       # vodorovné pásy v úrovni oken
+        for k in range(nk):
+            if (k + S["pruhy"]) % 3 == 0:
+                pole[2 * k + 1] = S["doplnek"]
+    pole[2 * nk - 1:] = S["sokl"]
+    return P, yp, nk, O_, pole
+
+
 def main():
     t0 = time.time()
     T = Tab()
@@ -262,6 +320,8 @@ def main():
         si.pridej(u[:, :3], u[:, 3:5], n3, DRUH["stena"], pid, inv.reshape(-1)[I])
 
     ndum = 0
+    roky = vystup("ruian_rok.pkl")                       # {dům: (rok dokončení, podlaží, bytů)} z RÚIAN
+    novych = 0
     for n, k in enumerate(ids):
         if k in pryc:
             continue
@@ -296,6 +356,16 @@ def main():
             hlavni = np.array([[.55, .56, .57], [.42, .45, .47], [.60, .58, .52], [.35, .30, .24]][r.randint(4)]) * r.uniform(.85, 1.1)
             styl = STYL["plech"] if druh == "hala" and p.area > 200 else STYL["omitka"]
         patra = d["at"].get("POCET_PODLAZI")
+        rok = (roky.get(k) or (None,))[0]
+        je_novy = druh in ("bytovy", "cinzovni") and vyska_d > 9 and (rok is not None and (rok >= 2012 or rok >= 1998 and not je_a) or rok is None and not je_a and vyska_d > 14)
+        if je_novy:
+            novych += 1
+            if not je_a:
+                hlavni = np.array([[.70, .68, .63], [.62, .56, .46], [.72, .71, .69], [.66, .62, .48], [.58, .57, .55]][r.randint(5)]) * r.uniform(.94, 1.04)
+            else:
+                hlavni = np.clip(hlavni / max(hlavni.max(), 1e-3) * np.clip(hlavni.max(), .46, .72), .05, .74)
+            STD = raz_noveho(r, T, hlavni, np.hypot(c.x + 1100, c.y - 330) < 95)
+            styl = STYL["omitka"]
         ndum += 1
         mx = T.barva(hlavni)
         for iw, w in enumerate(zd):
@@ -320,7 +390,24 @@ def main():
                 y0 = g - .8
             dd = float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
             dvr = dvere.get((k, round(u0, 1), round(dd, 1)), ())
-            if f is not None and iw in J and (f["okna"] or f["lod"] or sir > 3):
+            if je_novy:
+                P, yp, nk, O_, pole = novy(sir, y1 - g, np.random.RandomState((k * 31 + iw) % 2**31), None, STD)
+                ds = float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
+                O_ = [o for o in O_ if not soused(*(ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * (ds + .9)), y1 - 1.5, k)]
+                for o in [o for o in O_ if o[4] == 1]:
+                    for kk in range(nk):
+                        fl = yp + kk * P
+                        if fl > y1 - g - 1.6 or fl < 2.3:
+                            o[8] &= ~(1 << kk)
+                        if o[8] >> kk & 1:
+                            b2 = ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * ds
+                            lodz.append([b2[0], y1 - fl, b2[1], float(np.arctan2(n3[0], n3[2])), o[1] - o[0], .75 if (iw + int(o[0])) % 3 == 0 else 0., o[10], (k * 7 + iw) % 97])
+                O_ = [o for o in O_ if o[8]]
+                bez_oken(O_, dvr, yp, P)
+                O_.sort(key=lambda o: o[0])
+                pid = T.panel(sir, y1 - y0, P, yp, nk, styl, O_, pole)
+                info.append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=ds, y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in O_]))
+            elif f is not None and iw in J and (f["okna"] or f["lod"] or sir > 3):
                 P, yp, nk, par = f["P"], f["yp"], f["nk"], f["par"]
                 pole = pi[J[iw]]
                 O_ = []
@@ -437,6 +524,7 @@ def main():
         velky = p.area > 240 and h - g > 7
         druh = "bytovy" if velky else "rd" if p.area > 55 and h - g > 3.2 else "garaz"
         hlavni = (np.array([[.78, .77, .74], [.62, .61, .58], [.72, .66, .55]][r.randint(3)]) if velky else OMITKY[r.randint(len(OMITKY))]) * r.uniform(.92, 1.04)
+        STD = raz_noveho(r, T, hlavni, np.hypot(c.x + 1100, c.y - 330) < 95) if velky else None
         ci = (int(c.x // BUNKA), int(c.y // BUNKA))
         si = cell[ci]
         q = p.simplify(.05)
@@ -458,9 +546,19 @@ def main():
                     nv = -nv
                 ex = np.array([nv[1], -nv[0]])            # doprava při pohledu zvenku (x, z)
                 pa, pb = (a, b) if (b - a) @ ex > 0 else (b, a)
-                P, yp, nk, O_ = obecny(L, h - g, druh, r)
-                pid = T.panel(L, h - g + .8, P, yp, nk, 0, O_, None, zakl=hlavni)
                 u0 = float(pa @ ex)
+                if velky:
+                    P, yp, nk, O_, pole = novy(L, h - g, r, None, STD)
+                    for o in [o for o in O_ if o[4] == 1]:
+                        for kk in range(nk):
+                            if o[8] >> kk & 1:
+                                b2 = ex * (u0 + (o[0] + o[1]) / 2) + nv * float(pa @ nv)
+                                lodz.append([b2[0], h - yp - kk * P, b2[1], float(np.arctan2(nv[0], nv[1])), o[1] - o[0], .8 if int(o[0]) % 3 == 0 else 0., o[10], (k * 7 + int(L)) % 97])
+                    O_.sort(key=lambda o: o[0])
+                    pid = T.panel(L, h - g + .8, P, yp, nk, 0, O_, pole)
+                else:
+                    P, yp, nk, O_ = obecny(L, h - g, druh, r)
+                    pid = T.panel(L, h - g + .8, P, yp, nk, 0, O_, None, zakl=hlavni)
                 xyz = np.array([[pa[0], h, pa[1]], [pb[0], h, pb[1]], [pb[0], g - .8, pb[1]], [pa[0], g - .8, pa[1]]])
                 si.pridej(xyz, np.array([[0, 0], [L, 0], [L, h - g + .8], [0, h - g + .8]]), [nv[0], 0, nv[1]], DRUH["stena"], pid, [[0, 2, 1], [0, 3, 2]])
                 info.append(dict(b=k, w=0, pid=pid, u0=u0, ex=ex.tolist(), n=nv.tolist(), d=float(pa @ nv), y1=h, g=g, sir=L, P=P, yp=yp, nk=nk, A=0, okna=[o[:9] for o in O_]))

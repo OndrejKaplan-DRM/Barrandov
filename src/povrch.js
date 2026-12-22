@@ -12,28 +12,28 @@ const MT = [
   ['les', .075, .066, .036, .95, 10, 2, 1, 1.2, .8, 0, 0, .3, 11, .5, 1, .6],
   ['pole', .16, .115, .07, .95, 19, 3, 1, 1.2, 1, 0, 0, .1, 9, .35, 1, .5],
   ['hlina', .17, .125, .08, .94, 19, 3, 1, 1, .7, .3, 0, 0, 7, .3, 1, .5],
-  ['asfalt', .150, .147, .141, .86, 0, 3, .8, .6, .9, 1, 1, 0, 1, .4, 1, .3],
-  ['chodnik', .195, .189, .178, .88, 1, 4.04, .8, .5, .8, 1, 0, 0, 0, .35, 1, .3],
+  ['asfalt', .146, .144, .140, .86, 1, 4.04, .9, .5, .7, 1, 1, 0, 23, .22, 1, .3],
+  ['chodnik', .195, .190, .181, .88, 1, 4.04, .8, .5, .7, 1, 0, 0, 23, .25, 1, .3],
   ['ikona', .235, .228, .212, .85, 2, 1.92, 1, 1, .5, 1, 0, 0, 2, 0, 0, .25],
   ['parketa', .235, .215, .195, .85, 3, 2.4, 1, 1, .6, 1, 0, 0, 3, 0, 0, .25],
   ['dlazdice', .27, .26, .24, .85, 4, 2, .8, .8, .5, 1, 0, 0, 4, 0, 0, .3],
   ['kostky', .20, .193, .183, .8, 5, 2, 1, 1.2, .5, 1, 0, 0, 5, 0, 0, .3],
   ['beton', .25, .24, .22, .88, 23, 2, .9, .6, .6, 1, 0, 0, 12, .3, 1, .4],
   ['mlat', .27, .235, .18, .93, 7, 2, .9, .9, .8, .8, 0, 0, 19, .4, 1, .4],
-  ['sterk', .185, .165, .146, .92, 6, 2, 1.1, 1.3, .4, .4, 0, 0, 6, .3, 1, .3],
+  ['sterk', .150, .141, .130, .92, 6, 2, 1.1, 1.3, .4, .4, 0, 0, 6, .3, 1, .3],
   ['pisek', .42, .34, .22, .94, 16, 2.07, .8, .8, .4, .3, 0, 0, 16, .3, 1, .3],
   ['tartan', .20, .06, .045, .9, 17, 2, .5, .5, .8, 1, 0, 0, 17, .3, 1, .2],
   ['umela', .035, .10, .03, .95, 22, 2, .4, .5, .6, .6, 0, .2, 22, .3, 1, .2],
   ['obrubnik', .33, .32, .295, .82, 23, 1, .6, .4, 0, 1, 0, 0, 12, .3, 1, .4],
   ['lem', .27, .26, .24, .85, 23, 1, .6, .4, 0, 1, 0, 0, 12, .3, 1, .4],
-  ['bila', .60, .60, .57, .62, 0, 3, .3, .4, 0, 1, 1, 0, 1, .4, 1, .1],
-  ['zluta', .58, .40, .05, .62, 0, 3, .3, .4, 0, 1, 1, 0, 1, .4, 1, .1],
+  ['bila', .60, .60, .57, .62, 1, 4.04, .3, .4, 0, 1, 1, 0, 1, .4, 1, .1],
+  ['zluta', .58, .40, .05, .62, 1, 4.04, .3, .4, 0, 1, 1, 0, 1, .4, 1, .1],
   ['dno', .07, .07, .05, .9, 19, 3, .6, .6, .5, .3, 0, 0, 7, .5, 1, .4],
   ['travnata_trat', .055, .105, .022, .95, 8, 1.6, .9, 1, .3, 0, 0, .5, 22, .3, 1, .3],
   ['tvarnice', .18, .18, .13, .9, 4, 1.2, 1, 1, .5, .7, 0, 0, 8, .4, 0, .3],
   ['hmat', .36, .10, .06, .8, 23, 1, .5, .4, 0, 1, 0, 0, 12, .2, 1, .2],
-  ['modra', .07, .17, .45, .62, 0, 3, .3, .4, 0, 1, 1, 0, 1, .4, 1, .1],
-  ['trat_asfalt', .130, .127, .122, .84, 0, 3, .8, .6, .3, 1, 1, 0, 1, .4, 1, .3],
+  ['modra', .07, .17, .45, .62, 1, 4.04, .3, .4, 0, 1, 1, 0, 1, .4, 1, .1],
+  ['trat_asfalt', .130, .128, .124, .84, 1, 4.04, .9, .5, .3, 1, 1, 0, 23, .22, 1, .3],
   ['antuka', .36, .13, .07, .94, 16, 2.07, .5, .5, .5, .6, 0, 0, 16, .3, 1, .3],
   ['koleje_panel', .22, .21, .19, .85, 23, 1.5, .8, .5, .3, 1, 1, 0, 12, .3, 1, .4],
   ['koleje_kostky', .17, .164, .156, .8, 5, 2, 1, 1.2, .3, 1, 0, 0, 5, 0, 0, .3],
@@ -59,13 +59,14 @@ void main(){ int id=int(vM+.5); vec4 c0=texelFetch(tMT,ivec2(id,0),0),c1=texelFe
  float far=smoothstep(35.,170.,dist); b=mix(vec3(1.),b,c1.z*mix(1.,.45,far)); float skv=fbm(vP.xz*.11)*.6+vn(vP.xz*.027+3.)*.4;
  vec3 a=c0.rgb*b*(1.+(skv-.5)*c3.w); a*=mix(vec3(1.),od,c2.x); float r=c0.a,pv=c2.y,road=c2.z; float k=smoothstep(60.,8.,dist);
  // vozovka: vyjeté stopy, záplaty a zalévané spáry
- if(road>.5&&id!=28){ float sp=vn(vP.xz*vec2(.9,.9)); a*=1.-.10*smoothstep(.55,.9,sp); if(id==5||id==26){ float z=vn(vP.xz*.045+11.); a*=mix(1.,.86,smoothstep(.70,.72,z)); vec2 u=vP.xz*.16+vec2(vn(vP.xz*.5),vn(vP.xz*.5+7.))*.35; float tr=abs(vn(u*1.7)-.5),kde=smoothstep(.62,.74,vn(vP.xz*.031+5.)); a*=mix(1.,.80,smoothstep(.006,.001,tr)*smoothstep(45.,15.,dist)*kde); }
+ if(road>.5&&id!=28){ a*=mix(vec3(1.),pB(q,7.,1.7,gx,gy),.62*k+.08); float sp=vn(vP.xz*vec2(.9,.9)); a*=1.-.10*smoothstep(.55,.9,sp); if(id==5||id==26){ float z=vn(vP.xz*.045+11.); a*=mix(1.,.86,smoothstep(.70,.72,z)); vec2 u=vP.xz*.16+vec2(vn(vP.xz*.5),vn(vP.xz*.5+7.))*.35; float tr=abs(vn(u*1.7)-.5),kde=smoothstep(.62,.74,vn(vP.xz*.031+5.)); a*=mix(1.,.80,smoothstep(.006,.001,tr)*smoothstep(45.,15.,dist)*kde); }
   if(id==19||id==20||id==25){ vec3 as=vec3(.150,.147,.141)*b; float od_=vn(vP.xz*7.3)*.5+vn(vP.xz*23.)*.3+vn(vP.xz*1.9)*.35; a=mix(a,as,smoothstep(.62,.80,od_)*.75); r=mix(r,.86,.4); } }
  // obrubníky: spára po metru
  if(id==17||id==18){ float w=fwidth(q.x),j=abs(fract(q.x/(id==17?1.:.5)+.5)-.5)*(id==17?1.:.5); a*=mix(1.,.45,(1.-smoothstep(.004,.004+w,j))*smoothstep(28.,12.,dist)); a*=.86+.28*vn(q*vec2(.9,3.)); }
  if(id==24&&!svis){ vec2 h=fract(q/.05)-.5; float w=fwidth(q.x)/.05; float dm=smoothstep(.34,.20,length(h)); a*=1.+(dm-.35)*.35*smoothstep(.9,.3,w); }
  if(id==13){ a*=mix(vec3(1.),vec3(1.12,.95,.80),smoothstep(.4,.8,skv)); }
  bool zel=id==0||id==1||id==2||id==22; if(zel&&id!=2)a=mix(a,seasonG(a,vP.xz),.75); if(id==2){ float f=dot(a,vec3(.3,.6,.1)); a=mix(f*vec3(1.30,1.0,.56),f*vec3(.85,1.20,.46),smoothstep(.40,.66,skv)*step(uSeason,2.6)); }
+ if(id==22){ float z=vn(vP.xz*.8+3.)*.5+vn(vP.xz*2.9)*.3+vn(vP.xz*7.)*.2*k+.1*(1.-k),l=dot(a,vec3(.3,.6,.1)); a=mix(a,l*mix(vec3(1.95,.98,.42),vec3(1.62,1.18,.40),smoothstep(.5,.7,vn(vP.xz*.5+8.)))*(.75+.6*z),smoothstep(.38,.60,z)*.8); }          // rozchodníky mezi kolejemi: zelená s rezavými polštáři
  vec3 nt=svis?vec3(nn.x*normalize(vec2(-N.z,N.x)+1e-5).x,nn.y,nn.x*normalize(vec2(-N.z,N.x)+1e-5).y):vec3(T.x*nn.x+sn*nn.y,0.,T.y*nn.x-cs*nn.y); N=normalize(N+nt*c1.w*k*.9);
  Mat m; m.a=max(a,vec3(.004)); m.n=N; m.r=r; m.f0=.04; m.ao=(ao*.94+.06)*mix(1.,clamp(dot(b,vec3(.33))*.5+.55,.6,1.),k); m.em=vec3(0); m.sh=1.; m.sss=c2.w; m.so=0.; float rf; wx(m,vP,pv,road,smoothstep(.985,.9995,normalize(vN).y),rf); vec3 c=lit(m,vP,V,vP.y); fin(c,vP,rf); }`;
 
