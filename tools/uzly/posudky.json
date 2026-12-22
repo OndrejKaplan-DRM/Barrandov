@@ -5,5 +5,11 @@
  "podchod:28212773": {"vynechat": "ulice pod železničním mostem, řeší ji most 1000231"},
  "podchod:54439506": {"vynechat": "propustek pěšiny pod náspem, výškopis ani mapa ho nepopisují"},
  "podchod:23926589": {"vynechat": "nástupiště Nádraží Braník, mimo jádro, zaměření si odporuje"},
- "podchod:59450696": {"h": 2.2}
+ "podchod:59450696": {"h": 2.2},
+ "garaz:60599713": {"fasada": "pasy", "zdroj": "snímky z K Barrandovu 2026-03: šedé panely, zelené pruhy, pásová okna"},
+ "garaz:60599695": {"fasada": "pasy", "zdroj": "snímky 2026-01 a 2026-03: totéž"},
+ "garaz:60581911": {"fasada": "zebra", "zdroj": "snímky z K Barrandovu 2025-11 a 2026-03: hnědé desky a dvojice žeber, stejné jako protihluková stěna před garážemi"},
+ "garaz:60581898": {"fasada": "zebra", "zdroj": "totéž"},
+ "garaz:60611510": {"fasada": "strecha", "zdroj": "ortofoto a snímky 2025-10: parkoviště na střeše, cihlově červené stěny, tyčové zábradlí"},
+ "garaz:60611412": {"fasada": "strecha", "zdroj": "totéž"}
 }

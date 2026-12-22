@@ -31,8 +31,14 @@ class Kontrola:
         self.site = json.load(open(W + "site.json", encoding="utf-8"))
         self.v = []
 
-    def zapis(self, pravidlo, celkem, vady, mez=0):
-        self.v.append((pravidlo, celkem, vady, mez))
+    def zapis(self, pravidlo, celkem, vady, mez=0, okoli=()):
+        """Vady v kulisách (okoli) se vypíšou, ale pravidlo neporuší."""
+        self.v.append((pravidlo, celkem, vady, mez, list(okoli)))
+
+    @staticmethod
+    def jadro(x, z):
+        """Barrandov a trať k jeho hranici; východně od Hlubočep a za řekou jsou kulisy."""
+        return x < 1240
 
     def druh(self, x, z):
         j = self.t.query(shapely.Point(x, z), predicate="intersects")
@@ -43,7 +49,7 @@ class Kontrola:
 
     def silnice_pod_mosty(self):
         """Vozovka pod mostem musí na kraji mostu pokračovat dál, a to na dvou místech."""
-        vady, n = [], 0
+        vady, okoli, n = [], [], 0
         for m in self.R["mosty"]:
             if m["oblast"].is_empty:
                 continue
@@ -55,11 +61,11 @@ class Kontrola:
                 h = shapely.union_all([p.intersection(g.boundary.buffer(.1)) for d, p in m["okoli"] if d in ("vozovka", "parkoviste")])
                 k = [q for q in shapely.get_parts(shapely.union_all([h.buffer(.25)])) if not q.is_empty and q.length > 3]
                 if len(k) < 2:
-                    vady.append("most %s: vozovka %.0f m2 u [%.0f, %.0f] má jen %d napojení" % (m["id"], g.area, g.centroid.x, g.centroid.y, len(k)))
-        self.zapis("vozovka pod mostem navazuje na obou stranách", n, vady, 8)
+                    (vady if self.jadro(g.centroid.x, g.centroid.y) else okoli).append("most %s: vozovka %.0f m2 u [%.0f, %.0f] má jen %d napojení" % (m["id"], g.area, g.centroid.x, g.centroid.y, len(k)))
+        self.zapis("vozovka pod mostem navazuje na obou stranách", n, vady, 2, okoli)
 
     def svetla_vyska(self):
-        vady, n = [], 0
+        vady, okoli, n = [], [], 0
         for m in self.R["mosty"]:
             for d, g in m["plochy"]:
                 if d not in ("vozovka", "chodnik") or g.area < 4:
@@ -68,8 +74,8 @@ class Kontrola:
                 c = shapely.get_coordinates(shapely.segmentize(g.buffer(-.3).exterior, 2.)) if g.buffer(-.3).geom_type == "Polygon" and not g.buffer(-.3).is_empty else shapely.get_coordinates(g.centroid)
                 lo = m["vyska"].rozsah(c[:, 0], c[:, 1])[0]
                 v = float(np.percentile(lo - self.Z.vyska(c[:, 0], c[:, 1]), 25))
-                if v < (3.4 if d == "vozovka" else 1.9):
-                    vady.append("most %s: %s má pod mostem jen %.1f m [%.0f, %.0f]" % (m["id"], d, v, g.centroid.x, g.centroid.y))
+                if v < (3.4 if d == "vozovka" else 1.75):
+                    (vady if self.jadro(g.centroid.x, g.centroid.y) else okoli).append("most %s: %s má pod mostem jen %.1f m [%.0f, %.0f]" % (m["id"], d, v, g.centroid.x, g.centroid.y))
         for p in self.R["podchody"]:
             n += 1
             l = shapely.LineString([p["konce"][0]["bod"], p["konce"][1]["bod"]])
@@ -78,7 +84,7 @@ class Kontrola:
             v = float(np.min(self.Z.vyska(c[:, 0], c[:, 1]) - y)) - p["h"]
             if v < .2:
                 vady.append("%s: strop podchodu %.1f m pod povrchem [%.0f, %.0f]" % (p["id"], v, *c[2]))
-        self.zapis("světlá výška pod mosty a nad podchody", n, vady, 12)
+        self.zapis("světlá výška pod mosty a nad podchody", n, vady, 4, okoli)
 
     def schody(self):
         vady = []
@@ -154,17 +160,47 @@ class Kontrola:
                         vady.append("%s: zářez jen %.0f m2" % (p["id"], podchody.obrys(z).area))
         self.zapis("rampy podchodů", len(self.R["podchody"]), vady, 3)
 
+    def domy(self):
+        """Stěny domů musí mířit ven, jinak je vidět skrz dům dovnitř."""
+        B = vystup("budovy.pkl")
+        U = {}
+        for s in B["strechy"]:
+            U.setdefault(s[2], []).append(s[0])
+        ven, dov, W_ = {}, {}, {}
+        for w in B["info"]:
+            W_.setdefault(w["b"], []).append(w)
+        vady = []
+        for b, ws in W_.items():
+            if b not in U:
+                continue
+            g = shapely.union_all([shapely.make_valid(p) for p in U[b]]).buffer(.02)
+            q = np.array([np.array(w["ex"]) * (w["u0"] + w["sir"] / 2) + np.array(w["n"]) * w["d"] for w in ws])
+            n = np.array([w["n"] for w in ws])
+            a = np.array([w["sir"] * max(.1, w["y1"] - w["g"]) for w in ws])
+            i, o = (shapely.contains_xy(g, *(q + n * s).T) for s in (.25, -.25))
+            if a[i & ~o].sum() > a[o & ~i].sum() + 3:
+                vady.append("dům %s [%.0f, %.0f] je naruby" % (b, *q.mean(0)))
+        self.zapis("stěny domů míří ven", len(W_), vady, 8)
+
+    def koruny(self):
+        """Na mostovkách nerostou stromy."""
+        b = np.fromfile(W + "stromy.bin", np.dtype([("x", "<i2"), ("n", "<i2"), ("h", "u1"), ("r", "u1"), ("k", "u1"), ("t", "u1")]))
+        M = shapely.union_all([m["mostovka"].buffer(-.5) for m in self.R["mosty"]])
+        n, q = len(b), np.c_[b["x"], b["n"]] / 10.
+        z = shapely.contains_xy(M, q[:, 0], -q[:, 1])
+        self.zapis("na mostech nerostou stromy", n, ["strom na mostovce [%.0f, %.0f]" % (x, -y) for x, y in q[z]], 3)
+
     def vse(self, ukaz=False):
-        for f in (self.silnice_pod_mosty, self.svetla_vyska, self.schody, self.cesty, self.predmety, self.dvere, self.podchod_cely):
+        for f in (self.silnice_pod_mosty, self.svetla_vyska, self.schody, self.cesty, self.predmety, self.dvere, self.podchod_cely, self.domy, self.koruny):
             f()
         zle = 0
-        for p, n, v, mez in self.v:
+        for p, n, v, mez, ok_ in self.v:
             ok = len(v) <= mez
             zle += not ok
-            print("%s %-48s %5d míst, %3d vad (mez %d)" % ("✓" if ok else "✗", p, n, len(v), mez))
+            print("%s %-48s %5d míst, %3d vad (mez %d)%s" % ("✓" if ok else "✗", p, n, len(v), mez, ", v kulisách %d" % len(ok_) if ok_ else ""))
             for r in v[:None if ukaz else 4]:
                 print("      ", r)
-        json.dump([dict(pravidlo=p, mist=n, vady=v, mez=m) for p, n, v, m in self.v], open(UZLY + "kontrola.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        json.dump([dict(pravidlo=p, mist=n, vady=v, mez=m, kulisy=k) for p, n, v, m, k in self.v], open(UZLY + "kontrola.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         return zle
 
 

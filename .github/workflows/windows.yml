@@ -1,0 +1,59 @@
+# Program pro Windows: sestaví stránku z větve main a dat z větve „data“, zabalí přenosný Barrandov.exe (Electron),
+# spustí ho v režimu zkoušky (načte svět, uloží snímek) a vydá v Releases. Spouští se zatlačením do větve „vydani“ nebo ručně.
+name: program-pro-windows
+on:
+  push:
+    branches: [vydani]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sestaveni:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: beh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sestavení stránky
+        run: python -X utf8 tools/sestav.py --data beh/data --cil dist
+      - name: Přenosný program
+        working-directory: shell
+        run: |
+          npm ci --no-audit --no-fund
+          npx electron-builder --win portable --publish never
+      - name: Zkouška programu
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "shell/release/win-unpacked/Barrandov.exe" -ArgumentList "--zkouska=$PWD\ci-snimek.jpg" -PassThru -Wait
+          "kód $($p.ExitCode)" | Tee-Object -FilePath ci-vysledek.txt
+          Get-ChildItem shell/release/*.exe | ForEach-Object { "$($_.Name) $([math]::Round($_.Length / 1MB, 1)) MB $((Get-FileHash $_ -Algorithm SHA256).Hash)" } | Tee-Object -FilePath ci-program.txt
+          if (Test-Path ci-snimek.json) { Get-Content ci-snimek.json -TotalCount 40 }
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Vydání
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./shell/package.json').version")
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target "$GITHUB_SHA" --title "Barrandov $V" --notes-file docs/VYDANI.md
+          gh release edit "v$V" --notes-file docs/VYDANI.md
+          gh release upload "v$V" shell/release/Barrandov-*.exe --clobber
+      - name: Výsledky do větve ci-results
+        if: always()
+        shell: bash
+        run: |
+          git config --global user.name "Barrandov CI"
+          git config --global user.email "ci@users.noreply.github.com"
+          git worktree add --detach "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci" && git switch --orphan ci-results
+          cp "$GITHUB_WORKSPACE"/ci-*.* . 2>/dev/null || true
+          echo "$GITHUB_SHA" > commit.txt
+          git add -A && git commit -qm "CI ${GITHUB_SHA::7}" && git push -f origin ci-results

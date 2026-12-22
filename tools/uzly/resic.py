@@ -21,7 +21,7 @@ import mostni
 import podchody
 import pruchody
 import schodiste
-from spolecne import KOD, uloz
+from spolecne import KOD, rucni_fasady, uloz
 from zdroje import OUT, UZLY, ZDE, Zdroje
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
@@ -58,6 +58,13 @@ def schody_do_terenu(R, P, dumy, vyska):
         u_domu = len(t.query(r["obrys"], predicate="dwithin", distance=.5)) > 0
         r["dobre"] = .28 < s < .95 and dh > .28 and not (r["car"] <= 3 and r["teren"] < .3) and not (u_domu and r["L"] < 2.7) and not len(t.query(r["obrys"].buffer(-.15), predicate="intersects"))
         if r["dobre"]:
+            if s > .74:                                  # výškopis u krátkých ramen přehání: nejvýš 18 cm na 25 cm
+                m, sg = (r["y0"] + r["y1"]) / 2, np.sign(r["y1"] - r["y0"])
+                r["y0"], r["y1"] = m - sg * .36 * r["L"], m + sg * .36 * r["L"]
+            nej = .192 * schodiste.pocet(r["L"], abs(r["y1"] - r["y0"]))    # výška stupně nejvýš 19 cm
+            if abs(r["y1"] - r["y0"]) > nej:
+                m, sg = (r["y0"] + r["y1"]) / 2, np.sign(r["y1"] - r["y0"])
+                r["y0"], r["y1"] = m - sg * nej / 2, m + sg * nej / 2
             out.append(r)
     A = STRtree([r["obrys"] for r in out]) if out else None
     for g, y in P:
@@ -159,6 +166,19 @@ def main():
         zap.append(zaplata(g, c, (1, 0), [(-1, y), (1, y)], id="podesta"))
         prekr.append(("zpevnena", g))
         zakaz.append(g.buffer(.2))
+    # --- parkoviště na střeše garáže: sjízdná plocha ve výšce střechy ---
+    strechy = []
+    for i, druh, g in rucni_fasady():
+        if druh != "strecha":
+            continue
+        x0, z0, x1, z1 = g.bounds
+        q = np.stack(np.meshgrid(np.arange(x0, x1, 1.), np.arange(z0, z1, 1.)), -1).reshape(-1, 2)
+        q = q[shapely.contains_xy(g.buffer(-1.5), q[:, 0], q[:, 1])]
+        y = float(np.percentile(Z.vyska(*q.T, True), 25))    # nižší kvartil: na střeše stojí auta
+        zap.append(zaplata(g, shapely.get_coordinates(g.centroid)[0], (1, 0), [(-1, y), (1, y)], id=i))
+        prekr.append(("parkoviste", g))
+        strechy.append(dict(id=i, g=g, y=y))
+    zprava("střecha garáže:", [(s["id"], round(s["y"], 2)) for s in strechy])
     zprava("záplat výšek", len(zap))
 
     # --- povrch na zemi ---
@@ -170,7 +190,7 @@ def main():
     N = preloz(N, nove + prekr)
     uloz("plochy.pkl", N)
     cary += [z["g"].boundary for z in zap]
-    pickle.dump(dict(mosty=mosty, podchody=pod, pruchody=V, ramena=ramena, podesty=podesty, vsechna_ramena=R, zaplaty=zap, vypln=vypln, bez_steny=bez, cary=cary), open(UZLY + "reseni.pkl", "wb"))
+    pickle.dump(dict(mosty=mosty, podchody=pod, pruchody=V, ramena=ramena, podesty=podesty, vsechna_ramena=R, zaplaty=zap, vypln=vypln, bez_steny=bez, cary=cary, strechy=strechy), open(UZLY + "reseni.pkl", "wb"))
     json.dump(dict(zakaz=[[round(float(c), 2) for c in shapely.get_coordinates(p.exterior).ravel()] for g in zakaz for p in shapely.get_parts(g) if p.geom_type == "Polygon"],
                    mosty=[[round(float(c), 1) for c in shapely.get_coordinates(p.exterior.simplify(.3)).ravel()] for r in mosty for p in shapely.get_parts(r["mostovka"]) if p.geom_type == "Polygon"]),
               open(W + "uzly.json", "w"), separators=(",", ":"))

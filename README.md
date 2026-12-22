@@ -1,29 +1,37 @@
-# Název aplikace
+# Barrandov
 
-Jedna věta: co to je a pro koho.
+Chodicí a jezdicí 3D model pražského sídliště Barrandov z otevřených dat: domy, ulice, tramvaje podle jízdního řádu, auta, lidé, počasí, den a noc.
+Běží v prohlížeči (Three.js) a jako program pro Windows; stejný svět se vyváží do Unreal Engine 5.
 
-## Spuštění
+**Program pro Windows:** [Releases](https://github.com/OndrejKaplan-DRM/Barrandov/releases) → `Barrandov-….exe`, jeden soubor bez instalace a bez internetu.
 
-Otevři `dist/index.html` v prohlížeči, nebo `npm install && npm run build`.
+![Sídliště Barrandov v podvečer](docs/obr/sidliste.jpg)
 
-## Build a testy
+## Ovládání
+W A S D chůze, myš rozhlížení, mezerník skok, Shift běh, pravé tlačítko přiblíží, kolečko vybírá nástroj (ruka, dalekohled, fotoaparát, baterka,
+dron), dvojklik skočí na místo, E nastoupí do tramvaje, M mapa, `,` a `.` rychlost času, H skryje ovládání.
 
+## Spuštění ze zdrojů
 ```text
-npm run build     zdroj src/ → dist/ (esbuild, jeden příkaz)
-npm test          dýmový test: start, první snímek, 0 chyb v konzoli
+git clone --branch data --depth 1 https://github.com/OndrejKaplan-DRM/Barrandov beh     # běhová data (150 MB)
+python3 tools/sestav.py --data beh/data --cil dist                                      # stránka do dist/
+python3 -m http.server -d dist 8000                                                     # http://localhost:8000
 ```
+Program pro Windows sestavuje `.github/workflows/windows.yml` (zatlačení do větve `vydani`). Data se vyrábějí skripty v `tools/`, pořadí
+popisuje `ARCHITECTURE.md`.
 
 ## Struktura
-
 ```text
-src/        ručně psaný kód (moduly do ~600 řádků)
-assets/     optimalizované assety (odvozené skriptem z originálů)
-tools/      skripty: build, převody assetů, měření
-test/       testy
-docs/       architektura, rozhodnutí, měření, mapa (docs/MAP.md)
-.std/       deník, výjimky, atestace (std.py)
+src/        aplikace (ES moduly), vstup src/start.js
+web/        stránka a styl
+shell/      obal pro Windows (Electron)
+tools/gen   stažení podkladů a první zpracování     tools/gen2   povrchy, domy, stavby, stromy, rastry
+tools/uzly  mosty, podchody, průchody, garáže…      tools/unreal vývoz pro Unreal
+unreal/     projekt Unreal Engine 5
+test/       zkoušky v prohlížeči bez grafické karty
+docs/       zadání, podklady, uzly, Unreal
 ```
 
-## Autoři a licence
-
-Viz `credits.json` a `LICENSE`. Vytvořeno s pomocí AI (Claude); podrobnosti v O aplikaci.
+## Data a licence
+Kód MIT (`LICENSE`), cizí díla a data v `CREDITS.md`. Datový podklad © IPR Praha (CC BY 4.0), © ČÚZK, © přispěvatelé OpenStreetMap (ODbL),
+jízdní řády © ROPID. Vytvořeno s pomocí AI (Claude).

@@ -62,8 +62,12 @@ def vyska_zaplaty(z, x, zz, H=None):
 def main():
     H = np.load(OUT + "vyska1.npy").astype(np.float64)
     n = 0
-    for g, konec in reseni()["vypln"]:
+    R = reseni()
+    for g, konec in R["vypln"]:
         n += vypln(H, g.difference(konec))
+    for q in R.get("strechy", ()):                       # parkoviště na střeše garáže, do dálky; zblízka přesná záplata
+        J, I = body(q["g"].buffer(-.9))
+        H[J, I] = q["y"]
     np.save(OUT + "vyska.npy", H.astype(np.float32))
     print("zasypáno bodů", n)
 

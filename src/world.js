@@ -23,6 +23,7 @@ export class World {
   constructor(U, q, r) { this.U = U; this.q = q; this.r = r; this.scene = new THREE.Scene(); this.cells = new Map(); this.shadowObjs = []; this.near = new Set(); this.budget = 0; }
   async load(prog) {
     const [ob, th, rg, rn, rf] = await Promise.all([A.json('oblast.json'), A.bin('vyska.bin'), A.json('ring.json'), A.bin('ringN.bin'), A.bin('ringF.bin')]);
+    this.pocty = ob.pocty || {};
     this.ob = ob; const U = this.U, W = ob.tw, H = ob.th, d = new Int16Array(th), h = new Float32Array(W * H); let row = 0;
     for (let j = 0; j < H; j++) { row += d[j * W]; let v = row; h[j * W] = v * .02 - 50; for (let i = 1; i < W; i++) { v += d[j * W + i]; h[j * W + i] = v * .02 - 50; } }
     this.h = h; this.tw = W; this.th = H; this.X0 = ob.x0; this.Z0 = ob.z0; this.wx = ob.w; this.wz = ob.h; U.uRect.value.set(ob.x0, ob.z0, ob.w, ob.h);

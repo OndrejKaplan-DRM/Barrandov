@@ -3,6 +3,7 @@ import ctypes
 import json
 import os
 import subprocess
+import sys
 
 import cv2
 import numpy as np
@@ -57,6 +58,9 @@ def main():
     m = (cv2.resize((a == T["dum"] + 1).astype(np.float32), (h2.shape[1], h2.shape[0]), interpolation=cv2.INTER_AREA) < .3).astype(np.float32)
     n = cv2.GaussianBlur(o * m, (0, 0), 1.2) / np.maximum(cv2.GaussianBlur(m, (0, 0), 1.2), 1e-3)
     o = np.where(m > 0, o, n)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
+    import zastineni
+    o = o * zastineni.main_faktor(o.shape[1], o.shape[0])   # pod mosty, v podloubí a v rampách
     cv2.imwrite(W + "obloha.webp", np.round(np.clip(o, 0, 1) * 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
     json.dump(dict(x0=X0, z0=Z0, w=X1 - X0, h=Z1 - Z0, tw=g.shape[1], th=g.shape[0]), open(W + "oblast.json", "w"))
     print("výšky", g.shape, "obloha", np.percentile(o, [1, 10, 50, 90]).round(2), [(f, os.path.getsize(W + f) // 1024) for f in ("vyska.bin", "tridy.webp", "obloha.webp")])

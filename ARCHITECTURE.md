@@ -1,13 +1,33 @@
-# Architektura (zatím stav první verze)
+# Architektura (verze 2)
 
-`index.html` → `src/start.js` (volba kvality, smyčka) → `src/main.js` (`boot`, `frame`, `simulate`).
+`web/index.html` → `src/start.js` (volba kvality, postup načítání, smyčka) → `src/main.js` (`boot`, `frame`, `simulate`; objekt aplikace `window.__B`).
 
+## Aplikace (`src/`)
 | Oblast | Moduly |
 |---|---|
-| Svět | `world.js` (terén, domy, okolí), `props.js` (lampy, koleje, tunely, zastávky, zdi), `voda.js`, `vchody.js`, `semafory.js`, `veg.js` |
-| Obloha a světlo | `env.js` (čas, počasí, expozice), `sky.js`, `shadow.js`, `glsl.js` (společné osvětlení), `post.js` |
-| Pohyb | `trams.js` (poloha = funkce času podle jízdního řádu), `traffic.js`, `walkers.js`, `people.js`, `vehicles.js`, `parked.js` |
-| Rozhraní | `ui.js`, `mapa.js`, `kamera.js`, `prohlidka.js`, `zvuk.js` |
-| Data | `assets.js`, `worker.js` |
+| Povrch a domy | `world.js` (výšky, třídy, prstence okolí, výběr plochy pod nohama), `povrch.js` (síť povrchu po buňkách 128 m a její shader), `domy.js` (analytická fasáda: okna, ostění, lodžie, parapety z tabulky panelů), `balkony.js`, `stavby.js` (mosty, stanice, zdi, ploty, garáže, drobné stavby), `uzly.js` (zakázaná místa, světla podchodů), `vchody.js`, `voda.js` |
+| Zeleň | `veg.js` (stromy, keře, úrovně detailu), `trava.js` |
+| Obloha a světlo | `env.js` (čas, počasí, expozice), `sky.js` (mraky, hvězdy), `shadow.js`, `glsl.js` (společné osvětlení, tunely), `pocasi.js`, `post.js` |
+| Pohyb | `trams.js` (poloha = funkce času podle jízdního řádu), `traffic.js`, `walkers.js`, `people.js`, `vehicles.js`, `interier.js`, `parked.js`, `zivot.js`, `semafory.js` |
+| Hráč a rozhraní | `kamera.js` (chůze, skok, let, jízda ve voze), `kolize.js`, `ui.js`, `mapa.js`, `prohlidka.js`, `zvuk.js` |
+| Data a výkon | `assets.js`, `worker.js`, `slij.js` (slévání vzdálených dávek), `spolecne.js`, `props.js` (lampy, koše, sloupy) |
 
-Pořadí výroby dat první verze: `docs/STAV_v1.md`.
+Kvality `usporna`, `stredni`, `vysoka`, `ultra`; rozlišení se samo snižuje, když snímek trvá přes 25 ms.
+
+## Výroba dat (`tools/`, výstup do `$BARRANDOV_OUT`, výchozí `/home/claude/barrandov/v2`, a do `web/data`)
+1. Stažení a první zpracování: `gen/dl_*.py`, `gen/dtm.py`, `gen/bud3d.py`, `gen/tram.py`, `gen/gtfs.py`, `gen/net.py`, `gen/foto.py`.
+2. Fasády sídliště: `gen2/fasady1–3.py` (odečet pater, oken a lodžií ze sítě 2023), `foto_barvy*.py`, `barvy.py` (barvy z uličních snímků a sítě).
+3. Pohled shora: `gen2/plochy.py` → `plochy0.pkl`; značení: `znaceni*.py`.
+4. **Celý svět jedním příkazem:** `gen2/sestav_svet.sh` (~15 min): `uzly/najdi` → `uzly/resic` (povrch na zemi `plochy.pkl`, řešení uzlů) → `vyska` →
+   `koleje` → `uzly/teren` → `povrchy` → `tin` (síť povrchu s obrubníky) → `exp_povrch` → `budovy` → `vchody2` → `strecha_veci` → `rastry` →
+   `stavby` (+ `stavby_uzly`, `drobne`, `velke`) → `stromy` → `uzly/site` → `uzly/predmety` → `uzly/kontrola` → `auta_strecha` → `pocty` → `gen/pack`.
+   Okna vynechává `budovy.py` podle dveří a vrat z předchozího běhu, po změně půdorysů proto pustit dvakrát.
+5. Vozidla: `gen2/auta.py` (pole vzdáleností) a `auta_lod.mjs`; lidé `gen/lide/`, stromy `gen/strom/`.
+
+## Formáty (`web/data`)
+Binární soubory jsou gzip v base64 (`.bin.txt`), protože hostitel stránky jiné binární typy nepodává. Buňky po 128 m: `p_i_j.txt` povrch,
+`s_i_j.txt` stavby (sklad: 1. řádek JSON s odkazy, dál data). `domy.bin` všechny domy, `site.json` síť pro auta a chodce, `tram.json`, `bus.json`.
+
+## Výstupy
+`tools/sestav.py` složí `dist/` (jen čtené soubory) pro web, artefakt a program; `shell/` + `.github/workflows/windows.yml` z něj udělá `Barrandov.exe`.
+Vývoz do Unreal Engine: `tools/unreal/`, popis `docs/unreal/POZNATKY.md`. První verze: `docs/STAV_v1.md`.

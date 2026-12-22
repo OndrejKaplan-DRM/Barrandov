@@ -10,7 +10,7 @@ import numpy as np
 import shapely
 from shapely import STRtree
 
-from spolecne import OUT, T, X0, X1, Z0, Z1, nacti, scena, vystup
+from spolecne import OUT, T, X0, X1, Z0, Z1, nacti, scena, uloz, vystup
 
 YO = .12
 VRATA = [(96, 64, 44), (58, 88, 66), (124, 128, 130), (204, 203, 197), (56, 74, 104), (112, 44, 36), (150, 142, 124)]
@@ -38,6 +38,7 @@ class Drobne:
         b = a + ex * np.array([w["sir"] for w in self.w])[:, None]
         self.t = STRtree(shapely.linestrings(np.stack([a, b], 1)))
         self.uzly = json.load(open(OUT + "uzly/uzly.json", encoding="utf-8"))
+        self.vr = {}                                     # (dům, levý kraj, vzdálenost stěny): vrata a dveře
 
     def zem(self, x, z):
         return float(self.S.zem(np.array([x], float), np.array([z], float))[0]) + YO
@@ -83,7 +84,13 @@ class Drobne:
         if best is None:
             return None
         _, i, u0, u1 = best
-        return self.a[i] + self.ex[i] * u0, self.ex[i], self.n[i], u1 - u0, self.w[i]["y1"]
+        return self.a[i] + self.ex[i] * u0, self.ex[i], self.n[i], u1 - u0, self.w[i]["y1"], (i, u0)
+
+    def bez_okna(self, kde, u, w, y):
+        """Místo ve stěně, kde stojí vrata: příští výpočet domů tam okno nedá."""
+        i, u0 = kde
+        q = self.w[i]
+        self.vr.setdefault((q["b"], round(q["u0"], 1), round(q["d"], 1)), []).append((round(u0 + u, 2), round(w / 2 + .12, 2), round(q["y1"] - y - .15, 2)))
 
     # --- díly na stěnu: souřadnice u podél stěny zleva doprava při pohledu zvenku, o ven, y ---
     def ramec(self, p, ex, n):
@@ -148,7 +155,7 @@ class Drobne:
             if c is None:
                 n["bez"] += 1
                 continue
-            p, ex, nn, L, y1 = c
+            p, ex, nn, L, y1, kde = c
             m = p + ex * L / 2 + nn * .8
             y = self.zem(*m)
             v = y1 - y
@@ -164,11 +171,13 @@ class Drobne:
                     w = min(2.5, L / i - .32)
                     for j in range(i):
                         self.vrata(A, L * (j + .5) / i, y, w, h, nahoda(m[0], m[1], j) if nahoda(m[0], m[1], 7) < .45 else k)
+                        self.bez_okna(kde, L * (j + .5) / i, w, y + h)
                     n["garaz"] += 1
                 elif jt:
                     b = [(104, 112, 108), (72, 92, 78), (128, 130, 128), (150, 146, 134)][int(k * 3.99)]
                     h, u = min(2.08, v - .2), L * .5 if L < 3.4 else L * .34
                     self.dvere(A, u, y, min(1.5, L - .5), h, b, dvoje=True)
+                    self.bez_okna(kde, L / 2, L, y + v)
                     if h > 1.8:                          # výstražná tabulka
                         self.deska(A, u - .42, u - .20, y + 1.45, y + 1.65, .045, (232, 196, 40))
                     if L > 3.4:
@@ -177,9 +186,11 @@ class Drobne:
                 else:
                     h = min(1.96, v - .2)
                     self.dvere(A, L * .5 if L < 2.4 else L * .32, y, .88, h, [(104, 74, 50), (88, 92, 86), (70, 84, 96)][int(k * 2.99)])
+                    self.bez_okna(kde, L / 2, L, y + v)
                     if L > 2.9 and v > 2.1:
                         self.okenko(A, L * .72, y + 1.15, .75, .6)
                     n["kulna"] += 1
+        uloz("vrata.pkl", self.vr)
         print("drobné stavby", n)
 
     # --- výdejní boxy ---

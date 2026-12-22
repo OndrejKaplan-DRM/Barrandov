@@ -48,3 +48,12 @@ KOD = {100: "pole", 200: "les", 300: "trava", 400: "trava", 401: "trava", 402: "
        503: "zpevnena", 504: "voda", 600: "stavba", 601: "dum", 602: "stavba", 603: "zpevnena", 604: "dum", 700: "vozovka", 701: "vozovka",
        702: "chodnik", 703: "chodnik", 704: "parkoviste", 705: "trat", 900: "hriste", 901: "hriste", 902: "hriste", 1000: "trava",
        1001: "zpevnena", 1002: "zpevnena", 1003: "zpevnena", 1100: "zeleznice"}
+
+
+def rucni_fasady():
+    """Velké stavby, jejichž vzhled dávají uliční snímky: [(uzel, druh fasády, půdorys)] z tools/uzly/posudky.json."""
+    import shapely
+    zde = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly", "posudky.json")
+    J = {k: v["fasada"] for k, v in json.load(open(zde, encoding="utf-8")).items() if v.get("fasada")}
+    U = json.load(open(OUT + "uzly/uzly.json", encoding="utf-8"))
+    return [(u["id"], J[u["id"]], shapely.from_wkt(u["obrys"])) for u in U if u["id"] in J]

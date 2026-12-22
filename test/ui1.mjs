@@ -1,4 +1,0 @@
-import { page } from './ui.mjs'; const o = await page({ w: 1366, h: 768 }); const { pg } = o; await pg.waitForTimeout(3500); await pg.screenshot({ path: '/tmp/u0.jpg', type: 'jpeg', quality: 85, timeout: 120000 }).catch(e => console.log('snímek', String(e).slice(0, 200)));
-try { await pg.waitForFunction(() => window.__B?.ui, null, { timeout: 170000 }); } catch (e) { console.log('NENAČTENO', o.errs.slice(0, 5)); await o.close(); process.exit(1); }
-console.log(await pg.evaluate(() => { const B = __B; for (let i = 0; i < 3; i++) { B.step(.05); B.ui.update(.3, 60); } return { mode: B.kam.mode, p: B.kam.p.toArray().map(v => +v.toFixed(1)), jobs: B.A.st.done + '/' + B.A.st.total }; })); await pg.waitForTimeout(1600); await pg.screenshot({ path: '/tmp/u1.jpg', type: 'jpeg', quality: 85, timeout: 120000 });
-console.log([...new Set(o.errs)].slice(0, 6).join('\n')); await o.close();

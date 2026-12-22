@@ -17,7 +17,9 @@ from scipy.spatial import cKDTree
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon
 
-from exp_povrch import sklad
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
+
+from exp_povrch import sklad  # noqa: E402
 from plochy import cary
 from spolecne import DATA, OUT, X0, X1, Z0, Z1, nacti, scena, uloz, vystup
 from stavitel import Stavitel, zabal
@@ -900,8 +902,12 @@ def hlukove_steny(T):
     """Protihlukové stěny (IPR, výška v datech) podle místa: průsvitné u trati, dřevěné a betonové jinde."""
     O = json.load(open(W + "objekty.json"))
     n = 0
+    from velke import podle_snimku
     for w in O["hluk"]:
         P = np.array(w[2], float) * [1, -1]
+        if podle_snimku(sys.modules[__name__], P):       # stěny u K Barrandovu mají vlastní tvar
+            n += 1
+            continue
         h = float(np.clip(w[1] if isinstance(w[1], (int, float)) else 3., 1.5, 6))
         l = LineString(P)
         if l.length < 3:
@@ -931,8 +937,7 @@ def hlukove_steny(T):
             elif d < 14 and 2830 < s < 3200:
                 zed(P, y - .4, yk + h, .18, (74, 58, 46), "drevo", rimsa=False)
             else:
-                hn = 380 < P[0][0] < 760 and -420 < P[0][1] < -40
-                zed(P, y - .4, yk + h, .22, (122, 88, 72) if hn else (176, 172, 162), "trapez" if hn else "lamely", rimsa=not hn)
+                zed(P, y - .4, yk + h, .22, (176, 172, 162), "lamely")
     print("hlukové stěny", n)
 
 
@@ -1052,7 +1057,6 @@ UZ = {}
 
 def nacti_uzly():
     """Řešení víceúrovňových míst a okolí, kde si zábradlí a zdi staví samo."""
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
     import podchody
     with open(OUT + "uzly/reseni.pkl", "rb") as f:
         R = pickle.load(f)
@@ -1103,7 +1107,10 @@ def main():
     ploty_a_zdi(T)
     osy = uzly.vse()
     from drobne import Drobne
-    Drobne(sys.modules[__name__]).vse()
+    from velke import Velke
+    dr = Drobne(sys.modules[__name__])
+    dr.vse()
+    Velke(sys.modules[__name__], dr).vse()
     uloz_vse(pr, [tunel_osa(T, *t) for t in Tn], osy)
 
 

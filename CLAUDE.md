@@ -5,7 +5,8 @@ stejný svět se vyváží do Unreal Engine 5. Zadavatel: Ondřej Kaplan (česky
 Cíl, na kterém záleží: **co nejvěrnější a nejrealističtější vzhled a žádné zjevné chyby**. Kritika první verze: `docs/ZADANI.md`.
 
 **Než začneš, přečti:** `TODO.md` (stav a plán), `.std/lessons.md`, `.std/digest.md` (Varování), `DECISIONS.md` (proč to tak je),
-podle úkolu `ARCHITECTURE.md`, `docs/PODKLADY.md` (odkud jsou data a jak je stáhnout), `docs/unreal/POZNATKY.md` (Unreal).
+podle úkolu `ARCHITECTURE.md`, `docs/PODKLADY.md` (odkud jsou data a jak je stáhnout), `docs/UZLY.md` (mosty, podchody, průchody, garáže),
+`docs/unreal/POZNATKY.md` (Unreal).
 
 ## Začátek a konec sešny
 1. Připoj `OndrejKaplan-DRM/STANDARDS` (`add_repo`, push) a naklonuj ho; nástroj `python3 <standards>/scripts/std.py`.
@@ -17,8 +18,9 @@ podle úkolu `ARCHITECTURE.md`, `docs/PODKLADY.md` (odkud jsou data a jak je st�
 ## Kde co je
 | Co | Kde |
 |---|---|
-| Aplikace (ES moduly) | `src/`, vstup `src/start.js`, stránka `index.html` |
-| Výroba dat (Python) | `tools/gen/` |
+| Aplikace (ES moduly) | `src/`, vstup `src/start.js`, stránka `web/index.html`, zkušební stránka `web/dev.html` |
+| Výroba dat (Python, C) | `tools/gen/` (podklady), `tools/gen2/` (svět verze 2, vše naráz `sestav_svet.sh`), `tools/uzly/` (víceúrovňová místa) |
+| Sestavení stránky a programu | `tools/sestav.py` → `dist/` |
 | Vývoz pro Unreal | `tools/unreal/`, projekt `unreal/BarrandovUE/` |
 | Program pro Windows (Electron) | `shell/`, sestavuje `.github/workflows/windows.yml` |
 | Zkoušky | `test/` |
@@ -29,7 +31,16 @@ podle úkolu `ARCHITECTURE.md`, `docs/PODKLADY.md` (odkud jsou data a jak je st�
 UTM 33N, počátek O = (455400, 5542500). Scéna: x = E − 455400, z = −(N − 5542500) (jih +), y = výška − 300 m. Unreal: X = 100·x, Y = 100·z,
 Z = 100·y (cm). Vpravo od směru jízdy (dx, dz) je (−dz, dx). Instance: úhel `a`, místní +z → (sin a, cos a) v (x, z).
 
+## Pracovní složka v kontejneru
+`/home/claude/barrandov`: `web/` (`js` → `src/`, `data/` vyrobená data, `lib/`, `font/`), `v2/` mezivýsledky, `data/` podklady (`$BARRANDOV_DATA`). V nové sešně:
+`git clone` → data z větve `data` stačí na práci s aplikací; na přepočet světa je nutné znovu stáhnout podklady (`docs/PODKLADY.md`, jednotky GB).
+
+## Zkoušky
+`test/`: `h.mjs` (server a prohlížeč bez grafické karty), `v.mjs` (snímky z daných pohledů), `hra.mjs` (pohyb, čas, vůz, auto, tunel, rozhraní), `volani.mjs`
+(počet kreslení), `prof.mjs`. Změna vzhledu = snímek ze stejného místa před a po, a **podívat se na něj**. Změna světa = `tools/uzly/kontrola.py`.
+
 ## Pravidla
+0. U každé vrstvy vědět, jestli popisuje **pohled shora**, nebo **stav na zemi** (pod mosty, v podchodech, v podloubí). Viz `docs/UZLY.md`.
 1. Tvary z přesných podkladů a ze stavebních zvyklostí, ne z obrázků. Fotografie slouží k měření barev, typů a rozmístění, nikdy jako textura domu.
 2. Google Earth a Street View nepoužívat jako zdroj (podmínky zakazují obkreslování); náhrada: technická mapa, 3D síť IPR, snímky Panoramax.
 3. Každý vnější zdroj do `CREDITS.md` a `credits.json`. Vozidla jsou vlastní tvary bez značek.

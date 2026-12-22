@@ -135,6 +135,11 @@ def profil(z, um, ramena, schody):
             if b - a > 2:
                 L = max(b - a, dh / .56)
                 R = [(a, a + L)] if dh < 2.4 else [(a, a + (L - 1.4) / 2), (a + (L + 1.4) / 2, a + L)]
+    dh = z["y1"] - z["y0"]
+    if not R and dh > .16 * (z["u1"] - um):               # na rampu moc příkré: ramena 1 : 2, nad 2,4 m s mezipodestou
+        L, a = dh / .5, um + .3
+        R = [(a, a + L)] if dh < 2.4 else [(a, a + L / 2), (a + L / 2 + 1.4, a + L + 1.4)]
+        z["u1"] = max(z["u1"], R[-1][1])
     if not R:
         return [(z["u0"], z["y0"], "rovina"), (um, z["y0"], "rampa"), (z["u1"], z["y1"], "konec")]
     R.sort()
@@ -177,13 +182,19 @@ def res(Z, u, ramena):
             for z in zz:
                 sm = -1 if (-t) @ z["n"] < 0 else 1        # strana zářezu, na které je tubus
                 um = 0.
-                if len(zz) == 1 and abs(z["u0"] + w / 2) < 1.8:
+                if t @ z["e"] > .85:                     # přístup pokračuje v ose tubusu: ústí je v čele
+                    sm, z["u0"] = 0, max(z["u0"], -.2)
+                    um = z["u0"] - w / 2 - .2
+                elif len(zz) == 1 and abs(z["u0"] + w / 2) < 1.8:
                     um = z["u0"] + w / 2 + .12
                 z["strana"], z["um"] = sm, um
                 z["profil"] = profil(z, um + w / 2 + .25, ramena, z.pop("schody_osm"))
             z = zz[0]
-            ust = z["o"] + z["e"] * z["um"] + z["n"] * (z["v1"] if z["strana"] > 0 else z["v0"])
-            K.append(dict(typ="zarez", zarezy=zz, bod=ust, smer=-z["n"] * z["strana"], y=z["y0"]))
+            if z["strana"]:
+                ust, smer = z["o"] + z["e"] * z["um"] + z["n"] * (z["v1"] if z["strana"] > 0 else z["v0"]), -z["n"] * z["strana"]
+            else:
+                ust, smer = z["o"] + z["e"] * z["u0"] + z["n"] * (z["v0"] + z["v1"]) / 2, z["e"]
+            K.append(dict(typ="zarez", zarezy=zz, bod=ust, smer=smer, y=z["y0"]))
         else:
             # v náspu: úroveň cesty 1–4 m před portálem
             q = E + t * np.array([[1.], [2.], [3.5]])

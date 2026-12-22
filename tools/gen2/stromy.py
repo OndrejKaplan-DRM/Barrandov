@@ -3,6 +3,8 @@
 Výstup ve formátu aplikace: stromy.bin (jednotlivé stromy v obci), okolni.bin (les a krajina, dávky), kere.bin.
 """
 import json
+import os
+import pickle
 import sys
 
 import cv2
@@ -10,10 +12,12 @@ import numpy as np
 import shapely
 from shapely import STRtree
 
-from spolecne import DATA, OUT, T, X0, X1, Z0, Z1, nacti, scena, vystup
+from spolecne import DATA, OUT, T, X0, X1, Z0, Z1, nacti, scena, uloz_json, vystup
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
 W = "/home/claude/barrandov/web/data/"
 AX, AZ = -2304., -1792.
+LANA = [(449., -112., 14.)]                              # pylon a závěsy lávky: ve výškovém modelu vypadají jako koruna
 
 
 def dal(maska):
@@ -42,10 +46,16 @@ def main():
     # domy, mosty a okolí drátů pryč
     m = np.zeros((h, w), np.uint8)
     f = lambda c: np.round((np.asarray(c)[:, :2] - (X0, Z0)) * 2 * 16 - 8).astype(np.int32)
-    for p in vystup("plochy.pkl"):
+    for p in vystup("plochy0.pkl"):                      # pohled shora: i mostovky, jejichž výška by jinak vypadala jako koruna
         if p[0] in ("dum", "stavba"):
             for g in shapely.get_parts(p[2]):
                 cv2.fillPoly(m, [f(g.exterior.coords)], 1, 8, 4)
+    with open(OUT + "uzly/reseni.pkl", "rb") as q:        # mostovky přesně, i ty, které technická mapa vede jako silnici
+        for r in pickle.load(q)["mosty"]:
+            for g in shapely.get_parts(r["mostovka"].buffer(.6)):
+                cv2.fillPoly(m, [f(g.exterior.coords)], 1, 8, 4)
+    for x, z, r in LANA:
+        cv2.circle(m, (int((x - X0) * 2), int((z - Z0) * 2)), int(r * 2), 1, -1)
     m = cv2.dilate(m, np.ones((5, 5), np.uint8))
     C[m > 0] = 0
     C[tr == T["voda"]] = 0
@@ -162,6 +172,7 @@ def main():
     b = np.zeros(int(s.sum()), dtype=[("x", "<i2"), ("n", "<i2"), ("h", "u1"), ("t", "u1")])
     b["x"], b["n"], b["h"], b["t"] = np.round(kx[s] * 10), np.round(-kz[s] * 10), np.clip(np.round(kv[s] * 100), 50, 255), rng.integers(0, 256, int(s.sum()))
     b.tofile(W + "kere.bin")
+    uloz_json("pocty_stromy.json", dict(stromy=int(bl.sum()) + len(o), kere=len(b)))
     print("jednotlivě", int(bl.sum()), "v dávkách", len(o), "keřů", len(b))
 
 

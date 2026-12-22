@@ -1,0 +1,28 @@
+{
+  "name": "barrandov-shell",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Barrandov – živý model pražského sídliště, program pro Windows bez instalace",
+  "main": "main.cjs",
+  "author": "Ondřej Kaplan",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron . --okno",
+    "zkouska": "electron . --zkouska=../ci-snimek.jpg",
+    "dist:win": "electron-builder --win portable --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "cz.kaplan.barrandov",
+    "productName": "Barrandov",
+    "directories": { "output": "release" },
+    "files": ["main.cjs", "preload.cjs", "package.json", "icon.png"],
+    "extraResources": [{ "from": "../dist", "to": "svet" }],
+    "electronLanguages": ["cs", "en-US"],
+    "win": { "target": ["portable"], "icon": "icon.png" },
+    "portable": { "artifactName": "Barrandov-${version}.exe" }
+  }
+}

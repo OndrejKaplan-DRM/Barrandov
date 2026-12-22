@@ -20,8 +20,8 @@ from shapely import STRtree
 sys.path.insert(0, "/home/claude/barrandov/gen")
 import walls  # noqa: E402
 
-from budovy0 import nahore, pudorys  # noqa: E402
-from spolecne import BUNKA, DATA, O, OUT, X0, X1, Z0, Z1, nacti, uloz, vystup  # noqa: E402
+from budovy0 import nahore, orientuj, pudorys  # noqa: E402
+from spolecne import BUNKA, DATA, O, OUT, X0, X1, Z0, Z1, nacti, rucni_fasady, uloz, vystup  # noqa: E402
 
 W_ = "/home/claude/barrandov/web/data/"
 NOVY = .3                                                    # omítka novostavby: bez větracích otvorů pod atikou
@@ -29,6 +29,10 @@ STYL = {"omitka": 0, "panel": 1, "cihla": 2, "plech": 3, "drevo": 4, "dvere": 5,
 DRUH = {"stena": 0, "plocha": 1, "taska": 2, "plech": 3, "atika": 4, "hladka": 5}
 H = np.load(OUT + "vyska.npy", mmap_mode="r")
 RNG = np.random.RandomState(7)
+
+
+RUCNI = dict(pasy=(.30, .30, .285), zebra=(.20, .13, .10))   # základní barva (lineární) staveb s ruční fasádou
+TMAVE = {332675}                                         # novostavby, které jsou tmavé doopravdy (ověřeno na uličních snímcích)
 
 
 def zem(x, z):
@@ -287,10 +291,11 @@ def main():
     td = STRtree(dumy)
     B, A = nacti("bud3d.pkl")
     fas, bar = vystup("fasady3.pkl"), vystup("barvy.pkl")
-    try:
-        dvere = vystup("dvere.pkl")                     # z předchozího běhu vchody2.py: kde jsou dveře, není okno
-    except FileNotFoundError:
-        dvere = {}
+    dvere = {}
+    for jm in ("dvere.pkl", "vrata.pkl"):                # z předchozího běhu (vchody2.py, drobne.py): kde jsou dveře a vrata, není okno
+        if os.path.exists(OUT + jm):
+            for kl, v in vystup(jm).items():
+                dvere[kl] = dvere.get(kl, []) + v
     typ_b = defaultdict(dict)
     for (b, i), r in fas.items():
         typ_b[b][i] = r
@@ -316,7 +321,19 @@ def main():
         s = shapely.area(shapely.intersection(dumy[j], P3[n])).sum() if len(j) else 0
         if s < .35 * P3[n].area and k not in typ_b:
             pryc.add(k)
-    print("zbourané nebo změněné", len(pryc), flush=True)
+    # velké stavby podle uličních snímků: barva bez oken, zbytek dodá velke.py; garáže s parkovištěm na střeše jsou součást terénu
+    rucni, strecha_g = {}, []
+    for _, druh_f, g in rucni_fasady():
+        for n in t3.query(g, predicate="intersects"):
+            if shapely.intersection(g, P3[n]).area > .5 * P3[n].area:
+                if druh_f == "strecha":
+                    pryc.add(ids[n])
+                else:
+                    rucni[ids[n]] = RUCNI[druh_f]
+        if druh_f == "strecha":
+            strecha_g.append(g)
+    strecha_g = shapely.union_all(strecha_g).buffer(.5)
+    print("zbourané nebo změněné", len(pryc), "ruční fasády", len(rucni), flush=True)
     Y = np.array([D[k]["ymax"] for k in ids])
 
     def soused(x, z, y, k0):
@@ -378,7 +395,7 @@ def main():
         si = cell[ci]
         r = np.random.RandomState(k % 2**31)
         kod = d["at"].get("KOD_label") or ""
-        q = B[k]
+        q = B[k] if k in ids_a else orientuj(B[k])[0]    # stěny modelu mimo sídliště míří většinou dovnitř
         zd, stT, stN = walls.planes(q)
         zd = [z for w in zd for z in walls.split_runs(w)]
         T3 = lambda t: np.stack([t[..., 0] - O[0], t[..., 2] - 300, O[1] - t[..., 1]], -1)
@@ -409,9 +426,13 @@ def main():
             if not je_a:
                 hlavni = np.array([[.70, .68, .63], [.62, .56, .46], [.72, .71, .69], [.66, .62, .48], [.58, .57, .55]][r.randint(5)]) * r.uniform(.94, 1.04)
             else:
-                hlavni = np.clip(hlavni / max(hlavni.max(), 1e-3) * np.clip(hlavni.max(), .46, .72), .05, .74)
+                # tmavý odečet zesvětlit jen tehdy, když je tmavá celá paleta (podexponovaný snímek), ne skutečně tmavý dům
+                dole = .05 if k in TMAVE or (pal @ [.2126, .7152, .0722]).max() > .4 else .46
+                hlavni = np.clip(hlavni / max(hlavni.max(), 1e-3) * np.clip(hlavni.max(), dole, .72), .05, .74)
             STD = raz_noveho(r, T, hlavni, np.hypot(c.x + 1100, c.y - 330) < 95)
             styl = NOVY
+        if k in rucni:
+            druh, hlavni, styl, je_a, je_novy = "rucni", np.array(rucni[k]), STYL["omitka"], False, False
         ndum += 1
         mx = T.barva(hlavni)
         for iw, w in enumerate(zd):
@@ -553,7 +574,7 @@ def main():
     dmp = np.load(DATA + "vysky_dmp_05m.npy", mmap_mode="r")
     nov = 0
     for p in dumy:
-        if p.area < 9 or not (X0 + 3 < p.bounds[0] and p.bounds[2] < X1 - 3 and Z0 + 3 < p.bounds[1] and p.bounds[3] < Z1 - 3):
+        if p.area < 9 or strecha_g.contains(p.centroid) or not (X0 + 3 < p.bounds[0] and p.bounds[2] < X1 - 3 and Z0 + 3 < p.bounds[1] and p.bounds[3] < Z1 - 3):
             continue
         j = t3.query(p, predicate="intersects")
         j = [q for q in j if ids[q] not in pryc]

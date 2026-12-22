@@ -1,0 +1,3 @@
+// Náhled aut: node auta.mjs typ,typ [lod] [zebra] [pohledy JSON] → /tmp/auto_<typ>.jpg
+import { open } from './h.mjs'; import fs from 'fs';
+for (const t of process.argv[2].split(',')) { const o = await open({ w: 800, h: 600, page: 'auta_nahled.html', q: `x&typ=${t}&lod=${process.argv[3] || 0}&zebra=${process.argv[4] || 0}${process.argv[5] ? '&pohledy=' + encodeURIComponent(process.argv[5]) : ''}` }); const u = await o.pg.evaluate(() => document.querySelector('#c').toDataURL('image/jpeg', .9)); fs.writeFileSync(`/tmp/auto_${t}.jpg`, Buffer.from(u.split(',')[1], 'base64')); if (o.errs.length) console.log(o.errs.slice(0, 3)); await o.close(); }

@@ -1,12 +1,16 @@
 {
-  "about": "Manifest assetů (standard I1). Každé použité dílo: cesta nebo vzor cesty, co to je, autor, licence jako SPDX, zdroj, úpravy. Licence ve složce balíku (LICENSE, credits.md) pokrývá celý balík.",
+  "about": "Manifest cizích děl a dat (standard I1); čitelně v CREDITS.md",
   "items": [
-    {"path": "assets/models/barrel.glb", "what": "Sud", "author": "Quaternius", "license": "CC0-1.0",
-     "source": "https://quaternius.com/", "modified": "decimace na 1,2k trojúhelníků, nový materiál"},
-    {"path": "assets/textures/brick_*", "what": "Cihly", "author": "Poly Haven", "license": "CC0-1.0",
-     "source": "https://polyhaven.com/", "modified": "zmenšeno na 1k, WebP"},
-    {"path": "assets/sfx/door.ogg", "what": "Zvuk dveří", "author": "jméno z Freesound", "license": "CC-BY-4.0",
-     "source": "https://freesound.org/...", "modified": "zkráceno, Opus", "attribution": "uvést v O aplikaci"},
-    {"path": "node:three", "what": "Three.js", "author": "three.js authors", "license": "MIT", "source": "https://threejs.org/"}
+    {"path": "data:ipr", "what": "Digitální technická mapa Prahy, 3D model budov a mostů, fotogrammetrická síť 2023", "author": "IPR Praha", "license": "CC-BY-4.0", "source": "https://geoportalpraha.cz", "modified": "odvozená geometrie, odečty barev a otvorů", "attribution": "Datový podklad © IPR Praha, CC BY 4.0"},
+    {"path": "data:cuzk", "what": "DMR 5G, DMP 1G, Ortofoto ČR, RÚIAN", "author": "ČÚZK", "license": "CC-BY-4.0", "source": "https://geoportal.cuzk.cz", "modified": "odvozený terén, stromy, barvy střech", "attribution": "© ČÚZK"},
+    {"path": "data:osm", "what": "OpenStreetMap", "author": "přispěvatelé OpenStreetMap", "license": "ODbL-1.0", "source": "https://www.openstreetmap.org/copyright", "modified": "síť ulic a cest", "attribution": "© přispěvatelé OpenStreetMap"},
+    {"path": "data:pid", "what": "Jízdní řády PID (GTFS)", "author": "ROPID", "license": "LicenseRef-otevrena-data", "source": "https://pid.cz/o-systemu/opendata/", "attribution": "© ROPID"},
+    {"path": "podklad:panoramax", "what": "Uliční snímky (nejsou součástí aplikace)", "author": "přispěvatelé Panoramax, hlavně Ondřej Lopatka", "license": "CC-BY-SA-4.0", "source": "https://panoramax.xyz", "modified": "jen měření a ověření"},
+    {"path": "data/lide*", "what": "Postavy a pohyb Rocketbox", "author": "Microsoft", "license": "MIT", "source": "https://github.com/microsoft/Microsoft-Rocketbox", "modified": "zmenšení, atlas textur"},
+    {"path": "data/strom*, data/listi.webp, data/impostor.webp", "what": "Stromy EZ-Tree", "author": "Daniel Greenheck", "license": "MIT", "source": "https://github.com/dgreenheck/ez-tree", "modified": "vlastní druhy, úrovně detailu"},
+    {"path": "data/povB_*, data/povN.webp", "what": "Materiály povrchů", "author": "Poly Haven", "license": "CC0-1.0", "source": "https://polyhaven.com", "modified": "zmenšeno, složeno do pole"},
+    {"path": "lib/three.module.min.js", "what": "Three.js r188", "author": "three.js authors", "license": "MIT", "source": "https://threejs.org", "modified": "sestaveno do jednoho souboru"},
+    {"path": "font/bsc-*.woff2", "what": "Barlow Semi Condensed", "author": "Jeremy Tribby", "license": "OFL-1.1", "source": "https://github.com/jpt/barlow", "modified": "beze změny"},
+    {"path": "node:electron", "what": "Electron", "author": "OpenJS Foundation", "license": "MIT", "source": "https://www.electronjs.org", "modified": "obal programu pro Windows"}
   ]
 }

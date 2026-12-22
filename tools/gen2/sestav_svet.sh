@@ -12,13 +12,16 @@ k python3 ../uzly/teren.py
 k python3 povrchy.py
 k python3 tin.py vse
 k python3 exp_povrch.py tin
-k python3 budovy.py
+k python3 budovy.py               # okna vynechává podle dveří a vrat z předchozího běhu
 k python3 vchody2.py
 k python3 strecha_veci.py
 k python3 rastry.py
 k python3 stavby.py
 k python3 stromy.py
 k python3 ../uzly/site.py
+k python3 ../uzly/predmety.py
 k python3 ../uzly/kontrola.py
+k python3 auta_strecha.py
+k python3 pocty.py
 (cd /home/claude/barrandov/gen && python3 pack.py | tail -1)
 echo KONEC

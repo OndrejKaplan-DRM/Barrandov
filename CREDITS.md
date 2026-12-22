@@ -1,0 +1,17 @@
+# Cizí data a díla
+
+Strojově v `credits.json`. Vozidla, výdejní boxy a čerpací stanice jsou vlastní tvary bez značek.
+
+| Co | Autor | Licence | Zdroj | K čemu |
+|---|---|---|---|---|
+| Digitální technická mapa Prahy, 3D model budov a mostů, fotogrammetrická síť 2023, protihlukové stěny | IPR Praha | CC BY 4.0 | https://geoportalpraha.cz | obrubníky, vozovky, půdorysy, tvary domů, mostovky; ze sítě jen odečty oken, lodžií a barev |
+| DMR 5G, DMP 1G, Ortofoto ČR, RÚIAN | © ČÚZK | CC BY 4.0 | https://geoportal.cuzk.cz | terén, výšky stromů, barvy střech, adresy, stáří a druh staveb |
+| OpenStreetMap | přispěvatelé OpenStreetMap | ODbL 1.0 | https://www.openstreetmap.org/copyright | síť ulic a cest, místa, podchody |
+| Jízdní řády PID (GTFS) | ROPID | otevřená data | https://pid.cz/o-systemu/opendata/ | tramvaje a autobusy |
+| Uliční snímky Panoramax | autoři u snímků, hlavně Ondřej Lopatka | CC BY-SA 4.0 | https://panoramax.xyz | jen k ověření tvarů a měření barev, snímky nejsou součástí programu |
+| Rocketbox | Microsoft | MIT | https://github.com/microsoft/Microsoft-Rocketbox | postavy a jejich pohyb |
+| EZ-Tree | Daniel Greenheck | MIT | https://github.com/dgreenheck/ez-tree | tvary stromů |
+| Materiály povrchů | Poly Haven | CC0 | https://polyhaven.com | asfalt, dlažba, omítka, tráva |
+| Three.js r188 | autoři three.js | MIT | https://threejs.org | vykreslování |
+| Barlow Semi Condensed | Jeremy Tribby | OFL 1.1 | https://github.com/jpt/barlow | písmo |
+| Electron | OpenJS Foundation | MIT | https://www.electronjs.org | obal pro Windows |
