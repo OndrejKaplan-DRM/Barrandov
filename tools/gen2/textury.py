@@ -38,6 +38,35 @@ def mapy(n):
     return o
 
 
+def parketa():
+    """Vlastní dlažba 20 × 10 cm kladená na parketu po dvojicích (tak je na Barrandově): barva a sklon hran, 2,4 m."""
+    n = 1024
+    g = (np.arange(n) + .5) / n * 2.4
+    x, y = np.meshgrid(g, g)
+    i, j = (x // .2).astype(int), (y // .2).astype(int)
+    u, v = x % .2, y % .2
+    o = (i + j) % 2 == 0
+    a, b = np.where(o, u, v), np.where(o, v, u)          # a podél kostky, b napříč dvojicí
+    k = (b // .1).astype(int)
+    b = b % .1
+    r = np.random.RandomState(3).rand(12, 12, 2, 3)[j, i, k]
+    d = np.minimum(np.minimum(a, .2 - a), np.minimum(b, .1 - b))
+    h = np.clip((d - .0015) / .005, 0, 1)
+    h = h * h * (3 - 2 * h) * .004 + (r[..., 0] - .5) * .0016
+    s = cv2.resize(cv2.imread(mapy("concrete_floor_02")["diff"], 0), (n, n), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    s = s - cv2.GaussianBlur(s, (0, 0), 24)
+    al = (.86 + .28 * r[..., 1]) * (1 + s * 1.6)
+    sp = np.clip((.0035 - d) / .002, 0, 1)
+    al = al * (1 - sp * .62)
+    lin = np.stack([al * (1 + .05 * (r[..., 2] - .5)), al, al * (1 - .05 * (r[..., 2] - .5))], -1)
+    h = h + s * .0008
+    dx = np.roll(h, -1, 1) - np.roll(h, 1, 1)
+    dy = np.roll(h, -1, 0) - np.roll(h, 1, 0)
+    q = 2 * 2.4 / n
+    N_ = np.stack([-dx / q, dy / q, np.ones_like(h)], -1)
+    return lin, N_ / np.linalg.norm(N_, axis=-1, keepdims=True)
+
+
 def main():
     info = json.load(u.urlopen(u.Request("https://api.polyhaven.com/assets?t=textures", headers=UA), timeout=60))
     B, NX, T = [], [], []
@@ -48,6 +77,9 @@ def main():
         if "ao" in m:
             ao = cv2.resize(cv2.imread(m["ao"], 0), (S, S), interpolation=cv2.INTER_AREA).astype(np.float32)[..., None] / 255
             lin = lin * (.45 + .55 * ao)
+        vl = parketa() if n == "herringbone_pavement_02" else None
+        if vl:
+            lin = vl[0].astype(np.float32)
         # velké skvrny pryč, aby se opakování dlaždice neprozradilo
         if n not in ("bitumen", "clay_roof_tiles_02", "brick_wall_10", "box_profile_metal_sheet"):
             p = np.pad(lin, ((S // 2, S // 2), (S // 2, S // 2), (0, 0)), mode="wrap")
@@ -60,6 +92,8 @@ def main():
         s = np.where(lin <= .0031308, lin * 12.92, 1.055 * lin ** (1 / 2.4) - .055)
         B.append(np.round(s * 255).astype(np.uint8))
         nn = cv2.resize(cv2.imread(m["nor"]), (N, N), interpolation=cv2.INTER_AREA)
+        if vl:
+            nn = cv2.resize(np.round((vl[1][..., [2, 1, 0]] * .5 + .5) * 255).astype(np.uint8), (N, N), interpolation=cv2.INTER_AREA)
         NX += [nn[:, :, 2], nn[:, :, 1]]
         T.append(dict(n=n, m=round(info[n]["dimensions"][0] / 1000, 3), prumer=[round(float(x), 4) for x in st[::-1]]))
         print(n, T[-1]["m"], T[-1]["prumer"], flush=True)

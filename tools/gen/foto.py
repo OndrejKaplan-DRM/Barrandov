@@ -2,6 +2,24 @@
 # python3 foto.py výstup.jpg x z [počet] [min_dálka] [max_dálka]
 import pickle, sys, os, math, urllib.request as u, cv2, numpy as np
 D='/home/claude/barrandov/data/panoramax/'; P=pickle.load(open(D+'p.pkl','rb')); UA={'User-Agent':'barrandov-sim/2.0 (https://github.com/OndrejKaplan-DRM/Barrandov)'}
+def smery():
+    # azimut v metadatech bývá posunutý; u jedoucího auta i chodce ho nahradí směr pohybu mezi sousedními snímky
+    from datetime import datetime
+    T=[]
+    for i,p in enumerate(P):
+        try: T.append((datetime.fromisoformat(p[5]).timestamp(),i))
+        except Exception: pass
+    T.sort(); n=0
+    for k,(t,i) in enumerate(T):
+        q=[]
+        for d in range(-6,7):
+            if d and 0<=k+d<len(T) and abs(T[k+d][0]-t)<9:
+                b=P[T[k+d][1]]; dx=(b[1]-P[i][1])*(1 if d>0 else -1); dn=(b[2]-P[i][2])*(1 if d>0 else -1); L=math.hypot(dx,dn)
+                if 2<L<60: q.append((dx/L,dn/L))
+        if len(q)>1:
+            x=sum(a for a,_ in q)/len(q); y=sum(b for _,b in q)/len(q)
+            if math.hypot(x,y)>.9: P[i]=list(P[i]); P[i][3]=math.degrees(math.atan2(x,y))%360; n+=1
+    return n
 def soubor(p,velikost='sd'):
     f=D+velikost+'/'+p[0]+'.jpg'
     if not os.path.exists(f):
@@ -11,6 +29,7 @@ def soubor(p,velikost='sd'):
             except Exception as e: err=e
         else: print('chyba',err); return None
     return f
+smery()
 def miri(x,z,n=6,a=8,b=70,krok=6):
     L=[]
     for p in P:

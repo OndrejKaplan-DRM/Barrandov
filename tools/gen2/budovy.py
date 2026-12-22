@@ -183,6 +183,10 @@ def main():
     td = STRtree(dumy)
     B, A = nacti("bud3d.pkl")
     fas, bar = vystup("fasady3.pkl"), vystup("barvy.pkl")
+    try:
+        dvere = vystup("dvere.pkl")                     # z předchozího běhu vchody2.py: kde jsou dveře, není okno
+    except FileNotFoundError:
+        dvere = {}
     typ_b = defaultdict(dict)
     for (b, i), r in fas.items():
         typ_b[b][i] = r
@@ -216,7 +220,7 @@ def main():
         j = t3.query(shapely.Point(x, z), predicate="within")
         return any(ids[q] != k0 and ids[q] not in pryc and Y[q] > y for q in j)
     cell = defaultdict(Sit)
-    info, lodz, stin = [], [], []
+    info, lodz = [], []
     strechy = []                                        # ploché střechy ke spojení mezi sekcemi
 
     orto_cache = {}
@@ -314,7 +318,8 @@ def main():
                 t = t.copy()
                 t[..., 1] = np.where(t[..., 1] < y0 + .05, g - .8, t[..., 1])
                 y0 = g - .8
-            stin.append(1)
+            dd = float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
+            dvr = dvere.get((k, round(u0, 1), round(dd, 1)), ())
             if f is not None and iw in J and (f["okna"] or f["lod"] or sir > 3):
                 P, yp, nk, par = f["P"], f["yp"], f["nk"], f["par"]
                 pole = pi[J[iw]]
@@ -330,7 +335,7 @@ def main():
                         if s - o["h"] < .05 or s > zeme - .35:
                             continue
                         jist = o["vid"][kk] > .7 and o["m"][kk] < 1.12 and o["m"][kk] >= 0
-                        if vet < .45 and jist:
+                        if jist and vet < .45 and f["sila"] < 12:
                             continue
                         mk |= 1 << kk
                     if mk:
@@ -357,6 +362,7 @@ def main():
                                 xl = (l["x0"] + l["x1"]) / 2
                                 b2 = ex * (u0 + xl) + np.array([n3[0], n3[2]]) * float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
                                 lodz.append([b2[0], y1 - yp - kk * P, b2[1], float(np.arctan2(n3[0], n3[2])), min(sir, l["x1"]) - max(0, l["x0"]), pr, zi, (k * 7 + iw) % 97])
+                bez_oken(O_, dvr, yp, P)
                 O_.sort(key=lambda o: o[0])
                 sp = [(a_[1] + b_[0]) / 2 for a_, b_ in zip(O_[:-1], O_[1:]) if b_[0] - a_[1] > .5] if styl == 1 else []
                 if styl == 1 and not O_:
@@ -367,7 +373,8 @@ def main():
                 dr = druh if not je_a else "slepa"
                 P, yp, nk, O_ = obecny(sir, y1 - g, dr, r, patra)
                 hl = [o for o in O_ if not soused(*(ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * (float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])) + .9)), y1 - 1.5, k)]
-                pid = T.panel(sir, y1 - y0, P, yp, nk, styl if dr != "slepa" else styl, hl, None, zakl=hlavni)
+                bez_oken(hl, dvr, yp, P)
+                pid = T.panel(sir, y1 - y0, P, yp, nk, styl, hl, None, zakl=hlavni)
                 info.append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in hl]))
             stena(si, k, t, n3, ex, u0, y1, pid)
         # střechy
@@ -528,6 +535,16 @@ def main():
     uloz("budovy.pkl", dict(info=info, lodz=np.array(lodz, np.float32), pal=np.array(T.pal), strechy=[(s["p"], s["y"], s["b"], s["a"]) for s in strechy]))
     vyvoz(T, cell, lodz)
     print("hotovo %.0f s" % (time.time() - t0))
+
+
+def bez_oken(O_, dvr, yp, P):
+    """Vyřadí okna, která by byla v místě dveří."""
+    for u, h, y in dvr:
+        for o in O_:
+            if o[0] < u + h and o[1] > u - h:
+                for kk in range(31):
+                    if o[8] >> kk & 1 and yp + o[7] + kk * P - o[2] > y:
+                        o[8] &= ~(1 << kk)
 
 
 def posun_masky(o, yp, P, nk, par, zdroj, zeme):

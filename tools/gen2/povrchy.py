@@ -33,8 +33,89 @@ def osm_cesty():
     return np.array(L, object), A
 
 
+def trat_materialy(out):
+    """Tramvajové těleso: rozdělit podle staničení na štěrk, trávník, dlažbu a kostky."""
+    from koleje import TYPY, typ_v
+    from scipy.spatial import cKDTree
+    A = vystup("osy.pkl")["A"]
+    t = cKDTree(A["P"])
+    d = np.gradient(A["P"], axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    rezy = []
+    for m, _ in TYPY[:-1]:
+        i = int(np.searchsorted(A["s"], m))
+        n = np.array([-d[i, 1], d[i, 0]])
+        rezy.append(shapely.LineString([A["P"][i] - n * 14, A["P"][i] + n * 14]))
+    R = shapely.union_all(rezy)
+    o = []
+    for m, p in out:
+        if m != M["sterk"] or p.distance(shapely.Point(A["P"][0])) > 9000:
+            o.append((m, p))
+            continue
+        if shapely.distance(p, shapely.LineString(A["P"][::10])) > 20:
+            o.append((m, p))
+            continue
+        for q in shapely.get_parts(shapely.polygonize([shapely.union_all([shapely.boundary(p), R.intersection(p.buffer(.01))], grid_size=.004)])):
+            c = q.representative_point()
+            if not p.contains(c):
+                continue
+            r, i = t.query([c.x, c.y])
+            o.append((M[typ_v(A["s"][i])] if r < 9 else m, q))
+    return o
+
+
+def pod_mosty(S):
+    """Plochy „stavba“ pod mosty a lávkami rozdělit na to, co pod nimi skutečně vede: spojí protilehlé konce silnic, tratí a chodníků."""
+    import pickle
+    from spolecne import DATA
+    F = []
+    for i, a, p, q in pickle.load(open(DATA + "mosty3d.pkl", "rb")):
+        for u, v in zip(q, q[1:] + [len(p)]):
+            r = p[u:v][:, [0, 2]]
+            if len(r) > 2:
+                g = shapely.Polygon(r).buffer(0)
+                if g.area > .5:
+                    F.append(g)
+    F = STRtree(F)
+    P = np.array([s[2] for s in S], object)
+    T_ = np.array([s[0] for s in S])
+    t = STRtree(P)
+    out, n = [], 0
+    for k, (typ, kod, p) in enumerate(S):
+        if typ != "stavba" or not len(F.query(p.buffer(-.3), predicate="intersects")):
+            out.append((typ, kod, p))
+            continue
+        n += 1
+        zb = p
+        for c in ("trat", "vozovka", "chodnik"):
+            j = t.query(p.buffer(.3), predicate="intersects")
+            j = j[(T_[j] == c) | (T_[j] == "parkoviste") & (c == "vozovka")]
+            if not len(j):
+                continue
+            h = shapely.intersection(shapely.boundary(p), shapely.union_all(P[j]).buffer(.12))
+            h = [g for g in shapely.get_parts(shapely.line_merge(h) if h.geom_type == "MultiLineString" else h) if g.length > .8]
+            hot = set()
+            for d, a, b in sorted((h[a].distance(h[b]), a, b) for a in range(len(h)) for b in range(a)):
+                if a in hot or b in hot or d < 1 or d > 70:
+                    continue
+                o = shapely.union_all([h[a], h[b]]).convex_hull
+                s_ = min(h[a].length, h[b].length)
+                if not .55 < o.area / max(s_ * d, 1e-6) < 1.8 or max(h[a].length, h[b].length) > 2.6 * s_:
+                    continue
+                q = shapely.intersection(o, zb)
+                q = shapely.union_all([g for g in shapely.get_parts(q) if g.geom_type == "Polygon" and g.area > .3])
+                if q.is_empty:
+                    continue
+                hot |= {a, b}
+                out += [(c, {"trat": 705, "vozovka": 701, "chodnik": 702}[c], g) for g in shapely.get_parts(q)]
+                zb = shapely.difference(zb, q)
+        out += [("zpevnena", 0, g) for g in shapely.get_parts(zb) if g.geom_type == "Polygon" and g.area > .02]
+    print("rozděleno ploch pod mosty", n)
+    return out
+
+
 def main():
-    S = vystup("plochy.pkl")
+    S = pod_mosty(vystup("plochy.pkl"))
     L, A = osm_cesty()
     pesi = np.array([a["highway"] in ("footway", "path", "pedestrian", "steps", "cycleway", "platform", "living_street") for a in A])
     vuz = np.array([a["highway"] not in ("footway", "path", "pedestrian", "steps", "cycleway", "platform") for a in A])
@@ -67,6 +148,7 @@ def main():
                 x = max(h, key=h.get)
                 m = {"chodnik": "asfalt"}.get(x, x)
         out.append((M[m], p))
+    out = trat_materialy(out)
     uloz("povrchy.pkl", out)
     R = shapely.union_all(P[[s[0] in ("vozovka", "parkoviste") for s in S]], grid_size=.01)
     hr = shapely.boundary(R)

@@ -14,7 +14,7 @@ import numpy as np
 import shapely
 import triangle
 from shapely import STRtree
-from shapely.geometry import Point, box
+from shapely.geometry import Point, Polygon, box
 
 from mat import M
 from spolecne import BUNKA, OUT, X0, X1, Z0, Z1, vystup
@@ -46,6 +46,17 @@ def priprav():
     D["zt"] = STRtree(D["zl"])
     sn = np.array(vystup("snizeni.pkl")).reshape(-1, 3)   # x, z, poloměr sníženého obrubníku
     D["sn"] = sn
+    zn = vystup("znaceni.pkl")                    # vodorovné značení [(barva, polygon)]
+    D["zn"], D["znm"] = np.array([q[1] for q in zn], object), np.array([M[q[0]] for q in zn])
+    D["znt"] = STRtree(D["zn"])
+    pr = []
+    for c, t, n, (a, b), l, *_ in vystup("prechody.pkl"):   # pásmo přechodu: střed, směr vozovky, směr chůze
+        c, t, n = map(np.asarray, (c, t, n))
+        q = lambda u, v: c + n * u + t * v
+        pr.append((Polygon([q(a - 1.6, -l / 2), q(b + 1.6, -l / 2), q(b + 1.6, l / 2), q(a - 1.6, l / 2)]), Polygon([q(a - 3.2, -.4), q(b + 3.2, -.4), q(b + 3.2, .4), q(a - 3.2, .4)])))
+    D["pr"] = np.array([p[0] for p in pr], object)
+    D["prs"] = np.array([p[1] for p in pr], object)
+    D["prt"] = STRtree(D["prs"])
 
 
 def vyska(x, z):
@@ -76,7 +87,8 @@ def pl(g):
     """Jen plošné části výsledku (průniky vracejí i body a čáry na hranicích)."""
     if g.geom_type in ("Polygon", "MultiPolygon"):
         return g
-    return shapely.multipolygons([p for p in shapely.get_parts(g) if p.geom_type == "Polygon"]) if g.geom_type == "GeometryCollection" else shapely.Polygon()
+    q = [p for p in shapely.get_parts(g) if p.geom_type == "Polygon"] if g.geom_type == "GeometryCollection" else []
+    return shapely.multipolygons(q) if q else Polygon()
 
 
 def cisti(g):
@@ -96,6 +108,20 @@ def buslou(i, j, lod):
     for m in np.unique(D["m"][k]):
         P[int(m)] = shapely.union_all(q[D["m"][k] == m], grid_size=SLAB)
     voz = [m for m in P if m in VOZ]
+    k = D["znt"].query(sir, predicate="intersects") if lod < 2 and voz else []
+    if len(k):
+        for b in np.unique(D["znm"][k]):
+            q = [g for g in D["zn"][k[D["znm"][k] == b]] if lod == 0 or 2 * g.area / g.length > .2]
+            if not q:
+                continue
+            z = pl(shapely.intersection(shapely.union_all(np.array(q, object), grid_size=SLAB), sir, grid_size=SLAB))
+            z = pl(shapely.intersection(z, shapely.union_all([P[m] for m in voz], grid_size=SLAB), grid_size=SLAB))
+            if z.is_empty:
+                continue
+            for m in voz:
+                P[m] = pl(shapely.difference(P[m], z, grid_size=SLAB))
+            P[int(b)] = z
+        voz = [m for m in P if m in VOZ]
     if lod == 0 and voz:
         R = shapely.union_all([P[m] for m in voz], grid_size=SLAB)
         K = pl(shapely.difference(R.buffer(.15, quad_segs=2, join_style="mitre", mitre_limit=1.6), R, grid_size=SLAB))
@@ -108,6 +134,20 @@ def buslou(i, j, lod):
                     P[m] = pl(shapely.difference(P[m], K, grid_size=SLAB))
         if ob:
             P[M["obrubnik"]] = shapely.union_all(ob, grid_size=SLAB)
+        k = D["prt"].query(sir, predicate="intersects")
+        if len(k):                                       # hmatné pásy u přechodů: varovný 40 cm podél obrubníku, signální 80 cm k němu
+            var = pl(shapely.difference(R.buffer(.55, quad_segs=2, join_style="mitre", mitre_limit=1.6), R.buffer(.15, quad_segs=2, join_style="mitre", mitre_limit=1.6), grid_size=SLAB))
+            sig = pl(shapely.difference(shapely.union_all(D["prs"][k]), R.buffer(.55, quad_segs=2, join_style="mitre", mitre_limit=1.6), grid_size=SLAB))
+            pas = pl(shapely.union_all([pl(shapely.intersection(var, shapely.union_all(D["pr"][k]), grid_size=SLAB)), sig], grid_size=SLAB))
+            hm = []
+            for m in list(P):
+                if m in CEST:
+                    a = pl(shapely.intersection(pas, P[m], grid_size=SLAB))
+                    if not a.is_empty:
+                        hm.append(a)
+                        P[m] = pl(shapely.difference(P[m], pas, grid_size=SLAB))
+            if hm:
+                P[M["hmat"]] = shapely.union_all(hm, grid_size=SLAB)
     if lod == 0:
         C = [P[m] for m in P if m in CEST]
         if C:
@@ -138,19 +178,35 @@ def sit(i, j, lod):
         return None
     G, Gm, ram = b
     cx, cz = i * BUNKA, j * BUNKA
+    if lod == 2:                                        # z dálky: příbuzné povrchy spojit, drobné plochy připojit k sousedům
+        sk = {M["louka"]: M["trava"], M["travnata_trat"]: M["trava"], **{M[k]: M["chodnik"] for k in ("ikona", "parketa", "dlazdice", "tvarnice", "kostky", "hmat", "obrubnik", "lem")}, M["trat_asfalt"]: M["asfalt"], M["koleje_panel"]: M["beton"], M["koleje_kostky"]: M["kostky"]}
+        Gm = np.array([sk.get(int(m), int(m)) for m in Gm])
+        for mez in (6., 25.):
+            G = [pl(shapely.union_all(G[Gm == m], grid_size=SLAB)) for m in np.unique(Gm)]
+            Gm = np.concatenate([np.full(len(shapely.get_parts(g)), m) for g, m in zip(G, np.unique(Gm))])
+            G = np.concatenate([shapely.get_parts(g) for g in G])
+            mal = shapely.area(G) < mez
+            if mal.all() or not mal.any():
+                break
+            tv = STRtree(G[~mal])
+            Gm[mal] = Gm[~mal][tv.nearest(shapely.point_on_surface(G[mal]))]
+        u = np.unique(Gm)
+        G = [pl(shapely.union_all(G[Gm == m], grid_size=SLAB)) for m in u]
+        Gm = np.concatenate([np.full(len(shapely.get_parts(g)), m) for g, m in zip(G, u)])
+        G = np.concatenate([shapely.get_parts(g) for g in G])
     if lod:
         try:
-            G = shapely.coverage_simplify(G, .12 if lod == 1 else .8, simplify_boundary=False)
+            G = shapely.coverage_simplify(G, .12 if lod == 1 else 1.7, simplify_boundary=False)
         except shapely.errors.GEOSException:
             pass
     s = D["sn"]
     D["snc"] = s[(s[:, 0] > cx - 5) & (s[:, 0] < cx + BUNKA + 5) & (s[:, 1] > cz - 5) & (s[:, 1] < cz + BUNKA + 5)]
-    r = np.arange(0, BUNKA + 1, 4.)
+    r = np.arange(0, BUNKA + 1, (4., 4., 8.)[lod])
     kraj = shapely.LineString([(cx + a, cz) for a in r] + [(cx + BUNKA, cz + a) for a in r[1:]] + [(cx + a, cz + BUNKA) for a in r[::-1][1:]] + [(cx, cz + a) for a in r[::-1][1:]])
     zi = D["zt"].query(ram, predicate="intersects")
     zl = [shapely.intersection(z, ram, grid_size=SLAB) for z in D["zl"][zi]] if lod < 2 else []
     U = shapely.union_all([*shapely.boundary(G), kraj, *zl], grid_size=SLAB)
-    U = shapely.segmentize(U, 5.01 if lod == 0 else 10.01)
+    U = shapely.segmentize(U, (5.01, 10.01, 24.)[lod])
     V, E = {}, set()
     def vid(p):
         q = (int(round((p[0] - cx) / SLAB)), int(round((p[1] - cz) / SLAB)))
@@ -172,7 +228,7 @@ def sit(i, j, lod):
     HF = vyska(gx + cx, gz + cz).astype(np.float32)
     seg = shapely.linestrings(P[E].reshape(-1, 2, 2))
     st = STRtree(seg)
-    krok = 8. if lod == 0 else 16.
+    krok = (8., 16., 32.)[lod]
     a = np.arange(krok / 2, BUNKA, krok)
     X = np.stack(np.meshgrid(a, a), -1).reshape(-1, 2)
     if len(D["snc"]) and lod == 0:                      # rampy snížených obrubníků
@@ -189,7 +245,7 @@ def sit(i, j, lod):
         dd[r_[0][0]] = r_[1]
         return X[dd > d]
     X = volne(X, .45)
-    tol = {0: .035, 1: .12, 2: .45}[lod]
+    tol = {0: .035, 1: .12, 2: .7}[lod]
     for kolo in range(5):
         Q = np.concatenate([P, X]) if len(X) else P
         t = triangle.triangulate({"vertices": Q, "segments": E}, "p")
@@ -270,6 +326,7 @@ def strany(t):
             a1 += 2 * np.pi
         st = (a0 + a1) / 2
         vel = 1.1 / max(.5, np.sin(min((a1 - a0) / 2, np.pi / 2)))
+        vel *= 1.2
         x, z = W[v, 0] + cx + np.cos(st) * vel, W[v, 1] + cz + np.sin(st) * vel
         hv[k, c] = vyska(x, z)
         sek[k, c] = s + 1
@@ -280,7 +337,7 @@ def smer_dlazby(t):
     """Natočení dlažby: směr nejbližší dlouhé hrany vlastní plochy (stupně 0–180)."""
     I, W, mt = t["I"], t["W"], t["mt"]
     out = np.zeros(len(I), np.uint8)
-    dl = np.isin(mt, [M["ikona"], M["parketa"], M["dlazdice"], M["kostky"], M["obrubnik"], M["lem"], M["beton"], M["hmat"], M["tvarnice"]])
+    dl = np.isin(mt, [M["ikona"], M["parketa"], M["dlazdice"], M["kostky"], M["obrubnik"], M["lem"], M["beton"], M["hmat"], M["tvarnice"], M["koleje_kostky"], M["koleje_panel"]])
     if not dl.any():
         return out
     gt = STRtree(t["G"])
@@ -325,9 +382,8 @@ def slozka(t):
     hv, sek = strany(t)
     ang = smer_dlazby(t) if lod < 2 else np.zeros(len(I), np.uint8)
     sn = snizeni(W[:, 0] + cx, W[:, 1] + cz) if lod == 0 else np.ones(len(W))
-    voz = np.isin(mt, VOZ)
+    voz = np.isin(mt, VOZ) | np.isin(mt, [M["travnata_trat"], M["sterk"], M["koleje_panel"], M["koleje_kostky"]])
     lem = mt == M["lem"]
-    rov = np.isin(mt, [M["travnata_trat"], M["sterk"]])
     zv = np.where(voz[:, None], 0., OBR * sn[I]) if lod == 0 else np.where(voz[:, None], 0., .05)
     if lod == 0:
         zv = zv + np.where(lem[:, None], .035, 0)
@@ -403,7 +459,25 @@ def slozka(t):
 
 
 def bunka(a):
+    """Vada geometrie v jedné buňce nesmí shodit celý výpočet: zkusí to bez hmatných pásů a pak bez značení."""
     priprav()
+    try:
+        return bunka_(a)
+    except Exception as e:
+        print("znovu", a, str(e)[:90], flush=True)
+        zal = D["prt"], D["znt"]
+        try:
+            D["prt"] = STRtree([])
+            try:
+                return bunka_(a)
+            except Exception:
+                D["znt"] = STRtree([])
+                return bunka_(a)
+        finally:
+            D["prt"], D["znt"] = zal
+
+
+def bunka_(a):
     i, j = a
     o = {}
     for lod in (0, 1, 2):
@@ -417,7 +491,11 @@ def bunka(a):
 
 if __name__ == "__main__":
     os.makedirs(OUT + "tin", exist_ok=True)
-    if sys.argv[1] == "vse":
+    if sys.argv[1] == "chybi":                           # jen buňky starší než značení
+        m = os.path.getmtime(OUT + sys.argv[2])
+        C = [(i, j) for i in range(int(X0 // BUNKA), int(X1 // BUNKA)) for j in range(int(Z0 // BUNKA), int(Z1 // BUNKA)) if not os.path.exists(OUT + "tin/%d_%d.npz" % (i, j)) or os.path.getmtime(OUT + "tin/%d_%d.npz" % (i, j)) < m]
+        print("chybí", len(C))
+    elif sys.argv[1] == "vse":
         C = [(i, j) for i in range(int(X0 // BUNKA), int(X1 // BUNKA)) for j in range(int(Z0 // BUNKA), int(Z1 // BUNKA))]
     elif sys.argv[1] == "okno":
         a = list(map(int, sys.argv[2:6]))

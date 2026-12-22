@@ -5,6 +5,8 @@ export { mat, like, HGLSL, WX } from './spolecne.js';
 import * as A from './assets.js';
 import { Povrch } from './povrch.js';
 import { Domy } from './domy.js';
+import { Balkony } from './balkony.js';
+import { Stavby } from './stavby.js';
 
 const V3 = THREE.Vector3;
 const RV = /* glsl */`
@@ -28,13 +30,15 @@ export class World {
     const [tr, ao] = await Promise.all([A.raw('tridy.webp'), A.raw('obloha.webp'), pov.load()]);
     const c = this.tr = new Uint8Array(tr.w * tr.h); for (let i = 0; i < c.length; i++) c[i] = (tr.d[i * 4] >> 3) - 1; this.trw = tr.w; const a1 = new Uint8Array(ao.w * ao.h); for (let i = 0; i < a1.length; i++) a1[i] = ao.d[i * 4];
     const amt = new THREE.DataTexture(a1, ao.w, ao.h, THREE.RedFormat); amt.unpackAlignment = 1; amt.magFilter = THREE.LinearFilter; amt.minFilter = THREE.LinearMipmapLinearFilter; amt.generateMipmaps = true; amt.needsUpdate = true; U.tAO.value = amt;
-    this.T = {}; this.domy = await new Domy(this).load(); this.ring(rg, rn, rf); A.json('strop.json').then(s => { s.D = Uint8Array.from(atob(s.d), c => c.charCodeAt(0)); this.strop = s; }).catch(() => {}); return this;
+    this.T = {}; this.domy = await new Domy(this).load(); this.balkony = new Balkony(this); this.stavby = await new Stavby(this).load(); await this.pochozi(); this.ring(rg, rn, rf); A.json('strop.json').then(s => { s.D = Uint8Array.from(atob(s.d), c => c.charCodeAt(0)); this.strop = s; }).catch(() => {}); return this;
   }
   hR(x, z) { const W = this.tw, H = this.th; let a = (x - this.X0) / 2, b = (z - this.Z0) / 2; a = Math.max(0, Math.min(W - 1.001, a)); b = Math.max(0, Math.min(H - 1.001, b)); const i = a | 0, j = b | 0, f = a - i, g = b - j, h = this.h, k = j * W + i; return (h[k] * (1 - f) + h[k + 1] * f) * (1 - g) + (h[k + W] * (1 - f) + h[k + W + 1] * f) * g; }
   // třída povrchu podle tools/gen2/spolecne.py (0 tráva, 1 les, 3 vozovka, 4 chodník, 5 parkoviště, 6 trať …); mimo oblast -1
   trida(x, z) { const i = Math.floor(x - this.X0), j = Math.floor(z - this.Z0); return i < 0 || j < 0 || i >= this.wx || j >= this.wz ? -1 : this.tr[j * this.trw + i]; }
   // výška pochozího povrchu: zblízka přesně ze sítě, jinak z rastru a výšky obrubníku
-  hAt(x, z) { const y = this.pov.presne(x, z); if (y !== null) return y; const t = this.trida(x, z); return this.hR(x, z) + (t === 3 || t === 5 || t < 0 ? 0 : .12); }
+  // y = výška nohou: pak se počítá i s mosty a lávkami, na které se dá vkročit; bez y jen nástupiště a schody do 1 m nad zemí
+  hAt(x, z, y) { let g = this.pov.presne(x, z); if (g === null) { const t = this.trida(x, z); g = this.hR(x, z) + (t === 3 || t === 5 || t < 0 ? 0 : .12); } const c = this.poch?.get((x >> 2) * 4096 + (z >> 2)); if (c) { const P = this.pochP, m = y === undefined ? g + 1 : y + .7; for (const t of c) { const ax = P[t], az = P[t + 2], bx = P[t + 3] - ax, bz = P[t + 5] - az, cx = P[t + 6] - ax, cz = P[t + 8] - az, D = bx * cz - cx * bz, px = x * 100 - ax, pz = z * 100 - az, e = (px * cz - cx * pz) / D, f = (bx * pz - px * bz) / D; if (!(e >= -.002 && f >= -.002 && e + f <= 1.002)) continue; const h = (P[t + 1] + e * (P[t + 4] - P[t + 1]) + f * (P[t + 7] - P[t + 1])) / 100; if (h > g && h <= m) g = h; } } return g; }
+  async pochozi() { const P = this.pochP = new Int32Array(await A.bin('pochozi.bin')), M = this.poch = new Map(); for (let t = 0; t < P.length; t += 9) { const X = [P[t], P[t + 3], P[t + 6]], Z = [P[t + 2], P[t + 5], P[t + 8]]; for (let i = Math.floor(Math.min(...X) / 400); i <= Math.floor(Math.max(...X) / 400); i++) for (let j = Math.floor(Math.min(...Z) / 400); j <= Math.floor(Math.max(...Z) / 400); j++) { const k = i * 4096 + j; let c = M.get(k); if (!c) M.set(k, c = []); c.push(t); } } }
   cls(x, z) { return [0, 9, 7, 1, 3, 2, 6, 3, 3, 4, 0, 0, 0, 3, 3, 6, 3, 3][this.trida(x, z)] ?? 0; }
   // hrubá výška povrchu i s korunami a domy (celé okolí), vzdálenost od sídliště a nejbližší místo uvnitř
   top(x, z) { const s = this.strop; if (!s) return -1e9; const a = Math.max(0, Math.min(s.w - 1.001, (x - s.x0) / s.s - .5)), b = Math.max(0, Math.min(s.h - 1.001, (z - s.z0) / s.s - .5)), i = a | 0, j = b | 0, f = a - i, g = b - j, d = s.D, k = j * s.w + i; return ((d[k] * (1 - f) + d[k + 1] * f) * (1 - g) + (d[k + s.w] * (1 - f) + d[k + s.w + 1] * f) * g) * s.k + s.o; }
@@ -55,8 +59,8 @@ export class World {
   // zjemnění okolí podle vzdálenosti kamery
   ringLod(cam) { if (!this.rD) return; const P = cam.position; for (const [p, on] of this.fineState) { const i = this.nearIdx.get(p); if (i === undefined) continue; const t = this.rg.near.tiles[i], d = Math.hypot(Math.max(0, Math.abs(P.x - t[5]) - t[10][0]), Math.max(0, Math.abs(P.z - t[6]) - t[10][1]), Math.max(0, P.y - t[9][1])), w = d < (on ? 760 : 640); if (w !== on) { this.fineState.set(p, w); this.rN.setVisibleAt(this.rN.ids[i], !w); this.rg.fine.tiles.forEach((f, k) => { if (this.parOf[k] === p) this.rD.setVisibleAt(this.rD.ids[k], w); }); } } }
   // výběr úrovní a dotahování podrobností
-  update(cam) { this.ringLod(cam); this.pov.update(cam.position); }
-  get loading() { return this.pov.nacita; }
-  cull(fr) { this.pov.cull(fr); this.domy.cull(fr); }
+  update(cam) { this.ringLod(cam); this.pov.update(cam.position); this.stavby.update(cam.position); }
+  get loading() { return this.pov.nacita + this.stavby.nacita + (this.stavby.hotovo ? 0 : 1); }
+  cull(fr, P) { this.pov.cull(fr); this.domy.cull(fr); this.balkony.cull(fr, P); this.stavby.cull(fr, P); }
   get geoB() { return this.domy.b; }
 }

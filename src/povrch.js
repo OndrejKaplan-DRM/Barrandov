@@ -14,7 +14,7 @@ const MT = [
   ['asfalt', .088, .087, .084, .86, 0, 3, .8, .6, .9, 1, 1, 0, 1, .4, 1, .3],
   ['chodnik', .135, .131, .123, .88, 1, 4.04, .8, .5, .8, 1, 0, 0, 0, .35, 1, .3],
   ['ikona', .235, .228, .212, .85, 2, 1.92, 1, 1, .5, 1, 0, 0, 2, 0, 0, .25],
-  ['parketa', .235, .215, .195, .85, 3, 2.48, 1, 1, .6, 1, 0, 0, 3, 0, 0, .25],
+  ['parketa', .235, .215, .195, .85, 3, 2.4, 1, 1, .6, 1, 0, 0, 3, 0, 0, .25],
   ['dlazdice', .27, .26, .24, .85, 4, 2, .8, .8, .5, 1, 0, 0, 4, 0, 0, .3],
   ['kostky', .16, .155, .148, .8, 5, 2, 1, 1.2, .5, 1, 0, 0, 5, 0, 0, .3],
   ['beton', .25, .24, .22, .88, 23, 2, .9, .6, .6, 1, 0, 0, 12, .3, 1, .4],
@@ -35,6 +35,7 @@ const MT = [
   ['trat_asfalt', .075, .073, .070, .84, 0, 3, .8, .6, .3, 1, 1, 0, 1, .4, 1, .3],
   ['antuka', .36, .13, .07, .94, 16, 2.07, .5, .5, .5, .6, 0, 0, 16, .3, 1, .3],
   ['koleje_panel', .22, .21, .19, .85, 23, 1.5, .8, .5, .3, 1, 1, 0, 12, .3, 1, .4],
+  ['koleje_kostky', .15, .145, .138, .8, 5, 2, 1, 1.2, .3, 1, 0, 0, 5, 0, 0, .3],
 ];
 export const TRIDA = Object.fromEntries(MT.map((m, i) => [m[0], i]));
 export function tabulka() {
@@ -57,7 +58,7 @@ void main(){ int id=int(vM+.5); vec4 c0=texelFetch(tMT,ivec2(id,0),0),c1=texelFe
  float far=smoothstep(35.,170.,dist); b=mix(vec3(1.),b,c1.z*mix(1.,.45,far)); float skv=fbm(vP.xz*.11)*.6+vn(vP.xz*.027+3.)*.4;
  vec3 a=c0.rgb*b*(1.+(skv-.5)*c3.w); a*=mix(vec3(1.),od,c2.x); float r=c0.a,pv=c2.y,road=c2.z; float k=smoothstep(60.,8.,dist);
  // vozovka: vyjeté stopy, záplaty a zalévané spáry
- if(road>.5&&id!=28){ float sp=vn(vP.xz*vec2(.9,.9)); a*=1.-.10*smoothstep(.55,.9,sp); if(id==5||id==26){ float z=vn(vP.xz*.045+11.); a*=mix(1.,.86,smoothstep(.70,.72,z)); vec2 u=vP.xz*.16+vec2(vn(vP.xz*.5),vn(vP.xz*.5+7.))*.35; float tr=abs(vn(u*1.7)-.5); a*=mix(1.,.62,smoothstep(.010,.002,tr)*smoothstep(70.,25.,dist)*.8); }
+ if(road>.5&&id!=28){ float sp=vn(vP.xz*vec2(.9,.9)); a*=1.-.10*smoothstep(.55,.9,sp); if(id==5||id==26){ float z=vn(vP.xz*.045+11.); a*=mix(1.,.86,smoothstep(.70,.72,z)); vec2 u=vP.xz*.16+vec2(vn(vP.xz*.5),vn(vP.xz*.5+7.))*.35; float tr=abs(vn(u*1.7)-.5),kde=smoothstep(.62,.74,vn(vP.xz*.031+5.)); a*=mix(1.,.80,smoothstep(.006,.001,tr)*smoothstep(45.,15.,dist)*kde); }
   if(id==19||id==20||id==25){ vec3 as=vec3(.088,.087,.084)*b; float od_=vn(vP.xz*7.3)*.5+vn(vP.xz*23.)*.3+vn(vP.xz*1.9)*.35; a=mix(a,as,smoothstep(.62,.80,od_)*.75); r=mix(r,.86,.4); } }
  // obrubníky: spára po metru
  if(id==17||id==18){ float w=fwidth(q.x),j=abs(fract(q.x/(id==17?1.:.5)+.5)-.5)*(id==17?1.:.5); a*=mix(1.,.45,(1.-smoothstep(.004,.004+w,j))*smoothstep(28.,12.,dist)); a*=.86+.28*vn(q*vec2(.9,3.)); }

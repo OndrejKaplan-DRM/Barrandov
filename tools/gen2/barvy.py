@@ -87,29 +87,30 @@ def stena(r):
     out = np.full((R, C, 3), np.nan)
     if v.sum() < 30:
         return None
-    zakl = None
-    for b in (1, 0):
-        k, w = sloupce(l, v, b)
-        U = useky1d(k, w, 3 if b else 2)
-        if not U:
-            continue
-        x_ = np.full((C, 3), np.nan)
-        for a, c, q, s in U:
-            x_[a:c] = q
-        m = np.isfinite(x_[:, 0])
-        if not m.all():                                  # zakrytá místa převezmou barvu nejbližšího pásku
-            i = np.flatnonzero(m)
-            x_ = x_[i[np.abs(np.arange(C)[:, None] - i[None]).argmin(1)]]
-        out[b::2] = x_[None]
-        zakl = x_ if zakl is None else zakl
-    for b in (0, 1):
-        if np.isnan(out[b::2]).any():
-            out[b::2] = out[1 - b::2]
-    # okenní pás a parapet stejné barvy sjednotit
-    for x in range(C):
-        if rozdil(out[0, x], out[1, x]) < .8:
-            s0, s1 = v[0::2, x].sum(), v[1::2, x].sum()
-            out[:, x] = (out[0, x] * s0 + out[1, x] * s1) / max(s0 + s1, 1e-9) if s0 + s1 > 0 else out[1, x]
+    k, w = sloupce(l, v, 1)
+    k0, w0 = sloupce(l, v, 0)
+    if not np.isfinite(k[:, 0]).any():
+        k, w = k0, w0
+    U = useky1d(k, w, 3)
+    if not U:
+        return None
+    x_ = np.full((C, 3), np.nan)
+    for a, c, q, s in U:
+        x_[a:c] = q
+    m = np.isfinite(x_[:, 0])
+    if not m.all():                                      # zakrytá místa převezmou barvu nejbližšího pásku
+        i = np.flatnonzero(m)
+        x_ = x_[i[np.abs(np.arange(C)[:, None] - i[None]).argmin(1)]]
+    out[1::2] = x_[None]
+    # okenní pás: jinak barevné jen celé meziokenní pilíře s výrazně jiným odstínem
+    y_ = x_.copy()
+    zn = np.isfinite(k0[:, 0]) & (w0 > 0)
+    z = np.flatnonzero(np.diff(np.r_[0, zn.astype(int), 0]))
+    for a, c in zip(z[::2], z[1::2]):
+        q = vmed(k0[a:c], w0[a:c] + 1e-9)
+        if rozdil(q, vmed(x_[a:c], np.ones(c - a))) > 2.1 and w0[a:c].sum() > 60:
+            y_[max(0, a - 1):c + 1] = q
+    out[0::2] = y_[None]
     # barevné pruhy a pole po patrech: v řádku souvislý úsek s jiným odstínem než má sloupec
     for x in range(R):
         i = np.flatnonzero(v[x] > 6)

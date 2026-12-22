@@ -12,7 +12,7 @@ from shapely.geometry import Polygon, box
 
 from spolecne import KOD, X0, X1, Z0, Z1, nacti, scena, uloz
 
-ZDI = {61422: "opera", 71422: "opera", 81422: "opera", 61210: "zed", 71210: "zed", 81210: "zed", 91210: "zed"}
+ZDI = {61422: "opera", 71422: "opera", 81422: "opera", 76420: "opera", 71420: "opera", 61210: "zed", 71210: "zed", 81210: "zed", 91210: "zed"}
 
 t0 = time.time()
 OKRAJ = 24.0
