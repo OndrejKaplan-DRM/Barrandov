@@ -109,7 +109,19 @@ def pod_mosty(S):
                 hot |= {a, b}
                 out += [(c, {"trat": 705, "vozovka": 701, "chodnik": 702}[c], g) for g in shapely.get_parts(q)]
                 zb = shapely.difference(zb, q)
-        out += [("zpevnena", 0, g) for g in shapely.get_parts(zb) if g.geom_type == "Polygon" and g.area > .02]
+        for g in shapely.get_parts(zb):                  # zbytek (svahy pod mostem) převezme povrch, se kterým sousedí nejdelší hranou
+            if g.geom_type != "Polygon" or g.area <= .02:
+                continue
+            o = {}
+            j = t.query(g.buffer(.3), predicate="intersects")
+            for q in j:
+                if q != k and T_[q] in ("trava", "les", "pole", "zpevnena", "vozovka", "chodnik", "parkoviste"):
+                    c = {"parkoviste": "vozovka", "pole": "trava"}.get(T_[q], T_[q])
+                    o[c] = o.get(c, 0) + shapely.intersection(shapely.boundary(g), P[q].buffer(.15)).length
+            if "trava" in o or "les" in o:
+                o = {c: v for c, v in o.items() if c in ("trava", "les")}
+            c = max(o, key=o.get) if o else "zpevnena"
+            out.append((c, {"trava": 401, "les": 200, "vozovka": 701, "chodnik": 702}.get(c, 0), g))
     print("rozděleno ploch pod mosty", n)
     return out
 

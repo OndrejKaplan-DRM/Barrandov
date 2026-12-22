@@ -111,7 +111,8 @@ def stena(r):
         if rozdil(q, vmed(x_[a:c], np.ones(c - a))) > 2.1 and w0[a:c].sum() > 60:
             y_[max(0, a - 1):c + 1] = q
     out[0::2] = y_[None]
-    # barevné pruhy a pole po patrech: v řádku souvislý úsek s jiným odstínem než má sloupec
+    # barevné pruhy a pole po patrech: v řádku souvislý úsek s jiným odstínem než má sloupec; osamělá skvrna se neuzná
+    kand = []
     for x in range(R):
         i = np.flatnonzero(v[x] > 6)
         if len(i) < 4:
@@ -125,11 +126,25 @@ def stena(r):
             ch = np.abs(d - j).max()
             dole = x >= R - 6
             if ch > (.34 if dole else .17) and not (dole and q[1] > q[0] + .05 and q[1] > q[2]) or abs(j) > .85 and not dole:
-                out[x, a:c] = q
+                kand.append((x, a, c, q))
+    for n, (x, a, c, q) in enumerate(kand):
+        stejne = [(y, e, f) for m, (y, e, f, z) in enumerate(kand) if m != n and rozdil(q, z) < 1.25]
+        svisle = {y for y, e, f in stejne if min(c, f) - max(a, e) > .6 * min(c - a, f - e)}
+        if (c - a) > .62 * C or len({y // 2 for y, _, _ in stejne} - {x // 2}) >= 2 or len(svisle) >= 2:
+            out[x, a:c] = q
     return out
 
 
-def dum(S):
+def globalne(l):
+    """Průměrný převod barev leteckého modelu na skutečné (změřeno na 547 stěnách s uličními snímky): tmavší, sytější, teplejší."""
+    j = l.mean(-1, keepdims=True)
+    c = l - l[..., 1:2]
+    c = np.stack([c[..., 0] * 1.45 + .035, 0 * c[..., 1], c[..., 2] * 1.2 - .045], -1)
+    c = c - c.mean(-1, keepdims=True)
+    return np.minimum(.72 * j - .52, np.log(.80)) + c
+
+
+def dum(S, foto=None):
     O, hl = {}, {}
     for i, r in S.items():
         o = stena(r)
@@ -190,11 +205,82 @@ def dum(S):
         if len(H) < 6 and (g[1] / celk > .05 and blizko > 1.05 or g[1] / celk > .015 and blizko > 2.2) or not H:
             H.append(g)
     P = np.array([g[0] for g in H])
-    return {i: rozdil(o[:, :, None], P[None, None]).argmin(-1).astype(np.uint8) for i, o in O.items()}, np.exp(P)
+    I = {i: rozdil(o[:, :, None], P[None, None]).argmin(-1).astype(np.uint8) for i, o in O.items()}
+    return I, np.exp(skutecne(P, I, foto or {}))
+
+
+def modus(X):
+    """Nejčastější barva (okna a stíny jsou menšina rozházená kolem)."""
+    q = X if len(X) < 500 else X[np.random.RandomState(2).choice(len(X), 500, replace=False)]
+    D = np.sqrt(((q[:, None] - q[None]) ** 2).sum(-1))
+    k = D[(np.exp(-(D / .16) ** 2)).sum(1).argmax()] < .20
+    return np.median(q[k], 0)
+
+
+def skutecne(P, I, foto):
+    """Paleta z leteckého modelu → skutečné barvy. Vzor (kde která barva je) drží model, odstín dá uliční snímek.
+
+    Hlavní barva je medián snímku na jejích polích. U vedlejší barvy se kvůli posunu snímku o půl patra hledá v okolních
+    řádcích barva, která se od hlavní liší stejným směrem jako v modelu; když tam žádná taková není, šlo o vadu modelu."""
+    A = [[] for _ in P]                                  # odečty na polích barvy (jen parapetní řádky)
+    Z = [[] for _ in P]                                  # odečty na polích a o řádek vedle
+    for i, (f, w) in foto.items():
+        if i not in I:
+            continue
+        l = np.log(np.clip(np.nan_to_num(f, nan=.1), .015, .86))
+        m = w > .1
+        m[-3:] = False
+        x = I[i]
+        R = min(len(x), len(l))
+        for k in range(len(P)):
+            q = x[:R] == k
+            p = q & m[:R]
+            p[0::2] = False
+            A[k].append(l[:R][p])
+            e = q.copy()
+            e[1:] |= q[:-1]
+            e[:-1] |= q[1:]
+            Z[k].append(l[:R][e & m[:R]])
+    A = [np.concatenate(a) if a else np.zeros((0, 3)) for a in A]
+    Z = [np.concatenate(a) if a else np.zeros((0, 3)) for a in Z]
+    G = globalne(P)
+    n = np.array([len(a) for a in A])
+    if n.max() < 18:
+        return G
+    # hlavní barva domu = nejčastější odstín parapetních řádků na všech vyfocených stěnách bez prosvítající oblohy
+    X = np.concatenate(A)
+    X = X[~((X.mean(1) > np.log(.6)) & (X[:, 2] > X[:, 0] + .03)) & (X.mean(1) > np.log(.05))]
+    if len(X) < 18:
+        return G
+    hl = modus(X)
+    hl = hl - max(0, hl.max() - np.log(.68))             # ani bílá omítka neodráží víc než asi 70 %
+    od = np.abs((G - G.mean(1, keepdims=True)) - (hl - hl.mean())).max(1)
+    h = int((n * np.exp(-(od / .12) ** 2)).argmax()) if (od < .2).any() else int(n.argmax())
+    posun = hl - G[h]
+    out = G + posun
+    out[h] = hl
+    for k in range(len(P)):
+        if k == h or len(Z[k]) < 14:
+            continue
+        d = P[k] - P[h]
+        c = d - d.mean()
+        v = Z[k] - hl
+        if np.linalg.norm(c) > .11:                      # barevný rozdíl: hledat podle odstínu, ne podle jasu
+            d, v = c, v - v.mean(1, keepdims=True)
+            podil, mez = 88, max(.10, .55 * np.linalg.norm(c))
+        else:
+            podil, mez = 72, max(.13, .30 * np.linalg.norm(d))
+        pr = v @ d / np.linalg.norm(d)
+        top = pr >= np.percentile(pr, podil)
+        if np.median(pr[top]) > mez:
+            out[k] = np.median(Z[k][top], 0)
+        elif len(Z[k]) > 40:
+            out[k] = hl                                  # snímky barvu nepotvrdily
+    return out - np.maximum(0, out.max(1, keepdims=True) - np.log(.76))
 
 
 def jeden(a):
-    return a[0], dum(a[1])
+    return a[0], dum(a[1], a[2])
 
 
 def main():
@@ -203,8 +289,11 @@ def main():
     for (b, i), r in R.items():
         D[b][i] = r
     V, n = {}, []
+    foto = defaultdict(dict)
+    for (b, i), q in vystup("foto_barvy.pkl").items():
+        foto[b][i] = q
     with Pool(2) as p:
-        for b, q in p.imap_unordered(jeden, list(D.items()), chunksize=4):
+        for b, q in p.imap_unordered(jeden, [(b, d, foto.get(b)) for b, d in D.items()], chunksize=4):
             if q:
                 V[b] = q
                 n.append(len(q[1]))

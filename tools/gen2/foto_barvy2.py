@@ -5,7 +5,7 @@ import numpy as np
 
 from spolecne import uloz, vystup
 
-AF = np.array([.135, .131, .125])                        # odrazivost staršího suchého asfaltu
+AF = np.array([.137, .128, .121])                        # odrazivost staršího suchého asfaltu (odstín proti bílé zatažené obloze na snímcích)
 
 
 def main():

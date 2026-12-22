@@ -899,8 +899,13 @@ def ploty_a_zdi(T):
     hr = np.array([s[2] for s in vystup("plochy.pkl") if s[0] == "hriste"], object)
     th = STRtree(hr)
     st = defaultdict(float)
+    mst = shapely.union_all([p for _, p, _ in MOSTOVKA]).buffer(.7)   # čáry na mostech kreslí zabradli_mostu ve výšce mostovky
+    shapely.prepare(mst)
     for l, k in zip(L, K):
-        if l.length < .8:
+        if l.intersects(mst):
+            l = shapely.difference(l, mst)
+            l = max(shapely.get_parts(l), key=lambda g: g.length) if not l.is_empty else l
+        if l.is_empty or l.length < .8:
             continue
         P = shapely.get_coordinates(l)
         m = P[len(P) // 2]
@@ -938,6 +943,8 @@ def ploty_a_zdi(T):
     n = 0
     for druh, l in vystup("zdi.pkl"):
         if l.length < 1:
+            continue
+        if l.intersection(mst).length > .6 * l.length:
             continue
         P = shapely.get_coordinates(shapely.segmentize(l, 2.))
         d = np.gradient(P, axis=0)
