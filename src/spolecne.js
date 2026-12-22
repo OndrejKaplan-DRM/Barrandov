@@ -9,7 +9,7 @@ export const like = (m, uniforms) => { const o = new THREE.ShaderMaterial({ glsl
 // sníh, voda a období na zemi a střechách
 export const WX = /* glsl */`
 vec3 seasonG(vec3 c,vec2 p){ float l=mix(dot(c,vec3(.3,.6,.1)),.115,.45),n=fbm(p*.045),s=uSeason,sk=smoothstep(.40,.72,n),n3=vn(p*.31+9.)*.6+vn(p*1.13+4.)*.4,su_=smoothstep(.50,.78,n*.62+n3*.38);          // trávník: jas ze snímku, odstín podle ročního období, suchá místa ve skvrnách
- vec3 su=mix(vec3(.75,1.27,.37),vec3(1.12,1.14,.52),su_*.85)*(.86+.22*n+.32*n3),au=mix(vec3(.90,1.24,.36),vec3(1.42,1.22,.44),sk),wi=mix(vec3(1.02,1.18,.47),vec3(1.42,1.25,.64),sk),sp=vec3(.72,1.34,.34); vec4 w=clamp(1.-abs(vec4(min(s,4.-s),s-1.,s-2.,s-3.)),0.,1.);
+ vec3 su=mix(vec3(.84,1.17,.44),vec3(1.22,1.13,.64),su_*.85)*(.80+.24*n+.36*n3),au=mix(vec3(.94,1.15,.44),vec3(1.38,1.18,.56),sk)*(.84+.32*n3),wi=mix(vec3(1.02,1.10,.52),vec3(1.40,1.22,.72),sk)*(.84+.32*n3),sp=vec3(.80,1.22,.40)*(.84+.32*n3); vec4 w=clamp(1.-abs(vec4(min(s,4.-s),s-1.,s-2.,s-3.)),0.,1.);
  return mix(c,l*(sp*w.x+su*w.y+au*w.z+wi*w.w)/max(.001,dot(w,vec4(1.))),.86-.28*smoothstep(.5,.8,n)); }
 void wx(inout Mat m,vec3 P,float paved,float road,float flat_,out float refl){ refl=0.; float n=fbm(P.xz*.21),n2=fbm(P.xz*1.7+3.); float up=clamp(m.n.y,0.,1.);
   if(uWet>0.){ float w=uWet*mix(.55,1.,paved)*smoothstep(.2,.8,up+.25); m.a*=mix(1.,mix(.80,.56,paved),w); m.r=mix(m.r,mix(.62,.34,paved),w); float pd=uPud*flat_*smoothstep(.60,.70,n*.75+n2*.25+uPud*.10)*paved*(1.-uSnow); if(pd>.01){ m.r=mix(m.r,.045,pd); m.f0=mix(m.f0,.02,pd); m.a*=mix(1.,.55,pd); m.n=normalize(mix(m.n,vec3(0,1,0),pd*.96)); refl=pd; } refl=max(refl,w*.22*paved*(1.-uSnow)); }

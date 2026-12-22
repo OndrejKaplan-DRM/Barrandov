@@ -211,7 +211,7 @@ def snimek(p):
         nb = np.concatenate([sm[:max(2, int(y[x]) - 6), x].reshape(-1, 3)[::7] for x in range(10, 500, 25) if y[x] > 14] or [np.zeros((1, 3))])
         nb = lin(np.median(nb, 0))[::-1]
         out = []
-        for j in D["okoli"].query_ball_point(k[[0, 2]], 125):
+        for j in D["okoli"].query_ball_point(k[[0, 2]], 230):
             s = D["S"][j]
             c = s["o"][[0, 2]] + s["ex"][[0, 2]] * s["sir"] / 2
             d = k[[0, 2]] - c
@@ -272,19 +272,21 @@ def pomocne():
     D["tr"], D["x0"], D["z0"] = np.load(OUT + "trida.npy", mmap_mode="r"), X0, Z0
 
 
-def vyber(nej=1000, na_stenu=5):
+def vyber(nej=1100, na_stenu=4):
     """Hladový výběr snímků, které dohromady pokryjí stěny."""
     F = D["foto"]
     S = D["S"]
     P = [p for p in F.P if p[4] and 50 < p[4] < 90 and p[3] is not None]
     videt, sada = [], set()
-    st = np.array([s["o"] + s["ex"] * s["sir"] / 2 - [0, s["P"] * s["R"] / 2 * .45, 0] for s in S])
+    # zkušební body: tři výšky a dvě místa na šířku každé stěny
+    st = np.array([s["o"] + s["ex"] * s["sir"] * .5 - [0, s["P"] * s["R"] / 2 * .5, 0] for s in S])
+    zk = np.array([[s["o"] + s["ex"] * s["sir"] * a - [0, s["P"] * s["R"] / 2 * h, 0] for h in (.12, .4, .7) for a in (.25, .75)] for s in S])
     N = np.array([s["n"] for s in S])
     for p in P:
         key = (round(p[1] / 7), round(p[2] / 7), round(p[3] / 30) % 12)
         if key in sada:
             continue
-        j = np.array(D["okoli"].query_ball_point([p[1], -p[2]], 105), int)
+        j = np.array(D["okoli"].query_ball_point([p[1], -p[2]], 215), int)
         if not len(j):
             continue
         e = np.array([p[1], float(teren(p[1], -p[2])) + 1.5, -p[2]])
@@ -292,14 +294,15 @@ def vyber(nej=1000, na_stenu=5):
         L = np.hypot(d[:, 0], d[:, 2])
         az = np.degrees(np.arctan2(d[:, 0], -d[:, 2]))
         co = -(d[:, 0] * N[j, 0] + d[:, 2] * N[j, 1]) / np.maximum(L, .1)
-        m = (np.abs((az - p[3] + 180) % 360 - 180) < 34) & (co > .28) & (L > 12) & (np.degrees(np.arctan2(d[:, 1], L)) < 24)
+        m = (np.abs((az - p[3] + 180) % 360 - 180) < 35) & (co > .22) & (L > 10) & (np.degrees(np.arctan2(d[:, 1], L)) < 25)
         j, L, co = j[m], L[m], co[m]
         if not len(j):
             continue
-        v = vidi(e, st[j], N[j])
-        if v.any():
+        v = vidi(e, zk[j].reshape(-1, 3), np.repeat(N[j], 6, 0)).reshape(-1, 6).mean(1)
+        if (v > .15).any():
             sada.add(key)
-            videt.append((p, j[v], (co * np.minimum(1, 40 / L))[v]))
+            v_ = v > .15
+            videt.append((p, j[v_], (v * co * np.minimum(1, 90 / L))[v_]))
     pok = np.zeros(len(S))
     plocha = np.array([min(s["sir"] * s["R"], 400) for s in S])
     V, zb = [], list(range(len(videt)))
@@ -314,10 +317,10 @@ def vyber(nej=1000, na_stenu=5):
         if q and z < -q[0][0] - 1e-9:
             heapq.heappush(q, (-z, a))
             continue
-        if z < 12:
+        if z < 25:
             break
         V.append(p)
-        pok[j] += w * 1.4
+        pok[j] += w * 1.6
     print("snímků k výběru", len(videt), "vybráno", len(V), "stěn s pokrytím", int((pok > .5).sum()), "z", len(S), flush=True)
     return V
 

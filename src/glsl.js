@@ -24,7 +24,7 @@ export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2DShadow; precision highp sampler2DArray; precision highp sampler3D;
 #define PI 3.14159265359
 uniform float uTime,uExp,uNight,uFogD,uFogH,uFogY,uWet,uPud,uSnow,uSeason,uLampK,uShadowOn,uCloudSh,uHour,uFlash;
-uniform float uAmbK; uniform vec3 uSun,uSunCol,uFogCol,uCam,uLampA,uLampB; uniform vec2 uWind,uCloudOff;
+uniform float uAmbK; uniform vec4 uBat; uniform vec3 uSun,uSunCol,uFogCol,uCam,uLampA,uLampB; uniform vec2 uWind,uCloudOff;
 uniform sampler2D tSky,tAmb,tLamp,tAO,tH,tCov; uniform vec4 uRect;    // x0,z0,šířka,hloubka hero oblasti
 uniform vec4 uTuA[2],uTuB[2]; uniform float uTuN; uniform sampler2DShadow tSh; uniform mat4 uShM[3]; uniform vec4 uShD; uniform vec3 uShB,uShT;
 `;
@@ -62,6 +62,7 @@ vec3 lit(Mat m,vec3 P,vec3 V,float gy){ vec3 L=uSun; float nl=dot(m.n,L),nv=clam
   vec3 c=m.a/PI*(uSunCol*d*sh+amb(m.n)*m.ao+bo*(1.-m.ao)*.85+bo*(1.-abs(m.n.y))*.30+lampL(P,m.n,gy)+uFlash*vec3(.8,.85,1.)*(.35+.65*max(m.n.y,0.)));
   float F=(m.f0+(1.-m.f0)*pow(1.-nv,5.)*(1.-m.r*.75))*mix(1.,.22,smoothstep(.15,.44,m.sss)); vec3 R=reflect(-V,m.n); vec3 e=skyLut(normalize(vec3(R.x,max(R.y,.02),R.z)))*(R.y<0.?.35:1.); vec3 av=amb(R)/PI; e=mix(e,vec3(dot(e,vec3(.25,.6,.15))),.42); e=mix(e,av,smoothstep(.25,.75,m.r)); c+=e*F*mix(m.ao,1.,.2)*(1.-m.r*.55)*tu+m.a*vec3(1.,.86,.64)*.0042*uExp*(1.-tu);
   if(nl>0.){ vec3 H=normalize(V+L); float a=max(m.r*m.r,.0025); c+=uSunCol*sh*nl*(m.sss>.4?.10:1.)*D_(a,max(dot(m.n,H),0.))*G_(a,nl,nv)*(m.f0+(1.-m.f0)*pow(clamp(1.-dot(V,H),0.,1.),5.)*mix(1.,.22,smoothstep(.87,.95,m.r))); }
+  if(uBat.w>0.){ vec3 l=uCam+vec3(0.,-.18,0.)-P; float d2=dot(l,l); l/=sqrt(d2); float q=dot(-l,uBat.xyz),k=smoothstep(.885,.985,q)*(.7+.3*smoothstep(.985,.998,q))*uBat.w/(.35+d2); c+=(m.a+m.f0*pow(max(dot(reflect(l,m.n),-V),0.),24.)*.9)*max(dot(m.n,l),0.)*vec3(1.,.95,.86)*k; }          // baterka v ruce
   return c+m.em; }
 vec3 faceN(vec3 n,vec3 P,vec3 V){ vec3 g=cross(dFdx(P),dFdy(P)); if(dot(g,V)<0.)g=-g; return dot(n,g)<0.?-n:n; }
 vec3 toLin(vec3 c){ return c*(c*(c*.305306011+.682171111)+.012522878); }

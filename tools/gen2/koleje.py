@@ -85,7 +85,8 @@ def main():
 # povrch trati na cestě A podle staničení (z fotografií): do metru …
 TYPY = [(1075, "sterk"), (1405, "travnata_trat"), (1440, "sterk"), (1515, "koleje_panel"), (1615, "koleje_kostky"), (2015, "sterk"), (2035, "koleje_panel"), (2286, "sterk"), (2352, "travnata_trat"), (2420, "koleje_kostky"),
         (2600, "travnata_trat"), (3640, "sterk"), (3705, "koleje_panel"), (4715, "sterk"), (4850, "koleje_kostky"), (9999, "trat_asfalt")]
-DELTA = {"sterk": .165, "travnata_trat": .03, "koleje_panel": .006, "koleje_kostky": .006, "trat_asfalt": .004}
+DELTA = {"sterk": .205, "travnata_trat": .03, "koleje_panel": .006, "koleje_kostky": .006, "trat_asfalt": .004}
+PORTALY = [(2145., 2295., -7.4, 4.2), (2521., 2729., -8.5, 3.1)]   # staničení portálů podle technické mapy (76420), stěny vlevo a vpravo od koleje A
 
 
 def typ_v(s):
@@ -167,6 +168,27 @@ def vysky(osy):
     r = r * r * (3 - 2 * r)
     r[TT[k] != "."] = 0
     H[jj, ii] = H[jj, ii] * (1 - r) + y * r
+    # 3) portály: nad tunelem terén bez propadu, před ním zářez až ke stěně na úrovni trati
+    s = np.arange(0, A["s"][-1], .5)
+    p = np.c_[np.interp(s, A["s"], A["P"][:, 0]), np.interp(s, A["s"], A["P"][:, 1])]
+    tg = np.gradient(p, axis=0)
+    tg /= np.linalg.norm(tg, axis=1, keepdims=True)
+    n = np.c_[-tg[:, 1], tg[:, 0]]
+    tp = cKDTree(p)
+    for s0, s1, el, ep in PORTALY:
+        m = (s > s0 - 20) & (s < s1 + 20)
+        x0, z0 = (p[m].min(0) - 14 - (X0, Z0)).astype(int)
+        x1, z1 = (p[m].max(0) + 14 - (X0, Z0)).astype(int)
+        jj, ii = np.mgrid[z0:z1, x0:x1].reshape(2, -1)
+        q = np.c_[ii + X0 + .5, jj + Z0 + .5]
+        k = tp.query(q)[1]
+        e, sq = ((q - p[k]) * n[k]).sum(1), s[k]
+        uv = (sq >= s0) & (sq <= s1) & (e > el - 1.5) & (e < ep + 1.5)
+        k2 = np.searchsorted(s, np.clip(sq, s0 + 9, s1 - 9))
+        c = p[k2] + n[k2] * e[:, None]
+        H[jj[uv], ii[uv]] = vzorkuj(H0, c[uv, 0], c[uv, 1])
+        pr = ((sq < s0) & (sq > s0 - 13) | (sq > s1) & (sq < s1 + 13)) & (e > el) & (e < ep)
+        H[jj[pr], ii[pr]] = (np.interp(sq, A["s"], A["y"]) + .10 - DELTA["sterk"])[pr]
     np.save(OUT + "vyska.npy", H.astype(np.float32))
     print("trať srovnána, bodů", int((r > .01).sum()))
 

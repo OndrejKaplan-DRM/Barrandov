@@ -127,9 +127,7 @@ def main():
     for k, (t, kod, p) in enumerate(S):
         w = qj[od[k]:od[k + 1]]
         m = {"trava": "trava", "les": "les", "pole": "pole", "vozovka": "asfalt", "parkoviste": "asfalt", "chodnik": "chodnik", "trat": "sterk", "zpevnena": "beton",
-             "hriste": "umela", "voda": "dno", "stavba": "beton", "zeleznice": "sterk"}.get(t)
-        if t == "dum":
-            continue
+             "hriste": "umela", "voda": "dno", "stavba": "beton", "dum": "beton", "zeleznice": "sterk"}.get(t)
         if t in ("chodnik", "zpevnena") and len(w):
             h = {}
             for q in w[pesi[w]]:

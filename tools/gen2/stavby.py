@@ -28,6 +28,15 @@ CEDULE = []
 POCH = []                                                # pochozí plochy nad zemí: trojúhelníky (x, y, z)
 
 
+KOL = []                                                 # překážky pro chodce: úsečky (x0, z0, x1, z1, od, do)
+
+
+def prekazka(P, y0, y1):
+    P = np.asarray(P, float)
+    y0, y1 = np.broadcast_to(y0, len(P)), np.broadcast_to(y1, len(P))
+    KOL.append(np.c_[P[:-1], P[1:], np.minimum(y0[:-1], y0[1:]), np.maximum(y1[:-1], y1[1:])])
+
+
 def pochozi(poly, y):
     """Přidá vršek plochy mezi místa, po kterých se dá chodit."""
     for q in shapely.get_parts(poly):
@@ -126,6 +135,7 @@ def zabradli_trubky(P, h=1.0, barva=(120, 126, 130), krok=2.0, hor=2, r=.024, y=
         n = max(1, int(round(l.length / krok)))
         Q = shapely.get_coordinates(shapely.line_interpolate_point(l, np.linspace(0, l.length, n + 1)))
         Y = (zem(Q[:, 0], Q[:, 1]) + .10) if y is None else y(Q[:, 0], Q[:, 1])
+        prekazka(Q, Y - .2, Y + h)
         G.b(barva, "kov")
         for q, yy in zip(Q, Y):
             G.trubka([[q[0], yy - .1, q[1]], [q[0], yy + h, q[1]]], r * 1.1, 6)
@@ -145,6 +155,7 @@ def plot(P, h, druh="pletivo", barva=(96, 110, 100), y=None, sloupky=True):
         Y = (zem(Q[:, 0], Q[:, 1]) + .10) if y is None else y(Q[:, 0], Q[:, 1])
         L = np.r_[0, np.cumsum(np.hypot(*np.diff(Q, axis=0).T))]
         a, b = np.c_[Q[:, 0], Y + .04, Q[:, 1]], np.c_[Q[:, 0], Y + h, Q[:, 1]]
+        prekazka(Q, Y - .2, Y + h)
         G.b(barva, druh)
         z = np.zeros(n)
         G.ctyrky(a[:-1], a[1:], b[1:], b[:-1], np.stack([np.c_[L[:-1], z + h], np.c_[L[1:], z + h], np.c_[L[1:], z], np.c_[L[:-1], z]], 1))
@@ -157,6 +168,7 @@ def plot(P, h, druh="pletivo", barva=(96, 110, 100), y=None, sloupky=True):
 def zed(P, dole, nahore, tl=.3, barva=(168, 164, 156), druh="beton", rimsa=True):
     """Zeď mezi dolní a horní výškou (pole pro body P)."""
     P = np.asarray(P, float)
+    prekazka(P, dole, nahore)
     d = np.gradient(P, axis=0)
     d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
     n = np.c_[-d[:, 1], d[:, 0]]
@@ -321,12 +333,9 @@ def tunely(T):
     L, _ = cary({76430: ""})
     L = shapely.get_parts(shapely.line_merge(shapely.union_all(L, grid_size=.01)))
     t = STRtree(L)
-    m = (T.typ == "T").astype(int)
-    z = np.flatnonzero(np.diff(np.r_[0, m, 0]))
+    from koleje import PORTALY
     Tn = []
-    for a, b in zip(z[::2], z[1::2]):
-        # skutečné konce podle čar portálů
-        s0, s1 = float(T.s[a]), float(T.s[min(b, len(T.s) - 1)])
+    for s0, s1, *_ in PORTALY:
         s = np.arange(s0 - 2, s1 + 2.01, 2.)
         ep, el = [], []
         for v in s:                                      # vzdálenost stěn od koleje A
@@ -349,6 +358,8 @@ def tunely(T):
         vy = 5.35
         G.b((112, 110, 104), "beton")
         G.ctyrky(q(ep, -.35)[:-1], q(ep, -.35)[1:], q(ep, vy)[1:], q(ep, vy)[:-1])
+        for u in (ep, el):
+            prekazka(q(u, 0)[:, [0, 2]], O[:, 1] - 1, O[:, 1] + vy)
         G.ctyrky(q(el, -.35)[1:], q(el, -.35)[:-1], q(el, vy)[:-1], q(el, vy)[1:])
         G.b((92, 88, 82), "beton").ctyrky(q(el, vy)[:-1], q(ep, vy)[:-1], q(ep, vy)[1:], q(el, vy)[1:])
         G.b((255, 255, 255), "sterk").ctyrky(q(el, -.17)[1:], q(ep, -.17)[1:], q(ep, -.17)[:-1], q(el, -.17)[:-1])
@@ -564,6 +575,8 @@ def clony(T, s0, s1, strana, barva, h0=.05, h1=4.4, od=None, kop=None, pruh=(1.1
         else:
             G.ctyrky(B, A, D, C, UV[:, [1, 0, 3, 2]])
             G.ctyrky(A, B, C, D, UV)
+    prekazka(Pt[1][:, [0, 2]], O[:, 1] - 1, O[:, 1] + 3)
+
     def kr(h, dd=.03):
         e = e0 + strana * (.055 * h ** 2 + .02 * h - dd)
         return np.c_[O[:, 0] + n[:, 0] * e, O[:, 1] + h, O[:, 2] + n[:, 1] * e]
@@ -699,10 +712,10 @@ def nastupiste(T, sx, strana, e1=5.3, l0=64, l1=2, barva=(196, 190, 176)):
     G.ctyrky(*((A0[1:], A0[:-1], A[:-1], A[1:]) if o > 0 else (A0[:-1], A0[1:], A[1:], A[:-1])))
     D = Q(e1, -.8)
     G.ctyrky(*((D[:-1], D[1:], C[1:], C[:-1]) if o > 0 else (D[1:], D[:-1], C[:-1], C[1:])))
-    G.b((236, 232, 224), "parketa")
+    G.b((158, 146, 136), "parketa")
     pas(B, C)
     F, F2 = Q(1.86, .006), Q(2.26, .006)                 # varovný pás
-    G.b((168, 62, 48), "hladka")
+    G.b((142, 66, 56), "hladka")
     pas(F, F2)
     for i in range(len(s) - 1):
         POCH.append(np.array([[A[i], C[i], C[i + 1]], [A[i], C[i + 1], A[i + 1]]]))
@@ -962,6 +975,18 @@ def uloz_vse(prazce, tun):
     v2 = sklad("s_hrube", hr)
     json.dump(dict(bunky=info, cedule=CEDULE, tunely=tun), open(W + "stavby.json", "w"), ensure_ascii=False, separators=(",", ":"))
     np.asarray(prazce, np.float32).tofile(W + "prazce.bin")
+    for p in vystup("plochy.pkl"):                       # domy podle zaměřeného půdorysu
+        if p[0] == "dum":
+            for g in shapely.get_parts(p[2]):
+                for h in [g.exterior, *g.interiors]:
+                    c = shapely.get_coordinates(h.simplify(.06))
+                    if len(c) > 2:
+                        prekazka(c, -300., 900.)
+    K = np.concatenate(KOL)
+    K = K[np.hypot(K[:, 2] - K[:, 0], K[:, 3] - K[:, 1]) > .02]
+    K = K[np.lexsort((K[:, 1] // 16, K[:, 0] // 16))]
+    np.round(K * 50).clip(-2 ** 31, 2 ** 31 - 1).astype(np.int32).T.tofile(W + "kolize.bin")
+    print("překážek", len(K))
     np.round(np.concatenate(POCH) * 100).astype(np.int32).tofile(W + "pochozi.bin")
     print("stavby: buněk", len(info), "trojúhelníků daleko/blízko", vel, "bloků", len(bl), "%.1f + %.1f MB" % (v2 / 1e6, v / 1e6), "pražců", len(prazce))
 
@@ -1002,7 +1027,7 @@ def main():
             clony(T, s1 + .3, ch0, strana, cerv, h1=4.6, kop=([s1, s1 + 14, ch0], [5.7, 4.4, 2.6]))
             clony(T, ch1 + 2, s2 - .3, strana, cerv, h1=4.6, kop=([ch1, s2 - 16, s2], [3.0, 4.6, 5.8]))
             clony(T, Tn[-1][1] + .3, A["K Barrandovu"] - 35, strana, modr, h1=4.4, kop=([Tn[-1][1], Tn[-1][1] + 12, A["K Barrandovu"] - 35], [5.7, 4.6, 3.6]))
-            clony(T, Tn[0][0] - 9, Tn[0][0] - .3, strana, (60, 150, 90), h1=4.4, kop=([Tn[0][0] - 9, Tn[0][0]], [1.2, 5.6]))
+            clony(T, Tn[0][0] - 17, Tn[0][0] - .3, strana, (96, 176, 92), h1=4.4, kop=([Tn[0][0] - 17, Tn[0][0] - 8, Tn[0][0]], [3.2, 4.4, 5.7]))
     hlukove_steny(T)
     ploty_a_zdi(T)
     uloz_vse(pr, [tunel_osa(T, *t) for t in Tn])
