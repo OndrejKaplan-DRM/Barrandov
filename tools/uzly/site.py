@@ -10,6 +10,8 @@ import shutil
 import numpy as np
 
 import mostni
+import shapely
+from scipy.spatial import cKDTree
 from shapely import LineString, STRtree, line_interpolate_point
 from spolecne import vystup
 from zdroje import OUT, UZLY, X0, X1, Z0, Z1, Zdroje, uroven
@@ -18,6 +20,64 @@ JEZDI = ("vozovka", "parkoviste", "zpevnena", "trat", "zeleznice", "stavba", "du
 PRES = 13.                                               # nejdelší souvislý úsek po chodníku nebo trávě, který je ještě vjezd
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
+
+
+def prekazky():
+    """Kmeny, lampy, skříně a mobiliář: body (x, z), kterým se osa cesty vyhne."""
+    d = np.fromfile(W + "stromy.bin", np.dtype([("x", "<i2"), ("n", "<i2"), ("q", "V4")]))
+    O = json.load(open(W + "objekty.json", encoding="utf-8"))
+    P = [np.c_[d["x"] / 10., -d["n"] / 10.]]
+    for k in ("lampy", "skrine", "lavicky", "kose", "trideny", "stozary"):
+        if O.get(k):
+            P.append(np.array([[o[0], -o[1]] for o in O[k]], float))
+    return np.concatenate(P)
+
+
+def obejdi(pe, P, G, D, vule=.85):
+    """Osa cesty se překážce vyhne obloukem dlouhým 2,6 m na tu stranu, kde je zpevněná plocha a blíž původní ose."""
+    t = cKDTree(P)
+    T = STRtree(G)
+    n = 0
+    for e in pe:
+        if e[2] == 2 or len(e) > 5 or len(e[3]) < 2:
+            continue
+        l = LineString([(x, -z) for x, z in e[3]])
+        if l.length < 3.2:
+            continue
+        s = np.arange(0, l.length + .4, .4)
+        q = np.array([l.interpolate(min(v, l.length)).coords[0] for v in s])
+        kand = {k for r in t.query_ball_point(q, vule + .25) for k in r}
+        posun = {}
+        for k in kand:
+            u = l.project(shapely.Point(P[k]))
+            if not 1.3 < u < l.length - 1.3:
+                continue
+            c = np.asarray(l.interpolate(u).coords[0])
+            d = np.hypot(*(c - P[k]))
+            if d >= vule:
+                continue
+            a, b = np.asarray(l.interpolate(u - .4).coords[0]), np.asarray(l.interpolate(u + .4).coords[0])
+            m = np.array([-(b - a)[1], (b - a)[0]]) / max(np.hypot(*(b - a)), 1e-9)
+            volby = []
+            for z in (1, -1):
+                w = P[k] + m * z * vule
+                j = T.query(shapely.Point(w), predicate="within")
+                dr = D[j[0]] if len(j) else "mimo"
+                volby.append((np.hypot(*(w - c)) + (4 if dr in ("dum", "trat", "voda") else 1.2 if dr == "vozovka" else 0 if dr in ("chodnik", "zpevnena", "mlat", "schody") else .5), tuple(w)))
+            posun[u] = min(volby)[1]
+        if not posun:
+            continue
+        body = [(l.project(shapely.Point((x, -z))), (x, -z)) for x, z in e[3]]
+        body = [b for i, b in enumerate(body) if i in (0, len(body) - 1) or all(abs(b[0] - u) > 1.3 for u in posun)]
+        for u, w in posun.items():
+            body.append((u, w))
+            for v in (u - 1.3, u + 1.3):
+                if all(abs(v - x) > 1.2 for x in posun if x != u):
+                    body.append((v, l.interpolate(v).coords[0]))
+        body.sort(key=lambda b: b[0])
+        e[3] = [[round(float(x), 1), round(float(-z), 1)] for _, (x, z) in body]
+        n += len(posun)
+    return n
 
 
 def main():
@@ -78,6 +138,7 @@ def main():
             e.append(1)
             vyr += 1
     print("vyřazeno hran mimo vozovku", vyr)
+    print("cesty se vyhnou překážkám na", obejdi(S["pe"], prekazky(), G, [q[0] for q in P]), "místech")
     json.dump(S, open(W + "site.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("hran podchodů", novych, "hran s výškou mostu", vysek)
 

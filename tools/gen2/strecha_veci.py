@@ -1,16 +1,101 @@
-"""Drobnosti na plochých střechách: větrací komínky, výlezy, antény, paraboly a vzduchotechnika. Polohy podle osy střechy a zvyklostí panelových domů.
+"""Věci na plochých střechách: větrací jednotky a vzduchotechnika na skutečných místech; výlezy, antény a paraboly podle zvyklostí.
+
+Hlavici prozradí na snímku 5 cm její stín: dva stíny vedle sebe jsou dvojitá hlavice s potrubím, velký stín je vzduchotechnika.
+Natočení se srovná s osou domu, barva (pozink × cihlová) se přečte ze snímku. Strojovny výtahů má už 3D model budov.
 
 Vstup: budovy.pkl (střechy z budovy.py). Výstup: web/data/strechy_veci.json {druh: [x, y, z, natočení, …]}.
 """
 import json
 import sys
 
+import cv2
 import numpy as np
 import shapely
 from shapely import STRtree
 
 from budovy import W_, zem
 from spolecne import vystup
+from znaceni5 import orto5
+
+
+STIN = np.array([-.15, -.85])                            # kam a jak daleko padá stín na metr výšky (změřeno na strojovnách výtahů)
+
+
+def hlavice(p, y, vyssi, ex):
+    """Větrací hlavice a jednotky podle jejich stínů na snímku 5 cm: [(x, z, úhel, druh)]; druh 1 = jedna hlavice, 2 = dvě spojené potrubím, 3 = velká jednotka.
+
+    Hlavice má kolem metru na výšku a na jih od svého stínu; stíny strojoven a vyšších sousedů se předem vynechají."""
+    x0, z0, x1, z1 = p.bounds
+    n = int(max(x1 - x0, z1 - z0) * 20) + 2
+    if n > 3600 or x1 > 1430:
+        return []
+    im = orto5(x0, z0, n)
+    jas = cv2.GaussianBlur(im, (0, 0), 1.2).mean(2)
+    f = lambda c: np.round(((np.asarray(c)[:, :2] - (x0, z0)) * 20 - .5) * 16).astype(np.int32)
+    m = np.zeros((n, n), np.uint8)
+    vn = p.buffer(-.55)
+    for g in shapely.get_parts(vn):
+        if g.geom_type == "Polygon" and not g.is_empty:
+            cv2.fillPoly(m, [f(c.coords) for c in (g.exterior, *g.interiors)], 1, 8, 4)
+    for g, h in vyssi:                                   # vyšší části a jejich stín
+        kr = shapely.union_all([shapely.affinity.translate(g, *(STIN * h * k)) for k in np.linspace(0, 1.25, 6)]).buffer(.75)
+        for q in shapely.get_parts(kr):
+            if q.geom_type == "Polygon":
+                cv2.fillPoly(m, [f(q.exterior.coords)], 0, 8, 4)
+    if m.sum() < 8000:
+        return []
+    med = float(np.median(jas[m > 0]))
+    if med < 62:                                         # střecha celá ve stínu nebo skoro černá
+        return []
+    d = ((jas < min(.56 * med, med - 30)) & (m > 0)).astype(np.uint8)
+    d = cv2.morphologyEx(d, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    k, L, st, c = cv2.connectedComponentsWithStats(d, connectivity=8)
+    B = []
+    for i in range(1, k):
+        pl = st[i, cv2.CC_STAT_AREA] / 400.
+        if .12 < pl < 9:
+            jj, ii = np.nonzero(L == i)
+            q = np.c_[ii, jj] / 20. + (x0, z0)
+            C = np.cov(q.T)
+            l, E = np.linalg.eigh(C)
+            B.append([q.mean(0) - STIN * .85, pl, 3.4 * np.sqrt(l[1]), E[:, 1], 3.4 * np.sqrt(l[0])])
+    osy = (ex, np.array([-ex[1], ex[0]]))
+    out, vzato = [], set()
+    for i, (s, pl, de, sm, si) in enumerate(B):
+        if i in vzato or pl < .30 and all(np.hypot(*(s - o[0])) > 2.4 for j, o in enumerate(B) if j != i):
+            continue
+        o = max(osy, key=lambda v: abs(v @ sm))
+        if pl > 4.5 and si > 1.2:
+            out.append((*s, float(np.arctan2(-o[1], o[0])), 3))
+            continue
+        if si < .42 and de > 1.4:                        # úzký proužek je stín římsy nebo stěny
+            continue
+        if de > 2.2 and de > 1.8 * si:                   # stín obou hlavic i s potrubím v jednom kuse
+            out.append((*s, float(np.arctan2(-o[1], o[0])), 2))
+            continue
+        par = None
+        for j, (t, ql, *_) in enumerate(B):
+            if j <= i or j in vzato or ql > 3:
+                continue
+            v = t - s
+            l = np.hypot(*v)
+            o2 = max(osy, key=lambda q: abs(q @ v))
+            if 1.1 < l < 2.7 and abs(v @ o2) > .90 * l and (par is None or l < par[0]):
+                par = (l, j, o2)
+        if par:
+            vzato.add(par[1])
+            q = (s + B[par[1]][0]) / 2
+            out.append((*q, float(np.arctan2(-par[2][1], par[2][0])), 2))
+        else:
+            out.append((*s, float(np.arctan2(-osy[0][1], osy[0][0])), 1))
+    return out if len(out) < p.area / 9 else []
+
+
+def barva(x, z):
+    """Cihlově hnědá (1), nebo pozinkovaná (0) hlavice."""
+    im = orto5(x - .7, z - .7, 28).reshape(-1, 3).astype(float)
+    im = im[im.mean(1) > 60]
+    return int(len(im) > 60 and np.percentile(im[:, 2] - im[:, 0], 70) > 26)
 
 
 def main():
@@ -18,7 +103,8 @@ def main():
     P = np.array([s[0] for s in S], object)
     Y = np.array([s[1] for s in S])
     t = STRtree(P)
-    O = {k: [] for k in ("komin", "vylez", "antena", "parabola", "vzt")}
+    O = {k: [] for k in ("komin", "vylez", "antena", "parabola", "vzt", "hlavice2", "hlavice1", "hlavice2h", "hlavice1h")}
+    videno = 0
     for i, (p, y, b, a) in enumerate(S):
         if p.area < 95:
             continue
@@ -51,12 +137,19 @@ def main():
                 O[druh] += [round(float(x), 2), round(float(y), 2), round(float(z), 2), round(uhel if uh is None else uh, 2)]
                 return True
             return False
+        vyssi = [(P[j], min(Y[j] - y, 30.)) for j in t.query(p.buffer(9), predicate="intersects") if Y[j] > y + .5]
+        hr = hlavice(p, y, vyssi, u) if p.area > 60 else []
+        for x, z, uh, k in hr:
+            if vn.contains(shapely.Point(x, z)):
+                O[{1: "hlavice1", 2: "hlavice2", 3: "vzt"}[k] + ("h" if k < 3 and barva(x, z) else "")] += [round(float(x), 2), round(float(y), 2), round(float(z), 2), round(uh, 2)]
+        videno += bool(hr)
         if h > 7 and a:
             s = -L / 2 + r.uniform(1.8, 3.2)
             k = 0
             while s < L / 2 - 1.5:                       # dvojice odvětrání jader
-                dej("komin", s, -W * .13 + r.uniform(-.2, .2))
-                dej("komin", s + r.uniform(.8, 1.4), W * .13 + r.uniform(-.2, .2))
+                if not hr:
+                    dej("komin", s, -W * .13 + r.uniform(-.2, .2))
+                    dej("komin", s + r.uniform(.8, 1.4), W * .13 + r.uniform(-.2, .2))
                 if k % 3 == 1:
                     dej("vylez", s + 2.6, r.uniform(-.08, .08) * W, rr=.9)
                 if r.rand() < (.30 if h > 15 else .18):
@@ -65,11 +158,11 @@ def main():
                     dej("parabola", s + 3.1, r.uniform(-.34, .34) * W, float(np.pi * 1.5 + r.uniform(-.35, .35)))
                 s += r.uniform(5.4, 7.4)
                 k += 1
-        if p.area > 420 and (h < 14 or r.rand() < .3):       # obchody, školy, haly: jednotky vzduchotechniky
+        if not hr and p.area > 420 and (h < 14 or r.rand() < .3):       # obchody, školy, haly: jednotky vzduchotechniky
             for _ in range(int(min(9, p.area / 260))):
                 dej("vzt", r.uniform(-.42, .42) * L, r.uniform(-.38, .38) * W, rr=1.6)
     json.dump(O, open(W_ + "strechy_veci.json", "w"), separators=(",", ":"))
-    print({k: len(v) // 4 for k, v in O.items()})
+    print("střech s hlavicemi podle snímku", videno, {k: len(v) // 4 for k, v in O.items()})
 
 
 if __name__ == "__main__":

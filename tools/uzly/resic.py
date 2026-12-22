@@ -21,6 +21,7 @@ import mostni
 import podchody
 import pruchody
 import schodiste
+import schody_osm
 from spolecne import KOD, rucni_fasady, uloz, vystup
 from zdroje import OUT, UZLY, ZDE, Zdroje
 
@@ -149,6 +150,9 @@ def main():
     P = schodiste.soustavy(R, schodiste.uzavrene(L), vys)
     ramena, podesty = schody_do_terenu(R, P, dumy, vys)
     zprava("schodiště: ramen", len(R), "samostatných", len(ramena), "podest", len(podesty))
+    r, p, st = schody_osm.najdi(Z, S, Z.plochy[1], ramena, dumy, vys)
+    ramena, podesty = ramena + r, podesty + p
+    zprava("schodiště z OSM, která technická mapa nemá:", st, "ramen", len(r), "podest", len(p))
     zap, vypln, bez, cary, prekr, zakaz = [], [], [], [], [], []
 
     # --- mosty ---

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Celý přepočet světa od zaměřených ploch po data aplikace (~18 min na dvou jádrech).
 # Předpoklad: stažená data (docs/PODKLADY.md), surové čáry značení (znaceni.py a znaceni5.py vse, ~20 min), fasady3.py, barvy.py.
-# OD=uzly přeskočí třídění ploch, OD=teren začne výškami kolem uzlů, OD=budovy až domy (když se mění jen domy, vchody a stavby).
+# OD=uzly přeskočí třídění ploch, OD=pesi navíc značení (vozovka se nezměnila), OD=teren začne výškami kolem uzlů, OD=budovy až domy (když se mění jen domy, vchody a stavby).
 # Každý krok píše do vlastního záznamu a při chybě se řetěz zastaví: další kroky by jinak tiše počítaly nad starými daty.
 cd "$(dirname "$0")" || exit 1
 Z=${TMPDIR:-/tmp}/krok.log
@@ -18,12 +18,15 @@ if [ -z "$OD" ]; then
   k python3 snimek_ploch.py        # co je na každém dílku vidět na snímcích
   N=30 k python3 druhy.py          # druh dílku podle důkazů, nová zástavba a cesty → plochy0.pkl
 fi
-if [ -z "$OD" ] || [ "$OD" = uzly ]; then
+if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   N=12 k python3 ../uzly/resic.py       # plochy0.pkl → plochy.pkl (povrch na zemi) a uzly/reseni.pkl
-  [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/znaceni5_vozovka.pkl" ] && k python3 znaceni5.py zmeny   # čáry na snímku tam, kde se změnila vozovka
-  k python3 sipky.py               # směrové šipky podle šablon
-  N=24 k python3 znaceni2.py       # čáry a přechody ze snímku 5 cm: řetězy s pravidelným vzorem
-  k python3 stani.py               # čáry stání podle řad zaparkovaných aut
+  N=6 k python3 pristupy.py        # chodníčky od vchodů k ulici, brány a branky v plotech
+  if [ "$OD" != pesi ]; then
+    [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/znaceni5_vozovka.pkl" ] && k python3 znaceni5.py zmeny   # čáry na snímku tam, kde se změnila vozovka
+    k python3 sipky.py             # směrové šipky podle šablon
+    N=24 k python3 znaceni2.py     # čáry a přechody ze snímku 5 cm: řetězy s pravidelným vzorem
+    k python3 stani.py             # čáry stání podle řad zaparkovaných aut
+  fi
   k python3 zastavky.py zalivy     # dlážděné zálivy autobusů
   k python3 vyska.py
   k python3 koleje.py
@@ -38,6 +41,7 @@ k python3 budovy.py               # okna vynechává podle dveří a vrat z pře
 k python3 vchody2.py
 k python3 budovy.py
 k python3 vchody2.py
+k python3 domy_uvnitr.py          # druhy domů, byty na patře, dispozice a garáže do karty domu
 k python3 strecha_veci.py
 k python3 rastry.py
 k python3 stavby.py

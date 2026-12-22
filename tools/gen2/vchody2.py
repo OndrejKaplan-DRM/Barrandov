@@ -12,14 +12,78 @@ import numpy as np
 import shapely
 from shapely import STRtree
 
+import pristupy
 from budovy import W_, zem
 from plochy import cary
 from budovy import Otvory
 from spolecne import DATA, O, OUT, T, X0, X1, Z0, Z1, uloz, vystup
 
 
+class Cesta:
+    """Jak daleko a jak těžko se k místu u domu dá dojít z ulice: kolem domů, mimo ploty, branou a radši po dlažbě."""
+
+    def __init__(self):
+        S = vystup("plochy.pkl")
+        self.P, self.D = np.array([s[2] for s in S], object), np.array([s[0] for s in S])
+        self.t = STRtree(self.P)
+        pl, _ = cary({61209: "", 61210: "", 61422: "", 81422: ""})
+        self.pl = STRtree(np.array([l for l in pl if l.length > .2], object))
+        self.br = STRtree([shapely.LineString([g["a"], g["b"]]) for g in pristupy.brany_z_mapy()])
+        self.ter = pristupy.Teren()
+
+    def pole(self, c, dosah=40., krok=.5):
+        """Funkce bod → cena cesty v metrech od nejbližší ulice nebo chodníku (None, když v dosahu žádná není)."""
+        if not (X0 + dosah < c[0] < X1 - dosah and Z0 + dosah < c[1] < Z1 - dosah):
+            return None
+        C, cil, _, o = pristupy.okno(np.asarray(c, float), self.t, self.P, self.D, self.pl, self.br, self.ter, dosah, krok)
+        z = np.argwhere(cil)
+        if not len(z):
+            return None
+        A = pristupy.MCP_Geometric(C, fully_connected=True).find_costs(z[::max(1, len(z) // 900)])[0] * krok
+
+        def f(q):
+            i, j = np.clip(((np.asarray(q) - o) / krok).astype(int), 1, len(A) - 2)
+            return float(min(A[j - 1:j + 2, i - 1:i + 2].min(), 60.))
+        return f
+
+
+def vedlejsi(I, a, L, ex, n, st, cesta, hotove):
+    """Domy bez adresy (haly, školy, obchody, provozní stavby) mají taky dveře: ve stěně, kam se dá z ulice dojít nejsnáz.
+
+    Vrátí [(stěna, poloha, druh)]; čísla popisná takové dveře nemají."""
+    D = cesta.P[cesta.D == "dum"]
+    H = STRtree(shapely.points(np.array(hotove, float).reshape(-1, 2)))
+    out = []
+    for g in D:
+        if g.area < 45 or not (X0 + 45 < g.centroid.x < 1300 and Z0 + 45 < g.centroid.y < Z1 - 45) or len(H.query(g, predicate="dwithin", distance=1.8)):
+            continue
+        x0, z0, x1, z1 = g.bounds
+        R = float(np.clip(max(x1 - x0, z1 - z0) / 2 + 18, 30, 95))
+        c = np.array([(x0 + x1) / 2, (z0 + z1) / 2])
+        jde = cesta.pole(c, R)
+        if jde is None:
+            continue
+        best = None
+        for i in st.query(g.buffer(.6), predicate="intersects"):
+            if L[i] < 2.4 or not g.buffer(.5).contains(shapely.Point(*(a[i] + ex[i] * L[i] / 2 - n[i] * .2))):
+                continue
+            for u in np.linspace(1.1, L[i] - 1.1, max(1, min(9, int(L[i] / 6)))) if L[i] > 3 else (L[i] / 2,):
+                q = a[i] + ex[i] * u
+                if len(cesta.t.query(shapely.Point(*(q + n[i] * .9)), predicate="within")) and any(cesta.D[k] == "dum" for k in cesta.t.query(shapely.Point(*(q + n[i] * .9)), predicate="within")):
+                    continue
+                sc = jde(q + n[i] * 1.) + 2.5 * abs(u / L[i] - .5) - min(L[i], 30) * .05
+                if best is None or sc < best[0]:
+                    best = (sc, i, float(u))
+        if best is None or best[0] > 58:
+            continue
+        _, i, u = best
+        out.append((i, u, 2 if g.area > 260 or I[i]["y1"] - I[i]["g"] > 4.6 else 1))
+    return out
+
+
 def main():
     B = vystup("budovy.pkl")
+    cesta = Cesta()
     I = [w for w in B["info"] if w["sir"] > 1.7 and w["y1"] - w["g"] > 2.35]
     ex, n = np.array([w["ex"] for w in I]), np.array([w["n"] for w in I])
     d, u0, L = np.array([w["d"] for w in I]), np.array([w["u0"] for w in I]), np.array([w["sir"] for w in I])
@@ -74,6 +138,7 @@ def main():
         p = np.array([x, z])
         k = st.query(shapely.Point(x, z).buffer(17))
         best = None
+        jde = cesta.pole(p) if len(k) and min(I[i]["y1"] - I[i]["g"] for i in k) < 10 else None
         for i in k:
             u = float(np.clip((p - a[i]) @ ex[i], .9, L[i] - .9)) if L[i] > 1.9 else L[i] / 2
             zp = zapusteni(i, u)
@@ -115,6 +180,8 @@ def main():
             sc -= (1.8 if trida(*f) in pev else 0) + (.8 if trida(*f2) in pev else 0)
             if trida(*(q + n[i] * .8)) == T["dum"] + 1:
                 sc += 30
+            if jde and w["y1"] - w["g"] < 10:            # rodinný dům: dveře spíš tam, kam se dá od branky dojít
+                sc += .12 * jde(q + n[i] * 1.)
             if any(abs(v[0] - q[0]) + abs(v[1] - q[1]) < 3.2 for v in obs[w["b"]]):
                 sc += 6
             zp = zapusteni(i, u)
@@ -160,6 +227,15 @@ def main():
         zap[typ] += 1
         out.append([round(float(q[0]), 2), round(float(q[1]), 2), round(prah, 2), round(float(np.arctan2(n[i][0], n[i][1])), 3), typ, cp, co, ul, int(w["b"]), stup, round(hl, 2), round(sv, 2), cast])
         dv[w["b"], w["pid"]].append((round(u, 2), 1.3 if typ in (0, 3) else .75, round(w["y1"] - prah - (2.95 if typ in (0, 3) else 2.45), 2)))
+    V2 = vedlejsi(I, a, L, ex, n, st, cesta, [o[:2] for o in out])
+    for i, u, typ in V2:
+        w, q = I[i], a[i] + ex[i] * u
+        prah = float(zem(*(q + n[i] * 1.2))) + .12
+        if prah + 2.3 > w["y1"]:
+            continue
+        out.append([round(float(q[0]), 2), round(float(q[1]), 2), round(prah, 2), round(float(np.arctan2(n[i][0], n[i][1])), 3), typ, "", "", out[0][7], int(w["b"]), 0, 1.2, 1.9 if typ == 2 else 1.2, out[0][12]])
+        dv[w["b"], w["pid"]].append((round(u, 2), 1.3 if typ == 2 else .75, round(w["y1"] - prah - 2.45, 2)))
+    print("domů bez adresy, které dostaly dveře:", len(V2))
     UL = sorted({o[7] for o in out})
     C = sorted({o[12] for o in out})
     V = [o[:7] + [UL.index(o[7]), o[8], o[9], o[10], o[11], C.index(o[12])] for o in out]

@@ -10,7 +10,7 @@ import sys
 import cv2
 import numpy as np
 import shapely
-from shapely import STRtree
+from scipy.spatial import cKDTree
 
 from spolecne import DATA, OUT, T, X0, X1, Z0, Z1, nacti, scena, uloz_json, vystup
 
@@ -34,7 +34,8 @@ def nejblizsi(maska):
     return d, l, k
 
 
-def main():
+def koruny(pl="plochy0.pkl"):
+    """Výška porostu nad zemí po půl metru (povrch − terén) mimo domy, mosty, vodu a závěsy lávky → koruny.npy."""
     P_ = np.load(DATA + "vysky_dmp_05m.npy", mmap_mode="r")
     R_ = np.load(DATA + "vysky_dmr_1m.npy", mmap_mode="r")
     i0, j0 = int((X0 - AX) * 2), int((Z0 - AZ) * 2)
@@ -42,14 +43,13 @@ def main():
     P = np.asarray(P_[j0:j0 + h, i0:i0 + w], np.float32)
     D = cv2.resize(np.asarray(R_[j0 // 2:(j0 + h) // 2, i0 // 2:(i0 + w) // 2], np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
     C = P - D
-    tr = np.load(OUT + "trida.npy")[:h, :w] - 1
     # domy, mosty a okolí drátů pryč
-    m = np.zeros((h, w), np.uint8)
+    m, vo = np.zeros((h, w), np.uint8), np.zeros((h, w), np.uint8)
     f = lambda c: np.round((np.asarray(c)[:, :2] - (X0, Z0)) * 2 * 16 - 8).astype(np.int32)
-    for p in vystup("plochy0.pkl"):                      # pohled shora: i mostovky, jejichž výška by jinak vypadala jako koruna
-        if p[0] in ("dum", "stavba"):
+    for p in vystup(pl):                                 # pohled shora: i mostovky, jejichž výška by jinak vypadala jako koruna
+        if p[0] in ("dum", "stavba", "voda"):
             for g in shapely.get_parts(p[2]):
-                cv2.fillPoly(m, [f(g.exterior.coords)], 1, 8, 4)
+                cv2.fillPoly(vo if p[0] == "voda" else m, [f(g.exterior.coords)], 1, 8, 4)
     with open(OUT + "uzly/reseni.pkl", "rb") as q:        # mostovky přesně, i ty, které technická mapa vede jako silnici
         for r in pickle.load(q)["mosty"]:
             for g in shapely.get_parts(r["mostovka"].buffer(.6)):
@@ -57,9 +57,73 @@ def main():
     for x, z, r in LANA:
         cv2.circle(m, (int((x - X0) * 2), int((z - Z0) * 2)), int(r * 2), 1, -1)
     m = cv2.dilate(m, np.ones((5, 5), np.uint8))
-    C[m > 0] = 0
-    C[tr == T["voda"]] = 0
+    C[(m > 0) | (vo > 0)] = 0
     C = np.clip(C, 0, 42)
+    np.save(OUT + "koruny.npy", C.astype(np.float16))
+    return C, m
+
+
+def osy_cest(h, w):
+    """Pruh 1,5 m kolem os cest a schodišť ze sítě chodců: tam kmen být nemůže, ani když je cesta jen vyšlapaná."""
+    o = np.zeros((h, w), np.uint8)
+    for e in json.load(open(OUT + "site0.json", encoding="utf-8"))["pe"]:
+        if e[2] != 2 and len(e[3]) > 1:
+            q = np.array([[x, -n] for x, n in e[3]])
+            cv2.polylines(o, [np.round((q - (X0, Z0)) * 2 * 16 - 8).astype(np.int32)], False, 1, 3, 8, 4)
+    return o > 0
+
+
+def zamerene():
+    """Kmeny stromů mimo parky zaměřené v technické mapě: x, z, rok zaměření (−99 = neznámý)."""
+    o = []
+    for a in nacti("dtm/body.pkl"):
+        if a["attributes"]["CTMTP_KOD"] == 83130 and a.get("geometry"):
+            x, z = scena(np.array([a["geometry"]["x"], a["geometry"]["y"]]))
+            if X0 + 1 < x < X1 - 1 and Z0 + 1 < z < Z1 - 1:
+                o.append((x, z, a["attributes"].get("ROK") or -99))
+    return np.array(o, float)
+
+
+def kmeny(x, z, v, r, C):
+    """Zaměřený kmen, nad kterým dnes stojí koruna, je přesnější než její nejvyšší bod: strom se přesune na něj.
+
+    Kde koruna není, strom od zaměření zmizel (pokácený), jen zaměřený po roce 2015 je nejspíš mladý; kde je a model tam strom nemá, přidá se."""
+    M = zamerene()
+    i, j = ((M[:, 0] - X0) * 2).astype(int), ((M[:, 1] - Z0) * 2).astype(int)
+    vk = np.array([C[max(0, b - 2):b + 3, max(0, a - 2):a + 3].max() for a, b in zip(i, j)])
+    zije = vk > 2.2
+    st = dict(zaměřených=len(M), stojí=int(zije.sum()), podle_roku={})
+    for a, b in ((1990, 2002), (2002, 2007), (2007, 2012), (2012, 2017), (2017, 2027)):
+        q = (M[:, 2] >= a) & (M[:, 2] < b)
+        if q.sum() > 20:
+            st["podle_roku"]["%d–%d" % (a, b - 1)] = (int(q.sum()), round(float(zije[q].mean()), 2), round(float(np.median(vk[q & zije])), 1))
+    mlady = ~zije & (M[:, 2] >= 2015)                    # zasazený nedávno: tak malou korunu výškový model nevidí
+    st["mladých"] = int(mlady.sum())
+    vk = np.where(mlady, 2.6 + np.random.default_rng(7).random(len(M)) * 1.1, vk)
+    zije |= mlady
+    M, vk = M[zije], vk[zije]
+    t = cKDTree(np.c_[x, z])
+    vzat = np.zeros(len(x), bool)
+    pres = 0
+    novy = []
+    for q, h in sorted(zip(M[:, :2].tolist(), vk), key=lambda a: -a[1]):
+        k = [k for k in t.query_ball_point(q, 4.5) if not vzat[k] and np.hypot(x[k] - q[0], z[k] - q[1]) < max(1.7, .75 * r[k])]
+        if k:
+            k = min(k, key=lambda k: np.hypot(x[k] - q[0], z[k] - q[1]))
+            x[k], z[k], vzat[k] = q[0], q[1], True
+            pres += 1
+        else:
+            novy.append((q[0], q[1], float(h), float(np.clip(.16 * h + .6, .8, 3.2))))
+    st.update(přesunuto=pres, přidáno=len(novy))
+    n = np.array(novy, float).reshape(-1, 4)
+    pevny = np.r_[vzat, np.ones(len(n), bool)]
+    return np.r_[x, n[:, 0]], np.r_[z, n[:, 1]], np.r_[v, n[:, 2]], np.r_[r, n[:, 3]], pevny, st
+
+
+def main():
+    C, m = koruny()
+    h, w = C.shape
+    tr = np.load(OUT + "trida.npy")[:h, :w] - 1
     # sloupy, lampy a auta: vysoké jen v pár bodech
     C2 = cv2.morphologyEx(C, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
     G = cv2.GaussianBlur(C2, (0, 0), 1.1)
@@ -89,17 +153,25 @@ def main():
     x, z = X0 + (i + .5) / 2, Z0 + (j + .5) / 2
     ny = voz[j, i] & (v < 5) | (A < 1.4)
     x, z, v, r, les_, i, j = (q[~ny] for q in (x, z, v, r, les[j, i], i, j))
-    # kmen nesmí stát na vozovce: posunout do nejbližší zeleně nebo chodníku (do 3,5 m)
     del kdo, ok
-    zak = voz | (m > 0)
+    x, z, v, r, pevny, st = kmeny(x, z, v, r, C)
+    print("kmeny ze zaměření:", st)
+    uloz_json("stromy_rok.json", st)
+    i, j = np.clip(((x - X0) * 2).astype(int), 0, w - 1), np.clip(((z - Z0) * 2).astype(int), 0, h - 1)
+    # kmen nestojí na vozovce, v domě ani uprostřed cesty: posunout do nejbližší zeleně (do 3,5 m); zaměřené kmeny zůstávají
+    tvrde = voz | (m > 0)
+    zak = tvrde | np.isin(tr, [T[k] for k in ("chodnik", "zpevnena", "mlat", "hriste") if k in T]) | osy_cest(h, w)
     d2, l, k = nejblizsi(~zak)
-    na = zak[j, i]
+    dz = d2[j, i] / 2
     ix = k[l[j, i]]
-    x = np.where(na, X0 + (ix % w + .5) / 2, x)
-    z = np.where(na, Z0 + (ix // w + .5) / 2, z)
-    je = ~na | (d2[j, i] / 2 < 3.5)
+    pos = zak[j, i] & (~pevny & (dz < 3.5) | pevny & tvrde[j, i] & (dz < 1.2))
+    x = np.where(pos, X0 + (ix % w + .5) / 2, x)
+    z = np.where(pos, Z0 + (ix // w + .5) / 2, z)
+    je = pos | ~tvrde[j, i]
     del l, d2
-    x, z, v, r, les_, i, j = (q[je] for q in (x, z, v, r, les_, i, j))
+    x, z, v, r = (q[je] for q in (x, z, v, r))
+    i, j = np.clip(((x - X0) * 2).astype(int), 0, w - 1), np.clip(((z - Z0) * 2).astype(int), 0, h - 1)
+    les_ = les[j, i]
     # jehličnan: v jarním snímku tmavě zelená koruna
     con = np.zeros(len(x), bool)
     zel = np.zeros(len(x), np.float32)

@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from exp_povrch import sklad  # noqa: E402
 from plochy import cary
+import brany
 import trolejove_vedeni
 from spolecne import DATA, OUT, X0, X1, Z0, Z1, nacti, scena, uloz, vystup
 from stavitel import Stavitel, zabal
@@ -952,7 +953,7 @@ def branky(casti, zed_=False):
                 a, b, d, e = (np.asarray(r[j], float) for j in "abde")
                 a, b, e = a - d * 1.6, b + d * 1.6, e * (r["w"] / 2 + vule)
                 o.append(shapely.Polygon([a - e, b - e, b + e, a + e]))
-            UZ[jm] = STRtree(o)
+            UZ[jm] = STRtree(o + brany.vyrezy(brany.nacti()))
     t = UZ["u_zdi" if zed_ else "branky"]
     o = []
     for q in casti:
@@ -1134,6 +1135,7 @@ def main():
     prujezd(T)
     hlukove_steny(T)
     ploty_a_zdi(T)
+    brany.postav(sys.modules[__name__])
     osy = uzly.vse()
     from drobne import Drobne
     from velke import Velke

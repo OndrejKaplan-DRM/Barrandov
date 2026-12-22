@@ -1,0 +1,114 @@
+{
+ "miry": {
+  "cest bez povrchu na zemi": {
+   "hodnota": 0.64,
+   "jednotka": "%",
+   "pravidlo": "cíl do 3 %"
+  },
+  "schodišť v mapě": {
+   "hodnota": 94.0,
+   "jednotka": "",
+   "pravidlo": ""
+  },
+  "docházka na zastávku, medián": {
+   "hodnota": 278.69,
+   "jednotka": "m",
+   "pravidlo": "Praha: do 400 m k autobusu, 600 m k tramvaji"
+  },
+  "vchodů do 600 m od zastávky": {
+   "hodnota": 60.434,
+   "jednotka": "%",
+   "pravidlo": ""
+  },
+  "přechodů v mapě × v modelu": {
+   "hodnota": 279.0,
+   "jednotka": "",
+   "pravidlo": "v modelu 379"
+  },
+  "bran a branek v technické mapě": {
+   "hodnota": 684.0,
+   "jednotka": "",
+   "pravidlo": ""
+  },
+  "zaměřených stromů": {
+   "hodnota": 1889.0,
+   "jednotka": "",
+   "pravidlo": ""
+  },
+  "zaměřený strom má v modelu protějšek do 2,5 m": {
+   "hodnota": 34.833,
+   "jednotka": "%",
+   "pravidlo": ""
+  }
+ },
+ "nalezy": {
+  "cesta není na zemi vidět": [
+   7,
+   2
+  ],
+  "svah nad 22 % bez schodů": [
+   27,
+   0
+  ],
+  "ulice nad 22 %": [
+   1,
+   0
+  ],
+  "schodiště z mapy v modelu chybí": [
+   72,
+   0
+  ],
+  "překážka na ose cesty: strom": [
+   94,
+   0
+  ],
+  "překážka na ose cesty: lampa": [
+   57,
+   0
+  ],
+  "překážka na ose cesty: skrin": [
+   14,
+   0
+  ],
+  "překážka na ose cesty: kos": [
+   1,
+   0
+  ],
+  "překážka na ose cesty: kontejner": [
+   1,
+   0
+  ],
+  "vchod bez cesty": [
+   686,
+   234
+  ],
+  "vchod míří do zdi": [
+   9,
+   2
+  ],
+  "vchod daleko od sítě cest": [
+   939,
+   661
+  ],
+  "ze vchodu se nedá dojít na zastávku": [
+   409,
+   0
+  ],
+  "dům bez vchodu": [
+   209,
+   128
+  ],
+  "přechod z mapy bez zebry": [
+   17,
+   5
+  ],
+  "zebra nekončí na chodníku": [
+   111,
+   119
+  ],
+  "cesta přes plot bez branky": [
+   29,
+   0
+  ]
+ }
+}
