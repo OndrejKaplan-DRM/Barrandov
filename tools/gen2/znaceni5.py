@@ -1,6 +1,6 @@
 """Vodorovné značení z mimovegetačního snímku po 5 cm (březen 2025, bez listí): středy, konce, skutečná šířka a barva čar.
 
-python3 znaceni5.py vse | python3 znaceni5.py x z polovina obrázek.jpg
+python3 znaceni5.py vse | python3 znaceni5.py zmeny (jen buňky, kde se od minula změnila vozovka) | python3 znaceni5.py x z polovina obrázek.jpg
 Proti znaceni.py (10 cm, dvě data) měří šířku 12,5 × 25 × 50 cm podle TP 133 a vidí i slabé čáry pod korunami. Výstup znaceni5_surove.pkl.
 """
 import ctypes
@@ -12,6 +12,7 @@ from multiprocessing import Pool
 
 import cv2
 import numpy as np
+import shapely
 from shapely import STRtree
 from shapely.geometry import box
 
@@ -24,16 +25,15 @@ L = P = PT = None
 OKR = 6.
 
 
-def videne():
+def videne(soubor="plochy0.pkl"):
     """Vozovky, které jsou na snímku opravdu vidět: pohled shora bez mostovek."""
     import json
 
-    import shapely
     from spolecne import OUT
     M = [shapely.from_wkt(u["obrys"]).buffer(.3) for u in json.load(open(OUT + "uzly/uzly.json", encoding="utf-8")) if u["druh"] in ("most", "zakryte", "tunel")]
     t = STRtree(np.array(M, object))
     o = []
-    for k, _, p in vystup("plochy0.pkl"):
+    for k, _, p in vystup(soubor):
         if k in ("vozovka", "parkoviste"):
             i = t.query(p, predicate="intersects")
             q = p if not len(i) else shapely.difference(p, shapely.union_all(np.array([M[j] for j in i], object)))
@@ -220,7 +220,7 @@ def jen_cary(c):
 
 if __name__ == "__main__":
     t0 = time.time()
-    if sys.argv[1] != "vse":
+    if sys.argv[1] not in ("vse", "zmeny"):
         cx, cz, h = map(float, sys.argv[1:4])
         o, (im, x0, z0) = bunka((cx, cz, h))
         v = im.copy()
@@ -233,11 +233,24 @@ if __name__ == "__main__":
     else:
         from spolecne import X0, X1, Z0, Z1
         C = [(i * BUNKA + 64, j * BUNKA + 64, 64 + OKR) for i in range(int(X0 // BUNKA), int(X1 // BUNKA)) for j in range(int(Z0 // BUNKA), int(Z1 // BUNKA))]
-        V = []
+        V, nova = [], videne()
+        if sys.argv[1] == "zmeny":
+            stara = vystup("znaceni5_vozovka.pkl")
+            ts, tn = STRtree(stara), STRtree(nova)
+
+            def kus(P, t, b):
+                q = t.query(b, predicate="intersects")
+                return shapely.union_all(shapely.make_valid(shapely.clip_by_rect(P[q], *b.bounds))) if len(q) else shapely.Polygon()
+            D = [box(c[0] - c[2], c[1] - c[2], c[0] + c[2], c[1] + c[2]) for c in C]
+            ruzne = [shapely.symmetric_difference(kus(stara, ts, b), kus(nova, tn, b)).area > 8 for b in D]
+            V = [v for v in vystup("znaceni5_surove.pkl") if not ruzne[C.index(v[0])]]
+            C = [c for c, r in zip(C, ruzne) if r]
+            print("změněných buněk", len(C), "%.0f s" % (time.time() - t0), flush=True)
         with Pool(2) as p:
             for n, (c, o) in enumerate(zip(C, p.imap(jen_cary, C, chunksize=4))):
                 V.append((c, o))
                 if n % 60 == 0:
                     print(n, len(C), len(o), "%.0f s" % (time.time() - t0), flush=True)
         uloz("znaceni5_surove.pkl", V)
+        uloz("znaceni5_vozovka.pkl", nova)
         print("hotovo", sum(len(o) for _, o in V), "%.0f s" % (time.time() - t0))

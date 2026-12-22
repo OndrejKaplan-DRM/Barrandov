@@ -20,7 +20,8 @@ from shapely import STRtree
 sys.path.insert(0, "/home/claude/barrandov/gen")
 import walls  # noqa: E402
 
-from budovy0 import nahore, orientuj, pudorys  # noqa: E402
+from budovy0 import nacti_vse, nahore, orientuj, pudorys  # noqa: E402
+import zastavba  # noqa: E402
 from volne_prizemi import steny_uzlu  # noqa: E402
 from spolecne import BUNKA, DATA, O, OUT, X0, X1, Z0, Z1, nacti, rucni_fasady, uloz, vystup  # noqa: E402
 
@@ -298,7 +299,7 @@ def main():
     S = vystup("plochy0.pkl")
     dumy = np.array([s[2] for s in S if s[0] == "dum"], object)
     td = STRtree(dumy)
-    B, A = nacti("bud3d.pkl")
+    B, A = nacti_vse()
     fas, bar = vystup("fasady3.pkl"), vystup("barvy.pkl")
     dvere = {}
     for jm in ("dvere.pkl", "vrata.pkl"):                # z předchozího běhu (vchody2.py, drobne.py): kde jsou dveře a vrata, není okno
@@ -393,7 +394,7 @@ def main():
         STENY.append((pid, int(b), np.float32(ex), np.float32([n3[0], n3[2]]), float(u0), float(sv), float(np.mean(q[:, 0] * n3[0] + q[:, 2] * n3[2])), np.float32(uv).reshape(-1, 3, 2)))
 
     ndum, vzhled = 0, {}                                 # vzhled domu pro stěny volného přízemí (volne_prizemi.py)
-    roky = vystup("ruian_rok.pkl")                       # {dům: (rok dokončení, podlaží, bytů)} z RÚIAN
+    roky = {**vystup("ruian_rok.pkl"), **zastavba.domy()[2]}                       # {dům: (rok dokončení, podlaží, bytů)} z RÚIAN
     novych = 0
     for n, k in enumerate(ids):
         if k in pryc:

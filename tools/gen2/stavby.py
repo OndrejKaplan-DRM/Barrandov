@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from exp_povrch import sklad  # noqa: E402
 from plochy import cary
+import trolejove_vedeni
 from spolecne import DATA, OUT, X0, X1, Z0, Z1, nacti, scena, uloz, vystup
 from stavitel import Stavitel, zabal
 
@@ -549,20 +550,9 @@ def troleje(T, Tn):
             q = T.bod(s, c + np.sign(e - c) * .0, 6.15)
             G.trubka([[x, y + 6.7, z], q], .03, 6)
             G.trubka([[x, y + v - .1, z], (np.array([x, y + 6.7, z]) + q * 2) / 3 + [0, .02, 0]], .012, 4)
-    # dráty: trolejový 5,5 m, nosné lano 6,2 m s průhyby
-    G.blizko = True
-    for k in ("A", "B", "LS", "LB"):
-        o = T.o[k]
-        s = np.arange(0, o["s"][-1], 4.)
-        P = np.c_[np.interp(s, o["s"], o["P"][:, 0]), np.interp(s, o["s"], o["y"]) + .10, np.interp(s, o["s"], o["P"][:, 1])]
-        tun = np.array([str(x) for x in o["t"]])[np.clip(np.searchsorted(o["s"], s), 0, len(o["s"]) - 1)] == "T"
-        ht = np.where(tun, 4.85, 5.5)
-        ht = gaussian_filter1d(ht, 2, mode="nearest")
-        G.b((40, 38, 36), "kov").trubka(P + np.c_[0 * s, ht, 0 * s], .011, 4)
-        for a, b, v in useky(tun):
-            if not v and b - a > 3:
-                G.trubka(P[a:b] + np.c_[0 * s[a:b], 6.25 - .22 * np.sin((s[a:b] % 48) / 48 * np.pi), 0 * s[a:b]], .008, 4)
-    G.blizko = False
+    podpory = [(a[2:4] + b[2:4]) / 2 for a, b in obl] + [q[2:4] for q in stoz]
+    draty = trolejove_vedeni.postav(G, T, np.array(podpory, float))
+    uloz("troleje.pkl", dict(draty=draty, stozary=[tuple(map(float, u[2:4])) for a, b in obl for u in (a, b)] + [tuple(map(float, q[2:4])) for q in stoz]))
     print("oblouků", len(obl), "stožárů", len(stoz))
     return obl
 

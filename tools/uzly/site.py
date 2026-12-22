@@ -14,7 +14,8 @@ from shapely import LineString, STRtree, line_interpolate_point
 from spolecne import vystup
 from zdroje import OUT, UZLY, X0, X1, Z0, Z1, Zdroje, uroven
 
-JEZDI = ("vozovka", "parkoviste", "zpevnena", "chodnik", "trat", "zeleznice", "stavba")
+JEZDI = ("vozovka", "parkoviste", "zpevnena", "trat", "zeleznice", "stavba", "dum")    # chodník jen na šířku vjezdu, viz PRES
+PRES = 13.                                               # nejdelší souvislý úsek po chodníku nebo trávě, který je ještě vjezd
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 
@@ -69,7 +70,11 @@ def main():
         i, j = t.query(c, predicate="intersects")
         jede = np.zeros(len(c), bool)
         jede[i[[P[k][0] in JEZDI for k in j]]] = True
-        if len(c) > 3 and jede.mean() < .45 and e[2] < 3:
+        beh = nej = 0
+        for v in jede:
+            beh = 0 if v else beh + 2
+            nej = max(nej, beh)
+        if len(c) > 3 and e[2] < 3 and (jede.mean() < .45 or nej > PRES):
             e.append(1)
             vyr += 1
     print("vyřazeno hran mimo vozovku", vyr)

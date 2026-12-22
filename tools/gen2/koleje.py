@@ -24,16 +24,19 @@ def nacti_t():
     return json.load(open(OUT + "tram_v1.json"))
 
 
-def prichyt(x, z, L, t):
-    """Posune cestu na zaměřenou osu, kde je do 2 m a stejným směrem; posun vyhladí."""
+def prichyt(x, z, L, t, dosah=5.5):
+    """Posune cestu na zaměřenou osu její vlastní koleje.
+
+    Nejbližší osa nestačí: v tunelu je cesta z mapy o 2–3 m vedle, takže se koleje prohodily nebo spojily do jedné. Z os do 5,5 m se proto
+    vybírá souvislá posloupnost (dynamické programování): změna osy uprostřed cesty je dražší než větší, ale stálý posun."""
     P = np.c_[x, z]
     d = np.gradient(P, axis=0)
     d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
     n = np.c_[-d[:, 1], d[:, 0]]
-    o = np.full(len(P), np.nan)
+    K = []
     for i, p in enumerate(P):
-        a = shapely.LineString([p - n[i] * 2.2, p + n[i] * 2.2])
-        best = None
+        a = shapely.LineString([p - n[i] * dosah, p + n[i] * dosah])
+        r = []
         for j in t.query(a, predicate="intersects"):
             for q in shapely.get_parts(shapely.intersection(L[j], a)):
                 if q.geom_type != "Point":
@@ -43,19 +46,29 @@ def prichyt(x, z, L, t):
                 u = np.array(L[j].interpolate(max(0, e - .5)).coords[0])
                 v = np.array(L[j].interpolate(e + .5).coords[0])
                 s = (v - u) / max(np.linalg.norm(v - u), 1e-9)
-                if abs(s @ d[i]) < .97:
-                    continue
-                r = float((c - p) @ n[i])
-                if best is None or abs(r) < abs(best):
-                    best = r
-        if best is not None:
-            o[i] = best
-    ok = np.isfinite(o)
-    if ok.sum() < 3:
-        return P, ok
-    f = np.interp(np.arange(len(P)), np.flatnonzero(ok), o[ok])
-    # kde osa chybí (tunel, křížení), posun pozvolna doznívá mezi okolními hodnotami
-    f = gaussian_filter1d(f, 2.0, mode="nearest")
+                if abs(s @ d[i]) > .955:
+                    r.append(float((c - p) @ n[i]))
+        if r:
+            K.append((i, np.array(sorted(r))))
+    if len(K) < 3:
+        return P, np.zeros(len(P), bool)
+    C, Zp = [.10 * np.abs(K[0][1])], []
+    for (i, a), (j, b) in zip(K[:-1], K[1:]):
+        m = C[-1][:, None] + 6 * np.maximum(0, np.abs(b[None] - a[:, None]) - .06 * (j - i))
+        Zp.append(np.argmin(m, 0))
+        C.append(m.min(0) + .10 * np.abs(b))
+    q = int(np.argmin(C[-1]))
+    vol = [q]
+    for z_ in Zp[::-1]:
+        q = int(z_[q])
+        vol.append(q)
+    vol = vol[::-1]
+    ii = np.array([k[0] for k in K])
+    rr = np.array([k[1][v] for k, v in zip(K, vol)])
+    ok = np.zeros(len(P), bool)
+    ok[ii] = True
+    # kde osa chybí (křížení), posun pozvolna přechází mezi okolními hodnotami
+    f = gaussian_filter1d(np.interp(np.arange(len(P)), ii, rr), 2.0, mode="nearest")
     return P + n * f[:, None], ok
 
 
@@ -90,8 +103,23 @@ NIVELETA = [(2020, 15.78), (2040, 15.72), (2060, 15.46), (2080, 15.02), (2100, 1
             (2400, 8.09), (2420, 7.56), (2440, 6.93), (2460, 6.24), (2480, 5.42), (2500, 4.76), (2515, 4.30), (2738, .84), (2760, .52), (2780, .36), (2800, .28), (2820, -.12)]
 
 
+def bez_zlomu(y, s, mez=.020):
+    """Výškový oblouk místo zlomu: kde se sklon změní na 10 m víc než o mez, niveletu místně vyhladit (tramvaj by poskočila)."""
+    u = np.arange(0, s[-1], 1.)
+    v = np.interp(u, s, y)
+    for _ in range(400):
+        g = np.gradient(v)
+        dg = np.zeros(len(v))
+        dg[5:-5] = np.abs(g[10:] - g[:-10])
+        w = np.clip(gaussian_filter1d((dg > mez).astype(float), 5) * 3, 0, 1)
+        if not (dg > mez).any():
+            break
+        v = v * (1 - w) + gaussian_filter1d(v, 4, mode="nearest") * w
+    return np.interp(s, u, v)
+
+
 def profil(osy):
-    """V zářezech a tunelech vede obě koleje stejná plynulá niveleta."""
+    """V zářezech a tunelech vede obě koleje stejná plynulá niveleta; jinde bez výškových zlomů a souběžné koleje ve stejné výšce."""
     from scipy.interpolate import PchipInterpolator
     from scipy.spatial import cKDTree
     A, B = osy["A"], osy["B"]
@@ -103,6 +131,12 @@ def profil(osy):
     k = cKDTree(A["P"]).query(B["P"])[1]
     w = np.clip(np.minimum(A["s"][k] - x[0], x[-1] - A["s"][k]) / 25, 0, 1)
     B["y"] = B["y"] * (1 - w) + gaussian_filter1d(A["y"][k], 2, mode="nearest") * w
+    y0 = A["y"].copy()
+    A["y"] = bez_zlomu(A["y"], A["s"])
+    r = np.hypot(*(A["P"][k] - B["P"]).T)
+    w = np.clip((5.2 - r) / 1.2, 0, 1)
+    B["y"] = bez_zlomu(B["y"] * (1 - w) + gaussian_filter1d(A["y"][k], 2, mode="nearest") * w, B["s"])
+    print("niveleta bez zlomů: největší posun %.2f m" % np.abs(A["y"] - y0).max())
 
 
 # povrch trati na cestě A podle staničení (z fotografií): do metru …

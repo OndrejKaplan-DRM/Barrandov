@@ -140,9 +140,23 @@ def hranol(p, y0, y1, ot=None):
     return np.array(T, float)
 
 
-def domy(vyska):
-    """Tělesa nových domů pro budovy.py; vyska(x, z) → výška terénu scény."""
+def teren():
+    """Výška terénu scény v bodě (vyrobená mřížka po metru)."""
+    f = OUT + "vyska.npy"
+    H = np.load(f if os.path.exists(f) else OUT + "vyska0.npy", mmap_mode="r")
+
+    def v(x, z):
+        i, j = int(np.clip(x - X0 - .5, 0, H.shape[1] - 1)), int(np.clip(z - Z0 - .5, 0, H.shape[0] - 1))
+        return float(H[j, i])
+    return v
+
+
+def domy():
+    """Tělesa nových domů pro budovy.py: {id: trojúhelníky v UTM}, {id: vlastnosti}, {id: (rok, podlaží, byty)}."""
     B, A, R = {}, {}, {}
+    if not os.path.exists(OUT + "nove_domy.pkl"):
+        return B, A, R
+    vyska = teren()
     KOD = dict(byty="bytové domy", rd="rodinné domy", obchod="obchodní zařízení", hala="výrobní a skladové haly", bouda="ostatní", skola="školy základní", stavba="bytové domy", garaz="garáže", prelivka="sportovní haly")
     for d in vystup("nove_domy.pkl"):
         p = d["p"]
@@ -182,10 +196,11 @@ def domy(vyska):
     return B, A, R
 
 
-def cesty():
-    """Osy ulic a cest z mapy s šířkou, druhem plochy a kódem."""
+def cesty(ND):
+    """Osy ulic a cest z mapy s šířkou, druhem plochy a kódem. Ulice ve výstavbě se počítají jen u domů, které registr vede jako hotové."""
     N, W, _ = geo.osm()
     V, C = [], []
+    hot = STRtree(np.array([d["p"] for d in ND if d["druh"] == "byty"], object))
     for i, (n, t) in W.items():
         h = t.get("highway")
         if not h or t.get("area") == "yes" or t.get("tunnel") in ("yes", "building_passage") or t.get("indoor") == "yes" or t.get("bridge") not in (None, "no") or int(float(t.get("layer", 0) or 0)) != 0:
@@ -196,6 +211,10 @@ def cesty():
         p = np.c_[p[:, 0], -p[:, 1]]
         if p[:, 0].max() < X0 or p[:, 0].min() > 1240 or p[:, 1].max() < Z0 or p[:, 1].min() > Z1:
             continue
+        if h == "construction":
+            if t.get("construction") not in SIRKA or not len(hot.query(LineString(p), predicate="dwithin", distance=30)):
+                continue
+            h = t["construction"]
         s = t.get("surface")
         w = None
         try:
@@ -222,6 +241,21 @@ def cesty():
             else:
                 C.append((LineString(p), w or (2.2 if h != "cycleway" else 2.8), "chodnik", 702))
     return V, C
+
+
+def rozsekej(P, krok=96.):
+    """Obří propojené plochy (síť ulic má 100 tisíc vrcholů) na dlaždice, aby místní výpočty zůstaly místní."""
+    o = []
+    for p in P:
+        x0, y0, x1, y1 = p.bounds
+        if max(x1 - x0, y1 - y0) < 1.6 * krok:
+            o.append(p)
+            continue
+        for i in range(int(x0 // krok), int(x1 // krok) + 1):
+            for j in range(int(y0 // krok), int(y1 // krok) + 1):
+                q = shapely.clip_by_rect(p, i * krok, j * krok, (i + 1) * krok, (j + 1) * krok)
+                o += [g for g in shapely.get_parts(shapely.make_valid(q)) if g.geom_type == "Polygon" and g.area > 1e-4]
+    return np.array(o, object)
 
 
 def casti(g, mez=.4):
@@ -276,14 +310,15 @@ def dopln(S):
     D = np.array([s[0] for s in S])
     tv = np.isin(D, ("vozovka", "parkoviste", "chodnik", "zpevnena", "trat", "zeleznice", "dum", "stavba", "voda", "hriste"))
     T = F[tv]
-    tt = STRtree(T)
+    Tm = rozsekej(T)
+    tt = STRtree(Tm)
     dum = shapely.union_all(np.array([d["p"] for d in ND], object), grid_size=.01)
 
     def mimo(l, r):
         q = tt.query(l, predicate="dwithin", distance=r + .1)
-        x = shapely.difference(l, shapely.union_all(shapely.buffer(T[q], r, quad_segs=2))) if len(q) else l
+        x = shapely.difference(l, shapely.union_all(shapely.buffer(Tm[q], r, quad_segs=2))) if len(q) else l
         return [g for g in shapely.get_parts(x) if g.geom_type == "LineString"]
-    V, C = cesty()
+    V, C = cesty(ND)
     nv, np_, nc = [], [], []
     m = 0.
     for l, w, _, _ in V:
@@ -294,8 +329,8 @@ def dopln(S):
     print("nové ulice %.0f m" % m, end=", ")
     nv = shapely.union_all(np.array(nv, object), grid_size=.01)
     # nároží křižovatek: konkávní rohy zaoblit poloměrem 5 m, i proti staré vozovce
-    ok = STRtree(F)
-    vv = np.array([F[j] for j in ok.query(shapely.buffer(nv, 12), predicate="intersects") if D[j] in ("vozovka", "parkoviste")], object)
+    vm = rozsekej(F[np.isin(D, ("vozovka", "parkoviste"))])
+    vv = vm[STRtree(vm).query(shapely.buffer(nv, 12), predicate="intersects")]
     vse = shapely.union_all(np.r_[vv, [nv]], grid_size=.01) if len(vv) else nv
     zaob = shapely.intersection(shapely.buffer(shapely.buffer(vse, 5., quad_segs=8), -5., quad_segs=8), shapely.buffer(nv, 7.))
     nv = shapely.difference(shapely.union_all([nv, zaob]), dum)
@@ -317,7 +352,6 @@ def dopln(S):
     print("chodníky %.0f m, mlat %.0f m, pěšiny %.0f m" % (m[702], m[798], m[799]))
     pes = {k: shapely.union_all(np.array(v, object), grid_size=.01) for k, v in pes.items()}
     tvrde = shapely.union_all(T, grid_size=.01)
-    shapely.prepare(tvrde)
     nove = [("dum", 601, g) for d in ND for g in casti(shapely.difference(d["p"], shapely.union_all(T[(np.isin(D[tv], ("dum", "stavba", "trat"))) & shapely.intersects(T, d["p"])]), grid_size=.005))]
     hot = shapely.union_all([tvrde, dum])
     for d, k, g in [("vozovka", 701, nv), ("parkoviste", 704, np_), ("chodnik", 702, pes.get(702)), ("chodnik", 798, pes.get(798)), ("chodnik", 799, pes.get(799))]:
@@ -336,6 +370,19 @@ def dopln(S):
         zel = zelen_ze_snimku(G)
         nove += [("trava", 400, g) if v or g.area > 1500 else ("chodnik", 702, g) for g, v in zip(G, zel)]
         print("   zbytek zóny: tráva %.0f m2, zpevněno %.0f m2" % (sum(g.area for g, v in zip(G, zel) if v), sum(g.area for g, v in zip(G, zel) if not v)))
+    # pole uvnitř nové čtvrti je trávník, kolem rozestavěných domů hlína
+    nd = shapely.union_all(np.array([shapely.buffer(d["p"], 17) for d in ND if d["druh"] in ("byty", "obchod", "skola") and not d["stavba"]], object))
+    st = shapely.union_all(np.array([shapely.buffer(d["p"], 14) for d in ND if d["stavba"]], object))
+    P0 = [q for q in S if q[0] == "pole" or q[0] == "trava" and q[2].intersects(st)]
+    S = [q for q in S if not (q[0] == "pole" or q[0] == "trava" and q[2].intersects(st))]
+    okoli = shapely.buffer(shapely.buffer(shapely.union_all([nd, shapely.intersection(shapely.buffer(nv, 6), shapely.buffer(nd, 30))]), 12), -12)
+    okoli = shapely.difference(okoli, st)
+    for d, k, p in P0:
+        if d == "pole":
+            S += [("trava", 400, q) for q in casti(shapely.intersection(p, okoli, grid_size=.005), .3)]
+            p = shapely.difference(p, okoli, grid_size=.005)
+        S += [("trava", 797, q) for q in casti(shapely.intersection(p, st, grid_size=.005), .3)]
+        S += [(d, k, q) for q in casti(shapely.difference(p, st, grid_size=.005), .3)]
     # 4) měkké plochy pod novými věcmi vyříznout; domy vyříznout i z tvrdých
     P = np.array([q[2] for q in nove], object)
     td = STRtree(P)

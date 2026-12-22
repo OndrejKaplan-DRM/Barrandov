@@ -20,6 +20,7 @@ if [ -z "$OD" ]; then
 fi
 if [ -z "$OD" ] || [ "$OD" = uzly ]; then
   N=12 k python3 ../uzly/resic.py       # plochy0.pkl → plochy.pkl (povrch na zemi) a uzly/reseni.pkl
+  [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/znaceni5_vozovka.pkl" ] && k python3 znaceni5.py zmeny   # čáry na snímku tam, kde se změnila vozovka
   k python3 sipky.py               # směrové šipky podle šablon
   N=24 k python3 znaceni2.py       # čáry a přechody ze snímku 5 cm: řetězy s pravidelným vzorem
   k python3 stani.py               # čáry stání podle řad zaparkovaných aut
@@ -44,6 +45,7 @@ k python3 stromy.py
 k python3 ../uzly/site.py
 k python3 ../uzly/predmety.py
 k python3 zastavky.py oznacniky
+k python3 mobiliar.py            # lavičky, koše, stojany, sloupky, tabule… z mapy, správně natočené
 MUZE=1 N=60 k python3 ../uzly/kontrola.py
 k python3 auta_park.py
 k python3 pocty.py

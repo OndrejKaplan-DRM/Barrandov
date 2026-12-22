@@ -82,6 +82,29 @@ def pred_portaly(out):
     return out
 
 
+def zalivy(out):
+    """Zastávkové zálivy z žulových kostek (zastavky.py je poznalo podle zrnitosti na snímku)."""
+    import os
+    from spolecne import OUT
+    if not os.path.exists(OUT + "zalivy.pkl"):
+        return out
+    Z = [z[0] for z in vystup("zalivy.pkl") if z[4]]
+    if not Z:
+        return out
+    t = STRtree(Z)
+    U = np.array(Z, object)
+    o = []
+    for k, p in out:
+        j = t.query(p, predicate="intersects") if k == M["asfalt"] else []
+        if not len(j):
+            o.append((k, p))
+            continue
+        u = shapely.union_all(U[j])
+        o += [(k, q) for q in shapely.get_parts(shapely.difference(p, u, grid_size=.002)) if q.geom_type == "Polygon" and q.area > .01]
+        o += [(M["kostky"], q) for q in shapely.get_parts(shapely.intersection(p, u, grid_size=.002)) if q.geom_type == "Polygon" and q.area > .01]
+    return o
+
+
 def main():
     S = vystup("plochy.pkl")
     L, A = osm_cesty()
@@ -113,8 +136,9 @@ def main():
             if h:
                 x = max(h, key=h.get)
                 m = {"chodnik": "asfalt"}.get(x, x)
+        m = {797: "hlina", 799: "hlina", 798: "mlat"}.get(kod, m)          # pěšiny a mlatové cesty (druhy.py, zastavba.py)
         out.append((M[m], p))
-    out = pred_portaly(trat_materialy(out))
+    out = zalivy(pred_portaly(trat_materialy(out)))
     uloz("povrchy.pkl", out)
     R = shapely.union_all(P[[s[0] in ("vozovka", "parkoviste") for s in S]], grid_size=.01)
     hr = shapely.boundary(R)

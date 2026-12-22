@@ -142,9 +142,21 @@ class Zprava:
             print(" %s %-46s %5d%s   v kulisách %d" % ("·" if a[0] else "✓", d, a[0], "" if p is None or p[0] == a[0] else " (bylo %d)" % p[0], a[1]))
             for n in sorted((n for n in D.get(d, []) if n["x"] < HRANICE), key=lambda n: -abs(n["hodnota"]))[:kolik]:
                 print("       [%.0f, %.0f] %s %s" % (n["x"], n["z"], n["hodnota"], n["popis"]))
+        zapis(self.jmeno, pred.get("nalezy", {}), souhrn)
         json.dump(self.N, open(f, "w", encoding="utf-8"), ensure_ascii=False)
         json.dump(dict(miry=self.M, nalezy=souhrn), open(s, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         return D
+
+
+def zapis(sonda, pred, ted):
+    """Změnu počtu nálezů zapíše sonda do deníku sama; na paměť člověka ani AI se nespoléhá."""
+    import subprocess
+    std = os.environ.get("STD", "/home/claude/standards/scripts/std.py")
+    zm = ["%s %d → %d" % (d, pred.get(d, [0])[0], ted.get(d, [0])[0]) for d in {**pred, **ted} if pred.get(d, [0])[0] != ted.get(d, [0])[0]]
+    if zm and os.path.exists(std):
+        hor = sum(ted.get(d, [0])[0] for d in {**pred, **ted}) > sum(q[0] for q in pred.values()) if pred else False
+        subprocess.run([sys.executable, std, "log", "test", "Sonda %s: %s" % (sonda, "; ".join(zm)[:170]), "--res", "mixed" if hor else "ok", "--tags", "sondy,auto-zapis", "--repo", os.path.join(ZDE, "..", "..")],
+                       stdout=subprocess.DEVNULL, check=False)
 
 
 def pohled(x, z, smer=None, dal=9., vys=1.7, fov=64, hod=13., bok=0., dolu=.4, n=2):

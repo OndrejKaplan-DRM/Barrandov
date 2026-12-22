@@ -15,6 +15,7 @@ from shapely.geometry import LineString
 sys.path.insert(0, "/home/claude/barrandov/gen")
 import geo  # noqa: E402
 
+import zastavba  # noqa: E402
 from spolecne import OUT, X0, X1, Z0, Z1, uloz, vystup  # noqa: E402, F401
 
 PESI = ("footway", "path", "pedestrian", "steps", "cycleway", "platform")
@@ -218,7 +219,9 @@ def main():
         for g in shapely.get_parts(shapely.union_all(F[Q], grid_size=.001)):
             if g.geom_type == "Polygon" and g.area > .01:
                 S.append((str(d), k, g))
-    print("dílků", len(F), "ploch", len(S), collections.Counter(q[0] for q in S))
+    print("dílků", len(F), "ploch", len(S))
+    S = zastavba.dopln(S)                                # domy, ulice, chodníky a pěšiny mladší než zaměření
+    print("celkem", len(S), collections.Counter(q[0] for q in S))
     uloz("plochy0.pkl", S)
     uloz("druhy_zmeny.pkl", [(str(D0[q]), str(D[q]), F[q]) for q in np.flatnonzero(D.astype(str) != D0)])
 

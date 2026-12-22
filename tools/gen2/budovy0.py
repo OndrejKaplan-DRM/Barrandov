@@ -5,8 +5,18 @@ import shapely
 from spolecne import O, nacti
 
 
-def nacti_b():
+def nacti_vse():
+    """3D model města a k němu domy mladší než podklady (zastavba.py), obojí v UTM."""
+    import zastavba
     B, A = nacti("bud3d.pkl")
+    B2, A2, _ = zastavba.domy()
+    B.update(B2)
+    A.update(A2)
+    return B, A
+
+
+def nacti_b():
+    B, A = nacti_vse()
     B = {k: np.stack([v[..., 0] - O[0], v[..., 2] - 300, O[1] - v[..., 1]], -1) for k, v in B.items()}   # x, y (výška), z
     return B, A
 

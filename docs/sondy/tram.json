@@ -1,0 +1,90 @@
+{
+ "miry": {
+  "nejmenší poloměr oblouku": {
+   "hodnota": 19.63,
+   "jednotka": " m",
+   "pravidlo": "20 a víc"
+  },
+  "osová vzdálenost kolejí, medián": {
+   "hodnota": 3.104,
+   "jednotka": " m",
+   "pravidlo": "3,0–3,6"
+  },
+  "zastávka Slivenec: čela tam a zpět": {
+   "hodnota": 0.0,
+   "jednotka": " m",
+   "pravidlo": "nejbližší značka v mapě 4 m, zaměřený označník 5 m"
+  },
+  "zastávka Holyně: čela tam a zpět": {
+   "hodnota": 75.973,
+   "jednotka": " m",
+   "pravidlo": "nejbližší značka v mapě 2 m, zaměřený označník 4 m"
+  },
+  "zastávka Náměstí Olgy Scheinpflugové: čela tam a zpět": {
+   "hodnota": 72.576,
+   "jednotka": " m",
+   "pravidlo": "nejbližší značka v mapě 2 m, zaměřený označník 308 m"
+  },
+  "zastávka Sídliště Barrandov: čela tam a zpět": {
+   "hodnota": 71.579,
+   "jednotka": " m",
+   "pravidlo": "nejbližší značka v mapě 3 m, zaměřený označník 229 m"
+  },
+  "zastávka Poliklinika Barrandov: čela tam a zpět": {
+   "hodnota": 71.819,
+   "jednotka": " m",
+   "pravidlo": "nejbližší značka v mapě 2 m, zaměřený označník 3 m"
+  },
+  "zastávka Chaplinovo náměstí: čela tam a zpět": {
+   "hodnota": 71.98,
+   "jednotka": " m",
+   "pravidlo": "nejbližší značka v mapě 2 m, zaměřený označník 3 m"
+  },
+  "zastávka K Barrandovu: čela tam a zpět": {
+   "hodnota": 70.744,
+   "jednotka": " m",
+   "pravidlo": "nejbližší značka v mapě 2 m, zaměřený označník 3 m"
+  },
+  "zastávka Geologická: čela tam a zpět": {
+   "hodnota": 72.008,
+   "jednotka": " m",
+   "pravidlo": "nejbližší značka v mapě 5 m, zaměřený označník 3 m"
+  },
+  "zastávka Hlubočepy: čela tam a zpět": {
+   "hodnota": 73.383,
+   "jednotka": " m",
+   "pravidlo": "nejbližší značka v mapě 2 m, zaměřený označník 2 m"
+  },
+  "zastávka Zlíchov: čela tam a zpět": {
+   "hodnota": 106.15,
+   "jednotka": " m",
+   "pravidlo": "nejbližší značka v mapě 4 m, zaměřený označník 6 m"
+  }
+ },
+ "nalezy": {
+  "zlom koleje": [
+   2,
+   0
+  ],
+  "výškový zlom koleje": [
+   6,
+   3
+  ],
+  "koleje moc blízko sebe": [
+   3,
+   0
+  ],
+  "skok v osové vzdálenosti": [
+   5,
+   1
+  ],
+  "strom v průjezdném průřezu": [
+   13,
+   1
+  ],
+  "lampy v průjezdném průřezu": [
+   5,
+   0
+  ]
+ }
+}
