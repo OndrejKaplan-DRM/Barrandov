@@ -3,6 +3,7 @@
 Vstup: web/data/tram.json (cesty z grafu OSM), linie 55010; výstup: tram.json s přesnou polohou, vyska.npy.
 """
 import json
+import os
 import shutil
 import sys
 
@@ -18,7 +19,6 @@ W = "/home/claude/barrandov/web/data/"
 
 
 def nacti_t():
-    import os
     if not os.path.exists(OUT + "tram_v1.json"):
         shutil.copy(W + "tram.json", OUT + "tram_v1.json")
     return json.load(open(OUT + "tram_v1.json"))

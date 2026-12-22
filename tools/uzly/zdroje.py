@@ -43,7 +43,8 @@ class Zdroje:
     """Líně načítané podklady; co se jednou spočítá, zůstane v mezipaměti na disku."""
 
     def __init__(self):
-        self.dmr = np.load(DATA + "vysky_dmr_1m.npy", mmap_mode="r")
+        f = OUT + "dmr_dnes.npy"                          # terén opravený o dnešní stav (gen2/teren_dnes.py)
+        self.dmr = np.load(f if os.path.exists(f) else DATA + "vysky_dmr_1m.npy", mmap_mode="r")
         self.dmp = np.load(DATA + "vysky_dmp_05m.npy", mmap_mode="r")
 
     # --- výšky ---

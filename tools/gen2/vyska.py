@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 
-from spolecne import DATA, OUT, T, X0, X1, Z0, Z1, vystup
+from spolecne import OUT, T, X0, X1, Z0, Z1, vystup
 
 t0 = time.time()
 VX, VZ = -2304.0, -1792.0
@@ -31,7 +31,7 @@ def main():
     a = rastr(S)
     np.save(OUT + "trida.npy", a)
     print("třídy", a.shape, "nevyplněno", int((a == 0).sum()), "%.0f s" % (time.time() - t0))
-    d = np.load(DATA + "vysky_dmr_1m.npy")
+    d = np.load(OUT + "dmr_dnes.npy")                    # výškopis opravený o dnešní stav (teren_dnes.py)
     i, j = int(X0 - VX), int(Z0 - VZ)
     W, H = int(X1 - X0), int(Z1 - Z0)
     d = (d[j:j + H, i:i + W] - 300).astype(np.float32)

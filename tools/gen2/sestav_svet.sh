@@ -19,6 +19,7 @@ if [ -z "$OD" ]; then
   N=30 k python3 druhy.py          # druh dílku podle důkazů, nová zástavba a cesty → plochy0.pkl
 fi
 if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
+  k python3 teren_dnes.py          # výškopis opravený o dnešní stav: navážky, zářezy a dvory nových domů
   N=12 k python3 ../uzly/resic.py       # plochy0.pkl → plochy.pkl (povrch na zemi) a uzly/reseni.pkl
   N=6 k python3 pristupy.py        # chodníčky od vchodů k ulici, brány a branky v plotech
   if [ "$OD" != pesi ]; then
@@ -32,6 +33,7 @@ if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   k python3 svrsek.py plocha       # trať i tam, kde ji technická mapa ještě nemá
   k python3 vyska.py
   N=12 k python3 koleje.py         # osy, niveleta, povrch trati ze snímku (svrsek.py)
+  k python3 ulice_vyska.py         # vozovky bez vln: plynulý podélný profil, příčný sklon do 6 %
 fi
 if [ "$OD" != budovy ]; then
   k python3 ../uzly/teren.py

@@ -2,6 +2,7 @@
 
 site0.json (gen/net.py) → web/data/site.json; hrana chodníku [od, do, druh, body, půl šířky, výšky?].
 """
+import collections
 import json
 import os
 import pickle
@@ -11,6 +12,8 @@ import numpy as np
 
 import mostni
 import shapely
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from shapely import LineString, STRtree, line_interpolate_point
 from spolecne import vystup
@@ -125,12 +128,61 @@ def okraje(edges, G, D):
     return n
 
 
+PESKY = {"footway", "path", "steps", "pedestrian", "cycleway", "living_street", "residential", "service", "track", "unclassified", "platform"}
+
+
+def rozsir(S, vychod=1240.):
+    """Síť chodců z první verze končila na hranici sídliště; tady dostane i údolí, háj, Holyni a Hlubočepy (značené trasy, pěšiny, ulice)."""
+    import geo
+    import osmras
+    N, W_, _ = geo.osm()
+    uzel = {(p[0], p[1]): i for i, p in enumerate(S["pn"])}
+    st = STRtree([LineString(e[3]) if len(e[3]) > 1 else shapely.Point(e[3][0]) for e in S["pe"]])
+    use, L = collections.Counter(), []
+    for n, t in W_.values():
+        if t.get("highway") not in PESKY or t.get("foot") == "no" or t.get("indoor") == "yes" or t.get("tunnel") == "yes" or t.get("access") in ("private", "no") and t.get("foot") not in ("yes", "designated", "permissive"):
+            continue
+        q = [k for k in n if k in N and X0 + 8 < N[k][0] < vychod and Z0 + 8 < -N[k][1] < Z1 - 8]
+        if len(q) < 2 or len(q) < len([k for k in n if k in N]) * .5:
+            continue
+        L.append((t, q))
+        use.update(q)
+        use.update([q[0], q[-1]])
+    nove = []
+    for t, q in L:
+        rez = [0] + [a for a in range(1, len(q) - 1) if use[q[a]] > 1] + [len(q) - 1]
+        d = 3 if t.get("footway") == "crossing" else {"steps": 1, "residential": 2, "living_street": 2, "service": 2, "unclassified": 2}.get(t["highway"], 0)
+        for a, b in zip(rez[:-1], rez[1:]):
+            g = [[round(float(N[k][0]), 1), round(float(N[k][1]), 1)] for k in q[a:b + 1]]
+            if len(g) < 2 or LineString(g).length < .3:
+                continue
+            m = LineString(g).interpolate(.5, normalized=True)
+            if len(st.query(m, predicate="dwithin", distance=.35)):
+                continue
+            r = []
+            for k, c in ((q[a], g[0]), (q[b], g[-1])):
+                c = tuple(c)
+                if c not in uzel:
+                    uzel[c] = len(S["pn"])
+                    S["pn"].append([c[0], c[1], 1 if N[k][2].get("highway") == "crossing" else 0])
+                r.append(uzel[c])
+            nove.append([r[0], r[1], d, g, round(osmras.width(t) / 2, 1)])
+    pe = S["pe"] + nove
+    n = len(S["pn"])
+    A = coo_matrix((np.ones(len(pe)), ([e[0] for e in pe], [e[1] for e in pe])), shape=(n, n))
+    _, k = connected_components(A, directed=False)
+    hl = collections.Counter(k[e[0]] for e in S["pe"]).most_common(1)[0][0]
+    S["pe"] = [e for e in pe if k[e[0]] == hl]
+    print("síť chodců: hran", len(pe) - len(nove), "+", len(S["pe"]) - len(pe) + len(nove), "km %.1f" % (sum(LineString(e[3]).length for e in S["pe"]) / 1000))
+
+
 def main():
     if not os.path.exists(OUT + "site0.json"):
         shutil.copy(W + "site.json", OUT + "site0.json")
     S = json.load(open(OUT + "site0.json", encoding="utf-8"))
     R = pickle.load(open(UZLY + "reseni.pkl", "rb"))
     Z = Zdroje()
+    rozsir(S)
     pn = np.array([[p[0], -p[1]] for p in S["pn"]])
     novych = vysek = 0
     for p in R["podchody"]:

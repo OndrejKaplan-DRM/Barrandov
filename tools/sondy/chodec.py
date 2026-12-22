@@ -241,7 +241,45 @@ def zeme():
             Z.nalez("zaměřený strom v modelu chybí", *q, 1)
 
 
-KONTROLY = dict(povrch=povrch, svahy=svahy, schody=schody, prekazky=prekazky, vchody=vchody, fronty=fronty, prechody=prechody, ploty=ploty, zeme=zeme)
+def trasy():
+    """Značené turistické trasy a naučné stezky z mapy vedou po síti cest, na zemi jsou vidět a nikde se nepřerušují."""
+    N, W, R = osm()
+    t = STRtree([h["l"] for h in HRANY])
+    G = STRtree(np.array([p for d, _, p in S.plochy if d in CHUZE], object))
+    for i, r in R.items():
+        g = r[1]
+        if g.get("route") not in ("hiking", "foot") or not g.get("osmc:symbol"):
+            continue
+        body, bez, nevidet = 0, 0, 0
+        for m in r[0]:
+            w = W.get(int(m[1] if isinstance(m, (list, tuple)) else m.get("ref", -1) if isinstance(m, dict) else m)) if not isinstance(m, str) else None
+            if not w or w[1].get("tunnel") not in (None, "no") or w[1].get("bridge") not in (None, "no"):
+                continue
+            q = np.array([(N[k][0], -N[k][1]) for k in w[0] if k in N])
+            if len(q) < 2:
+                continue
+            l = LineString(q)
+            q = shapely.get_coordinates(shapely.line_interpolate_point(l, np.arange(0, l.length, 5.)))
+            q = q[uvnitr(q, 12) & (q[:, 0] < 1240)]
+            if not len(q):
+                continue
+            b = shapely.points(q)
+            na = np.zeros(len(q), bool)
+            na[np.unique(t.query(b, predicate="dwithin", distance=4.)[0])] = True
+            vi = np.zeros(len(q), bool)
+            vi[np.unique(G.query(b, predicate="dwithin", distance=1.6)[0])] = True
+            body, bez, nevidet = body + len(q), bez + int((~na).sum()), nevidet + int((~vi).sum())
+            if (~na).sum() > 4:
+                k = int(np.flatnonzero(~na)[(~na).sum() // 2])
+                Z.nalez("trasa mimo síť cest", *q[k], 5 * int((~na).sum()), "%s, %d m" % (g.get("name", i), 5 * (~na).sum()))
+            if (~vi).sum() > 4:
+                k = int(np.flatnonzero(~vi)[(~vi).sum() // 2])
+                Z.nalez("trasa není na zemi vidět", *q[k], 5 * int((~vi).sum()), "%s, %d m" % (g.get("name", i), 5 * (~vi).sum()))
+        if body > 10:
+            Z.mira("trasa " + g.get("name", str(i))[:36], 5 * body / 1000, "km", "mimo síť %d m, bez povrchu %d m" % (5 * bez, 5 * nevidet))
+
+
+KONTROLY = dict(povrch=povrch, svahy=svahy, schody=schody, prekazky=prekazky, vchody=vchody, fronty=fronty, prechody=prechody, ploty=ploty, zeme=zeme, trasy=trasy)
 
 if __name__ == "__main__":
     jen = sys.argv[1:] or KONTROLY

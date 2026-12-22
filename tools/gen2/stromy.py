@@ -37,7 +37,7 @@ def nejblizsi(maska):
 def koruny(pl="plochy0.pkl"):
     """Výška porostu nad zemí po půl metru (povrch − terén) mimo domy, mosty, vodu a závěsy lávky → koruny.npy."""
     P_ = np.load(DATA + "vysky_dmp_05m.npy", mmap_mode="r")
-    R_ = np.load(DATA + "vysky_dmr_1m.npy", mmap_mode="r")
+    R_ = np.load(OUT + "dmr_dnes.npy", mmap_mode="r")
     i0, j0 = int((X0 - AX) * 2), int((Z0 - AZ) * 2)
     w, h = int(X1 - X0) * 2, int(Z1 - Z0) * 2
     P = np.asarray(P_[j0:j0 + h, i0:i0 + w], np.float32)
