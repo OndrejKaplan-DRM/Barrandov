@@ -5,6 +5,7 @@ Výstup: web/data/domy.bin, domy.json; budovy.pkl pro další kroky (vchody, bal
 """
 import glob
 import json
+import os
 import pickle
 import struct
 import sys
@@ -23,6 +24,7 @@ from budovy0 import nahore, pudorys  # noqa: E402
 from spolecne import BUNKA, DATA, O, OUT, X0, X1, Z0, Z1, nacti, uloz, vystup  # noqa: E402
 
 W_ = "/home/claude/barrandov/web/data/"
+NOVY = .3                                                    # omítka novostavby: bez větracích otvorů pod atikou
 STYL = {"omitka": 0, "panel": 1, "cihla": 2, "plech": 3, "drevo": 4, "dvere": 5, "vrata": 6, "vyloha": 7}
 DRUH = {"stena": 0, "plocha": 1, "taska": 2, "plech": 3, "atika": 4, "hladka": 5}
 H = np.load(OUT + "vyska.npy", mmap_mode="r")
@@ -231,12 +233,56 @@ def novy(W, V, r, patra, S):
     return P, yp, nk, O_, pole
 
 
+class Otvory:
+    """Volná přízemí (průchody, podloubí, výklenky z tools/uzly): kde se ze stěny vyřízne otvor."""
+
+    def __init__(self):
+        with open(OUT + "uzly/reseni.pkl", "rb") as f:
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
+            self.V = pickle.load(f)["pruchody"]
+        self.t = STRtree([v["plocha"] for v in self.V])
+        self.n = 0
+
+    def useky(self, ex, nv, u0, u1, d):
+        """[(od, do, strop)] podél stěny; ex směr, nv normála ven, d vzdálenost roviny."""
+        nej = []
+        for o in (.35, .8):
+            q = [ex * u + nv * (d - o) for u in (u0, u1)]
+            l = shapely.LineString(q)
+            for j in self.t.query(l, predicate="intersects"):
+                for g in shapely.get_parts(shapely.intersection(l, self.V[j]["plocha"].buffer(.04, join_style="mitre"))):
+                    if g.geom_type == "LineString" and g.length > .45:
+                        a = np.sort(shapely.get_coordinates(g) @ ex)
+                        if not any(z == j and min(a[1], b1) - max(a[0], b0) > .5 * (a[1] - a[0]) for b0, b1, _, z in nej):
+                            nej.append((a[0], a[1], self.V[j]["strop"], j))
+        return [(a if a > u0 + .12 else u0 - 1, b if b < u1 - .12 else u1 + 1, s) for a, b, s, _ in nej]
+
+    def v_otvoru(self, x, z, y):
+        """Leží podlaha lodžie níž než strop volného přízemí, u jehož hrany stojí?"""
+        return any(y < self.V[j]["strop"] + .25 for j in self.t.query(shapely.Point(x, z), predicate="dwithin", distance=.7))
+
+    def vyrizni(self, t, ex, nv, U):
+        """Trojúhelníky stěny bez otvorů."""
+        d = float(np.mean(t[..., 0] * nv[0] + t[..., 2] * nv[1]))
+        a = np.stack([t[..., 0] * ex[0] + t[..., 2] * ex[1], t[..., 1]], -1)
+        P = shapely.union_all(shapely.make_valid(shapely.polygons(np.concatenate([a, a[:, :1]], 1))), grid_size=.002)
+        P = shapely.multipolygons([q for q in shapely.get_parts(P) if q.geom_type == "Polygon" and q.area > 1e-4])
+        P = shapely.difference(P, shapely.union_all([shapely.box(x0, -999, x1, s) for x0, x1, s in U]), grid_size=.002)
+        T = [q for p in shapely.get_parts(P) if p.geom_type == "Polygon" and p.area > .01 for q in shapely.get_parts(shapely.constrained_delaunay_triangles(p))]
+        self.n += 1
+        if not T:
+            return np.zeros((0, 3, 3))
+        c = shapely.get_coordinates(T).reshape(-1, 4, 2)[:, :3]
+        return np.stack([c[..., 0] * ex[0] + nv[0] * d, c[..., 1], c[..., 0] * ex[1] + nv[1] * d], -1)
+
+
 def main():
     t0 = time.time()
+    OT = Otvory()
     T = Tab()
     for c in ([.62, .62, .60], [.20, .12, .07], [.10, .10, .105], [.42, .42, .42], [.30, .30, .29], [.55, .56, .57], [.24, .10, .06], [.72, .72, .70]):
         T.barva(c)                                      # 0 bílý rám, 1 hnědé dřevo, 2 antracit, 3 pozink, 4 betonový sokl, 5 hliník, 6 kabřinec, 7 bílý plech
-    S = vystup("plochy.pkl")
+    S = vystup("plochy0.pkl")
     dumy = np.array([s[2] for s in S if s[0] == "dum"], object)
     td = STRtree(dumy)
     B, A = nacti("bud3d.pkl")
@@ -365,7 +411,7 @@ def main():
             else:
                 hlavni = np.clip(hlavni / max(hlavni.max(), 1e-3) * np.clip(hlavni.max(), .46, .72), .05, .74)
             STD = raz_noveho(r, T, hlavni, np.hypot(c.x + 1100, c.y - 330) < 95)
-            styl = STYL["omitka"]
+            styl = NOVY
         ndum += 1
         mx = T.barva(hlavni)
         for iw, w in enumerate(zd):
@@ -463,6 +509,11 @@ def main():
                 bez_oken(hl, dvr, yp, P)
                 pid = T.panel(sir, y1 - y0, P, yp, nk, styl, hl, None, zakl=hlavni)
                 info.append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in hl]))
+            U = OT.useky(ex, np.array([n3[0], n3[2]]), u0, u1, float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))) if sir > .6 and y0 < g + 2 else ()
+            if U:
+                t = OT.vyrizni(t, ex, np.array([n3[0], n3[2]]), U)
+                if not len(t):
+                    continue
             stena(si, k, t, n3, ex, u0, y1, pid)
         # střechy
         if len(stT):
@@ -555,14 +606,24 @@ def main():
                                 b2 = ex * (u0 + (o[0] + o[1]) / 2) + nv * float(pa @ nv)
                                 lodz.append([b2[0], h - yp - kk * P, b2[1], float(np.arctan2(nv[0], nv[1])), o[1] - o[0], .8 if int(o[0]) % 3 == 0 else 0., o[10], (k * 7 + int(L)) % 97])
                     O_.sort(key=lambda o: o[0])
-                    pid = T.panel(L, h - g + .8, P, yp, nk, 0, O_, pole)
+                    pid = T.panel(L, h - g + .8, P, yp, nk, NOVY, O_, pole)
                 else:
                     P, yp, nk, O_ = obecny(L, h - g, druh, r)
                     pid = T.panel(L, h - g + .8, P, yp, nk, 0, O_, None, zakl=hlavni)
                 xyz = np.array([[pa[0], h, pa[1]], [pb[0], h, pb[1]], [pb[0], g - .8, pb[1]], [pa[0], g - .8, pa[1]]])
-                si.pridej(xyz, np.array([[0, 0], [L, 0], [L, h - g + .8], [0, h - g + .8]]), [nv[0], 0, nv[1]], DRUH["stena"], pid, [[0, 2, 1], [0, 3, 2]])
+                U = OT.useky(ex, nv, u0, u0 + L, float(pa @ nv)) if L > .6 else ()
+                if U:
+                    t = OT.vyrizni(xyz[[[0, 2, 1], [0, 3, 2]]], ex, nv, U)
+                    if len(t):
+                        stena(si, k, t, [nv[0], 0, nv[1]], ex, u0, h, pid)
+                else:
+                    si.pridej(xyz, np.array([[0, 0], [L, 0], [L, h - g + .8], [0, h - g + .8]]), [nv[0], 0, nv[1]], DRUH["stena"], pid, [[0, 2, 1], [0, 3, 2]])
                 info.append(dict(b=k, w=0, pid=pid, u0=u0, ex=ex.tolist(), n=nv.tolist(), d=float(pa @ nv), y1=h, g=g, sir=L, P=P, yp=yp, nk=nk, A=0, okna=[o[:9] for o in O_]))
         strechy.append(dict(p=q, y=h, b=k, c=ci, a=p.area > 60, hl=T.barva(hlavni)))
+    print("stěn s otvorem v přízemí", OT.n)
+    pred = len(lodz)
+    lodz = [l for l in lodz if not OT.v_otvoru(l[0], l[2], l[1])]
+    print("lodžií v otvorech", pred - len(lodz))
     print("nové domy", nov, "panelů", T.npan, flush=True)
     # ploché střechy: atika jen po obvodu celku, ne mezi sekcemi
     SP = np.array([s["p"] for s in strechy], object)

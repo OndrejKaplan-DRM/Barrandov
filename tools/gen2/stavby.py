@@ -5,6 +5,7 @@ Výstup: web/data/stavby.json (seznam buněk, cedule), s_I_J.txt po blocích 2×
 import base64
 import gzip
 import json
+import os
 import pickle
 import sys
 from collections import defaultdict
@@ -730,6 +731,7 @@ def schody(T):
     L, _ = cary({60407: ""})
     U = shapely.union_all(np.array([l for l in L if l.length < 60], object), grid_size=.01)
     F = shapely.get_parts(shapely.polygonize([U]))
+    F = F[~shapely.dwithin(shapely.centroid(F), UZ["schody"], .1)]
     dum = STRtree(np.array([s[2] for s in vystup("plochy.pkl") if s[0] == "dum"], object))
     mm = shapely.minimum_rotated_rectangle(F)
     n = 0
@@ -946,6 +948,9 @@ def ploty_a_zdi(T):
     mst = shapely.union_all([p for _, p, _ in MOSTOVKA]).buffer(.7)   # čáry na mostech kreslí zabradli_mostu ve výšce mostovky
     shapely.prepare(mst)
     for l, k in ((q, k) for l, k in zip(L, K) for q in mimo_trat(l)):
+        if l.intersects(UZ["okoli"]) and k in (61530, 61209):  # zábradlí a zídky schodišť a ramp staví stavby_uzly.py
+            l = shapely.difference(l, UZ["okoli"])
+            l = max(shapely.get_parts(l), key=lambda g: g.length) if not l.is_empty else l
         if l.intersects(mst):
             l = shapely.difference(l, mst)
             l = max(shapely.get_parts(l), key=lambda g: g.length) if not l.is_empty else l
@@ -988,7 +993,7 @@ def ploty_a_zdi(T):
     for druh, l in ((d, q) for d, l in vystup("zdi.pkl") for q in mimo_trat(l, .3)):
         if l.length < 1:
             continue
-        if l.intersection(mst).length > .6 * l.length:
+        if l.intersection(mst).length > .6 * l.length or l.intersection(UZ["okoli"]).length > .5 * l.length:
             continue
         P = shapely.get_coordinates(shapely.segmentize(l, 2.))
         d = np.gradient(P, axis=0)
@@ -1008,7 +1013,7 @@ def ploty_a_zdi(T):
     print("zdí", n)
 
 
-def uloz_vse(prazce, tun):
+def uloz_vse(prazce, tun, podchody=()):
     bl, hr, info = defaultdict(list), [], []
     vel = [0, 0]
     for i, j, bliz, P, UV, N, C, I in G.bunky():
@@ -1024,7 +1029,7 @@ def uloz_vse(prazce, tun):
     for k, p in bl.items():
         v += sklad("s_%d_%d" % k, p)
     v2 = sklad("s_hrube", hr)
-    json.dump(dict(bunky=info, cedule=CEDULE, tunely=tun), open(W + "stavby.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(dict(bunky=info, cedule=CEDULE, tunely=tun, podchody=podchody), open(W + "stavby.json", "w"), ensure_ascii=False, separators=(",", ":"))
     np.asarray(prazce, np.float32).tofile(W + "prazce.bin")
     for p in vystup("plochy.pkl"):                       # domy podle zaměřeného půdorysu
         if p[0] == "dum":
@@ -1042,8 +1047,27 @@ def uloz_vse(prazce, tun):
     print("stavby: buněk", len(info), "trojúhelníků daleko/blízko", vel, "bloků", len(bl), "%.1f + %.1f MB" % (v2 / 1e6, v / 1e6), "pražců", len(prazce))
 
 
+UZ = {}
+
+
+def nacti_uzly():
+    """Řešení víceúrovňových míst a okolí, kde si zábradlí a zdi staví samo."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
+    import podchody
+    with open(OUT + "uzly/reseni.pkl", "rb") as f:
+        R = pickle.load(f)
+    sch = [r["obrys"] for r in R["ramena"]]
+    zar = [podchody.obrys(z, rozsir=.9) for p in R["podchody"] for k in p["konce"] for z in k.get("zarezy", ())]
+    UZ["schody"] = shapely.union_all(sch + zar)
+    UZ["okoli"] = shapely.union_all([g.buffer(.42) for g in sch] + [g.buffer(.42) for g, _ in R["podesty"]] + zar)
+    shapely.prepare(UZ["okoli"])
+    return R
+
+
 def main():
     T = Trat()
+    from stavby_uzly import Uzly
+    uzly = Uzly(sys.modules[__name__], nacti_uzly())
     A, B = T.stops, T.stopsB
     print({k: (round(v), round(B.get(k, 0))) for k, v in A.items()})
     mosty()
@@ -1077,7 +1101,10 @@ def main():
     prujezd(T)
     hlukove_steny(T)
     ploty_a_zdi(T)
-    uloz_vse(pr, [tunel_osa(T, *t) for t in Tn])
+    osy = uzly.vse()
+    from drobne import Drobne
+    Drobne(sys.modules[__name__]).vse()
+    uloz_vse(pr, [tunel_osa(T, *t) for t in Tn], osy)
 
 
 if __name__ == "__main__":

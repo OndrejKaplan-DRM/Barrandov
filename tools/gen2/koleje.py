@@ -310,7 +310,7 @@ def vysky(osy):
         H[jj[uv], ii[uv]] = vzorkuj(H0, c[uv, 0], c[uv, 1])
         pr = ((sq < s0) & (sq > s0 - 13) | (sq > s1) & (sq < s1 + 13)) & (e > el) & (e < ep)
         H[jj[pr], ii[pr]] = np.interp(sq[pr], A["s"], A["y"]) + dno(sq[pr])
-    np.save(OUT + "vyska.npy", H.astype(np.float32))
+    np.save(OUT + "vyska1.npy", H.astype(np.float32))      # dál tools/uzly/teren.py → vyska.npy
     print("trať srovnána, bodů", int((r > .01).sum()))
 
 

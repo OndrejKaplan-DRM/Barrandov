@@ -1,6 +1,6 @@
 """Technická mapa → čistá rovinná mozaika ploch: společné hranice, vyhlazené oblouky, bez třísek a děr.
 
-Výstup plochy.pkl: seznam (třída, kód, polygon v souřadnicích scény x, z).
+Výstup plochy0.pkl: seznam (třída, kód, polygon v souřadnicích scény x, z).
 """
 import sys
 import time
@@ -181,7 +181,7 @@ def main():
             break
     kod[kod == 0] = 402
     S = [(KOD.get(int(k), "trava"), int(k), f) for k, f in zip(kod, F)]
-    uloz("plochy.pkl", S)
+    uloz("plochy0.pkl", S)                              # pohled shora; plochy.pkl (povrch na zemi) skládá tools/uzly/resic.py
     c = {}
     for t, k, f in S:
         c[t] = c.get(t, 0) + 1

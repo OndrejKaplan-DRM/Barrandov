@@ -1,0 +1,196 @@
+"""Vyřeší všechny víceúrovňové uzly a uloží jeden popis, který čtou další kroky (povrch, výšky, stavby, domy, aplikace).
+
+Vstup plochy0.pkl (pohled shora) a podklady ze zdroje.py; výstup
+  plochy.pkl            povrch na úrovni země
+  uzly/reseni.pkl       mosty, podchody, průchody, schodiště, záplaty výškového pole
+  uzly.json             zakázaná místa pro stromy a auta, osy podchodů pro osvětlení
+Ruční posudky (co výpočet nepozná) jsou v posudky.json: {id: {vynechat: důvod} nebo přepsané rozměry}.
+"""
+import json
+import os
+import pickle
+import sys
+import time
+
+import numpy as np
+import shapely
+from shapely import STRtree
+
+import mostni
+import podchody
+import pruchody
+import schodiste
+from spolecne import KOD, uloz
+from zdroje import OUT, UZLY, ZDE, Zdroje
+
+W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
+t0 = time.time()
+
+
+def posudky():
+    f = os.path.join(ZDE, "posudky.json")
+    return json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
+
+
+def zprava(*a):
+    print("%5.0f s " % (time.time() - t0), *a, flush=True)
+
+
+# --- záplaty výškového pole ------------------------------------------------------------
+def zaplata(g, o, e, body, druh="osa", **k):
+    """Rovinný úsek podle osy: výška v bodě = lomená čára y(u), u = (p − o)·e."""
+    return dict(g=shapely.set_precision(g, .002), druh=druh, o=np.asarray(o, float), e=np.asarray(e, float), u=np.array([b[0] for b in body], float), y=np.array([b[1] for b in body], float), **k)
+
+
+def pricka(z, u):
+    q = lambda v: z["o"] + z["e"] * u + z["n"] * v
+    return shapely.LineString([q(z["v0"]), q(z["v1"])])
+
+
+def schody_do_terenu(R, P, dumy, vyska):
+    """Ramena a podesty, které stojí samy o sobě (ne předložené schody u vchodů)."""
+    t = STRtree(dumy)
+    out, pod = [], []
+    for r in R:
+        dh = abs(r["y1"] - r["y0"])
+        s = dh / max(r["L"], .1)
+        u_domu = len(t.query(r["obrys"], predicate="dwithin", distance=.5)) > 0
+        r["dobre"] = .28 < s < .95 and dh > .28 and not (r["car"] <= 3 and r["teren"] < .3) and not (u_domu and r["L"] < 2.7) and not len(t.query(r["obrys"].buffer(-.15), predicate="intersects"))
+        if r["dobre"]:
+            out.append(r)
+    A = STRtree([r["obrys"] for r in out]) if out else None
+    for g, y in P:
+        if A is not None and len(A.query(g, predicate="dwithin", distance=.2)) and not len(t.query(g.buffer(-.15), predicate="intersects")):
+            pod.append((g, y))
+    return out, pod
+
+
+def main():
+    Z, J = Zdroje(), posudky()
+    S, _ = Z.plochy
+    U = json.load(open(UZLY + "uzly.json", encoding="utf-8"))
+    dumy = np.array([s[2] for s in S if s[0] == "dum"], object)
+    vys = lambda x, z: Z.vyska(x, z)
+    L = [l for k in schodiste.DRUHY for l in Z.linie[k]]
+    R = schodiste.ramena(L)
+    P = schodiste.soustavy(R, schodiste.uzavrene(L), vys)
+    ramena, podesty = schody_do_terenu(R, P, dumy, vys)
+    zprava("schodiště: ramen", len(R), "samostatných", len(ramena), "podest", len(podesty))
+    zap, vypln, bez, cary, prekr, zakaz = [], [], [], [], [], []
+
+    # --- mosty ---
+    tR = STRtree([r["obrys"] for r in R])
+    mosty = []
+    for k, m in Z.mosty.items():
+        if J.get("most:%d" % k, {}).get("vynechat"):
+            continue
+        r = mostni.res(Z, m, [R[i] for i in tR.query(m["obrys"].buffer(4), predicate="intersects")])
+        r["id"], r["obrys"] = k, m["obrys"]
+        mosty.append(r)
+    zprava("mosty", len(mosty), "plocha pod nimi %.0f m2" % sum(r["oblast"].area for r in mosty), "pilířů", sum(len(r["pilire"]) for r in mosty))
+    volne = shapely.union_all([r["oblast"] for r in mosty])
+
+    # --- průchody v domech ---
+    V = pruchody.najdi(Z)
+    zprava("průchody a podloubí", len(V))
+    for v in V:                                          # strop: spodek prvního patra nad nejvyšším místem otevřené hrany
+        c = shapely.get_coordinates(shapely.segmentize(shapely.union_all([shapely.LineString(h) for h in v["hrany"]]), 2.))
+        y = vys(*c.T) + .12
+        v["pata"] = float(np.median(y))
+        v["strop"] = max(v["pata"] + v["vyska"], float(y.max()) + 2.25)
+
+    # --- podchody ---
+    pod = []
+    for u in U:
+        if u["druh"] != "podchod":
+            continue
+        g = shapely.from_wkt(u["obrys"])
+        j = J.get(u["id"], {})
+        if j.get("vynechat") or g.intersection(volne).area > .5 * g.area or shapely.intersection(g, shapely.union_all(dumy[STRtree(dumy).query(g)])).area > .4 * g.area:
+            continue
+        r = podchody.res(Z, u, [R[i] for i in tR.query(g.buffer(60), predicate="intersects")])
+        r.update({a: b for a, b in j.items() if a in ("w", "h")})
+        pod.append(r)
+        for k in r["konce"]:
+            if k["typ"] == "naspu":
+                continue
+            for z in k["zarezy"]:
+                C = podchody.obrys(z)
+                b = []
+                for n, (a, y, d) in enumerate(z["profil"]):
+                    if d == "schody" or n and z["profil"][n - 1][2] == "schody":
+                        dy = -.05
+                    else:
+                        dy = 0.
+                    b.append((a, y + dy))
+                    cary.append(pricka(z, a))
+                zap.append(zaplata(C, z["o"], z["e"], b, id=u["id"]))
+                q = lambda a, v, z=z: z["o"] + z["e"] * a + z["n"] * v
+                N = shapely.Polygon([q(z["u1"], z["v0"]), q(z["u1"] + 2.2, z["v0"]), q(z["u1"] + 2.2, z["v1"]), q(z["u1"], z["v1"])])
+                zap.append(zaplata(N, z["o"] + z["e"] * z["u1"], z["e"], [(0, z["y1"]), (2.2, z["y1"])], "navaz"))
+                vypln.append((podchody.obrys(z, rozsir=3.4), podchody.obrys(z, z["u1"] - .5, z["u1"] + 8, 0.)))
+                o = C.exterior
+                bez.append(shapely.difference(o.buffer(.12), shapely.LineString([q(z["u1"], z["v0"]), q(z["u1"], z["v1"])]).buffer(.2)))
+                prekr.append(("chodnik", C))
+                zakaz.append(podchody.obrys(z, rozsir=.5))
+    zprava("podchody", len(pod), "zářezů", sum(len(k.get("zarezy", ())) for r in pod for k in r["konce"]))
+    zar = shapely.union_all([podchody.obrys(z, rozsir=.3) for r in pod for k in r["konce"] for z in k.get("zarezy", ())])
+
+    # --- schodiště: rovina těsně pod stupni ---
+    ramena = [r for r in ramena if not r["obrys"].intersects(zar)]
+    podesty = [p for p in podesty if not p[0].intersects(zar)]
+    for r in ramena:
+        g = r["obrys"]
+        zap.append(zaplata(g, r["a"], r["d"], [(0, r["y0"] - .05), (r["L"], r["y1"] - .05)], id="schody"))
+        prekr.append(("zpevnena", g))
+        zakaz.append(g.buffer(.3))
+        for p, s, y in ((r["a"], -1, r["y0"]), (r["b"], 1, r["y1"])):    # plynulé napojení na okolí, když za ramenem není podesta
+            q = lambda u, v, p=p, s=s: p + r["d"] * s * u + r["e"] * v
+            N = shapely.Polygon([q(0, -r["w"] / 2), q(1.6, -r["w"] / 2), q(1.6, r["w"] / 2), q(0, r["w"] / 2)])
+            if not any(N.intersection(h).area > .15 * N.area for h, _ in podesty) and not any(N.intersection(x["obrys"]).area > .1 * N.area for x in ramena if x is not r):
+                zap.append(zaplata(N, p, r["d"] * s, [(0, y), (1.6, y)], "navaz"))
+    for g, y in podesty:
+        c = shapely.get_coordinates(g.centroid)[0]
+        zap.append(zaplata(g, c, (1, 0), [(-1, y), (1, y)], id="podesta"))
+        prekr.append(("zpevnena", g))
+        zakaz.append(g.buffer(.2))
+    zprava("záplat výšek", len(zap))
+
+    # --- povrch na zemi ---
+    N = mostni.zasyp(S, mosty)
+    prekr += [(v["povrch"], v["plocha"]) for v in V]
+    zakaz += [v["plocha"] for v in V if v["druh"] != "prujezd"]
+    N = preloz(N, prekr)
+    uloz("plochy.pkl", N)
+    cary += [z["g"].boundary for z in zap]
+    pickle.dump(dict(mosty=mosty, podchody=pod, pruchody=V, ramena=ramena, podesty=podesty, vsechna_ramena=R, zaplaty=zap, vypln=vypln, bez_steny=bez, cary=cary), open(UZLY + "reseni.pkl", "wb"))
+    json.dump(dict(zakaz=[[round(float(c), 2) for c in shapely.get_coordinates(p.exterior).ravel()] for g in zakaz for p in shapely.get_parts(g) if p.geom_type == "Polygon"],
+                   mosty=[[round(float(c), 1) for c in shapely.get_coordinates(p.exterior.simplify(.3)).ravel()] for r in mosty for p in shapely.get_parts(r["mostovka"]) if p.geom_type == "Polygon"]),
+              open(W + "uzly.json", "w"), separators=(",", ":"))
+    zprava("ploch", len(S), "→", len(N))
+
+
+def preloz(S, P):
+    """Položí plochy P přes mozaiku S (pozdější přes dřívější)."""
+    kod = {}
+    for k, v in KOD.items():
+        kod.setdefault(v, k)
+    G = []
+    for d, g in P[::-1]:
+        if G:
+            t = [x for _, x in G if x.intersects(g)]
+            g = mostni.jen_plochy(shapely.difference(g, shapely.union_all(t), grid_size=.002)) if t else g
+        if not g.is_empty:
+            G.append((d, g))
+    t = STRtree([g for _, g in G])
+    out = []
+    for typ, k, p in S:
+        j = t.query(p, predicate="intersects")
+        if len(j):
+            p = mostni.jen_plochy(shapely.difference(p, shapely.union_all([G[q][1] for q in j]), grid_size=.002))
+        out += [(typ, k, g) for g in shapely.get_parts(p) if g.geom_type == "Polygon" and g.area > .004]
+    return out + [(d, kod.get(d, 0), q) for d, g in G for q in shapely.get_parts(g) if q.geom_type == "Polygon" and q.area > .004]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -93,7 +93,7 @@ def mapa():
     im = np.full((h * k, w * k, 3), (196, 222, 208), np.uint8)
     BAR = {"trava": (196, 222, 208), "les": (170, 203, 180), "pole": (200, 226, 232), "vozovka": (255, 255, 255), "parkoviste": (238, 238, 240), "chodnik": (222, 230, 238),
            "zpevnena": (226, 230, 232), "trat": (206, 208, 214), "zeleznice": (206, 208, 214), "voda": (226, 206, 168), "hriste": (188, 222, 190), "stavba": (214, 216, 218)}
-    S = vystup("plochy.pkl")
+    S = vystup("plochy0.pkl")                             # mapa je pohled shora: i s mosty
     f = lambda c: np.round((np.asarray(c)[:, :2] - (X0, Z0)) * k * 8).astype(np.int32)
     for t in ("trava", "les", "pole", "hriste", "voda", "zpevnena", "stavba", "chodnik", "parkoviste", "vozovka", "trat", "zeleznice"):
         for p in S:
@@ -125,7 +125,7 @@ def cisla():
     K = [k for k in B if X0 < B[k][..., 0].mean() < X1 and Z0 < B[k][..., 2].mean() < Z1]
     P = [pudorys(B[k]) for k in K]
     t = STRtree(P)
-    D = [g for p in vystup("plochy.pkl") if p[0] == "dum" for g in shapely.get_parts(p[2]) if g.area > 6]
+    D = [g for p in vystup("plochy0.pkl") if p[0] == "dum" for g in shapely.get_parts(p[2]) if g.area > 6]
     w, h = int(X1 - X0) // 2, int(Z1 - Z0) // 2
     R = np.zeros((h, w), np.int32)
     st = cv2.imread(W + "strechy.webp", 0) / 4.

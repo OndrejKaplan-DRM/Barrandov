@@ -26,7 +26,7 @@ precision highp float; precision highp int; precision highp sampler2DShadow; pre
 uniform float uTime,uExp,uNight,uFogD,uFogH,uFogY,uWet,uPud,uSnow,uSeason,uLampK,uShadowOn,uCloudSh,uHour,uFlash;
 uniform float uAmbK; uniform vec4 uBat; uniform vec3 uSun,uSunCol,uFogCol,uCam,uLampA,uLampB; uniform vec2 uWind,uCloudOff;
 uniform sampler2D tSky,tAmb,tLamp,tAO,tH,tCov; uniform vec4 uRect;    // x0,z0,šířka,hloubka hero oblasti
-uniform vec4 uTuA[2],uTuB[2]; uniform float uTuN; uniform sampler2DShadow tSh; uniform mat4 uShM[3]; uniform vec4 uShD; uniform vec3 uShB,uShT;
+uniform vec4 uTuA[6],uTuB[6],uTuC[6]; uniform float uTuN; uniform sampler2DShadow tSh; uniform mat4 uShM[3]; uniform vec4 uShD; uniform vec3 uShB,uShT;
 `;
 export const LIGHT = /* glsl */`
 ${NOISE}
@@ -55,9 +55,10 @@ vec3 lampL(vec3 P,vec3 N,float gy){ if(uLampK<=0.)return vec3(0); vec2 u=heroUv(
 vec3 fog(vec3 c,vec3 P){ vec3 v=P-uCam; float d=length(v); vec3 r=v/max(d,1e-3); float a=uFogD*d; float ky=r.y*uFogH; float e=exp(-max(0.,uCam.y-uFogY)*uFogH); float t=abs(ky*d)<1e-3?1.:(1.-exp(-ky*d))/(ky*d); a*=e*clamp(t,0.,30.); float T=exp(-a); vec3 s=normalize(vec3(r.x,max(abs(r.y)*.6,.035),r.z)); vec3 f=mix(skyLut(s),uFogCol,.35); float mu=max(dot(r,uSun),0.); f+=uSunCol*(.018*pow(mu,6.)+.10*pow(mu,48.))*clamp(uSun.y*6.+.6,0.,1.)*(1.-T); return c*T+f*(1.-T); }
 float D_(float a,float nh){ float a2=a*a,d=nh*nh*(a2-1.)+1.; return a2/(PI*d*d); }
 float G_(float a,float nl,float nv){ float k=a*.5; return .25/((nl*(1.-k)+k)*(nv*(1.-k)+k)); }
-float tunel(vec3 P){ float r=1.; for(int i=0;i<2;i++){ vec2 a=uTuA[i].xy,b=uTuA[i].zw-a,q=P.xz-a; float L=length(b); vec2 d=b/L; float t=dot(q,d),e=abs(dot(q,vec2(-d.y,d.x))-uTuB[i].z); float y=mix(uTuB[i].x,uTuB[i].y,clamp(t/L,0.,1.)); if(t>-1.&&t<L+1.&&e<uTuB[i].w&&P.y<y+6.&&P.y>y-2.)r=exp(-max(0.,min(t,L-t))/7.); } return r; }
-// zářivky v tunelu (po 9 m na obou stěnách): svítí nezávisle na denní době, oko si na šero zvykne
-vec3 tunelL(vec3 P,vec3 N){ for(int i=0;i<2;i++){ vec2 a=uTuA[i].xy,b=uTuA[i].zw-a,q=P.xz-a; float L=length(b); vec2 d=b/L; float t=dot(q,d),e=abs(dot(q,vec2(-d.y,d.x))-uTuB[i].z),y=P.y-mix(uTuB[i].x,uTuB[i].y,clamp(t/L,0.,1.)); if(t<-1.||t>L+1.||e>uTuB[i].w||y>6.||y<-2.)continue;
+float tunel(vec3 P){ float r=1.; for(int i=0;i<6;i++){ vec2 a=uTuA[i].xy,b=uTuA[i].zw-a,q=P.xz-a; float L=length(b); vec2 d=b/L; float t=dot(q,d),e=abs(dot(q,vec2(-d.y,d.x))-uTuB[i].z); float y=mix(uTuB[i].x,uTuB[i].y,clamp(t/L,0.,1.)); if(t>-1.&&t<L+1.&&e<uTuB[i].w&&P.y<y+uTuC[i].x&&P.y>y-uTuC[i].z)r=exp(-max(0.,min(t,L-t))/uTuC[i].y); } return r; }
+// světla v tunelu tramvaje (zářivky po 9 m na obou stěnách) a v podchodech (po 5 m pod stropem): svítí nezávisle na denní době, oko si na šero zvykne
+vec3 tunelL(vec3 P,vec3 N){ for(int i=0;i<6;i++){ vec2 a=uTuA[i].xy,b=uTuA[i].zw-a,q=P.xz-a; float L=length(b); vec2 d=b/L; float t=dot(q,d),e=abs(dot(q,vec2(-d.y,d.x))-uTuB[i].z),y=P.y-mix(uTuB[i].x,uTuB[i].y,clamp(t/L,0.,1.)); if(t<-1.||t>L+1.||e>uTuB[i].w||y>uTuC[i].x||y<-uTuC[i].z)continue;
+  if(i>1){ float dt=abs(mod(t,5.)-2.5),w=exp(-dt*dt*.30); return vec3(1.,.92,.78)*(.26+.42*w*(.55+.45*N.y)+.30*w*(1.-abs(N.y))*smoothstep(0.,2.4,y))*smoothstep(-.6,1.8,t)*smoothstep(-.6,1.8,L-t); }
   float u=abs(mod(t-4.,9.)-4.5),dt=4.5-u; float st=1.-abs(N.y),k=.30+.16*max(N.y,0.)+st*(1.15*exp(-dt*dt*.42)*exp(-(y-3.6)*(y-3.6)*.32)+.30*exp(-dt*dt*.10)*smoothstep(-.5,2.5,y))+.22*max(-N.y,0.)*exp(-dt*dt*.2)+.20*max(N.y,0.)*exp(-dt*dt*.08); return vec3(1.,.90,.74)*k*smoothstep(-.5,5.,t)*smoothstep(-.5,5.,L-t); } return vec3(0.); }
 struct Mat{ vec3 a; vec3 n; float r; float f0; float ao; vec3 em; float sh; float sss; float so; };
 vec3 lit(Mat m,vec3 P,vec3 V,float gy){ vec3 L=uSun; float nl=dot(m.n,L),nv=clamp(dot(m.n,V),.04,1.); float sh=nl>0.||m.sss>0.?shadow(P+L*m.so,m.n,max(nl,.1)):0.; sh*=m.sh; float d=max(nl,0.); if(m.sss>0.)d=mix(d,clamp(nl*.5+.5,0.,1.)*.62,m.sss)+m.sss*.22*pow(max(dot(-V,L),0.),3.);

@@ -50,6 +50,15 @@ def priprav():
     D["clo"] = Clony(vystup("osy.pkl"))
     D["zl"] = np.array([q[1] for q in z] + po + D["clo"].cary(), object)
     D["zt"] = STRtree(D["zl"])
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
+    import teren
+    r = teren.reseni()                            # záplaty výšek: rampy podchodů, schodiště, podesty (tools/uzly)
+    D["zap"], D["vz"] = r["zaplaty"], teren.vyska_zaplaty
+    D["zapt"] = STRtree([z["g"] for z in r["zaplaty"]])
+    D["bez"] = shapely.union_all(r["bez_steny"])
+    shapely.prepare(D["bez"])
+    D["zl"] = np.concatenate([D["zl"], np.array([p for c in r["cary"] for p in shapely.get_parts(c)], object)])
+    D["zt"] = STRtree(D["zl"])
     sn = np.array(vystup("snizeni.pkl")).reshape(-1, 3)   # x, z, poloměr sníženého obrubníku
     D["sn"] = sn
     zn = vystup("znaceni.pkl")                    # vodorovné značení [(barva, polygon)]
@@ -394,6 +403,15 @@ def slozka(t):
             m = shapely.contains_xy(g, *(W[I].mean(1) + (cx, cz)).T)
             y_ = yk[tr.query(W[I[m]].reshape(-1, 2) + (cx, cz))[1]].reshape(-1, 3)
             hv[m] = np.maximum(hv[m], y_ + 6.1) if nad else np.minimum(hv[m], y_ + .005)
+    zapl = np.zeros(len(I), bool)
+    if lod < 2:                                           # rampy, schodiště a podesty: přesné roviny
+        pi, gi = D["zapt"].query(shapely.points(W[I].mean(1) + (cx, cz)), predicate="within")
+        nej = np.full(len(I), -1)
+        np.maximum.at(nej, pi, gi)
+        for k in np.unique(gi):
+            m = nej == k
+            hv[m] = D["vz"](D["zap"][k], W[I[m]][..., 0] + cx, W[I[m]][..., 1] + cz, vyska)
+            zapl |= m
     ang = smer_dlazby(t) if lod < 2 else np.zeros(len(I), np.uint8)
     sn = snizeni(W[:, 0] + cx, W[:, 1] + cz) if lod == 0 else np.ones(len(W))
     voz = np.isin(mt, VOZ) | np.isin(mt, [M["travnata_trat"], M["sterk"], M["koleje_panel"], M["koleje_kostky"]])
@@ -408,7 +426,7 @@ def slozka(t):
     fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
     fn *= np.sign(fn[:, 1:2]) + (fn[:, 1:2] == 0)
     fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
-    u_zdi = sek.any(1)
+    u_zdi = sek.any(1) | zapl
     N[u_zdi] = fn[u_zdi][:, None]
     # pořadí proti směru hodin při pohledu shora (y nahoru)
     ot = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])[:, 1] < 0
@@ -453,6 +471,8 @@ def slozka(t):
             vys = max(abs(da), abs(db))
             if u_port and vys > 1 and shapely.contains_xy(D["port"], *((W[u] + W[v]) / 2 + (cx, cz))):
                 continue
+            if vys > .3 and lod < 2 and (zapl[k0] or zapl[k1]) and shapely.contains_xy(D["bez"], *((W[u] + W[v]) / 2 + (cx, cz))):
+                continue                                 # stěnu rampy staví stavby_uzly.py
             m = mt[k0] if mt[k0] in (M["obrubnik"], M["lem"]) else M["beton"] if vys > .3 else mt[k0]
             aa = int(round((np.degrees(np.arctan2(d[1], d[0])) % 180) / 180 * 256)) % 256
             q = [vrchol(W[u, 0], y0[u], W[u, 1], m, aa, n), vrchol(W[v, 0], y0[v], W[v, 1], m, aa, n), vrchol(W[v, 0], y1[v], W[v, 1], m, aa, n), vrchol(W[u, 0], y1[u], W[u, 1], m, aa, n)]

@@ -14,6 +14,7 @@ from shapely import STRtree
 
 from budovy import W_, zem
 from plochy import cary
+from budovy import Otvory
 from spolecne import DATA, O, OUT, T, X0, X1, Z0, Z1, uloz, vystup
 
 
@@ -24,7 +25,8 @@ def main():
     d, u0, L = np.array([w["d"] for w in I]), np.array([w["u0"] for w in I]), np.array([w["sir"] for w in I])
     a = ex * u0[:, None] + n * d[:, None]               # levý kraj stěny
     st = STRtree(shapely.linestrings(np.stack([a, a + ex * L[:, None]], 1)))
-    S = vystup("plochy.pkl")
+    S = vystup("plochy0.pkl")
+    OT = Otvory()
     pr = np.array([s[2] for s in S if s[0] == "stavba" and .6 < s[2].area < 32], object)
     tp = STRtree(pr)
     sl, _ = cary({60407: "", 60408: ""})
@@ -58,6 +60,13 @@ def main():
         best = None
         for i in k:
             u = float(np.clip((p - a[i]) @ ex[i], .9, L[i] - .9)) if L[i] > 1.9 else L[i] / 2
+            for x0, x1, _ in OT.useky(ex[i], n[i], u0[i], u0[i] + L[i], d[i]):   # v otvoru průchodu dveře nejsou: nejbližší místo vedle
+                if x0 - .95 < u + u0[i] < x1 + .95:
+                    m = [v - u0[i] for v in (x0 - 1., x1 + 1.) if .9 < v - u0[i] < L[i] - .9]
+                    u = min(m, key=lambda v: abs(v - u)) if m else None
+                    break
+            if u is None:
+                continue
             q = a[i] + ex[i] * u
             dist = float(np.hypot(*(q - p)))
             if dist > 16:

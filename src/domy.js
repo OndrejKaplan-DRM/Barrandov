@@ -58,7 +58,7 @@ void main(){ vec3 V=uCam-vP; float dist=length(V); V/=dist; vec3 N=vN; Mat m; m.
   // řasy na severu a při zemi, prach u paty
   float rs=smoothstep(.55,.85,fbm(vec2(f.x*.33+vI,f.y*.12+9.)))*sever; a=mix(a,a*vec3(.72,.80,.66),rs*(raw?.55:.35)); float pata=smoothstep(.0,.55+1.4*vn(vec2(f.x*.9+vI*3.,2.)),ho); a*=mix(vec3(.66,.64,.60),vec3(1.),pata);
   // oplechování atiky, stín pod ním a větrací otvory střechy
-  if(p1.w>2.5&&px<.7){ float w=fw.y; float pl=1.-smoothstep(.10,.10+w,f.y); a=mix(a*mix(.70,1.,smoothstep(.10,.30,f.y)),raw?vec3(.27,.265,.255):vec3(.36,.36,.365),pl); if(pl>.5){ m.r=.42; m.f0=.14; } if(p1.w>5.5&&fract(vI*.113)<.5){ vec2 o=vec2((fract(f.x/1.5)-.5)*1.5,f.y-.52); float d=length(o),wv=fw.x+fw.y; float rr=1.-smoothstep(.060,.060+wv,d); a=mix(a,vec3(.50),rr); a=mix(a,vec3(.05),(1.-smoothstep(.040,.040+wv,d))*.85); } }
+  if(p1.w>2.5&&px<.7){ float w=fw.y; float pl=1.-smoothstep(.10,.10+w,f.y); a=mix(a*mix(.70,1.,smoothstep(.10,.30,f.y)),raw?vec3(.27,.265,.255):vec3(.36,.36,.365),pl); if(pl>.5){ m.r=.42; m.f0=.14; } if(p1.w>5.5&&fract(vI*.113)<.5&&(raw||sty<.1)){ vec2 o=vec2((fract(f.x/1.5)-.5)*1.5,f.y-.52); float d=length(o),wv=fw.x+fw.y; float rr=1.-smoothstep(.060,.060+wv,d); a=mix(a,vec3(.50),rr); a=mix(a,vec3(.05),(1.-smoothstep(.040,.040+wv,d))*.85); } }
   // bleskosvod: drát na podpěrách se stínem
   if(p1.w>5.5&&W>9.&&px<.06){ float bx=W*(.12+.76*fract(vI*.733)),d=abs(f.x-bx),wv=max(fw.x,.003); int bb=int(p1.z+.5)+int(bx/.1); if(bn(bb)==0&&bn(bb-1)==0&&bn(bb+1)==0){ float hk=step(abs(fract(f.y/1.3)-.5)*1.3,.03); a=mix(a,a*.45+.05,(1.-smoothstep(.005+hk*.010,.005+hk*.010+wv,d))*min(1.,.02/wv)); a*=1.-.22*(1.-smoothstep(.008,.008+wv*1.5,abs(f.x-bx-.05*sign(dot(uSun,T)))))*min(1.,.02/wv); } }
  }

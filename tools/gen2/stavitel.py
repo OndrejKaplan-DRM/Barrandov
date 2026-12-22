@@ -17,6 +17,7 @@ class Stavitel:
         self.c = defaultdict(lambda: [[], [], [], [], [], 0])      # xyz, uv, normála+druh, barva, indexy, počet
         self.barva, self.druh = (150, 150, 150), 0
         self.blizko = False
+        self.sv = 255                                           # kolik oblohy je v místě vidět (0–255): podloubí, průchody
 
     def b(self, barva, druh="hladka"):
         self.barva, self.druh = barva, DRUH[druh]
@@ -48,7 +49,7 @@ class Stavitel:
         k[0].append(P)
         k[1].append(np.asarray(UV, float))
         k[2].append(np.c_[np.broadcast_to(np.asarray(N, float), (n, 3)), np.full(n, self.druh)])
-        k[3].append(np.tile(np.r_[self.barva, 255], (n, 1)))
+        k[3].append(np.tile(np.r_[self.barva, self.sv], (n, 1)))
         k[4].append(np.asarray(I).reshape(-1) + k[5])
         k[5] += n
 
@@ -90,7 +91,7 @@ class Stavitel:
             c[0].append(P)
             c[1].append(np.asarray(UV)[m].reshape(-1, 2))
             c[2].append(np.c_[np.repeat(n[m], 4, 0), np.full(4 * k, self.druh)])
-            c[3].append(np.tile(np.r_[self.barva, 255], (4 * k, 1)))
+            c[3].append(np.tile(np.r_[self.barva, self.sv], (4 * k, 1)))
             c[4].append(I.reshape(-1) + c[5])
             c[5] += 4 * k
 
@@ -188,7 +189,7 @@ def zabal(i, j, P, UV, N, C, I):
     assert v.min() >= 0 and v.max() < 65536, (i, j, v.min(0), v.max(0))
     uv = UV - np.floor(UV.min(0) / 60) * 60
     uv = np.round(uv * 200) % 65536
-    kl = np.c_[v, uv, np.round(N[:, :3] * 127), N[:, 3], C[:, :3]].astype(np.int64)
+    kl = np.c_[v, uv, np.round(N[:, :3] * 127), N[:, 3], C[:, :4]].astype(np.int64)
     u, inv = np.unique(kl, axis=0, return_inverse=True)
     I = inv.reshape(-1)[I].reshape(-1, 3)
     I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
@@ -206,7 +207,7 @@ def zabal(i, j, P, UV, N, C, I):
         d = ((d + 32768) & 65535) - 32768
         d = ((d << 1) ^ (d >> 63)) & 65535
         o += (d & 255).astype(np.uint8).tobytes() + (d >> 8).astype(np.uint8).tobytes()
-    for a in range(5, 12):
+    for a in range(5, 13):
         o += (np.diff(u[:, a], prepend=0) & 255).astype(np.uint8).tobytes()
     d = np.r_[0, np.maximum.accumulate(I)[:-1] + 1] - I
     o += (d & 255).astype(np.uint8).tobytes() + (d >> 8 & 255).astype(np.uint8).tobytes() + (d >> 16).astype(np.uint8).tobytes()

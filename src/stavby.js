@@ -5,11 +5,11 @@ import * as A from './assets.js';
 import { mat, HGLSL, WX } from './spolecne.js';
 import { VZOR, BUNKA } from './povrch.js';
 
-const V = HGLSL + /* glsl */`in vec2 uf; in vec4 nk; in vec4 bar; out vec3 vP; out vec3 vN; out vec2 vF; flat out float vK; out vec3 vC; out float vG;
-void main(){ vec4 w=modelMatrix*vec4(position.xyz,1.); vP=w.xyz; vN=nk.xyz; vK=floor(nk.w*127.+.5); vF=uf*327.675; vC=bar.rgb*bar.rgb*(bar.rgb*.305+.695); vG=hAt(vP.xz); gl_Position=projectionMatrix*viewMatrix*w; }`;
+const V = HGLSL + /* glsl */`in vec2 uf; in vec4 nk; in vec4 bar; out vec3 vP; out vec3 vN; out vec2 vF; flat out float vK; out vec3 vC; out float vG; out float vO;
+void main(){ vec4 w=modelMatrix*vec4(position.xyz,1.); vP=w.xyz; vN=nk.xyz; vK=floor(nk.w*127.+.5); vF=uf*327.675; vC=bar.rgb*bar.rgb*(bar.rgb*.305+.695); vO=bar.a; vG=hAt(vP.xz); gl_Position=projectionMatrix*viewMatrix*w; }`;
 // druhy podle tools/gen2/stavitel.py: 0 hladká, 1 beton, 2 kov, 3 dřevo, 4 sklo, 5 cihla, 6 kámen, 7 pletivo, 8 tyče, 9 lamely, 10 panel, 11 štěrk, 12 asfalt, 13 dlažba, 14 svítidlo, 15 tahokov, 16 plexi, 17 kostky, 18 děrovaná stojina, 19 parketová dlažba, 20 trapézový plech
-const F = VZOR + WX + /* glsl */`in vec3 vP; in vec3 vN; in vec2 vF; flat in float vK; in vec3 vC; in float vG;
-void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec3 N=normalize(vN); if(dot(N,V)<0.)N=-N; vec2 gx=dFdx(vF),gy=dFdy(vF),fw=abs(gx)+abs(gy)+1e-5; int k=int(vK+.5); float kn=smoothstep(50.,8.,d); Mat m; m.n=N; m.a=vC; m.r=.6; m.f0=.04; m.em=vec3(0); m.sh=1.; m.sss=0.; m.so=0.; float ho=vP.y-vG; m.ao=mix(textureLod(tAO,heroUv(vP),0.).r*.9+.1,1.,clamp(ho/12.,0.,1.));
+const F = VZOR + WX + /* glsl */`in vec3 vP; in vec3 vN; in vec2 vF; flat in float vK; in vec3 vC; in float vG; in float vO;
+void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec3 N=normalize(vN); if(dot(N,V)<0.)N=-N; vec2 gx=dFdx(vF),gy=dFdy(vF),fw=abs(gx)+abs(gy)+1e-5; int k=int(vK+.5); float kn=smoothstep(50.,8.,d); Mat m; m.n=N; m.a=vC; m.r=.6; m.f0=.04; m.em=vec3(0); m.sh=1.; m.sss=0.; m.so=0.; float ho=vP.y-vG; m.ao=mix(textureLod(tAO,heroUv(vP),0.).r*.9+.1,1.,clamp(ho/12.,0.,1.)); if(vO<.99)m.ao=min(m.ao,vO);
 #ifdef PRU
  float al=1.;
  if(k==4||k==16){ vec3 R=reflect(-V,N); float Fr=.04+.96*pow(clamp(1.-dot(V,N),0.,1.),5.); vec3 e=skyLut(normalize(vec3(R.x,abs(R.y)+.02,R.z)))*mix(.35,1.,smoothstep(-.1,.3,R.y)); float tu=uTuN>.5?tunel(vP):1.; vec3 H=normalize(V+uSun); float s=pow(max(dot(N,H),0.),600.)*6.; float nl=abs(dot(N,uSun)); vec3 dif=(amb(N)/PI*.5+uSunCol*nl*.10*shadow(vP,N,max(nl,.1)))*vC*tu; float t=k==4?.10:.34; vec3 c=e*Fr*tu+uSunCol*min(s*Fr,1.5)*tu+dif*t*1.8; oCol=vec4(min(fog(c,vP),vec3(60.)),clamp(Fr+t+.10*smoothstep(.5,.9,fbm(vF*.7)),0.,.92)); return; }
@@ -40,7 +40,7 @@ const SM = 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4
 export function rozbal(u8) {
   const v = new DataView(u8.buffer, u8.byteOffset), n = v.getUint32(0, true), t = v.getUint32(4, true), to = v.getUint32(8, true); let p = 12; const P = new Uint16Array(n * 4), Q = new Uint16Array(n * 2), N = new Int8Array(n * 4), C = new Uint8Array(n * 4);
   for (let k = 0; k < 5; k++) { let a = 0; for (let i = 0; i < n; i++) { const d = u8[p + i] | u8[p + n + i] << 8; a = (a + ((d >> 1) ^ -(d & 1))) & 65535; k < 3 ? P[i * 4 + k] = a : Q[i * 2 + k - 3] = a; } p += 2 * n; }
-  for (let k = 0; k < 7; k++) { let a = 0; for (let i = 0; i < n; i++) { a = (a + u8[p + i]) & 255; k < 4 ? N[i * 4 + k] = a << 24 >> 24 : C[i * 4 + k - 4] = a; } p += n; }
+  for (let k = 0; k < 8; k++) { let a = 0; for (let i = 0; i < n; i++) { a = (a + u8[p + i]) & 255; k < 4 ? N[i * 4 + k] = a << 24 >> 24 : C[i * 4 + k - 4] = a; } p += n; }
   const I = n > 65535 ? new Uint32Array(t * 3) : new Uint16Array(t * 3); let hw = 0; const m = t * 3; for (let i = 0; i < m; i++) { const d = u8[p + i] | u8[p + m + i] << 8 | u8[p + 2 * m + i] << 16; I[i] = hw - d; if (d === 0) hw++; }
   return { P, Q, N, C, I, n, t, to };
 }
