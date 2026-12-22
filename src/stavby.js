@@ -28,7 +28,7 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec3 N=normalize(vN); if(d
  if(k==3){ float x=vF.x/.14,i=floor(x),f=abs(fract(x)-.5)*.14,w=fw.x; float gr=fbm(vec2(x*2.3+i*17.,vF.y*.7+i*3.))*.6+fbm(vec2(x*9.,vF.y*2.+i))*.4; m.a*=(.72+.5*gr)*(.85+.3*h11(i*1.7)); m.a*=mix(1.,.35,smoothstep(.062,.066+w,f)*smoothstep(.10,.02,w)); m.r=.82; }
  if(k==9){ float y=vF.y/.5,f=abs(fract(y)-.5)*2.,w=fw.y*4.; m.a*=mix(1.,.55,smoothstep(.86-w,.94,f)*smoothstep(.6,.2,fw.y)); vec2 r=fract(vF/vec2(.10,.5)); m.a*=mix(1.,.86+.2*step(.5,r.x),smoothstep(.12,.03,fw.x)); float p=abs(fract(vF.x/4.+.5)-.5)*4.; m.a*=mix(1.,.6,(1.-smoothstep(.06,.06+fw.x,p))*smoothstep(1.,.2,fw.x)); m.r=.9; }
  if(k==20){ float x=fract(vF.x/.28),w=fw.x/.28; float pr=smoothstep(.0,.12,x)-smoothstep(.42,.54,x); m.a*=mix(mix(.62,1.08,pr),.88,smoothstep(.3,.9,w)); float hr=(1.-smoothstep(.0,.12,abs(x-.06)))-(1.-smoothstep(.0,.12,abs(x-.48))); m.n=normalize(N+T*hr*.7*(1.-smoothstep(.2,.7,w))); m.a*=.85+.25*fbm(vec2(vF.x*.4,vF.y*.7)); }
- if(k==14){ float on=max(step(.001,uTuN)*(1.-tunel(vP))*1.6,uLampK); m.em=vC*.075*uExp*clamp(on,0.,1.); m.a=vec3(.8); m.r=.3; }
+ if(k==14){ m.em=vC*max(.075*uExp*uLampK,uTuN>.5?1.5*smoothstep(.02,.35,1.-tunel(vP)):0.); m.a=vec3(.8); m.r=.3; }
  if(k==0){ m.r=.62; }
  m.n=normalize((k==20?m.n:N)+(T*nn.x+B*nn.y)*kk*kn); m.ao*=mix(1.,clamp(dot(b,vec3(.33))*.5+.55,.6,1.),kb*kn);
  wx(m,vP,k==12||k==13||k==1||k==19?.9:.5,k==12?1.:0.,smoothstep(.985,.9995,N.y),rf); if(uTuN>.5){ float tu=tunel(vP); rf*=tu; if(uSnow>0.||uWet>0.){ m.a=mix(vC*mix(vec3(1.),b,kb),m.a,step(.98,tu)); } } fin(lit(m,vP,V,vG),vP,rf*.6);

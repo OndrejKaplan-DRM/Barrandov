@@ -64,6 +64,24 @@ def trat_materialy(out):
     return o
 
 
+def pred_portaly(out):
+    """Mezi patami panelů před portálem vede až k ústí tunelu jen trať (mapa tam nechává proužek trávníku)."""
+    from koleje import Clony, PORTALY, typ_v
+    C = Clony(vystup("osy.pkl"))
+    for s0, s1, *_ in PORTALY:
+        for a, b in ((s0 - 19, s0 + .18), (s1 - .18, s1 + 19)):
+            m = (C.s >= a) & (C.s <= b)
+            g = shapely.Polygon(np.r_[C.p[m] + C.n[m] * 2.95, (C.p[m] + C.n[m] * (C.eb[m] - 2.95)[:, None])[::-1]]).buffer(0)
+            o = []
+            for k, p in out:
+                if p.intersects(g):
+                    o += [(k, q) for q in shapely.get_parts(shapely.difference(p, g, grid_size=.002)) if q.geom_type == "Polygon" and q.area > .01]
+                else:
+                    o.append((k, p))
+            out = o + [(M[typ_v((a + b) / 2)], q) for q in shapely.get_parts(shapely.set_precision(g, .002))]
+    return out
+
+
 def pod_mosty(S):
     """Plochy „stavba“ pod mosty a lávkami rozdělit na to, co pod nimi skutečně vede: spojí protilehlé konce silnic, tratí a chodníků."""
     import pickle
@@ -158,7 +176,7 @@ def main():
                 x = max(h, key=h.get)
                 m = {"chodnik": "asfalt"}.get(x, x)
         out.append((M[m], p))
-    out = trat_materialy(out)
+    out = pred_portaly(trat_materialy(out))
     uloz("povrchy.pkl", out)
     R = shapely.union_all(P[[s[0] in ("vozovka", "parkoviste") for s in S]], grid_size=.01)
     hr = shapely.boundary(R)

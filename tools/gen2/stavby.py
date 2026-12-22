@@ -362,7 +362,7 @@ def tunely(T):
             prekazka(q(u, 0)[:, [0, 2]], O[:, 1] - 1, O[:, 1] + vy)
         G.ctyrky(q(el, -.35)[1:], q(el, -.35)[:-1], q(el, vy)[:-1], q(el, vy)[1:])
         G.b((92, 88, 82), "beton").ctyrky(q(el, vy)[:-1], q(ep, vy)[:-1], q(ep, vy)[1:], q(el, vy)[1:])
-        G.b((255, 255, 255), "sterk").ctyrky(q(el, -.17)[1:], q(ep, -.17)[1:], q(ep, -.17)[:-1], q(el, -.17)[:-1])
+        G.b((255, 255, 255), "sterk").ctyrky(q(el, -.215)[1:], q(ep, -.215)[1:], q(ep, -.215)[:-1], q(el, -.215)[:-1])
         # chodníčky, trámy stropu, světla, kabelové lávky
         for e, sm in ((ep, -1), (el, 1)):
             G.b((128, 125, 118), "beton")
@@ -392,6 +392,10 @@ def tunely(T):
             for x_, w_, h0, h1 in ((0, b_ - a_ + .1, vy - .5, hor), (-(b_ - a_) / 2 - .45, .9, -.4, hor), ((b_ - a_) / 2 + .45, .9, -.4, hor)):
                 q0 = c + np.array([nn[0], 0, nn[1]]) * x_
                 G.kvadr(q0 + [0, h0, 0], nn, w_, h1 - h0, .5, dno=True)
+            tn = np.array([np.interp(v, T.s, T.t[:, 0]), np.interp(v, T.s, T.t[:, 1])])
+            G.kvadr(c + np.array([-tn[0] * sm * 1.6, hor - .3, -tn[1] * sm * 1.6]), nn, b_ - a_ + 1.8, .28, 3.4, dno=True)
+            R = np.array([c[[0, 2]] + nn * u for u in np.linspace(-(b_ - a_) / 2 - .9, (b_ - a_) / 2 + .9, 7)])
+            zabradli_trubky(R, 1.05, (120, 126, 128), 2., 2, y=lambda x, z, v=c[1] + hor: np.full(len(x), v))
     return Tn
 
 
@@ -860,6 +864,36 @@ def stanice_nova(T, sa, sb, jmeno, hor=.3):
             CEDULE.append(dict(t=jmeno, p=T.bod(v, E(v, 3.6), hor + 2.42).round(2).tolist(), a=round(float(np.arctan2(-t2[0], -t2[1])), 3), d="zastavka"))
 
 
+GAB = []
+
+
+def prujezd(T):
+    """Průjezdný profil trati: nic z mapy (plot, zeď, clona) nesmí stát v kolejích; u portálů se čistí celá šířka zářezu."""
+    from koleje import PORTALY
+    P = []
+    kraje = [(0., PORTALY[0][0])] + [(a[1], b[0]) for a, b in zip(PORTALY[:-1], PORTALY[1:])] + [(PORTALY[-1][1], T.s[-1])]
+    for a, b in kraje:
+        a, b = max(0, a - 7), min(T.s[-1], b + 7)
+        s = np.r_[np.arange(a, b, 2.), b]
+        eb = np.interp(s, T.s, T.eb)
+        el, ep = np.minimum(eb, 0) - 1.95, np.maximum(eb, 0) + 1.95
+        for s0, s1, l, p in PORTALY:                     # 18 m před portálem až ke stěnám
+            m = (s > s0 - 18) & (s <= s0 + 7.1) | (s >= s1 - 7.1) & (s < s1 + 18)
+            el[m], ep[m] = l - .9, p + .9
+        L, R = T.bod(s, el)[:, [0, 2]], T.bod(s, ep)[:, [0, 2]]
+        P += [shapely.Polygon([L[i], L[i + 1], R[i + 1], R[i]]).buffer(.02) for i in range(len(s) - 1)]
+    g = shapely.union_all(np.array(P, object))
+    shapely.prepare(g)
+    GAB[:] = [g]
+
+
+def mimo_trat(l, nejmin=.8):
+    """Části čáry mimo průjezdný profil trati."""
+    if not l.intersects(GAB[0]):
+        return [l]
+    return [q for q in shapely.get_parts(shapely.difference(l, GAB[0])) if q.geom_type == "LineString" and q.length > nejmin]
+
+
 def hlukove_steny(T):
     """Protihlukové stěny (IPR, výška v datech) podle místa: průsvitné u trati, dřevěné a betonové jinde."""
     O = json.load(open(W + "objekty.json"))
@@ -870,23 +904,33 @@ def hlukove_steny(T):
         l = LineString(P)
         if l.length < 3:
             continue
-        P = shapely.get_coordinates(shapely.segmentize(l, 4.))
-        s, e, d = T.stan(P[len(P) // 2])
-        y = zem(P[:, 0], P[:, 1]) + .1
-        n += 1
-        yk = koruna(P, y, True, .3)
-        if d < 12 and 1560 < s < 2130:                   # světle zelené průsvitné panely na betonovém soklu
-            zed(P, y - .4, y + .75, .3, (186, 184, 176), rimsa=True)
-            a, b = np.c_[P[:, 0], y + .85, P[:, 1]], np.c_[P[:, 0], y + .85 + 2.1, P[:, 1]]
-            G.b((178, 214, 196), "plexi").ctyrky(a[:-1], a[1:], b[1:], b[:-1])
-            for q0, q1 in zip(a, b):
-                G.b((150, 156, 152), "kov").trubka([q0 - [0, .2, 0], q1], .05, 6)
-            G.trubka(b, .04, 6)
-        elif d < 14 and 2830 < s < 3200:
-            zed(P, y - .4, yk + h, .18, (74, 58, 46), "drevo", rimsa=False)
-        else:
-            hn = 380 < P[0][0] < 760 and -420 < P[0][1] < -40
-            zed(P, y - .4, yk + h, .22, (122, 88, 72) if hn else (176, 172, 162), "trapez" if hn else "lamely", rimsa=not hn)
+        for l in mimo_trat(l, 2.):
+            P = shapely.get_coordinates(shapely.segmentize(l, 4.))
+            s, e, d = T.stan(P[len(P) // 2])
+            y = zem(P[:, 0], P[:, 1]) + .1
+            n += 1
+            yk = koruna(P, y, True, .3)
+            if d < 12 and 1560 < s < 2130:               # průsvitné zelené panely s vodorovnými vlákny na betonovém soklu, sloupky mírně vykloněné
+                zed(P, y - .4, y + .5, .3, (150, 146, 136), rimsa=True)
+                D = np.gradient(P, axis=0)
+                D /= np.maximum(np.linalg.norm(D, axis=1, keepdims=True), 1e-9)
+                k = np.c_[-D[:, 1], D[:, 0]] * (.22 if e > 0 else -.22)
+                hh = max(h, 3.4)
+                a, b = np.c_[P[:, 0], y + .56, P[:, 1]], np.c_[P[:, 0] + k[:, 0], y + hh, P[:, 1] + k[:, 1]]
+                c = a + (b - a) * .5
+                G.b((132, 196, 168), "plexi")
+                for u, v in ((a, c), (c, b)):
+                    G.ctyrky(u[:-1], u[1:], v[1:], v[:-1])
+                for q0, q1 in zip(a, b):
+                    G.b((158, 164, 160), "kov").trubka([q0 - [0, .3, 0], q1 + (q1 - q0) * .015], .062, 7)
+                G.trubka(b, .035, 6)
+                G.trubka(c, .028, 5)
+                G.trubka(a, .03, 5)
+            elif d < 14 and 2830 < s < 3200:
+                zed(P, y - .4, yk + h, .18, (74, 58, 46), "drevo", rimsa=False)
+            else:
+                hn = 380 < P[0][0] < 760 and -420 < P[0][1] < -40
+                zed(P, y - .4, yk + h, .22, (122, 88, 72) if hn else (176, 172, 162), "trapez" if hn else "lamely", rimsa=not hn)
     print("hlukové stěny", n)
 
 
@@ -901,7 +945,7 @@ def ploty_a_zdi(T):
     st = defaultdict(float)
     mst = shapely.union_all([p for _, p, _ in MOSTOVKA]).buffer(.7)   # čáry na mostech kreslí zabradli_mostu ve výšce mostovky
     shapely.prepare(mst)
-    for l, k in zip(L, K):
+    for l, k in ((q, k) for l, k in zip(L, K) for q in mimo_trat(l)):
         if l.intersects(mst):
             l = shapely.difference(l, mst)
             l = max(shapely.get_parts(l), key=lambda g: g.length) if not l.is_empty else l
@@ -941,7 +985,7 @@ def ploty_a_zdi(T):
     print("ploty a zábradlí", {k: round(v) for k, v in st.items()})
     # opěrné zdi: římsa podél horní hrany
     n = 0
-    for druh, l in vystup("zdi.pkl"):
+    for druh, l in ((d, q) for d, l in vystup("zdi.pkl") for q in mimo_trat(l, .3)):
         if l.length < 1:
             continue
         if l.intersection(mst).length > .6 * l.length:
@@ -1027,14 +1071,10 @@ def main():
             nastupiste(T, B[n], -1, 5.4, l, 2 if B[n] > 5 else 0)
     schody(T)
     lavka_pylon()
-    if len(Tn) >= 2:
-        s1, s2 = Tn[0][1], Tn[-1][0]
-        ch0, ch1 = A["Chaplinovo náměstí"] - 34, max(A["Chaplinovo náměstí"], B["Chaplinovo náměstí"] + 32)
-        for strana in (1, -1):
-            clony(T, s1 + .3, ch0, strana, cerv, h1=4.6, kop=([s1, s1 + 14, ch0], [5.7, 4.4, 2.6]))
-            clony(T, ch1 + 2, s2 - .3, strana, cerv, h1=4.6, kop=([ch1, s2 - 16, s2], [3.0, 4.6, 5.8]))
-            clony(T, Tn[-1][1] + .3, A["K Barrandovu"] - 35, strana, modr, h1=4.4, kop=([Tn[-1][1], Tn[-1][1] + 12, A["K Barrandovu"] - 35], [5.7, 4.6, 3.6]))
-            clony(T, Tn[0][0] - 17, Tn[0][0] - .3, strana, (96, 176, 92), h1=4.4, kop=([Tn[0][0] - 17, Tn[0][0] - 8, Tn[0][0]], [3.2, 4.4, 5.7]))
+    from koleje import clony_useky
+    for s0, s1, strana, kop, b_ in clony_useky(T.o):
+        clony(T, s0, s1, strana, dict(cervena=cerv, modra=modr, zelena=(96, 176, 92))[b_], kop=kop)
+    prujezd(T)
     hlukove_steny(T)
     ploty_a_zdi(T)
     uloz_vse(pr, [tunel_osa(T, *t) for t in Tn])

@@ -13,6 +13,7 @@ from multiprocessing import Pool
 import numpy as np
 import shapely
 import triangle
+from scipy.spatial import cKDTree
 from shapely import STRtree
 from shapely.geometry import Point, Polygon, box
 
@@ -42,7 +43,12 @@ def priprav():
     D["p"] = np.array([s[1] for s in S], object)
     D["t"] = STRtree(D["p"])
     z = vystup("zdi.pkl")
-    D["zl"] = np.array([q[1] for q in z], object)
+    from koleje import Clony, portaly, zarezy
+    po = portaly(vystup("osy.pkl"))
+    D["port"] = shapely.union_all(po).buffer(.35)         # v portálech tunelů se svislá stěna nestaví
+    D["zar"] = [(g, cKDTree(p), y, nad) for g, p, y, nad in zarezy(vystup("osy.pkl"))]
+    D["clo"] = Clony(vystup("osy.pkl"))
+    D["zl"] = np.array([q[1] for q in z] + po + D["clo"].cary(), object)
     D["zt"] = STRtree(D["zl"])
     sn = np.array(vystup("snizeni.pkl")).reshape(-1, 3)   # x, z, poloměr sníženého obrubníku
     D["sn"] = sn
@@ -380,6 +386,14 @@ def slozka(t):
     """Trojúhelníky → vrcholy s výškou, materiálem a natočením, svislé stěny obrubníků, sukně na kraji."""
     W, I, mt, cx, cz, lod = t["W"], t["I"], t["mt"], t["cx"], t["cz"], t["lod"]
     hv, sek = strany(t)
+    ram = shapely.box(cx, cz, cx + BUNKA, cz + BUNKA)
+    if any(c.dwithin(ram, 4.) for c in D["clo"].cary()):
+        hv = np.minimum(hv, D["clo"].mez(W[I][..., 0] + cx, W[I][..., 1] + cz))
+    for g, tr, yk, nad in D["zar"]:                       # portály: před tunelem dno zářezu, nad tunelem povrch
+        if g.intersects(ram):
+            m = shapely.contains_xy(g, *(W[I].mean(1) + (cx, cz)).T)
+            y_ = yk[tr.query(W[I[m]].reshape(-1, 2) + (cx, cz))[1]].reshape(-1, 3)
+            hv[m] = np.maximum(hv[m], y_ + 6.1) if nad else np.minimum(hv[m], y_ + .005)
     ang = smer_dlazby(t) if lod < 2 else np.zeros(len(I), np.uint8)
     sn = snizeni(W[:, 0] + cx, W[:, 1] + cz) if lod == 0 else np.ones(len(W))
     voz = np.isin(mt, VOZ) | np.isin(mt, [M["travnata_trat"], M["sterk"], M["koleje_panel"], M["koleje_kostky"]])
@@ -419,6 +433,7 @@ def slozka(t):
             a, b = I[k, c], I[k, (c + 1) % 3]
             hr.setdefault((min(a, b), max(a, b)), []).append((k, c))
     svis = 0
+    u_port = D["port"].intersects(shapely.box(cx, cz, cx + BUNKA, cz + BUNKA))
     for (a, b), s in hr.items():
         if len(s) == 2:
             (k0, c0), (k1, c1) = s
@@ -436,6 +451,8 @@ def slozka(t):
             if (c3 - W[u]) @ n[[0, 2]] > 0:
                 n = -n
             vys = max(abs(da), abs(db))
+            if u_port and vys > 1 and shapely.contains_xy(D["port"], *((W[u] + W[v]) / 2 + (cx, cz))):
+                continue
             m = mt[k0] if mt[k0] in (M["obrubnik"], M["lem"]) else M["beton"] if vys > .3 else mt[k0]
             aa = int(round((np.degrees(np.arctan2(d[1], d[0])) % 180) / 180 * 256)) % 256
             q = [vrchol(W[u, 0], y0[u], W[u, 1], m, aa, n), vrchol(W[v, 0], y0[v], W[v, 1], m, aa, n), vrchol(W[v, 0], y1[v], W[v, 1], m, aa, n), vrchol(W[u, 0], y1[u], W[u, 1], m, aa, n)]

@@ -77,9 +77,32 @@ def main():
         p["x"], p["n"] = Q[:, 0].round(3).tolist(), (-Q[:, 1]).round(3).tolist()
         p["stops"] = [round(float(np.interp(v, s0, s)), 1) for v in p["stops"]]
         osy[k] = dict(P=Q, y=np.array(p["y"]), s=s, t=p["t"], stops=p["stops"], names=p["names"])
+    profil(osy)
+    for k in "AB":
+        T["paths"][k]["y"] = osy[k]["y"].round(3).tolist()
     json.dump(T, open(W + "tram.json", "w"), ensure_ascii=False, separators=(",", ":"))
     uloz("osy.pkl", osy)
     vysky(osy)
+
+
+# niveleta kolem tunelů (staničení A, výška): změřeno z výškového modelu v otevřených úsecích, v tunelech plynulý spád
+NIVELETA = [(2020, 15.78), (2040, 15.72), (2060, 15.46), (2080, 15.02), (2100, 14.32), (2120, 13.40), (2137, 12.62), (2303, 8.46), (2320, 8.46), (2340, 8.56), (2360, 8.60), (2380, 8.42),
+            (2400, 8.09), (2420, 7.56), (2440, 6.93), (2460, 6.24), (2480, 5.42), (2500, 4.76), (2515, 4.30), (2738, .84), (2760, .52), (2780, .36), (2800, .28), (2820, -.12)]
+
+
+def profil(osy):
+    """V zářezech a tunelech vede obě koleje stejná plynulá niveleta."""
+    from scipy.interpolate import PchipInterpolator
+    from scipy.spatial import cKDTree
+    A, B = osy["A"], osy["B"]
+    x, v = np.array(NIVELETA, float).T
+    g = np.arange(x[0], x[-1] + 1)
+    f = gaussian_filter1d(PchipInterpolator(x, v)(g), 7, mode="nearest")
+    w = np.clip(np.minimum(A["s"] - x[0], x[-1] - A["s"]) / 25, 0, 1)
+    A["y"] = A["y"] * (1 - w) + np.interp(A["s"], g, f) * w
+    k = cKDTree(A["P"]).query(B["P"])[1]
+    w = np.clip(np.minimum(A["s"][k] - x[0], x[-1] - A["s"][k]) / 25, 0, 1)
+    B["y"] = B["y"] * (1 - w) + gaussian_filter1d(A["y"][k], 2, mode="nearest") * w
 
 
 # povrch trati na cestě A podle staničení (z fotografií): do metru …
@@ -102,6 +125,104 @@ def vzorkuj(H, x, z):
     i, j = a.astype(int), b.astype(int)
     f, g = a - i, b - j
     return (H[j, i] * (1 - f) + H[j, i + 1] * f) * (1 - g) + (H[j + 1, i] * (1 - f) + H[j + 1, i + 1] * f) * g
+
+
+def portaly(osy, presah=.9):
+    """Čáry portálů napříč tratí: hranice mezi zářezem a terénem nad tunelem."""
+    A, O = osy["A"], []
+    for s0, s1, el, ep in PORTALY:
+        for v, sm in ((s0, -1), (s1, 1)):
+            p, q = (np.array([np.interp(v + d, A["s"], A["P"][:, i]) for i in (0, 1)]) for d in (0, .5))
+            t = (q - p) / np.linalg.norm(q - p)
+            n = np.array([-t[1], t[0]])
+            c = p - t * sm * .18
+            O.append(shapely.LineString([c + n * (el - presah), c + n * (ep + presah)]))
+    return O
+
+
+def dno(s):
+    """Povrch trati proti niveletě (temeno kolejnice je 10 cm nad ní)."""
+    return np.array([.10 - DELTA[typ_v(v)] for v in np.atleast_1d(s)])
+
+
+def zarezy(osy, delka=13.):
+    """[(polygon, body, výšky, nad)]: zářezy před portály (nad = False, terén nejvýš u kolejí) a stropy tunelů (nad = True, terén aspoň nad stropem)."""
+    A, O = osy["A"], []
+
+    def pas(a, b, el, ep):
+        s = np.linspace(a, b, max(2, int(abs(b - a)) + 1))
+        p = np.c_[np.interp(s, A["s"], A["P"][:, 0]), np.interp(s, A["s"], A["P"][:, 1])]
+        q = np.c_[np.interp(s + .5, A["s"], A["P"][:, 0]), np.interp(s + .5, A["s"], A["P"][:, 1])]
+        t = (q - p) / np.linalg.norm(q - p, axis=1, keepdims=True)
+        n = np.c_[-t[:, 1], t[:, 0]]
+        return shapely.Polygon(np.r_[p + n * el, (p + n * ep)[::-1]]).buffer(0), p, np.interp(s, A["s"], A["y"]) + dno(s)
+    for s0, s1, el, ep in PORTALY:
+        O.append((*pas(s0 - delka, s0 + .18, el, ep), False))
+        O.append((*pas(s1 - .18, s1 + delka, el, ep), False))
+        O.append((*pas(s0 + .18, s1 - .18, el - .5, ep + .5), True))
+    return O
+
+
+def clony_useky(osy):
+    """Obkladové panely zářezů: (od, do, strana, (staničení, výška horní hrany), barva)."""
+    a, st = dict(zip(osy["A"]["names"], osy["A"]["stops"])), []
+    d = np.hypot(*(osy["A"]["P"][:, None] - osy["B"]["P"][None, ::4]).transpose(2, 0, 1)).argmin(1) * 4
+    b = {n: float(osy["A"]["s"][np.abs(osy["B"]["s"][np.minimum(d, len(osy["B"]["s"]) - 1)] - v).argmin()]) for n, v in zip(osy["B"]["names"], osy["B"]["stops"])}
+    (p0, p1, *_), (r0, r1, *_) = PORTALY
+    ch0, ch1, kb = a["Chaplinovo náměstí"] - 34, max(a["Chaplinovo náměstí"], b["Chaplinovo náměstí"] + 32), a["K Barrandovu"] - 35
+    for strana in (1, -1):
+        st += [(p1 + .3, ch0, strana, ([p1, p1 + 14, ch0], [5.7, 4.4, 2.6]), "cervena"), (ch1 + 2, r0 - .3, strana, ([ch1, r0 - 16, r0], [3.0, 4.6, 5.8]), "cervena"),
+               (r1 + .3, kb, strana, ([r1, r1 + 12, kb], [5.7, 4.6, 3.6]), "modra"), (p0 - 17, p0 - .3, strana, ([p0 - 17, p0 - 8, p0], [3.2, 4.4, 5.7]), "zelena")]
+    return st
+
+
+PATA = 3.0                                               # pata panelu od osy krajní koleje; panel se směrem vzhůru odklání o 0,055 h² + 0,02 h
+
+
+class Clony:
+    """Terén za panely zářezu nesmí vystoupit před panel: patní čáry pro síť a nejvyšší dovolená výška."""
+
+    def __init__(self, osy):
+        from scipy.spatial import cKDTree
+        A, B = osy["A"], osy["B"]
+        self.s = np.arange(0, A["s"][-1], .5)
+        self.p = np.c_[np.interp(self.s, A["s"], A["P"][:, 0]), np.interp(self.s, A["s"], A["P"][:, 1])]
+        t = np.gradient(self.p, axis=0)
+        t /= np.linalg.norm(t, axis=1, keepdims=True)
+        self.n = np.c_[-t[:, 1], t[:, 0]]
+        self.y = np.interp(self.s, A["s"], A["y"]) + dno(self.s)
+        self.t = cKDTree(self.p)
+        sb = np.arange(0, B["s"][-1], .5)
+        pb = np.c_[np.interp(sb, B["s"], B["P"][:, 0]), np.interp(sb, B["s"], B["P"][:, 1])]
+        d, k = cKDTree(pb).query(self.p)
+        self.eb = gaussian_filter1d(np.where(d < 14, ((pb[k] - self.p) * self.n).sum(1), -3.), 4, mode="nearest")
+        self.U = clony_useky(osy)
+
+    def cary(self):
+        O = []
+        for a, b, strana, *_ in self.U:
+            m = (self.s >= a) & (self.s <= b)
+            e = np.full(m.sum(), PATA) if strana > 0 else self.eb[m] - PATA
+            O.append(shapely.LineString((self.p[m] + self.n[m] * e[:, None])[::4]))
+        return O
+
+    def mez(self, x, z):
+        """Nejvyšší výška terénu (nekonečno mimo zářezy s panely)."""
+        q = np.c_[np.ravel(x), np.ravel(z)]
+        d, k = self.t.query(q, distance_upper_bound=16.)
+        o = np.full(len(q), np.inf)
+        ok = np.flatnonzero(np.isfinite(d))
+        k = k[ok]
+        e, s = ((q[ok] - self.p[k]) * self.n[k]).sum(1), self.s[k]
+        for a, b, strana, (ks, kt), *_ in self.U:
+            m = (s >= a - .3) & (s <= b)
+            u = e - PATA if strana > 0 else self.eb[k] - PATA - e
+            top = np.interp(s, ks, kt)
+            h = (-.02 + np.sqrt(.0004 + .22 * np.clip(u, 0, None))) / .11
+            u2 = np.where(strana > 0, e > -1, e < self.eb[k] + 1)
+            j = m & u2 & (h < top)
+            o[ok[j]] = np.minimum(o[ok[j]], self.y[k[j]] + np.where(u[j] < .02, .015, h[j] + .04))
+        return o.reshape(np.shape(x))
 
 
 def vysky(osy):
@@ -188,7 +309,7 @@ def vysky(osy):
         c = p[k2] + n[k2] * e[:, None]
         H[jj[uv], ii[uv]] = vzorkuj(H0, c[uv, 0], c[uv, 1])
         pr = ((sq < s0) & (sq > s0 - 13) | (sq > s1) & (sq < s1 + 13)) & (e > el) & (e < ep)
-        H[jj[pr], ii[pr]] = (np.interp(sq, A["s"], A["y"]) + .10 - DELTA["sterk"])[pr]
+        H[jj[pr], ii[pr]] = np.interp(sq[pr], A["s"], A["y"]) + dno(sq[pr])
     np.save(OUT + "vyska.npy", H.astype(np.float32))
     print("trať srovnána, bodů", int((r > .01).sum()))
 

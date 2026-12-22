@@ -56,11 +56,15 @@ vec3 fog(vec3 c,vec3 P){ vec3 v=P-uCam; float d=length(v); vec3 r=v/max(d,1e-3);
 float D_(float a,float nh){ float a2=a*a,d=nh*nh*(a2-1.)+1.; return a2/(PI*d*d); }
 float G_(float a,float nl,float nv){ float k=a*.5; return .25/((nl*(1.-k)+k)*(nv*(1.-k)+k)); }
 float tunel(vec3 P){ float r=1.; for(int i=0;i<2;i++){ vec2 a=uTuA[i].xy,b=uTuA[i].zw-a,q=P.xz-a; float L=length(b); vec2 d=b/L; float t=dot(q,d),e=abs(dot(q,vec2(-d.y,d.x))-uTuB[i].z); float y=mix(uTuB[i].x,uTuB[i].y,clamp(t/L,0.,1.)); if(t>-1.&&t<L+1.&&e<uTuB[i].w&&P.y<y+6.&&P.y>y-2.)r=exp(-max(0.,min(t,L-t))/7.); } return r; }
+// zářivky v tunelu (po 9 m na obou stěnách): svítí nezávisle na denní době, oko si na šero zvykne
+vec3 tunelL(vec3 P,vec3 N){ for(int i=0;i<2;i++){ vec2 a=uTuA[i].xy,b=uTuA[i].zw-a,q=P.xz-a; float L=length(b); vec2 d=b/L; float t=dot(q,d),e=abs(dot(q,vec2(-d.y,d.x))-uTuB[i].z),y=P.y-mix(uTuB[i].x,uTuB[i].y,clamp(t/L,0.,1.)); if(t<-1.||t>L+1.||e>uTuB[i].w||y>6.||y<-2.)continue;
+  float u=abs(mod(t-4.,9.)-4.5),dt=4.5-u; float st=1.-abs(N.y),k=.30+.16*max(N.y,0.)+st*(1.15*exp(-dt*dt*.42)*exp(-(y-3.6)*(y-3.6)*.32)+.30*exp(-dt*dt*.10)*smoothstep(-.5,2.5,y))+.22*max(-N.y,0.)*exp(-dt*dt*.2)+.20*max(N.y,0.)*exp(-dt*dt*.08); return vec3(1.,.90,.74)*k*smoothstep(-.5,5.,t)*smoothstep(-.5,5.,L-t); } return vec3(0.); }
 struct Mat{ vec3 a; vec3 n; float r; float f0; float ao; vec3 em; float sh; float sss; float so; };
 vec3 lit(Mat m,vec3 P,vec3 V,float gy){ vec3 L=uSun; float nl=dot(m.n,L),nv=clamp(dot(m.n,V),.04,1.); float sh=nl>0.||m.sss>0.?shadow(P+L*m.so,m.n,max(nl,.1)):0.; sh*=m.sh; float d=max(nl,0.); if(m.sss>0.)d=mix(d,clamp(nl*.5+.5,0.,1.)*.62,m.sss)+m.sss*.22*pow(max(dot(-V,L),0.),3.);
   float tu=uTuN>.5?tunel(P):1.; m.ao*=tu; vec3 up=amb(vec3(0,1,0))*tu; vec3 bo=(uSunCol*max(L.y,0.)*.62*tu+up)*vec3(.36,.345,.31);          // světlo odražené od okolních ploch
   vec3 c=m.a/PI*(uSunCol*d*sh+amb(m.n)*m.ao+bo*(1.-m.ao)*.85+bo*(1.-abs(m.n.y))*.30+lampL(P,m.n,gy)+uFlash*vec3(.8,.85,1.)*(.35+.65*max(m.n.y,0.)));
-  float F=(m.f0+(1.-m.f0)*pow(1.-nv,5.)*(1.-m.r*.75))*mix(1.,.22,smoothstep(.15,.44,m.sss)); vec3 R=reflect(-V,m.n); vec3 e=skyLut(normalize(vec3(R.x,max(R.y,.02),R.z)))*(R.y<0.?.35:1.); vec3 av=amb(R)/PI; e=mix(e,vec3(dot(e,vec3(.25,.6,.15))),.42); e=mix(e,av,smoothstep(.25,.75,m.r)); c+=e*F*mix(m.ao,1.,.2)*(1.-m.r*.55)*tu+m.a*vec3(1.,.86,.64)*.0042*uExp*(1.-tu);
+  float F=(m.f0+(1.-m.f0)*pow(1.-nv,5.)*(1.-m.r*.75))*mix(1.,.22,smoothstep(.15,.44,m.sss)); vec3 R=reflect(-V,m.n); vec3 e=skyLut(normalize(vec3(R.x,max(R.y,.02),R.z)))*(R.y<0.?.35:1.); vec3 av=amb(R)/PI; e=mix(e,vec3(dot(e,vec3(.25,.6,.15))),.42); e=mix(e,av,smoothstep(.25,.75,m.r)); c+=e*F*mix(m.ao,1.,.2)*(1.-m.r*.55)*tu;
+  if(tu<.97)c+=m.a*tunelL(P,m.n)*max(.17,.0042*uExp)*mix(.6,1.,m.ao/max(tu,.01));
   if(nl>0.){ vec3 H=normalize(V+L); float a=max(m.r*m.r,.0025); c+=uSunCol*sh*nl*(m.sss>.4?.10:1.)*D_(a,max(dot(m.n,H),0.))*G_(a,nl,nv)*(m.f0+(1.-m.f0)*pow(clamp(1.-dot(V,H),0.,1.),5.)*mix(1.,.22,smoothstep(.87,.95,m.r))); }
   if(uBat.w>0.){ vec3 l=uCam+vec3(0.,-.18,0.)-P; float d2=dot(l,l); l/=sqrt(d2); float q=dot(-l,uBat.xyz),k=smoothstep(.885,.985,q)*(.7+.3*smoothstep(.985,.998,q))*uBat.w/(.35+d2); c+=(m.a+m.f0*pow(max(dot(reflect(l,m.n),-V),0.),24.)*.9)*max(dot(m.n,l),0.)*vec3(1.,.95,.86)*k; }          // baterka v ruce
   return c+m.em; }

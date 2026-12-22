@@ -21,10 +21,10 @@ export class Kamera {
   touch() { this.idle = 0; if (this.mode === 'film') this.set('let'); this.emit('move'); }
   turn(dx, dy, k = 1) { const s = .0022 * k * this.sens / this.zoom; if (this.mode === 'jizda' || this.mode === 'sleduj') { this.ly = this.ly - dx * s; this.lp = cl(this.lp - dy * s, -1.35, 1.2); this.lt = 0; return; } this.yaw -= dx * s; this.pitch = cl(this.pitch - dy * s, -1.54, 1.5); }
   pan(dx, dy) { const h = Math.max(3, this.agl()) * .0025, c = Math.cos(this.yaw), q = Math.sin(this.yaw); this.p.x += (-q * dx + c * dy) * h; this.p.z += (-c * dx - q * dy) * h; }
-  // kolečko: sledování = vzdálenost, let = vpřed a vzad, se stisknutým pravým tlačítkem (nebo dalekohledem) = síla přiblížení, jinak výběr nástroje
+  // kolečko: sledování = vzdálenost, let = vpřed a vzad, se stisknutým pravým tlačítkem = síla přiblížení, jinak výběr nástroje
   wheel(d, dotyk) {
     if (this.mode === 'sleduj') { this.dist = cl(this.dist * Math.exp(d * .0011), 5, 160); return; }
-    if (this.rmb || dotyk && this.mode !== 'let' || this.nast === 1 && this.mode !== 'let') { this.sila = cl(this.sila * Math.exp(-d * .0014), 1.5, 12); if (dotyk) this.zoom = this.sila = cl(this.sila, 1, 6); return; }
+    if (this.rmb || dotyk && this.mode !== 'let') { this.sila = cl(this.sila * Math.exp(-d * .0014), 1.5, 12); if (dotyk) this.zoom = this.sila = cl(this.sila, 1, 6); return; }
     if (this.mode === 'let') { const f = this.dir(), s = Math.max(4, this.agl()) * .0016 * -d; this.v.addScaledVector(f, s * 2.4); return; }
     this.wh = (this.wh || 0) + d; if (Math.abs(this.wh) > 60) { const n = NASTROJE.length; this.nastroj(((this.nast + Math.sign(this.wh)) % n + n) % n); this.wh = 0; }
   }
