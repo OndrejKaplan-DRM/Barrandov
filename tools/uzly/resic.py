@@ -16,6 +16,7 @@ import numpy as np
 import shapely
 from shapely import STRtree
 
+import doplnky
 import mostni
 import podchody
 import pruchody
@@ -89,6 +90,10 @@ def main():
         mosty.append(r)
     zprava("mosty", len(mosty), "plocha pod nimi %.0f m2" % sum(r["oblast"].area for r in mosty), "pilířů", sum(len(r["pilire"]) for r in mosty))
     volne = shapely.union_all([r["oblast"] for r in mosty])
+    for r in mosty:
+        for z in r.get("prubeh", ()):
+            zap.append(zaplata(z["g"], z["o"], z["e"], z["body"], id="pod mostem"))
+    zprava("srovnaných cest pod mosty", len(zap))
 
     # --- průchody v domech ---
     V = pruchody.najdi(Z)
@@ -160,7 +165,9 @@ def main():
     N = mostni.zasyp(S, mosty)
     prekr += [(v["povrch"], v["plocha"]) for v in V]
     zakaz += [v["plocha"] for v in V if v["druh"] != "prujezd"]
-    N = preloz(N, prekr)
+    nove, m = doplnky.najdi(Z, N)
+    zprava("nové plochy podle OSM a ortofota", len(nove), m)
+    N = preloz(N, nove + prekr)
     uloz("plochy.pkl", N)
     cary += [z["g"].boundary for z in zap]
     pickle.dump(dict(mosty=mosty, podchody=pod, pruchody=V, ramena=ramena, podesty=podesty, vsechna_ramena=R, zaplaty=zap, vypln=vypln, bez_steny=bez, cary=cary), open(UZLY + "reseni.pkl", "wb"))

@@ -1,5 +1,6 @@
 """Stavby víceúrovňových uzlů z tools/uzly/resic.py: schodiště, zapuštěné rampy, podchody, pilíře a průchody domy."""
 import numpy as np
+import schodiste
 import shapely
 from shapely import STRtree
 
@@ -25,7 +26,7 @@ class Uzly:
         if y1 < y0:
             a, b, y0, y1 = b, a, y1, y0
         L, dh = float(np.hypot(*(b - a))), y1 - y0
-        n = max(1, int(round(dh / .163)))
+        n = schodiste.pocet(L, dh)
         d = (b - a) / L
         e = np.array([-d[1], d[0]])
         h, v = L / n, dh / n

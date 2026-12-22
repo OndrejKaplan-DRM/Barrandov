@@ -12,6 +12,7 @@ import shapely
 from shapely import STRtree
 
 import podchody
+import schodiste
 from spolecne import vystup
 from zdroje import OUT, UZLY, X0, X1, Z0, Z1, Zdroje, uroven
 
@@ -83,7 +84,7 @@ class Kontrola:
         vady = []
         for r in self.R["ramena"]:
             dh = abs(r["y1"] - r["y0"])
-            k = max(1, round(dh / .163))
+            k = schodiste.pocet(r["L"], dh)
             h, v = r["L"] / k, dh / k
             if not (.125 < v < .205 and .2 < h < .62):
                 vady.append("rameno [%.0f, %.0f]: stupeň %.2f × %.2f m" % (*r["a"], v, h))
@@ -95,7 +96,7 @@ class Kontrola:
         for e in self.site["edges"]:
             q = np.array([[x, -z, y] for x, z, y in e[7]])
             m = (q[:, 0] > X0 + 5) & (q[:, 0] < X1 - 5) & (q[:, 1] > Z0 + 5) & (q[:, 1] < Z1 - 5)
-            if not m.all():
+            if not m.all() or len(e) > 13:
                 continue
             n += 1
             l = np.hypot(*np.diff(q[:, :2], axis=0).T)

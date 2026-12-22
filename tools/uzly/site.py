@@ -10,7 +10,11 @@ import shutil
 import numpy as np
 
 import mostni
-from zdroje import OUT, UZLY, Zdroje, uroven
+from shapely import LineString, STRtree, line_interpolate_point
+from spolecne import vystup
+from zdroje import OUT, UZLY, X0, X1, Z0, Z1, Zdroje, uroven
+
+JEZDI = ("vozovka", "parkoviste", "zpevnena", "chodnik", "trat", "zeleznice", "stavba")
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 
@@ -52,6 +56,23 @@ def main():
                 continue
             e.append([round(float(h if n else t + .12), 2) for h, n, t in zip(hi, na, Z.vyska(q[:, 0], q[:, 1]))])
             vysek += 1
+    # auta: hrany, které nevedou po vozovce (vnitřky garáží, pěšiny v zahradách), se z provozu vyřadí
+    P = vystup("plochy.pkl")
+    G = np.array([p[2] for p in P], object)
+    t, vyr = STRtree(G), 0
+    for e in S["edges"]:
+        q = np.array([[x, -z] for x, z, _ in e[7]])
+        if e[10] or not ((q[:, 0] > X0 + 5) & (q[:, 0] < X1 - 5) & (q[:, 1] > Z0 + 5) & (q[:, 1] < Z1 - 5)).all():
+            continue
+        L = LineString(q)
+        c = line_interpolate_point(L, np.arange(1.5, max(L.length - 1.5, 1.6), 2.))
+        i, j = t.query(c, predicate="intersects")
+        jede = np.zeros(len(c), bool)
+        jede[i[[P[k][0] in JEZDI for k in j]]] = True
+        if len(c) > 3 and jede.mean() < .45 and e[2] < 3:
+            e.append(1)
+            vyr += 1
+    print("vyřazeno hran mimo vozovku", vyr)
     json.dump(S, open(W + "site.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("hran podchodů", novych, "hran s výškou mostu", vysek)
 

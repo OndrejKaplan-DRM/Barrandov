@@ -102,9 +102,9 @@ def obrys_mostovky(Z, m):
     return shapely.union_all([F, *o], grid_size=.01).buffer(.02).buffer(-.02)
 
 
-def volno(Z, m, D):
-    """Část mostovky, pod kterou je volno, a funkce výšky."""
-    V = Mostovka(m)
+def volno(Z, m, D, mez=SVETLOST, V=None):
+    """Část mostovky, pod kterou je volno aspoň mez metrů, a funkce výšky."""
+    V = V or Mostovka(m)
     x0, z0, x1, z1 = D.bounds
     k = .25
     X, Y = np.meshgrid(np.arange(x0, x1, k) + k / 2, np.arange(z0, z1, k) + k / 2)
@@ -112,7 +112,7 @@ def volno(Z, m, D):
     lo = np.full(X.size, -np.inf)
     lo[u] = V.rozsah(X.ravel()[u], Y.ravel()[u])[0]
     H = Z.vyska(X.ravel(), Y.ravel())
-    M = (lo - H > SVETLOST).reshape(X.shape)
+    M = (lo - H > mez).reshape(X.shape)
     g = jen_plochy(rastr_na_plochu(M, x0, z0, k).buffer(.3).intersection(D))
     return shapely.union_all([p for p in shapely.get_parts(g) if p.area > 1.5]), V
 
@@ -161,8 +161,9 @@ def hermit(a, b, da, db):
     return (2 * t**3 - 3 * t**2 + 1) * a + (t**3 - 2 * t**2 + t) * da * l + (3 * t**2 - 2 * t**3) * b + (t**3 - t**2) * -db * l
 
 
-def pasy(R, O, L):
-    """Povrchy, které pod mostem spojitě procházejí: [(druh, polygon)] podle důležitosti; hrany převezme ze zaměření, když existují."""
+def pasy(R, O, L, konce):
+    """Povrchy, které pod mostem spojitě procházejí: [(druh, polygon)] podle důležitosti; hrany převezme ze zaměření, když existují.
+    Do seznamu konce uloží středy a směry obou ústí každého pásu."""
     out, obs = [], shapely.Polygon()
     for druh, kody in (("trat", (71810, 21910)), ("zeleznice", (71810,)), ("vozovka", (71810, 21910)), ("voda", (91852, 71430)), ("chodnik", (81810, 71810))):
         U = useky(R, O, druh)
@@ -200,6 +201,7 @@ def pasy(R, O, L):
                 continue
             hot |= {i, j}
             out.append((druh, g))
+            konce.append((druh, g, U[i][2], U[i][3], U[j][2], U[j][3]))
             obs = shapely.union_all([obs, g], grid_size=.005)
     return out
 
@@ -246,7 +248,8 @@ def res(Z, m, ramena=(), ladeni=False):
             a, b = sorted(np.hypot(*np.diff(np.array(r.exterior.coords)[:3], axis=0).T))
             if b < 6.5 * a and a > .25 and len(Z.cary(p.buffer(-.08), (60407, 60409))) == 0 and not any(p.dwithin(q["obrys"], .12) for q in ramena):
                 out["pilire"].append(p)
-    pas = pasy(R, O, L)
+    ust = []
+    pas = pasy(R, O, L, ust)
     B = shapely.union_all([g.boundary for _, g in pas]) if pas else shapely.LineString()
     hr = [shapely.difference(l, B.buffer(.9)) if pas else l for k, l in L if k in (71810, 81810, 21910, 91852)]   # dvojité čáry (obrubník) podél už známé hrany vynechat
     hr = [h for h in hr if not h.is_empty]
@@ -287,6 +290,8 @@ def res(Z, m, ramena=(), ladeni=False):
                 vysl.append((d2, g))
                 p = jen_plochy(shapely.difference(p, g, grid_size=.005))
         vysl.append((dr, p))
+    vysl = proved_logiku(Z, m, D, V, O, vysl)
+    out["prubeh"] = [z for z in (prubeh(Z, *k) for k in ust if k[0] in ("vozovka", "chodnik")) if z]
     # pod širším mostem tráva neroste: svahy jsou vydlážděné, u úzkých lávek zůstává holá zem
     r = shapely.minimum_rotated_rectangle(R)
     a = min(np.hypot(*np.diff(np.array(r.exterior.coords)[:3], axis=0).T))
@@ -298,6 +303,46 @@ def res(Z, m, ramena=(), ladeni=False):
                 p = jen_plochy(shapely.difference(p, j))
         out["plochy"] += [(dr, q) for q in shapely.get_parts(p) if q.area > .02]
     return out
+
+
+def proved_logiku(Z, m, D, V, O, F):
+    """Cesta potřebuje výšku a pokračování: kde se pod most nevejde nebo nikam nevede, je tam jen zpevněný svah."""
+    R19 = volno(Z, m, D, 1.9, V)[0]
+    out = []
+    for dr, p in F:
+        if dr in ("vozovka", "chodnik"):
+            z = jen_plochy(shapely.difference(p, R19, grid_size=.005))
+            if z.area > .5:
+                out += [("zpevnena", q) for q in shapely.get_parts(z) if q.area > .02]
+                p = jen_plochy(shapely.difference(p, z, grid_size=.005))
+        out += [(dr, q) for q in shapely.get_parts(p) if q.geom_type == "Polygon" and q.area > .02]
+    ven = [g for t, g in O if t in ("vozovka", "parkoviste")]
+    celky = shapely.get_parts(shapely.union_all([g.buffer(.03) for t, g in out if t == "vozovka"]))
+    slepe = []
+    for c in celky:
+        n = [shapely.intersection(c, g.buffer(.12)) for g in ven if g.dwithin(c, .1)]
+        n = [q for q in shapely.get_parts(shapely.union_all(n)) if q.length > 2.4] if n else []
+        if not n or len(n) < 2 and c.area < 45:
+            slepe.append(c)
+    U = shapely.union_all(slepe)
+    return [("zpevnena" if t == "vozovka" and U.contains(g.representative_point()) else t, g) for t, g in out]
+
+
+def prubeh(Z, druh, g, a, da, b, db):
+    """Cesta pod mostem spojuje výšky obou ústí rovně; vrátí záplatu, když se výškopis pod mostem liší."""
+    y = []
+    for p, d in ((a, da), (b, db)):
+        q = p - d * np.array([[1.], [2.], [3.5]])
+        y.append(float(np.median(Z.vyska(*q.T))))
+    L = float(np.hypot(*(b - a)))
+    if L < 3 or abs(y[1] - y[0]) / L > .16:
+        return None
+    e = (b - a) / L
+    c = shapely.get_coordinates(shapely.segmentize(g, 2.))
+    u = np.clip((c - a) @ e, 0, L)
+    if np.percentile(np.abs(Z.vyska(*c.T) - np.interp(u, [0, L], y)), 80) < .3:
+        return None
+    return dict(g=g, o=a, e=e, body=[(0, y[0]), (L, y[1])])
 
 
 def zasyp(S, reseni):

@@ -174,6 +174,11 @@ def soustavy(R, F, vyska):
     return podesty
 
 
+def pocet(L, dh):
+    """Kolik stupňů má rameno délky L s převýšením dh: 16,3 cm na výšku, aspoň 24 cm na hloubku."""
+    return max(1, min(int(round(dh / .163)), int(L / .24)))
+
+
 def uzavrene(L):
     """Plochy uzavřené čarami."""
     return shapely.get_parts(shapely.polygonize([shapely.union_all(np.array(L, object), grid_size=.01)]))

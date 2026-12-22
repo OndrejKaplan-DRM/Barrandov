@@ -1,5 +1,9 @@
 {
  "podchod:267281502": {"vynechat": "jeskyně, ne stavba"},
  "podchod:495705745": {"vynechat": "schody uvnitř pilíře železničního mostu"},
- "podchod:224540000": {"vynechat": "vnitřní pasáž obchodního domu, přístup jen dveřmi"}
+ "podchod:224540000": {"vynechat": "vnitřní pasáž obchodního domu, přístup jen dveřmi"},
+ "podchod:28212773": {"vynechat": "ulice pod železničním mostem, řeší ji most 1000231"},
+ "podchod:54439506": {"vynechat": "propustek pěšiny pod náspem, výškopis ani mapa ho nepopisují"},
+ "podchod:23926589": {"vynechat": "nástupiště Nádraží Braník, mimo jádro, zaměření si odporuje"},
+ "podchod:59450696": {"h": 2.2}
 }
