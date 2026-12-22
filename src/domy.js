@@ -1,0 +1,99 @@
+// Domy: čistá geometrie, fasády počítané z tabulek (patra × sloupce oken, lodžie, barevná pole) – žádné fotografie
+import * as THREE from 'three';
+import * as A from './assets.js';
+import { mat, HGLSL, WX } from './spolecne.js';
+import { VZOR, BUNKA } from './povrch.js';
+
+const DV = HGLSL + /* glsl */`in vec2 uf; in vec4 nk; in float pid; out vec3 vP; flat out vec3 vN; out vec2 vF; flat out float vK; flat out float vI; out float vG;
+void main(){ vec4 w=modelMatrix*vec4(position.xyz,1.); vP=w.xyz; vN=normalize(nk.xyz); vK=floor(nk.w*127.+.5); vI=pid; vF=uf/250.; vG=hAt(vP.xz+vN.xz*1.5); gl_Position=projectionMatrix*viewMatrix*w; }`;
+
+// společné pro fasády: okna s ostěním, rámy, sklem a pokojem za ním
+export const OKNO = /* glsl */`
+vec3 lampc(float s){ return s<.52?vec3(1.,.66,.34):s<.80?vec3(1.,.80,.56):s<.93?vec3(.92,.95,1.):vec3(.42,.58,1.); }
+vec3 glass(vec3 V,vec3 N,float sh,vec3 inside,float vln){ vec3 R=reflect(-V,normalize(N+vec3(vln,vln*.6,-vln))); float F=.04+.96*pow(clamp(1.-dot(V,N),0.,1.),5.); F=min(F*1.8,1.); vec3 e=R.y>0.?skyLut(normalize(vec3(R.x,R.y+.02,R.z)))*.62+amb(vec3(0,1,0))/PI*.38:amb(vec3(0,1,0))*.12/PI; float hz=smoothstep(.0,.20,R.y+vln*2.); e*=mix(.36,1.,hz); vec3 H=normalize(V+uSun); float s=pow(max(dot(N,H),0.),1100.)*9.*step(0.,dot(N,uSun)); return inside*(1.-F)+e*F+min(uSunCol*s*sh*F,vec3(.95)); }
+float hs(vec3 q){ q=fract(q*vec3(.1031,.1130,.0937)); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+// pokoj za sklem: paprsek od roviny skla (q, metry od levého horního rohu okna), směr sl; vrací barvu
+vec3 pokoj(vec2 q,vec2 wh,vec2 sl,vec3 N,float sd,float lt,vec3 lc,float ao,float slun){
+#ifdef LITE
+ vec3 in_=vec3(.05,.047,.043)*amb(N)/PI*2.4+lc*.007*uExp*lt; float cs0=fract(sd*43.1); return cs0<.44?mix(in_,vec3(.8,.79,.75)*amb(N)/PI*.6*ao+lc*.0075*uExp*lt,.6):in_;
+#else
+ vec3 rd=vec3(-sl,-1.); vec2 rw=vec2(wh.x+1.4,2.55); vec2 rp=q+vec2(.7,wh.y<1.8?.25:.12); float zz=3.4+fract(sd*3.3)*1.6; vec3 inv=1./rd; vec3 tt=max((vec3(0,0,-zz)-vec3(rp,0.))*inv,(vec3(rw,0.)-vec3(rp,0.))*inv); float t=min(min(tt.x,tt.y),tt.z); vec3 hp=vec3(rp,0.)+rd*t;
+ vec3 wcol=mix(vec3(.78,.74,.66),mix(vec3(.55,.66,.62),vec3(.80,.62,.50),fract(sd*17.)),fract(sd*9.1)*.8); vec3 ic=t==tt.z?wcol:t==tt.y?(rd.y>0.?vec3(.30,.20,.12):vec3(.85)):wcol*.85; if(t==tt.z){ vec2 fq=hp.xy/rw; float fu=step(.52,fq.y)*step(.12+.3*fract(sd*23.),fq.x)*step(fq.x,.55+.4*fract(sd*29.)); ic=mix(ic,mix(vec3(.16,.11,.08),vec3(.25,.27,.32),fract(sd*31.)),fu*.85); float ob=step(abs(fq.x-.3-.4*fract(sd*71.)),.09)*step(abs(fq.y-.3),.09); ic=mix(ic,vec3(.35,.28,.20)*(.6+fract(sd*37.)),ob); }
+ float fall=1./(1.+t*t*.10); vec3 day=ic*amb(N)/PI*.17*fall; vec3 nig=ic*lc*mix(.006,.017,fract(sd*37.7))*uExp*(.45+.55*fall)*lt; vec3 in_=day+nig;
+ float cs=fract(sd*43.1); vec2 cq=q-sl*.10; float fold=.5+.5*sin(cq.x*34.+sin(cq.x*9.)*2.); vec3 sv=amb(N)/PI*ao+uSunCol*slun*.09;
+ if(cs<.40){ float s=.55+.25*fold; vec3 cl=vec3(.80,.79,.75)*sv*.62+lc*.0075*uExp*lt; in_=mix(in_,cl*(.75+.25*fold),s); }
+ else if(cs<.62){ float cw=wh.x*(.16+.2*fract(sd*51.)); float s=max(step(cq.x,cw),step(wh.x-cw,cq.x)); vec3 cc=mix(vec3(.55,.22,.16),mix(vec3(.30,.36,.46),vec3(.70,.62,.44),fract(sd*61.)),fract(sd*57.)); in_=mix(in_,cc*(sv*.55+lc*.007*uExp*lt)*(.55+.45*fold),s*.95); }
+ else if(cs<.78){ float by=wh.y*fract(sd*67.)*1.1; if(cq.y<by){ float sl2=smoothstep(.35,.65,abs(fract(cq.y/.05)-.5)*2.); in_=mix(in_,vec3(.72,.71,.68)*(sv*.60+lc*.006*uExp*lt),mix(.93,.75,sl2)); } }
+ if(cs>.30&&cs<.86){ float kv=wh.y-.02-cq.y; float n=vn(vec2(cq.x*9.+sd*50.,cq.y*9.)); float hh=.12+.16*vn(vec2(cq.x*3.1+sd*31.,1.)); in_=mix(in_,vec3(.05,.10,.03)*sv*2.,step(kv,hh)*step(.42,n)*step(.55,fract(sd*83.+floor(cq.x*2.5)*.37))); }
+ return in_;
+#endif
+}`;
+
+const DF = VZOR + WX + OKNO + /* glsl */`in vec3 vP; flat in vec3 vN; in vec2 vF; flat in float vK; flat in float vI; in float vG; uniform float uLit,uBal; uniform highp sampler2D tTP,tTI,tPal; uniform highp usampler2D tBn,tCi;
+vec4 tp(int i,int k){ return texelFetch(tTP,ivec2((i&255)*4+k,i>>8),0); }
+vec4 ti(int i,int k){ return texelFetch(tTI,ivec2((i&511)*3+k,i>>9),0); }
+vec3 pal(int i){ return texelFetch(tPal,ivec2(i&63,i>>6),0).rgb; }
+int bn(int i){ return int(texelFetch(tBn,ivec2(i&4095,i>>12),0).r); }
+vec3 pole(int o,int nx,int x,int y){ int i=o+y*nx+x; return pal(int(texelFetch(tCi,ivec2(i&2047,i>>11),0).r)); }
+void main(){ vec3 V=uCam-vP; float dist=length(V); V/=dist; vec3 N=vN; Mat m; m.em=vec3(0); m.sh=1.; m.sss=0.; m.so=0.; m.f0=.04; m.r=.88; float rf=0.; vec2 hu=heroUv(vP); float ho=vP.y-vG; vec2 gx=dFdx(vF),gy=dFdy(vF),fw=abs(gx)+abs(gy); float px=max(fw.x,fw.y); float aoG=textureLod(tAO,heroUv(vP+vN*2.2),0.).r; int I=int(vI+.5); float kn=smoothstep(60.,8.,dist);
+ vec3 T=normalize(vec3(N.z,1e-5,-N.x));
+ if(vK>.5){ // střechy, atiky, plechy
+  vec3 c=pal(I); float l=vK<1.5?14.:vK<2.5?15.:vK<3.5?20.:23.,s=vK<1.5?20.:vK<2.5?2.5:vK<3.5?2.:2.; vec3 b=pB(vF,l,s,gx,gy); vec2 nn=pN(vF,l,s,gx,gy); vec3 b2=pB(vP.xz*.61+3.,23.,2.,dFdx(vP.xz)*.61,dFdy(vP.xz)*.61); float far=smoothstep(40.,160.,dist);
+  float sk=fbm(vP.xz*.16); c*=mix(mix(vec3(1.),b,.8),vec3(1.),far*.6); if(vK<1.5)c*=mix(1.,b2.g,.45*(1.-far))*(.80+.42*sk); if(vK>3.5)c*=.92+.16*sk; m.a=c; vec3 t2=abs(N.y)>.98?vec3(1,0,0):normalize(vec3(N.z,0,-N.x)); vec3 b3=cross(N,t2); m.n=normalize(N+(t2*nn.x+b3*nn.y)*.7*kn*(vK<3.5?1.:.3)); m.r=vK>2.5&&vK<4.5?.45:.9; m.f0=vK>2.5&&vK<4.5?.12:.04; m.ao=vK>4.5?.75:1.; wx(m,vP,1.,0.,vK<1.5?1.:0.,rf); fin(lit(m,vP,V,vG),vP,rf*.4); return; }
+ vec4 p0=tp(I,0),p1=tp(I,1),p2=tp(I,2),p3=tp(I,3); float P=p0.x,yp=p0.y,W=p0.z,sty=p2.w; int nk=int(p1.w+.5); vec2 f=clamp(vF,vec2(0.),vec2(W,p0.w));
+ float kf=ceil((f.y-yp)/P); float hF=yp+kf*P-f.y; int k=int(kf); vec3 a=p3.rgb; float gfar=smoothstep(.9,2.2,px);
+ if(p2.y>.5&&px<2.2){ int nx=int(p2.y+.5),nr=int(p2.z+.5),o=int(p2.x+.5); float pas=hF<.9?1.:0.; int x=clamp(int(f.x/.3),0,nx-1),y=clamp(2*k+int(pas),0,nr-1); vec3 c=pole(o,nx,x,y); float fx=f.x/.3-float(x),dx=(fx>.5?1.-fx:fx)*.3,w=clamp(.5-dx/max(fw.x,.004),0.,.5); if(w>0.)c=mix(c,pole(o,nx,clamp(x+(fx>.5?1:-1),0,nx-1),y),w);
+  float dyU=pas>.5?.9-hF:P-hF,dyD=pas>.5?hF:hF-.9; float dy=min(dyU,dyD); w=clamp(.5-dy/max(fw.y,.004),0.,.5); if(w>0.)c=mix(c,pole(o,nx,x,clamp(y+(dyU<dyD?-1:1),0,nr-1)),w); a=mix(c,a,gfar); }
+ float zem_=clamp(ho/.02,0.,1.); m.ao=mix(aoG*.85+.15,1.,clamp(ho/26.,0.,1.))*mix(.70,1.,clamp(ho/1.6,0.,1.)); m.n=N; bool raw=sty>.5&&sty<1.5;
+ // povrch zdi
+ { float l=raw?12.:sty>1.5&&sty<2.5?18.:sty>2.5&&sty<3.5?20.:13.,s=raw?2.71:sty>1.5&&sty<2.5?1.9:sty>2.5&&sty<3.5?2.:1.; vec3 b=pB(f,l,s,gx,gy); vec2 nn=pN(f,l,s,gx,gy); a*=mix(1.,dot(b,vec3(.3,.5,.2)),(raw?.55:.42)*kn); m.n=normalize(N+(T*nn.x-vec3(0,1,0)*nn.y)*(raw?.45:.30)*kn); float sp=fbm(vec2(f.x*.23+vI*7.,f.y*.31)); a*=.95+.10*sp; float st=smoothstep(.45,.9,fbm(vec2(f.x*1.7+vI*3.,f.y*.10)))*smoothstep(0.,3.,f.y+.6); a*=1.-.10*st*(raw?1.6:1.); }
+ int bi=int(p1.z+.5)+clamp(int(f.x/.1),0,int(W/.1)); int it=px<1.6?bn(bi):0;
+ // spáry panelů
+ if(raw&&px<.4){ float sv=min(hF,P-hF),js=1.-smoothstep(.012,.012+fw.y,sv); if(it==255){ float cx=(floor(f.x/.1)+.5)*.1; js=max(js,1.-smoothstep(.010,.010+fw.x,abs(f.x-cx))); } a*=mix(1.,1.28,js*(1.-smoothstep(.1,.4,px))*.7); }
+ // sokl
+ { float sk=1.-smoothstep(.55,.55+fw.y,ho); vec3 sc=raw?pal(6):a*vec3(.55,.54,.53); if(sk>0.){ vec3 b=pB(f*vec2(1.,1.)*1.4,raw?18.:23.,1.9,gx*1.4,gy*1.4); sc*=mix(vec3(1.),b,.7*kn); } a=mix(a,sc,sk); }
+ vec3 em=vec3(0); float seed=0.;
+ if(it>0&&it<255){ int q=int(p1.x+.5)+it-1; vec4 i0=ti(q,0),i1=ti(q,1),i2=ti(q,2); float typ=i1.x,dep=i1.y,sh_=i1.w; float kf2=ceil((f.y-yp-sh_)/P),h2=yp+sh_+kf2*P-f.y; int k2=int(kf2); bool je=k2>=0&&k2<31&&((k2<16?int(i2.x+.5)>>k2:int(i2.y+.5)>>(k2-16))&1)==1; vec2 wh=vec2(i0.y-i0.x,i0.w),p=vec2(f.x-i0.x,i0.z+i0.w-h2);
+  if(!je&&k2==nk&&typ<.5&&nk>3){ float vz=yp+(kf2-1.)*P; float vys=(vG+.0); float dolu=f.y-vz; float hz=vP.y-vG; float vyska_=hz+dolu; if(vyska_>1.25){ p=vec2(f.x-i0.x-.25,dolu-.55); wh=vec2(max(.5,wh.x-.5),.42); je=true; typ=4.; dep=.12; } }
+  if(je){ // pokrytí pixelu obdélníkem okna
+   vec2 lo=max(p-fw*.5,vec2(0)),hi=min(p+fw*.5,wh); vec2 cv=clamp((hi-lo)/max(fw,vec2(.003)),0.,1.); float cov=cv.x*cv.y; seed=hs(vec3(vI,float(k2)+.5,float(it))); bool lo_=typ>.5&&typ<1.5;
+   float lt=step(typ>2.5&&typ<3.5?fract(seed*7.1)*.8:seed,uLit)*uNight; if(typ>2.5&&typ<3.5)lt=step(fract(floor(uTime*.01)*.37+vI*.1),.5)*uNight; vec3 lc=lampc(fract(seed*91.3));
+   // parapetní plech a stín pod ním
+   if(!lo_&&px<.25){ float py=p.y-wh.y; if(py>0.&&py<.16&&p.x>-.05&&p.x<wh.x+.05){ float pl=1.-smoothstep(.028,.028+fw.y,py); vec3 pc=vec3(.50,.505,.51); a=mix(a*mix(.72,1.,smoothstep(.03,.16,py)),pc,pl); if(pl>.5){ m.r=.4; m.f0=.2; } } }
+   if(cov>0.){ vec2 pp=clamp(p,vec2(.0),wh); vec3 vt=vec3(dot(V,T),-V.y,max(dot(V,N),.05)); vec2 sl=vt.xy/vt.z; vec2 h=pp-sl*dep; vec3 c; vec3 wall=a; float nl=dot(N,uSun),shw=nl>0.?shadow(vP,N,nl):0.; vec2 ss=vec2(dot(uSun,T),-uSun.y)/max(nl,.05);
+    if(px>.45||dist>420.){ vec3 in_=vec3(.045,.043,.04)*amb(N)/PI*2.6+lc*.0075*uExp*lt; if(lo_){ bool par=h2<1.05; Mat r=m; r.a=par?pal(int(i2.w+.5)):vec3(.20,.195,.185); r.ao=par?m.ao:m.ao*.42; r.sh=par?1.:.35; c=lit(r,vP,V,vG)+(par?vec3(0):lc*.002*uExp*lt); } else { c=glass(V,N,shw,in_*(.6+.8*fract(seed*5.3)),0.); Mat r=m; r.a=pal(int(i2.z+.5)); c=mix(c,lit(r,vP,V,vG),.24); } }
+    else {
+     bool side=h.x<0.||h.y<0.||h.x>wh.x||h.y>wh.y;
+     if(side){ vec2 t=vec2(sl.x>0.?pp.x/sl.x:(pp.x-wh.x)/sl.x,sl.y>0.?pp.y/sl.y:(pp.y-wh.y)/sl.y); t=mix(t,vec2(1e3),step(t,vec2(0))); bool hx=t.x<t.y; float dd=min(t.x,t.y); vec3 n2=hx?T*(sl.x>0.?1.:-1.):vec3(0,sl.y>0.?-1.:1.,0); Mat r=m; r.a=mix(wall,vec3(.62,.60,.56),lo_?.5:.25); r.n=n2; r.ao=m.ao*(lo_?mix(.78,.34,clamp(dd/1.25,0.,1.)):.74); r.f0=.03; vec2 hq=pp-sl*dd; if(nl>0.){ vec2 e=hq+ss*dd; r.sh=step(0.,e.x)*step(0.,e.y)*step(e.x,wh.x)*step(e.y,wh.y); } if(!lo_&&!hx&&sl.y<0.)r.a=vec3(.48,.485,.49); if(lo_&&!hx&&sl.y<0.)r.a=vec3(.36,.34,.31); r.em=lo_?lc*.0014*uExp*lt*(.3+dd):vec3(0); c=lit(r,vP,V,vG); }
+     else { float slun=0.; if(nl>0.){ vec2 e=h+ss*dep; vec2 q_=smoothstep(vec2(-.01),vec2(.02),e)*smoothstep(vec2(-.01),vec2(.02),wh-e); slun=q_.x*q_.y*shw*nl; }
+      if(lo_){ // zadní stěna lodžie: dveře a okno
+       float zr=step(.5,fract(seed*3.17)); float hx=zr>.5?wh.x-h.x:h.x; float dv=.88,ok0=1.02,ok1=min(wh.x-.18,ok0+min(1.6,wh.x-1.3)); bool door=hx<.10+dv&&hx>.10&&h.y>.30,win=hx>ok0&&hx<ok1&&h.y>.30&&h.y<1.66; Mat r=m; r.a=mix(wall,vec3(.60,.585,.55),.45); r.ao=m.ao*mix(.36,.52,smoothstep(0.,wh.y,h.y)); r.sh=shw>0.?slun/max(shw*nl,1e-3):0.;
+       if(door||win){ vec2 q2=door?vec2(hx-.10,h.y-.30):vec2(hx-ok0,h.y-.30),w2=door?vec2(dv,wh.y-.30):vec2(ok1-ok0,1.36); float nx=door?1.:w2.x>1.25?2.:1.; float fx=min(min(q2.x,w2.x-q2.x),abs(fract(q2.x/w2.x*nx+.5)-.5)*w2.x/nx+(nx<1.5?9.:0.)),fy=min(q2.y,w2.y-q2.y); if(door)fy=min(fy,abs(q2.y-1.35)-.01); if(min(fx,fy)<.072){ r.a=pal(int(i2.z+.5)); c=lit(r,vP,V,vG); } else { vec3 in_=vec3(.05,.047,.043)*amb(N)/PI*1.5*(.4+.9*fract(seed*13.7))+lc*mix(.0055,.012,fract(seed*13.7))*uExp*lt; c=glass(V,N,0.,in_,0.); } }
+       else { r.em=lc*.0012*uExp*lt; c=lit(r,vP,V,vG); if(h.y>wh.y-.62&&fract(seed*19.)<.6&&abs(hx-1.6-fract(seed*29.))<.34){ r.a=mix(vec3(.30,.20,.11),mix(vec3(.10,.16,.08),vec3(.55,.54,.5),fract(seed*41.)),fract(seed*37.)); c=lit(r,vP,V,vG); } }
+       if(fract(seed*7.31)<.34){ float n=max(3.,floor(wh.x/.72+.5)),fx=abs(fract(p.x/wh.x*n+.5)-.5)*wh.x/n,fr=1.-smoothstep(.010,.010+fw.x+fw.y,min(fx,min(p.y,abs(p.y-(wh.y-1.05))))); if(h2>1.02){ vec3 g=glass(V,N,shw,c*.88,.004*sin(seed*50.+floor(p.x/wh.x*n)*3.)); Mat r2=m; r2.a=vec3(.60); c=mix(g,lit(r2,vP,V,vG),fr); } }
+       if(dist>uBal&&h2<1.05){ Mat r2=m; r2.a=pal(int(i2.w+.5)); c=lit(r2,vP,V,vG); }
+      } else { float n=i1.z; float sx=h.x/wh.x,b1=n<1.5?9.:n<2.5?(fract(vI*.37)<.5?.5:.36):n<3.5?.24:.25,b2=n<2.5?9.:n<3.5?.62:.5,b3=n<3.5?9.:.75; float fx=min(min(abs(sx-b1),abs(sx-b2)),abs(sx-b3))*wh.x; fx=min(fx,min(h.x,wh.x-h.x)+.012); float fy=min(h.y,wh.y-h.y)+.012; if(typ>3.5)fx=min(fx,abs(sx-.5)*wh.x+.02); float d=min(fx,fy),w=fw.x+fw.y; float fr=1.-smoothstep(.068,.068+w,d),tes=(1.-smoothstep(.004,.004+w,abs(d-.036)))*(1.-smoothstep(.02,.08,w)); vec2 hs_=h-sl*.02; vec3 in_=typ>3.5?vec3(.02)*amb(N)/PI*2.:pokoj(hs_,wh,sl,N,seed,lt,lc,m.ao,slun); if(typ>2.5&&typ<3.5)in_=vec3(.24,.23,.21)*amb(N)/PI*.5+lc*.012*uExp*lt; float kr=floor(sx*max(1.,n)); c=glass(V,N,slun/max(nl,.05),in_,(fract(seed*(13.+kr))-.5)*.022); if(fr>0.){ Mat r=m; r.a=pal(int(i2.z+.5))*(1.-.75*tes); r.n=N; r.r=.35; r.f0=.05; r.ao=m.ao*.85; r.sh=nl>0.?slun/max(nl*max(shw,.01),.001):0.; c=mix(c,lit(r,vP,V,vG),fr); }
+       if(ho<4.2&&typ<.5&&fract(vI*.171)<.30){ vec2 mr=vec2(abs(fract(pp.x/.11)-.5)*.11,min(abs(pp.y-.12),abs(wh.y-.12-pp.y))); float mz=1.-smoothstep(.006,.006+w,min(mr.x,mr.y)); Mat r=m; r.a=vec3(.72); c=mix(c,lit(r,vP,V,vG),mz*(1.-smoothstep(.05,.2,w))); } }
+     } }
+    if(uSnow>.2&&!lo_&&p.y>wh.y-.05)c=mix(c,vec3(.8)*(amb(vec3(0,1,0))/PI+uSunCol*.1),.8);
+    if(cov<.999){ m.a=a; c=mix(lit(m,vP,V,vG),c,cov); } fin(c,vP,0.); return; } } }
+ if(px>=1.6||gfar>0.){ float g=p3.a*max(gfar,px>=1.6?1.:0.); a=mix(a,vec3(.075,.08,.09),g*.85); em=lampc(fract(vI*.31))*.0045*uExp*uNight*uLit*g; }
+ m.a=a; m.em=em; if(uWet>0.){ float st=smoothstep(.35,.9,fbm(vec2(f.x*.9,f.y*.08)))*uWet; m.a*=1.-.22*st; } fin(lit(m,vP,V,vG),vP,0.); }`;
+
+export class Domy {
+  constructor(W) { this.W = W; this.U = W.U; this.q = W.q; this.b = []; }
+  async load() {
+    const [j, buf] = await Promise.all([A.json('domy.json'), A.bin('domy.bin')]); this.j = j; const t = j.t, F = (k, T) => new T(buf, t[k][0], t[k][1]);
+    const tex = (d, w, f, ty, inf, ch) => { const n = d.length / ch, h = Math.max(1, Math.ceil(n / w)), a = new d.constructor(w * h * ch); a.set(d); const x = new THREE.DataTexture(a, w, h, f, ty); if (inf) x.internalFormat = inf; x.unpackAlignment = ty === THREE.UnsignedByteType ? 1 : 4; if (ty === THREE.UnsignedShortType) x.unpackAlignment = 2; x.minFilter = x.magFilter = THREE.NearestFilter; x.needsUpdate = true; return { value: x }; };
+    const pal = F('pal', Float32Array), p4 = new Float32Array(pal.length / 3 * 4); for (let i = 0; i < pal.length / 3; i++) { p4[i * 4] = pal[i * 3]; p4[i * 4 + 1] = pal[i * 3 + 1]; p4[i * 4 + 2] = pal[i * 3 + 2]; p4[i * 4 + 3] = 1; } this.pal = p4; this.P = F('P', Float32Array); this.I = F('I', Float32Array); this.L = F('L', Float32Array);
+    this.T = { tTP: tex(this.P, 1024, THREE.RGBAFormat, THREE.FloatType, null, 4), tTI: tex(this.I, 1536, THREE.RGBAFormat, THREE.FloatType, null, 4), tPal: tex(p4, 64, THREE.RGBAFormat, THREE.FloatType, null, 4), tBn: tex(F('B', Uint8Array), 4096, THREE.RedIntegerFormat, THREE.UnsignedByteType, 'R8UI', 1), tCi: tex(F('C', Uint16Array), 2048, THREE.RedIntegerFormat, THREE.UnsignedShortType, 'R16UI', 1), uBal: { value: 150 }, uLit: this.U.uLit, tPB: this.W.pov.T.tPB, tPN: this.W.pov.T.tPN };
+    const df = { SHQ: this.q.shq }; if (this.q.id === 'usporna') df.LITE = 1; this.m = mat(this.U, DV, DF, this.T, { defines: df });
+    for (const [i, jj, o, nv, ni, wide, x0, y0, z0, x1, y1, z1] of j.bunky) {
+      const g = new THREE.BufferGeometry(); let p = o; const P = new Uint16Array(buf, p, nv * 4); p += nv * 8; const f = new Uint16Array(buf, p, nv * 2); p += nv * 4; const n = new Int8Array(buf, p, nv * 4); p += nv * 4; const I = wide ? new Uint32Array(buf.slice(p, p + ni * 4)) : new Uint16Array(buf, p, ni);
+      const ib = new THREE.InterleavedBuffer(P, 4); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('pid', new THREE.InterleavedBufferAttribute(ib, 1, 3)); g.setAttribute('uf', new THREE.BufferAttribute(f, 2)); g.setAttribute('nk', new THREE.BufferAttribute(n, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); { const c = new THREE.Vector3((x0 + x1) / 2 - i * BUNKA + 100, (y0 + y1) / 2 + 163.84, (z0 + z1) / 2 - jj * BUNKA + 100).multiplyScalar(200); g.boundingSphere = new THREE.Sphere(c, Math.hypot(x1 - x0, y1 - y0, z1 - z0) * 100); }
+      const m = new THREE.Mesh(g, this.m); m.matrixAutoUpdate = false; m.matrix.makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(i * BUNKA - 100, -163.84, jj * BUNKA - 100); m.matrixWorld.copy(m.matrix); m.frustumCulled = false; m.renderOrder = 1; this.W.scene.add(m); this.b.push({ i, j: jj, m, g, box: new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)) });
+    }
+    return this;
+  }
+  cull(fr) { for (const e of this.b) e.m.visible = fr.intersectsBox(e.box); }
+}

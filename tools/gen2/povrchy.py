@@ -1,0 +1,86 @@
+"""Přiřadí plochám materiál a připraví snížené obrubníky. (první verze: podle tříd a OSM)"""
+import sys
+
+import numpy as np
+import shapely
+from shapely import STRtree
+
+sys.path.insert(0, "/home/claude/barrandov/gen")
+import geo  # noqa: E402
+
+from mat import M  # noqa: E402
+from spolecne import X0, X1, Z0, Z1, uloz, vystup  # noqa: E402
+
+POVRCH = {"asphalt": "chodnik", "paving_stones": "parketa", "concrete": "beton", "concrete:plates": "beton", "sett": "kostky", "cobblestone": "kostky", "unhewn_cobblestone": "kostky",
+          "compacted": "mlat", "fine_gravel": "mlat", "gravel": "mlat", "unpaved": "mlat", "dirt": "hlina", "ground": "hlina", "grass": "trava", "earth": "hlina", "sand": "pisek"}
+
+
+def osm_cesty():
+    N, W, R = geo.osm()
+    L, A = [], []
+    for i, (n, t) in W.items():
+        h = t.get("highway")
+        if not h or h in ("proposed", "construction", "corridor") or t.get("area") == "yes":
+            continue
+        p = geo.pts(N, W[i])
+        if len(p) < 2:
+            continue
+        p = np.c_[p[:, 0], -p[:, 1]]
+        if p[:, 0].max() < X0 or p[:, 0].min() > X1 or p[:, 1].max() < Z0 or p[:, 1].min() > Z1:
+            continue
+        L.append(shapely.LineString(p))
+        A.append(dict(t, id=i))
+    return np.array(L, object), A
+
+
+def main():
+    S = vystup("plochy.pkl")
+    L, A = osm_cesty()
+    pesi = np.array([a["highway"] in ("footway", "path", "pedestrian", "steps", "cycleway", "platform", "living_street") for a in A])
+    vuz = np.array([a["highway"] not in ("footway", "path", "pedestrian", "steps", "cycleway", "platform") for a in A])
+    tp = STRtree(L)
+    P = np.array([s[2] for s in S], object)
+    out = []
+    qi, qj = tp.query(P, predicate="intersects")
+    od = np.searchsorted(qi, np.arange(len(P) + 1))
+    for k, (t, kod, p) in enumerate(S):
+        w = qj[od[k]:od[k + 1]]
+        m = {"trava": "trava", "les": "les", "pole": "pole", "vozovka": "asfalt", "parkoviste": "asfalt", "chodnik": "chodnik", "trat": "sterk", "zpevnena": "beton",
+             "hriste": "umela", "voda": "dno", "stavba": "beton", "zeleznice": "sterk"}.get(t)
+        if t == "dum":
+            continue
+        if t in ("chodnik", "zpevnena") and len(w):
+            h = {}
+            for q in w[pesi[w]]:
+                s = POVRCH.get(A[q].get("surface", ""))
+                if s:
+                    h[s] = h.get(s, 0) + L[q].intersection(p).length
+            if h:
+                m = max(h, key=h.get)
+        if t == "vozovka" and len(w):
+            h = {}
+            for q in w[vuz[w]]:
+                s = POVRCH.get(A[q].get("surface", ""))
+                if s:
+                    h[s] = h.get(s, 0) + L[q].intersection(p).length
+            if h:
+                x = max(h, key=h.get)
+                m = {"chodnik": "asfalt"}.get(x, x)
+        out.append((M[m], p))
+    uloz("povrchy.pkl", out)
+    R = shapely.union_all(P[[s[0] in ("vozovka", "parkoviste") for s in S]], grid_size=.01)
+    hr = shapely.boundary(R)
+    sn = []
+    for g, a in zip(L, A):
+        x = shapely.intersection(g, hr)
+        if x.is_empty:
+            continue
+        pe = a["highway"] in ("footway", "path", "cycleway", "steps", "pedestrian")
+        r = 1.9 if a.get("footway") == "crossing" or a.get("crossing") else 1.2 if pe else 3.0
+        sn += [(c[0], c[1], r) for c in shapely.get_coordinates(x)]
+    uloz("snizeni.pkl", np.array(sn))
+    print("ploch", len(out), "snížení", len(sn))
+
+
+if __name__ == "__main__":
+    main()

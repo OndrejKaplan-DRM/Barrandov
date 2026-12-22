@@ -1,0 +1,436 @@
+"""Povrch buňky: plochy → trojúhelníky se skutečnými hranami, obrubníky a zdmi.
+
+python3 tin.py vse | python3 tin.py i j [i j …]   (buňka i,j = x // 128, z // 128)
+"""
+import ctypes
+import json
+import os
+import subprocess
+import sys
+import time
+from multiprocessing import Pool
+
+import numpy as np
+import shapely
+import triangle
+from shapely import STRtree
+from shapely.geometry import Point, box
+
+from mat import M
+from spolecne import BUNKA, OUT, X0, X1, Z0, Z1, vystup
+
+HS = {}
+SLAB = .002        # síť souřadnic v metrech
+OBR = .12          # výška obrubníku
+D = {}
+
+
+def priprav():
+    """Načte společná data jednou pro každý proces."""
+    if D:
+        return
+    if not os.path.exists("/tmp/sit.so") or os.path.getmtime("/tmp/sit.so") < os.path.getmtime("sit.c"):
+        subprocess.check_call(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "-o", "/tmp/sit.so", "sit.c", "-lm"])
+    L = ctypes.CDLL("/tmp/sit.so")
+    d2 = np.ctypeslib.ndpointer(np.float64, flags="C")
+    f1 = np.ctypeslib.ndpointer(np.float32, flags="C")
+    L.chyba.argtypes = [d2, d2, np.ctypeslib.ndpointer(np.int32, flags="C"), ctypes.c_int, f1, ctypes.c_int, ctypes.c_double, f1]
+    D["L"] = L
+    D["H"] = np.load(OUT + "vyska.npy", mmap_mode="r")
+    S = vystup("povrchy.pkl")                     # [(materiál, polygon)]
+    D["m"] = np.array([s[0] for s in S])
+    D["p"] = np.array([s[1] for s in S], object)
+    D["t"] = STRtree(D["p"])
+    z = vystup("zdi.pkl")
+    D["zl"] = np.array([q[1] for q in z], object)
+    D["zt"] = STRtree(D["zl"])
+    sn = np.array(vystup("snizeni.pkl")).reshape(-1, 3)   # x, z, poloměr sníženého obrubníku
+    D["sn"] = sn
+
+
+def vyska(x, z):
+    H = D["H"]
+    a = np.clip(np.asarray(x) - X0 - .5, 0, H.shape[1] - 1.001)
+    b = np.clip(np.asarray(z) - Z0 - .5, 0, H.shape[0] - 1.001)
+    i, j = a.astype(int), b.astype(int)
+    f, g = a - i, b - j
+    return (H[j, i] * (1 - f) + H[j, i + 1] * f) * (1 - g) + (H[j + 1, i] * (1 - f) + H[j + 1, i + 1] * f) * g
+
+
+def snizeni(x, z):
+    """1 = plná výška obrubníku, ~0.12 = snížený na přechodu nebo vjezdu."""
+    s = D["snc"]
+    if not len(s):
+        return np.ones_like(x)
+    d = np.hypot(x[:, None] - s[None, :, 0], z[:, None] - s[None, :, 1]) - s[None, :, 2]
+    t = np.clip(d.min(1) / 1.3, 0, 1)
+    return .12 + .88 * t * t * (3 - 2 * t)
+
+
+VOZ = np.array([M["asfalt"], M["bila"], M["zluta"], M["modra"], M["trat_asfalt"]])
+MEKKE = {M[k] for k in ("trava", "louka", "les", "pole", "hlina", "tartan", "umela", "antuka", "pisek", "travnata_trat", "sterk", "mlat")}
+CEST = {M[k] for k in ("chodnik", "ikona", "parketa", "dlazdice", "beton", "kostky")}
+
+
+def pl(g):
+    """Jen plošné části výsledku (průniky vracejí i body a čáry na hranicích)."""
+    if g.geom_type in ("Polygon", "MultiPolygon"):
+        return g
+    return shapely.multipolygons([p for p in shapely.get_parts(g) if p.geom_type == "Polygon"]) if g.geom_type == "GeometryCollection" else shapely.Polygon()
+
+
+def cisti(g):
+    g = shapely.get_parts(g)
+    return [p for p in g if p.geom_type == "Polygon" and p.area > .0015]
+
+
+def buslou(i, j, lod):
+    cx, cz = i * BUNKA, j * BUNKA
+    ram = box(cx, cz, cx + BUNKA, cz + BUNKA)
+    sir = box(cx - 2, cz - 2, cx + BUNKA + 2, cz + BUNKA + 2)
+    k = D["t"].query(sir, predicate="intersects")
+    if not len(k):
+        return None
+    P = {}
+    q = np.array([pl(x) for x in shapely.intersection(D["p"][k], sir, grid_size=SLAB)], object)
+    for m in np.unique(D["m"][k]):
+        P[int(m)] = shapely.union_all(q[D["m"][k] == m], grid_size=SLAB)
+    voz = [m for m in P if m in VOZ]
+    if lod == 0 and voz:
+        R = shapely.union_all([P[m] for m in voz], grid_size=SLAB)
+        K = pl(shapely.difference(R.buffer(.15, quad_segs=2, join_style="mitre", mitre_limit=1.6), R, grid_size=SLAB))
+        ob = []
+        for m in list(P):
+            if m in MEKKE or m in CEST:
+                a = pl(shapely.intersection(K, P[m], grid_size=SLAB))
+                if not a.is_empty:
+                    ob.append(a)
+                    P[m] = pl(shapely.difference(P[m], K, grid_size=SLAB))
+        if ob:
+            P[M["obrubnik"]] = shapely.union_all(ob, grid_size=SLAB)
+    if lod == 0:
+        C = [P[m] for m in P if m in CEST]
+        if C:
+            C = shapely.union_all(C, grid_size=SLAB)
+            K = pl(shapely.difference(C.buffer(.06, quad_segs=1, join_style="mitre", mitre_limit=1.5), C, grid_size=SLAB))
+            lm = []
+            for m in list(P):
+                if m in MEKKE:
+                    a = pl(shapely.intersection(K, P[m], grid_size=SLAB))
+                    if not a.is_empty:
+                        lm.append(a)
+                        P[m] = pl(shapely.difference(P[m], K, grid_size=SLAB))
+            if lm:
+                P[M["lem"]] = shapely.union_all(lm, grid_size=SLAB)
+    G, Gm = [], []
+    for m, g in P.items():
+        for p in cisti(shapely.intersection(g, ram, grid_size=SLAB)):
+            G.append(p)
+            Gm.append(m)
+    if not G:
+        return None
+    return np.array(G, object), np.array(Gm), ram
+
+
+def sit(i, j, lod):
+    b = buslou(i, j, lod)
+    if b is None:
+        return None
+    G, Gm, ram = b
+    cx, cz = i * BUNKA, j * BUNKA
+    if lod:
+        try:
+            G = shapely.coverage_simplify(G, .12 if lod == 1 else .8, simplify_boundary=False)
+        except shapely.errors.GEOSException:
+            pass
+    s = D["sn"]
+    D["snc"] = s[(s[:, 0] > cx - 5) & (s[:, 0] < cx + BUNKA + 5) & (s[:, 1] > cz - 5) & (s[:, 1] < cz + BUNKA + 5)]
+    r = np.arange(0, BUNKA + 1, 4.)
+    kraj = shapely.LineString([(cx + a, cz) for a in r] + [(cx + BUNKA, cz + a) for a in r[1:]] + [(cx + a, cz + BUNKA) for a in r[::-1][1:]] + [(cx, cz + a) for a in r[::-1][1:]])
+    zi = D["zt"].query(ram, predicate="intersects")
+    zl = [shapely.intersection(z, ram, grid_size=SLAB) for z in D["zl"][zi]] if lod < 2 else []
+    U = shapely.union_all([*shapely.boundary(G), kraj, *zl], grid_size=SLAB)
+    U = shapely.segmentize(U, 5.01 if lod == 0 else 10.01)
+    V, E = {}, set()
+    def vid(p):
+        q = (int(round((p[0] - cx) / SLAB)), int(round((p[1] - cz) / SLAB)))
+        return V.setdefault(q, len(V))
+    for g in shapely.get_parts(U):
+        if g.geom_type != "LineString":
+            continue
+        c = [vid(p) for p in shapely.get_coordinates(g)]
+        for a, b_ in zip(c[:-1], c[1:]):
+            if a != b_:
+                E.add((min(a, b_), max(a, b_)))
+    E = np.array(sorted(E))
+    P = np.array(list(V), float) * SLAB
+    ph = P.copy()
+    # výškové pole pro měření chyby
+    kr = 2.
+    n = int(BUNKA / kr) + 1
+    gx, gz = np.meshgrid(np.arange(n) * kr, np.arange(n) * kr)
+    HF = vyska(gx + cx, gz + cz).astype(np.float32)
+    seg = shapely.linestrings(P[E].reshape(-1, 2, 2))
+    st = STRtree(seg)
+    krok = 8. if lod == 0 else 16.
+    a = np.arange(krok / 2, BUNKA, krok)
+    X = np.stack(np.meshgrid(a, a), -1).reshape(-1, 2)
+    if len(D["snc"]) and lod == 0:                      # rampy snížených obrubníků
+        w = np.linspace(0, 2 * np.pi, 9)[:-1]
+        for x, z, ro in D["snc"]:
+            for ra in (ro, ro + .65, ro + 1.3):
+                X = np.concatenate([X, np.c_[x - cx + ra * np.cos(w), z - cz + ra * np.sin(w)]])
+    def volne(X, d):
+        X = X[(X > .5).all(1) & (X < BUNKA - .5).all(1)]
+        if not len(X):
+            return X
+        r_ = st.query_nearest(shapely.points(X), return_distance=True, all_matches=False)
+        dd = np.full(len(X), 9e9)
+        dd[r_[0][0]] = r_[1]
+        return X[dd > d]
+    X = volne(X, .45)
+    tol = {0: .035, 1: .12, 2: .45}[lod]
+    for kolo in range(5):
+        Q = np.concatenate([P, X]) if len(X) else P
+        t = triangle.triangulate({"vertices": Q, "segments": E}, "p")
+        W, I = t["vertices"], t["triangles"].astype(np.int32)
+        Y = vyska(W[:, 0] + cx, W[:, 1] + cz)
+        if kolo == 4:
+            break
+        er = np.zeros((n, n), np.float32)
+        D["L"].chyba(np.ascontiguousarray(W), np.ascontiguousarray(Y), np.ascontiguousarray(I), len(I), HF, n, kr, er)
+        e = np.abs(er)
+        c = np.argwhere(e > tol)
+        if not len(c):
+            break
+        c = c[np.argsort(-e[c[:, 0], c[:, 1]])]
+        obs = np.zeros((n + 4, n + 4), bool)
+        nove = []
+        for q in c:
+            if not obs[q[0] + 2, q[1] + 2]:
+                nove.append((q[1] * kr, q[0] * kr))
+                w_ = 1 if e[q[0], q[1]] > 2.5 * tol else 2
+                obs[q[0] + 2 - w_:q[0] + 3 + w_, q[1] + 2 - w_:q[1] + 3 + w_] = True
+        nove = volne(np.array(nove, float), .5)
+        if not len(nove):
+            break
+        X = np.concatenate([X, nove])
+    # materiál trojúhelníku podle těžiště
+    tc = W[I].mean(1)
+    gt = STRtree(G)
+    pi, gi = gt.query(shapely.points(tc + (cx, cz)), predicate="within")
+    mt = np.full(len(I), -1)
+    mt[pi] = Gm[gi]
+    if (mt < 0).any():
+        z_ = np.nonzero(mt < 0)[0]
+        r_ = gt.query_nearest(shapely.points(tc[z_] + (cx, cz)), all_matches=False)
+        mt[z_[r_[0]]] = Gm[r_[1]]
+    a_, b_ = W[I[:, 1]] - W[I[:, 0]], W[I[:, 2]] - W[I[:, 0]]
+    ar = a_[:, 0] * b_[:, 1] - a_[:, 1] * b_[:, 0]
+    ok = np.abs(ar) > 2e-5
+    I, mt = I[ok], mt[ok]
+    return dict(W=W, I=I, mt=mt, Y=Y, E=E, zdi=zl, cx=cx, cz=cz, lod=lod, G=G, Gm=Gm)
+
+
+def strany(t):
+    """Výšky vrcholů podle strany zdi: klíč (vrchol, výseč)."""
+    W, I, cx, cz = t["W"], t["I"], t["cx"], t["cz"]
+    H = np.repeat(t["Y"][:, None], 1, 1)[:, 0]
+    hv = H[I]                                       # výška rohu trojúhelníku
+    sek = np.zeros(I.shape, int)
+    if not t["zdi"]:
+        return hv, sek
+    zu = shapely.union_all([z for z in t["zdi"] if not z.is_empty])
+    if zu.is_empty:
+        return hv, sek
+    shapely.prepare(zu)
+    E = t["E"]
+    p0, p1 = W[E[:, 0]] + (cx, cz), W[E[:, 1]] + (cx, cz)
+    m = shapely.dwithin(shapely.points((p0 + p1) / 2), zu, .02) & shapely.dwithin(shapely.points(p0), zu, .02) & shapely.dwithin(shapely.points(p1), zu, .02)
+    ze = E[m]
+    if not len(ze):
+        return hv, sek
+    sousedi = {}
+    for a, b in ze:
+        sousedi.setdefault(a, []).append(b)
+        sousedi.setdefault(b, []).append(a)
+    je = np.zeros(len(W), bool)
+    je[list(sousedi)] = True
+    tc = W[I].mean(1)
+    for k, c in zip(*np.nonzero(je[I])):
+        v = I[k, c]
+        N = sousedi[v]
+        if len(N) < 2:
+            continue                                # konec zdi: jedna výška
+        u = np.sort([np.arctan2(*(W[b] - W[v])[::-1]) for b in N])
+        a = np.arctan2(*(tc[k] - W[v])[::-1])
+        s = np.searchsorted(u, a) % len(u)
+        a0, a1 = u[s - 1], u[s]
+        if a1 <= a0:
+            a1 += 2 * np.pi
+        st = (a0 + a1) / 2
+        vel = 1.1 / max(.5, np.sin(min((a1 - a0) / 2, np.pi / 2)))
+        x, z = W[v, 0] + cx + np.cos(st) * vel, W[v, 1] + cz + np.sin(st) * vel
+        hv[k, c] = vyska(x, z)
+        sek[k, c] = s + 1
+    return hv, sek
+
+
+def smer_dlazby(t):
+    """Natočení dlažby: směr nejbližší dlouhé hrany vlastní plochy (stupně 0–180)."""
+    I, W, mt = t["I"], t["W"], t["mt"]
+    out = np.zeros(len(I), np.uint8)
+    dl = np.isin(mt, [M["ikona"], M["parketa"], M["dlazdice"], M["kostky"], M["obrubnik"], M["lem"], M["beton"], M["hmat"], M["tvarnice"]])
+    if not dl.any():
+        return out
+    gt = STRtree(t["G"])
+    tc = shapely.points(W[I[dl]].mean(1) + (t["cx"], t["cz"]))
+    pi, gi = gt.query(tc, predicate="within")
+    vysl = np.zeros(int(dl.sum()))
+    for g in np.unique(gi):
+        p = t["G"][g]
+        body = pi[gi == g]
+        c = shapely.get_coordinates(p.simplify(.05))
+        d = np.diff(c, axis=0)
+        l = np.linalg.norm(d, axis=1)
+        a = np.degrees(np.arctan2(d[:, 1], d[:, 0])) % 180
+        b = (l > 1.2) & ((c[:-1] % BUNKA > .01) | (c[1:] % BUNKA > .01)).all(1)
+        if not b.any():
+            b = l > 0
+        siroka = p.area / max(p.length / 2, 1e-6) > 4.5
+        if siroka or b.sum() == 1:                   # náměstíčko: jeden směr
+            h = np.zeros(180)
+            np.add.at(h, (a[b].round().astype(int) % 180), l[b])
+            h = np.convolve(np.r_[h[-4:], h, h[:4]], np.ones(9), "valid")
+            vysl[body] = np.argmax(h)
+        else:
+            hr = shapely.linestrings(np.stack([c[:-1][b], c[1:][b]], 1))
+            r = STRtree(hr).query_nearest(tc[body], all_matches=False)
+            vysl[body[r[0]]] = a[b][r[1]]
+    out[dl] = np.round(vysl / 180 * 256 / 6).astype(int) * 6 % 256
+    return out
+
+
+def normaly(x, z):
+    e = 1.
+    gx = (vyska(x + e, z) - vyska(x - e, z)) / (2 * e)
+    gz = (vyska(x, z + e) - vyska(x, z - e)) / (2 * e)
+    n = np.stack([-gx, np.ones_like(gx), -gz], -1)
+    return n / np.linalg.norm(n, axis=-1, keepdims=True)
+
+
+def slozka(t):
+    """Trojúhelníky → vrcholy s výškou, materiálem a natočením, svislé stěny obrubníků, sukně na kraji."""
+    W, I, mt, cx, cz, lod = t["W"], t["I"], t["mt"], t["cx"], t["cz"], t["lod"]
+    hv, sek = strany(t)
+    ang = smer_dlazby(t) if lod < 2 else np.zeros(len(I), np.uint8)
+    sn = snizeni(W[:, 0] + cx, W[:, 1] + cz) if lod == 0 else np.ones(len(W))
+    voz = np.isin(mt, VOZ)
+    lem = mt == M["lem"]
+    rov = np.isin(mt, [M["travnata_trat"], M["sterk"]])
+    zv = np.where(voz[:, None], 0., OBR * sn[I]) if lod == 0 else np.where(voz[:, None], 0., .05)
+    if lod == 0:
+        zv = zv + np.where(lem[:, None], .035, 0)
+    y = hv + zv
+    # normály: z výškového pole, u zdí z trojúhelníku
+    N = normaly(W[:, 0] + cx, W[:, 1] + cz)[I]
+    p = np.stack([W[I][..., 0], y, W[I][..., 1]], -1)
+    fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    fn *= np.sign(fn[:, 1:2]) + (fn[:, 1:2] == 0)
+    fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
+    u_zdi = sek.any(1)
+    N[u_zdi] = fn[u_zdi][:, None]
+    # pořadí proti směru hodin při pohledu shora (y nahoru)
+    ot = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])[:, 1] < 0
+    I = I.copy()
+    for A in (I, y, sek, N):
+        A[ot] = A[ot][:, [0, 2, 1]]
+    klic, vx = {}, []
+    def vrchol(x, yy, z, m, a, n):
+        q = (int(round(x * 500)), int(round(yy * 200)), int(round(z * 500)), int(m), int(a), int(round(n[0] * 127)), int(round(n[2] * 127)))
+        i = klic.get(q)
+        if i is None:
+            i = klic[q] = len(vx)
+            vx.append(q)
+        return i
+    T_ = []
+    for k in range(len(I)):
+        T_.append([vrchol(W[I[k, c], 0], y[k, c], W[I[k, c], 1], mt[k], ang[k], N[k, c]) for c in range(3)])
+    # svislé plochy mezi sousedy s různou výškou (obrubníky, zdi)
+    hr = {}
+    for k in range(len(I)):
+        for c in range(3):
+            a, b = I[k, c], I[k, (c + 1) % 3]
+            hr.setdefault((min(a, b), max(a, b)), []).append((k, c))
+    svis = 0
+    for (a, b), s in hr.items():
+        if len(s) == 2:
+            (k0, c0), (k1, c1) = s
+            y0 = {I[k0, c0]: y[k0, c0], I[k0, (c0 + 1) % 3]: y[k0, (c0 + 1) % 3]}
+            y1 = {I[k1, c1]: y[k1, c1], I[k1, (c1 + 1) % 3]: y[k1, (c1 + 1) % 3]}
+            da, db = y0[a] - y1[a], y0[b] - y1[b]
+            if max(abs(da), abs(db)) < .006:
+                continue
+            if da + db < 0:                          # k0 = vyšší strana
+                k0, c0, k1, c1, y0, y1 = k1, c1, k0, c0, y1, y0
+            u, v = I[k0, c0], I[k0, (c0 + 1) % 3]
+            d = W[v] - W[u]
+            n = np.array([-d[1], 0, d[0]]) / max(np.hypot(*d), 1e-9)     # ven z vyšší plochy
+            c3 = W[I[k0, (c0 + 2) % 3]]
+            if (c3 - W[u]) @ n[[0, 2]] > 0:
+                n = -n
+            vys = max(abs(da), abs(db))
+            m = mt[k0] if mt[k0] in (M["obrubnik"], M["lem"]) else M["beton"] if vys > .3 else mt[k0]
+            aa = int(round((np.degrees(np.arctan2(d[1], d[0])) % 180) / 180 * 256)) % 256
+            q = [vrchol(W[u, 0], y0[u], W[u, 1], m, aa, n), vrchol(W[v, 0], y0[v], W[v, 1], m, aa, n), vrchol(W[v, 0], y1[v], W[v, 1], m, aa, n), vrchol(W[u, 0], y1[u], W[u, 1], m, aa, n)]
+            T_.append([q[0], q[3], q[2]])
+            T_.append([q[0], q[2], q[1]])
+            svis += 1
+        elif len(s) == 1:                            # okraj buňky: sukně
+            k0, c0 = s[0]
+            u, v = I[k0, c0], I[k0, (c0 + 1) % 3]
+            if not ((W[u] < .01) & (W[v] < .01) | (W[u] > BUNKA - .01) & (W[v] > BUNKA - .01)).any():
+                continue
+            q = [vrchol(W[u, 0], y[k0, c0], W[u, 1], mt[k0], ang[k0], N[k0, c0]), vrchol(W[v, 0], y[k0, (c0 + 1) % 3], W[v, 1], mt[k0], ang[k0], N[k0, (c0 + 1) % 3])]
+            hl = .5 if lod == 0 else 1.5
+            w = [vrchol(W[v, 0], y[k0, (c0 + 1) % 3] - hl, W[v, 1], mt[k0], ang[k0], N[k0, (c0 + 1) % 3]), vrchol(W[u, 0], y[k0, c0] - hl, W[u, 1], mt[k0], ang[k0], N[k0, c0])]
+            T_.append([q[0], w[1], w[0]])
+            T_.append([q[0], w[0], q[1]])
+    V = np.array(vx, np.int32)
+    Q = np.array(T_, np.int32)
+    Q = Q[(Q[:, 0] != Q[:, 1]) & (Q[:, 1] != Q[:, 2]) & (Q[:, 0] != Q[:, 2])]
+    return V, Q, svis
+
+
+def bunka(a):
+    priprav()
+    i, j = a
+    o = {}
+    for lod in (0, 1, 2):
+        t = sit(i, j, lod)
+        if t is None:
+            continue
+        o[lod] = slozka(t)
+    np.savez(OUT + "tin/%d_%d.npz" % (i, j), **{"%s%d" % (n, l): x for l, (V, Q, s) in o.items() for n, x in (("v", V), ("i", Q))})
+    return i, j, {l: (len(v), len(q), s) for l, (v, q, s) in o.items()}
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT + "tin", exist_ok=True)
+    if sys.argv[1] == "vse":
+        C = [(i, j) for i in range(int(X0 // BUNKA), int(X1 // BUNKA)) for j in range(int(Z0 // BUNKA), int(Z1 // BUNKA))]
+    elif sys.argv[1] == "okno":
+        a = list(map(int, sys.argv[2:6]))
+        C = [(i, j) for i in range(a[0], a[1] + 1) for j in range(a[2], a[3] + 1)]
+    else:
+        a = list(map(int, sys.argv[1:]))
+        C = list(zip(a[::2], a[1::2]))
+    t0 = time.time()
+    S = np.zeros((3, 3))
+    with Pool(2) as p:
+        for n, (i, j, s) in enumerate(p.imap_unordered(bunka, C, chunksize=1)):
+            for l, q in s.items():
+                S[l] += q
+            if n % 40 == 0 or len(C) < 10:
+                print(n + 1, len(C), i, j, s, "%.0f s" % (time.time() - t0), flush=True)
+    print("celkem vrcholy, trojúhelníky, svislé:", S.astype(int).tolist(), "%.0f s" % (time.time() - t0))

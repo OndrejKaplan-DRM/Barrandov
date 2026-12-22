@@ -19,6 +19,10 @@ export async function initWorkers(renderer, n) {
 // obrázky buněk leží po čtveřicích v textových balíčcích
 const PK = new Map(); const b64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 async function zbalicku(n) { const m = /^[cmf]_(-?\d+)_(-?\d+)\.webp$/.exec(n); if (!m) return null; const k = `b_${m[1] >> 1}_${m[2] >> 1}.txt`; let p = PK.get(k); if (!p) { p = fetch(map(k)).then(r => { if (!r.ok) throw new Error(k + ' ' + r.status); return r.text(); }).then(t => { const i = t.indexOf('\n'); return [JSON.parse(t.slice(0, i)), t, i + 1]; }); p.catch(() => PK.delete(k)); PK.set(k, p); if (PK.size > 14) PK.delete(PK.keys().next().value); } else { PK.delete(k); PK.set(k, p); } const [h, t, o] = await p, e = h[n]; if (!e) throw new Error('chybí ' + n); return b64(t.substr(o + e[0], e[1])).buffer; }
+// sklad: 1. řádek JSON {jméno: [od, délka]}, dál base64(gzip) za sebou
+export const zb64 = s => b64(s);
+export async function sklad(n) { const r = await fetch(map(n + '.txt')); if (!r.ok) throw new Error(n + ' ' + r.status); const t = await r.text(), i = t.indexOf('\n'); return { h: JSON.parse(t.slice(0, i)), t, o: i + 1 }; }
+export async function zeSkladu(s, n) { const e = s.h[n]; if (!e) return null; return new Uint8Array(await new Response(new Blob([b64(s.t.substr(s.o + e[0], e[1]))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
 export async function job(o) { const buf = await zbalicku(o.url); const w = W.reduce((a, b) => b.busy < a.busy ? b : a); w.busy++; const id = ++seq; return new Promise((a, b) => { Q.set(id, [a, b]); w.postMessage({ ...o, url: map(o.url), buf, id, s3 }, buf ? [buf] : []); }); }
 export const pending = () => Q.size;
 // po nahrání do grafické karty není kopie v paměti potřeba
