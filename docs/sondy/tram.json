@@ -6,7 +6,7 @@
    "pravidlo": "20 a víc"
   },
   "osová vzdálenost kolejí, medián": {
-   "hodnota": 3.104,
+   "hodnota": 3.109,
    "jednotka": " m",
    "pravidlo": "3,0–3,6"
   },
@@ -16,74 +16,100 @@
    "pravidlo": "nejbližší značka v mapě 4 m, zaměřený označník 5 m"
   },
   "zastávka Holyně: čela tam a zpět": {
-   "hodnota": 75.973,
+   "hodnota": 75.938,
    "jednotka": " m",
    "pravidlo": "nejbližší značka v mapě 2 m, zaměřený označník 4 m"
   },
   "zastávka Náměstí Olgy Scheinpflugové: čela tam a zpět": {
-   "hodnota": 72.576,
+   "hodnota": 72.539,
    "jednotka": " m",
    "pravidlo": "nejbližší značka v mapě 2 m, zaměřený označník 308 m"
   },
   "zastávka Sídliště Barrandov: čela tam a zpět": {
-   "hodnota": 71.579,
+   "hodnota": 71.541,
    "jednotka": " m",
    "pravidlo": "nejbližší značka v mapě 3 m, zaměřený označník 229 m"
   },
   "zastávka Poliklinika Barrandov: čela tam a zpět": {
-   "hodnota": 71.819,
+   "hodnota": 71.782,
    "jednotka": " m",
    "pravidlo": "nejbližší značka v mapě 2 m, zaměřený označník 3 m"
   },
   "zastávka Chaplinovo náměstí: čela tam a zpět": {
-   "hodnota": 71.98,
+   "hodnota": 71.959,
    "jednotka": " m",
    "pravidlo": "nejbližší značka v mapě 2 m, zaměřený označník 3 m"
   },
   "zastávka K Barrandovu: čela tam a zpět": {
-   "hodnota": 70.744,
+   "hodnota": 70.738,
    "jednotka": " m",
    "pravidlo": "nejbližší značka v mapě 2 m, zaměřený označník 3 m"
   },
   "zastávka Geologická: čela tam a zpět": {
-   "hodnota": 72.008,
+   "hodnota": 72.002,
    "jednotka": " m",
    "pravidlo": "nejbližší značka v mapě 5 m, zaměřený označník 3 m"
   },
   "zastávka Hlubočepy: čela tam a zpět": {
-   "hodnota": 73.383,
+   "hodnota": 73.377,
    "jednotka": " m",
    "pravidlo": "nejbližší značka v mapě 2 m, zaměřený označník 2 m"
   },
   "zastávka Zlíchov: čela tam a zpět": {
-   "hodnota": 106.15,
+   "hodnota": 106.143,
    "jednotka": " m",
    "pravidlo": "nejbližší značka v mapě 4 m, zaměřený označník 6 m"
+  },
+  "kolej mimo těleso": {
+   "hodnota": 6.567,
+   "jednotka": " %",
+   "pravidlo": "0"
+  },
+  "křížení trati s ulicí a chodníkem": {
+   "hodnota": 53.0,
+   "jednotka": "",
+   "pravidlo": ""
+  },
+  "trolej A: podpor, největší rozpětí": {
+   "hodnota": 50.0,
+   "jednotka": " m",
+   "pravidlo": "174 podpor; obvykle do 60 m"
+  },
+  "trolej B: podpor, největší rozpětí": {
+   "hodnota": 47.0,
+   "jednotka": " m",
+   "pravidlo": "170 podpor; obvykle do 60 m"
+  },
+  "trolej LS: podpor, největší rozpětí": {
+   "hodnota": 36.0,
+   "jednotka": " m",
+   "pravidlo": "7 podpor; obvykle do 60 m"
+  },
+  "trolej LB: podpor, největší rozpětí": {
+   "hodnota": 34.0,
+   "jednotka": " m",
+   "pravidlo": "12 podpor; obvykle do 60 m"
   }
  },
  "nalezy": {
-  "zlom koleje": [
-   2,
-   0
-  ],
-  "výškový zlom koleje": [
-   6,
-   3
-  ],
-  "koleje moc blízko sebe": [
-   3,
-   0
-  ],
   "skok v osové vzdálenosti": [
-   5,
+   2,
    1
   ],
   "strom v průjezdném průřezu": [
-   13,
-   1
+   16,
+   0
   ],
   "lampy v průjezdném průřezu": [
    5,
+   0
+  ],
+  "kolej mimo tramvajové těleso": [
+   2,
+   0
+  ],
+  "křížení bez pevného povrchu": [
+   43,
    0
   ]
  }

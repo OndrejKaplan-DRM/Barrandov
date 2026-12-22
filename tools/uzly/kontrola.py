@@ -100,7 +100,7 @@ class Kontrola:
         """Auta jezdí po zpevněném povrchu a bez skoků ve výšce."""
         vady, n = [], 0
         for e in self.site["edges"]:
-            q = np.array([[x, -z, y] for x, z, y in e[7]])
+            q = np.array([[x, -z, y] for x, z, y, *_ in e[7]])
             m = (q[:, 0] > X0 + 5) & (q[:, 0] < X1 - 5) & (q[:, 1] > Z0 + 5) & (q[:, 1] < Z1 - 5)
             if not m.all() or len(e) > 13:
                 continue

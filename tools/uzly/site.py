@@ -80,6 +80,51 @@ def obejdi(pe, P, G, D, vule=.85):
     return n
 
 
+def okraje(edges, G, D):
+    """Ke každému bodu osy ulice kraje skutečné vozovky: vzdálenost levého (−) a pravého (+) okraje podél kolmice.
+
+    Osa z mapy bývá o metr dva mimo střed a šířka jen odhad; pruhy se proto počítají z těchto dvou čísel (traffic.js lane)."""
+    J = np.array([d in ("vozovka", "parkoviste") for d in D])
+    t = STRtree(G[J])
+    U = G[J]
+    n = 0
+    for e in edges:
+        P = np.array([[x, -z] for x, z, *_ in e[7]], float)
+        if e[10] or len(P) < 2 or not ((P[:, 0] > X0 + 12) & (P[:, 0] < X1 - 12) & (P[:, 1] > Z0 + 12) & (P[:, 1] < Z1 - 12)).all():
+            continue
+        d = np.gradient(P, axis=0)
+        d /= np.maximum(np.hypot(*d.T)[:, None], 1e-9)
+        m = np.c_[-d[:, 1], d[:, 0]]                     # vpravo od směru jízdy
+        dosah = max(e[11] / 2 + 3.5, 6.)
+        R = []
+        for p, v in zip(P, m):
+            l = LineString([p - v * dosah, p + v * dosah])
+            j = t.query(l, predicate="intersects")
+            I = []
+            for g in shapely.get_parts(shapely.intersection(shapely.union_all(U[j]), l)) if len(j) else ():
+                if g.geom_type == "LineString" and g.length > 2.2:
+                    u = (shapely.get_coordinates(g) - p) @ v
+                    I.append((float(u.min()), float(u.max())))
+            I = [i for i in I if i[0] < 2.5 and i[1] > -2.5]
+            R.append(min(I, key=lambda i: 0 if i[0] <= 0 <= i[1] else min(abs(i[0]), abs(i[1]))) if I else None)
+        ok = [i for i, r in enumerate(R) if r is not None]
+        if len(ok) < max(2, .5 * len(R)):
+            continue
+        a, b = (np.interp(np.arange(len(R)), ok, [R[i][k] for i in ok]) for k in (0, 1))
+        w = e[11]
+        # křižovatky, zálivy a plochy bez okraje: šířka nejvýš o 1,2 m na každou stranu větší než obvyklá
+        sa, sb = np.median(a), np.median(b)
+        a, b = np.maximum(a, min(sa, -w / 2 + .4) - 1.2 if sa > -dosah + .3 else -w / 2), np.minimum(b, max(sb, w / 2 - .4) + 1.2 if sb < dosah - .3 else w / 2)
+        if len(a) > 4:
+            a, b = (np.r_[q[0], [np.median(q[max(0, i - 1):i + 2]) for i in range(1, len(q) - 1)], q[-1]] for q in (a, b))
+            a[[0, -1]], b[[0, -1]] = a[[1, -2]], b[[1, -2]]
+        for q, u, v in zip(e[7], a, b):
+            del q[3:]
+            q += [round(float(u), 1), round(float(v), 1)]
+        n += 1
+    return n
+
+
 def main():
     if not os.path.exists(OUT + "site0.json"):
         shutil.copy(W + "site.json", OUT + "site0.json")
@@ -122,7 +167,7 @@ def main():
     G = np.array([p[2] for p in P], object)
     t, vyr = STRtree(G), 0
     for e in S["edges"]:
-        q = np.array([[x, -z] for x, z, _ in e[7]])
+        q = np.array([[x, -z] for x, z, *_ in e[7]])
         if e[10] or not ((q[:, 0] > X0 + 5) & (q[:, 0] < X1 - 5) & (q[:, 1] > Z0 + 5) & (q[:, 1] < Z1 - 5)).all():
             continue
         L = LineString(q)
@@ -138,6 +183,7 @@ def main():
             e.append(1)
             vyr += 1
     print("vyřazeno hran mimo vozovku", vyr)
+    print("ulic s okraji podle skutečné vozovky", okraje(S["edges"], G, [q[0] for q in P]), "z", len(S["edges"]))
     print("cesty se vyhnou překážkám na", obejdi(S["pe"], prekazky(), G, [q[0] for q in P]), "místech")
     json.dump(S, open(W + "site.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("hran podchodů", novych, "hran s výškou mostu", vysek)

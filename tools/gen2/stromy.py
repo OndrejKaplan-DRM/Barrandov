@@ -70,6 +70,12 @@ def osy_cest(h, w):
         if e[2] != 2 and len(e[3]) > 1:
             q = np.array([[x, -n] for x, n in e[3]])
             cv2.polylines(o, [np.round((q - (X0, Z0)) * 2 * 16 - 8).astype(np.int32)], False, 1, 3, 8, 4)
+    for k in vystup("osy.pkl").values():                 # průjezdný průřez tramvaje mimo tunely: 2,5 m od osy
+        t = np.array([str(q) for q in k["t"]]) == "."
+        z = np.r_[0, np.flatnonzero(t[1:] != t[:-1]) + 1, len(t)]
+        for a, b in zip(z[:-1], z[1:]):
+            if t[a] and b - a > 2:
+                cv2.polylines(o, [np.round((k["P"][a:b] - (X0, Z0)) * 2 * 16 - 8).astype(np.int32)], False, 1, 10, 8, 4)
     return o > 0
 
 

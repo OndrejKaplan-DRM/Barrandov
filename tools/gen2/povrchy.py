@@ -34,33 +34,40 @@ def osm_cesty():
 
 
 def trat_materialy(out):
-    """Tramvajové těleso: rozdělit podle staničení na štěrk, trávník, dlažbu a kostky."""
-    from koleje import TYPY, typ_v
+    """Tramvajové těleso: rozdělit napříč tam, kde se mění svršek (svrsek.py), na štěrk, trávník, panely, dlažbu a kostky."""
     from scipy.spatial import cKDTree
-    A = vystup("osy.pkl")["A"]
-    t = cKDTree(A["P"])
-    d = np.gradient(A["P"], axis=0)
-    d /= np.linalg.norm(d, axis=1, keepdims=True)
-    rezy = []
-    for m, _ in TYPY[:-1]:
-        i = int(np.searchsorted(A["s"], m))
-        n = np.array([-d[i, 1], d[i, 0]])
-        rezy.append(shapely.LineString([A["P"][i] - n * 14, A["P"][i] + n * 14]))
-    R = shapely.union_all(rezy)
+    from koleje import typ_v
+    O = vystup("osy.pkl")
+    body, druh, rezy, osa = [], [], [], []
+    for k in ("A", "B", "LS", "LB"):
+        o = O[k]
+        s = np.arange(0, o["s"][-1], .5)
+        P = np.c_[np.interp(s, o["s"], o["P"][:, 0]), np.interp(s, o["s"], o["P"][:, 1])]
+        t = np.gradient(P, axis=0)
+        t /= np.maximum(np.hypot(*t.T)[:, None], 1e-9)
+        n = np.c_[-t[:, 1], t[:, 0]]
+        T_ = np.array([typ_v(v, k) for v in s])
+        for i in np.flatnonzero(T_[1:] != T_[:-1]) + 1:
+            rezy.append(shapely.LineString([P[i] - n[i] * 14, P[i] + n[i] * 14]))
+        body.append(P)
+        druh.append(T_)
+        osa.append(shapely.LineString(P))
+    t, druh = cKDTree(np.concatenate(body)), np.concatenate(druh)
+    osa = shapely.union_all(osa)
+    tr = STRtree(rezy)
     o = []
     for m, p in out:
-        if m != M["sterk"] or p.distance(shapely.Point(A["P"][0])) > 9000:
+        if m != M["sterk"] or shapely.distance(p, osa) > 20:
             o.append((m, p))
             continue
-        if shapely.distance(p, shapely.LineString(A["P"][::10])) > 20:
-            o.append((m, p))
-            continue
-        for q in shapely.get_parts(shapely.polygonize([shapely.union_all([shapely.boundary(p), R.intersection(p.buffer(.01))], grid_size=.004)])):
+        j = tr.query(p, predicate="intersects")
+        kusy = shapely.get_parts(shapely.polygonize([shapely.union_all([shapely.boundary(p)] + [shapely.intersection(rezy[i], p.buffer(.01)) for i in j], grid_size=.004)])) if len(j) else [p]
+        for q in kusy:
             c = q.representative_point()
             if not p.contains(c):
                 continue
             r, i = t.query([c.x, c.y])
-            o.append((M[typ_v(A["s"][i])] if r < 9 else m, q))
+            o.append((M[druh[i]] if r < 9 else m, q))
     return o
 
 

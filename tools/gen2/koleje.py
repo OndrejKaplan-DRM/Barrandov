@@ -95,6 +95,9 @@ def main():
         T["paths"][k]["y"] = osy[k]["y"].round(3).tolist()
     json.dump(T, open(W + "tram.json", "w"), ensure_ascii=False, separators=(",", ":"))
     uloz("osy.pkl", osy)
+    import svrsek
+    svrsek.main()                                        # povrch trati ze snímku podle nových os
+    _SVRSEK.clear()
     vysky(osy)
 
 
@@ -146,11 +149,24 @@ DELTA = {"sterk": .205, "travnata_trat": .03, "koleje_panel": .006, "koleje_kost
 PORTALY = [(2145., 2295., -7.4, 4.2), (2521., 2729., -8.5, 3.1)]   # staničení portálů podle technické mapy (76420), stěny vlevo a vpravo od koleje A
 
 
-def typ_v(s):
+def typ_tabulka(s):
     for m, t in TYPY:
         if s < m:
             return t
     return "sterk"
+
+
+_SVRSEK = {}
+
+
+def typ_v(s, k="A"):
+    """Povrch trati na staničení s koleje k: podle snímku (svrsek.py), jinak podle tabulky."""
+    if not _SVRSEK:
+        _SVRSEK.update(vystup("svrsek.pkl") if os.path.exists(OUT + "svrsek.pkl") else {"": None})
+    if k in _SVRSEK:
+        u, d = _SVRSEK[k]
+        return str(d[int(np.clip(round(float(s) * 2), 0, len(d) - 1))])
+    return typ_tabulka(s) if k in "AB" else "sterk"
 
 
 def vzorkuj(H, x, z):
@@ -303,7 +319,7 @@ def vysky(osy):
         sa = A["s"][ta.query(p)[1]]
         Q.append(p)
         Y.append(np.interp(s, o["s"], o["y"]))
-        D.append(np.array([DELTA[typ_v(v)] if k in "AB" else DELTA["sterk"] for v in sa]))
+        D.append(np.array([DELTA[typ_v(v, k)] for v in s]))
         TT.append(tt)
     Q, Y, D, TT = map(np.concatenate, (Q, Y, D, TT))
     t = cKDTree(Q)

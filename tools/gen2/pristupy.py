@@ -224,7 +224,7 @@ def main():
             for b in shapely.get_parts(shapely.intersection(pl[i], l)):
                 prorazit(b.centroid.coords[0], i, 3.4 if e[2] == 2 else 1.4, "cesta")
     # otevřená je brána, kterou vede síť chodců nebo aut
-    E = [LineString([(x, -n) for x, n in e[3]]) for e in J["pe"] if len(e[3]) > 1] + [LineString([(x, -n) for x, n, _ in e[7]]) for e in J["edges"] if not e[10]]
+    E = [LineString([(x, -n) for x, n in e[3]]) for e in J["pe"] if len(e[3]) > 1] + [LineString([(x, -n) for x, n, *_ in e[7]]) for e in J["edges"] if not e[10]]
     te = STRtree(E)
     for g in B:
         g["otevreno"] = bool(len(te.query(LineString([g["a"], g["b"]]).buffer(.2), predicate="intersects")))

@@ -1,22 +1,22 @@
 {
  "miry": {
   "cikcak kraje na 10 km": {
-   "hodnota": 0.561,
+   "hodnota": 0.45,
    "jednotka": "",
    "pravidlo": "obrubník je rovný nebo v oblouku"
   },
   "ostrůvků do 60 m2 ve vozovce": {
-   "hodnota": 189.0,
+   "hodnota": 337.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "strom ve vozovce": {
-   "hodnota": 33.0,
-   "jednotka": " z 38099",
+   "hodnota": 31.0,
+   "jednotka": " z 42778",
    "pravidlo": ""
   },
   "lampy ve vozovce": {
-   "hodnota": 33.0,
+   "hodnota": 41.0,
    "jednotka": " z 1310",
    "pravidlo": ""
   },
@@ -26,13 +26,13 @@
    "pravidlo": ""
   },
   "lavicky ve vozovce": {
-   "hodnota": 26.0,
-   "jednotka": " z 125",
+   "hodnota": 24.0,
+   "jednotka": " z 272",
    "pravidlo": ""
   },
   "kose ve vozovce": {
-   "hodnota": 7.0,
-   "jednotka": " z 73",
+   "hodnota": 10.0,
+   "jednotka": " z 107",
    "pravidlo": ""
   },
   "stozary ve vozovce": {
@@ -41,31 +41,51 @@
    "pravidlo": ""
   },
   "jízdní dráhy s kolem mimo vozovku": {
-   "hodnota": 21.388,
+   "hodnota": 13.728,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "zlomů výšky na 10 km": {
-   "hodnota": 5.927,
+   "hodnota": 6.092,
    "jednotka": "",
+   "pravidlo": ""
+  },
+  "čáry široké 0.125 m": {
+   "hodnota": 28.612,
+   "jednotka": " km",
+   "pravidlo": ""
+  },
+  "čáry široké 0.250 m": {
+   "hodnota": 29.837,
+   "jednotka": " km",
+   "pravidlo": ""
+  },
+  "čáry široké 0.500 m": {
+   "hodnota": 1.412,
+   "jednotka": " km",
+   "pravidlo": ""
+  },
+  "ulice třídy 3+ bez podélné čáry": {
+   "hodnota": 17.917,
+   "jednotka": " %",
    "pravidlo": ""
   }
  },
  "nalezy": {
   "cikcak kraje vozovky": [
-   13,
+   10,
    3
   ],
   "ostrůvek bez opory ve snímku": [
-   47,
-   38
+   173,
+   44
   ],
   "strom ve vozovce": [
-   18,
-   15
+   22,
+   9
   ],
   "lampy ve vozovce": [
-   33,
+   41,
    0
   ],
   "skrine ve vozovce": [
@@ -73,11 +93,11 @@
    0
   ],
   "lavicky ve vozovce": [
-   26,
+   24,
    0
   ],
   "kose ve vozovce": [
-   7,
+   10,
    0
   ],
   "stozary ve vozovce": [
@@ -85,24 +105,36 @@
    2
   ],
   "kola mimo vozovku (pruh)": [
-   632,
-   61
+   513,
+   60
   ],
   "kola mimo vozovku (oblouk křižovatky)": [
-   130,
-   4
+   48,
+   9
   ],
   "vozidlo uvázlo": [
-   11,
+   8,
    0
   ],
   "zlom výšky vozovky": [
-   24,
+   25,
    12
   ],
   "příčný sklon vozovky": [
-   39,
+   37,
    24
+  ],
+  "čára šikmo k ulici": [
+   84,
+   25
+  ],
+  "zvlněná čára": [
+   32,
+   23
+  ],
+  "ulice bez podélné čáry": [
+   15,
+   13
   ]
  }
 }

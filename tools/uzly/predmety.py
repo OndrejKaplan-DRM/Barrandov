@@ -4,10 +4,12 @@ v2/objekty0.json (původní zaměření) → web/data/objekty.json
 """
 import json
 import os
+import pickle
 import shutil
 
 import numpy as np
 import shapely
+from shapely import STRtree
 
 from zdroje import OUT
 
@@ -20,11 +22,39 @@ def main():
         shutil.copy(W + "objekty.json", OUT + "objekty0.json")
     O = json.load(open(OUT + "objekty0.json", encoding="utf-8"))
     Z = shapely.union_all([shapely.Polygon(np.reshape(p, (-1, 2))).buffer(.05) for p in json.load(open(W + "uzly.json", encoding="utf-8"))["zakaz"]])
+    kol = []                                             # průjezdný průřez tramvaje: 1,65 m od osy koleje mimo tunely
+    for o in pickle.load(open(OUT + "osy.pkl", "rb")).values():
+        t = np.array([str(q) for q in o["t"]]) == "."
+        z = np.r_[0, np.flatnonzero(t[1:] != t[:-1]) + 1, len(t)]
+        kol += [shapely.LineString(o["P"][a:b]).buffer(1.65) for a, b in zip(z[:-1], z[1:]) if t[a] and b - a > 2]
+    Z = shapely.union_all([Z, *kol])
+    shapely.prepare(Z)
+    # vozovka: co je zaměřené do 1,6 m od kraje, stojí na chodníku (mapa a zaměření se o kus liší); uprostřed pruhu nestojí nic
+    P = [q for q in pickle.load(open(OUT + "plochy.pkl", "rb"))]
+    V = shapely.union_all(np.array([p for d, _, p in P if d == "vozovka"], object), grid_size=.01)
+    vk = STRtree(shapely.get_parts(V))
+    hr = shapely.get_parts(shapely.boundary(vk.geometries))
+    th = STRtree(hr)
+    osy = STRtree([shapely.LineString([(x, -z) for x, z, *_ in e[7]]) for e in json.load(open(W + "site.json", encoding="utf-8"))["edges"] if len(e[7]) > 1])
+    ven = ze_silnice = 0
     n = pryc = 0
     for k in DRUHY:
         L = []
         for o in O[k]:
             p = shapely.Point(o[0], -o[1])
+            if k != "busstop" and len(vk.query(p, predicate="within")):
+                h = hr[th.nearest(p)]
+                q = shapely.get_coordinates(shapely.shortest_line(p, h))
+                d = q[1] - q[0]
+                l = np.hypot(*d)
+                if l < 1.6:
+                    q = q[1] + (d / l if l > .02 else np.array([0., 0.])) * .35
+                    o = [round(float(q[0]), 1), round(float(-q[1]), 1), *o[2:]]
+                    p = shapely.Point(o[0], -o[1])
+                    ven += 1
+                elif len(osy.query(p, predicate="dwithin", distance=2.2)):
+                    ze_silnice += 1
+                    continue
             if Z.contains(p):
                 q = shapely.get_coordinates(shapely.shortest_line(p, Z.boundary))
                 d = q[1] - q[0]
@@ -37,7 +67,7 @@ def main():
             L.append(o)
         O[k] = L
     json.dump(O, open(W + "objekty.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    print("posunuto", n, "vynecháno", pryc)
+    print("posunuto", n, "vynecháno", pryc, "z vozovky na kraj", ven, "z jízdního pruhu pryč", ze_silnice)
 
 
 if __name__ == "__main__":

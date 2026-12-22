@@ -221,6 +221,7 @@ def main():
                 S.append((str(d), k, g))
     print("dílků", len(F), "ploch", len(S))
     S = zastavba.dopln(S)                                # domy, ulice, chodníky a pěšiny mladší než zaměření
+    S = skvrny.dopln(S)                                  # zeleň a pěší prostory schované ve vozovce
     print("celkem", len(S), collections.Counter(q[0] for q in S))
     uloz("plochy0.pkl", S)
     uloz("druhy_zmeny.pkl", [(str(D0[q]), str(D[q]), F[q]) for q in np.flatnonzero(D.astype(str) != D0)])

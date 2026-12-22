@@ -23,13 +23,15 @@ if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   N=6 k python3 pristupy.py        # chodníčky od vchodů k ulici, brány a branky v plotech
   if [ "$OD" != pesi ]; then
     [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/znaceni5_vozovka.pkl" ] && k python3 znaceni5.py zmeny   # čáry na snímku tam, kde se změnila vozovka
+    k python3 pruhy5.py            # široké pruhy přechodů a stínů jako celé plochy
     k python3 sipky.py             # směrové šipky podle šablon
     N=24 k python3 znaceni2.py     # čáry a přechody ze snímku 5 cm: řetězy s pravidelným vzorem
     k python3 stani.py             # čáry stání podle řad zaparkovaných aut
   fi
   k python3 zastavky.py zalivy     # dlážděné zálivy autobusů
+  k python3 svrsek.py plocha       # trať i tam, kde ji technická mapa ještě nemá
   k python3 vyska.py
-  k python3 koleje.py
+  N=12 k python3 koleje.py         # osy, niveleta, povrch trati ze snímku (svrsek.py)
 fi
 if [ "$OD" != budovy ]; then
   k python3 ../uzly/teren.py

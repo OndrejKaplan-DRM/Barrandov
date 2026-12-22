@@ -22,7 +22,7 @@ P = np.array([p for _, _, p in PL], object)
 K = [k for k, _, _ in PL]
 T = STRtree(P)
 ZN = vystup("znaceni.pkl")
-ZT = STRtree(np.array([p for _, p in ZN], object))
+ZT = STRtree(np.array([p[1] for p in ZN], object))
 
 
 def vyrez(x, z, h, popis="", smer=None, px=440):

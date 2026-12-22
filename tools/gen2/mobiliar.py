@@ -202,7 +202,7 @@ def main():
             o.append([round(float(p[0]), 2), round(float(-p[1]), 2), 0.])
     M["sloupky"] = o
     # závory napříč vjezdem: směr ulice z nejbližší osy
-    E = np.array([LineString([(x, -n) for x, n, _ in e[7]]) for e in json.load(open(W + "site.json", encoding="utf-8"))["edges"]], object)
+    E = np.array([LineString([(x, -n) for x, n, *_ in e[7]]) for e in json.load(open(W + "site.json", encoding="utf-8"))["edges"]], object)
     te = STRtree(E)
     o = []
     for p, t in U.get("zavory", []):

@@ -444,7 +444,7 @@ def koleje(T):
             n = np.c_[-t[:, 1], t[:, 0]]
             typ = np.array([str(x) for x in o["t"]])[np.clip(np.searchsorted(o["s"], s), 0, len(o["s"]) - 1)]
             sa = A["s"][ta.query(P)[1]]
-            pov = np.array(["sterk" if tt != "." else typ_v(v) if k in "AB" else "sterk" for tt, v in zip(typ, sa)])
+            pov = np.array(["sterk" if tt != "." else typ_v(v, k) for tt, v in zip(typ, s)])
             S = np.c_[P[:, 0], y, P[:, 1]]
             ote = np.isin(pov, ["sterk"])
             for e in (.7535, -.7535):

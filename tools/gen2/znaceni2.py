@@ -89,14 +89,101 @@ class Krizeni:
         return len(j) > 0 and abs(float(self.d[j[0]] @ d)) < .5
 
 
-def prechody(A, R, S):
-    """Zebry: rovnoběžné pruhy po metru; vrátí polygony pruhů, popis přechodů a které kousky k nim patří."""
+def pulky(A):
+    """Pruh přechodu přerušený vodicím pásem pro nevidomé je na snímku ze dvou půlek na jedné přímce: spojí je do jednoho kusu."""
+    i = np.array([k for k, a in enumerate(A) if a["s"] > .34 and .9 < a["l"] < 3. and a["jist"]], int)
+    if len(i) < 2:
+        return A
+    m = np.array([(A[k]["p"][0] + A[k]["p"][-1]) / 2 for k in i])
+    d = np.array([smer(A[k]["p"]) for k in i])
+    l = np.array([A[k]["l"] for k in i])
+    t = STRtree(shapely.points(m))
+    u, v = t.query(shapely.points(m), predicate="dwithin", distance=3.6)
+    par = []
+    for a, b in zip(u, v):
+        if a >= b or abs(d[a] @ d[b]) < .985:
+            continue
+        w = m[b] - m[a]
+        mezera = abs(w @ d[a]) - (l[a] + l[b]) / 2
+        if abs(w @ np.array([-d[a][1], d[a][0]])) < .22 and .05 < mezera < 1.1 and l[a] + l[b] + mezera < 6.4:
+            par.append((mezera, a, b))
+    vzato, novy = set(), []
+    for _, a, b in sorted(par):
+        if a in vzato or b in vzato:
+            continue
+        vzato |= {a, b}
+        p = np.vstack([A[i[a]]["p"], A[i[b]]["p"]])
+        s = (p - m[a]) @ d[a]
+        p = p[[int(np.argmin(s)), int(np.argmax(s))]]
+        q = A[i[a]]
+        novy.append(dict(q, p=np.array([p[0], (p[0] + p[1]) / 2, p[1]]), l=float(np.hypot(*(p[1] - p[0]))), s=(q["s"] + A[i[b]]["s"]) / 2))
+    pryc = {int(i[k]) for k in vzato}
+    print("půlek přechodů spojeno", len(novy))
+    return [a for k, a in enumerate(A) if k not in pryc] + novy
+
+
+class Ulice:
+    """Směry ulic v okolí bodu a přechody z mapy: podle nich se zebra pozná od šrafovaného stínu."""
+
+    def __init__(self):
+        self.u = hrany_silnic()
+        self.t = STRtree(shapely.linestrings(self.u))
+        self.d = RZ.jed(self.u[:, 1] - self.u[:, 0])
+        N, _, _ = geo.osm()
+        self.k = STRtree([shapely.Point(x, -n) for x, n, t in N.values() if t and t.get("highway") == "crossing" and t.get("crossing") not in ("unmarked", "no") and t.get("crossing:markings") != "no"])
+
+    def odklon(self, c, d):
+        """Nejmenší úhel (stupně) mezi směrem d a ulicemi do 9 m od bodu; None, když tu ulice není."""
+        j = self.t.query(shapely.Point(c), predicate="dwithin", distance=9)
+        return float(np.degrees(np.arccos(np.clip(np.abs(self.d[j] @ d), 0, 1))).min()) if len(j) else None
+
+    def v_mape(self, c, r=5.5):
+        return len(self.k.query(shapely.Point(c), predicate="dwithin", distance=r)) > 0
+
+
+def srafa(A, g, n, c0, t):
+    """Šikmé rovnoběžné čáry (V 13): pruhy přesně tam, kde jsou vidět; vynechaný pruh mezi dvěma sousedy se doplní podle nich."""
+    K = []
+    for k in g:
+        p = A[k]["p"]
+        v = (p - c0) @ t
+        K.append((float(((p[0] + p[-1]) / 2 - c0) @ n), float(v.min()), float(v.max()), min(max(A[k]["s"], .4), .55)))
+    K.sort()
+    kr = np.median(np.diff([k[0] for k in K])) if len(K) > 2 else 1.
+    kr = kr if .8 < kr < 2.4 else 1.
+    o = []
+    for a, b in zip(K, K[1:] + [None]):
+        o.append(a)
+        if b is not None and 1.6 * kr < b[0] - a[0] < 3.4 * kr:
+            m = int(round((b[0] - a[0]) / kr))
+            o += [tuple(a[i] + (b[i] - a[i]) * q / m for i in range(4)) for q in range(1, m)]
+    return [("bila", Polygon([c0 + n * (u + w / 2) + t * v0, c0 + n * (u - w / 2) + t * v0, c0 + n * (u - w / 2) + t * v1, c0 + n * (u + w / 2) + t * v1])) for u, v0, v1, w in o]
+
+
+def siroke(A):
+    """Široké pruhy jako celé plochy (pruhy5.py); na východ od snímku 5 cm kousky os ze snímku 10 cm."""
+    B, G = [], []
+    for x, z, dx, dz, l, w, *_ in vystup("pruhy5.pkl"):
+        c, d = np.array([x, z]), np.array([dx, dz])
+        B.append(dict(p=np.array([c - d * l / 2, c, c + d * l / 2]), l=float(l), s=float(w), jist=True, barva="bila"))
+        G.append(LineString([c - d * l / 2, c + d * l / 2]).buffer(w / 2 + .22, cap_style="flat"))
+    # pruh srostlý s okrajovou čárou stínu plocha nenajde, osa ano: doplnit kousky os, které v žádném pruhu neleží
+    K = [a for a in A if a["s"] > .36 and a["l"] > .95 and a["jist"]]
+    m = np.zeros(len(K), bool)
+    m[STRtree(G).query(shapely.points([a["p"][len(a["p"]) // 2] for a in K]), predicate="within")[0]] = True
+    B += [a for a, q in zip(K, m) if not q]
+    return pulky(B)
+
+
+def prechody(vse, R, S):
+    """Zebry a šrafované stíny: rovnoběžné pruhy po metru; vrátí polygony pruhů, popis přechodů a které kousky os k nim patří."""
+    A = siroke(vse)
     mid = np.array([a["p"][len(a["p"]) // 2] for a in A])
     dr = np.array([smer(a["p"]) for a in A])
     ln = np.array([a["l"] for a in A])
     sir = np.array([a["s"] for a in A])
     jist = np.array([a["jist"] for a in A])
-    pr = np.flatnonzero((sir > .36) & (ln > 1.6) & (ln < 7.5) & jist)
+    pr = np.flatnonzero((sir > .28) & (ln > .7) & (ln < 8.5) & jist)
     tp = STRtree(shapely.points(mid[pr]))
     qi, qj = tp.query(shapely.points(mid[pr]), predicate="dwithin", distance=2.3)
     ot = list(range(len(pr)))
@@ -116,13 +203,14 @@ def prechody(A, R, S):
         n = np.array([-dr[ia][1], dr[ia][0]])
         e = abs(d @ n)
         if .7 < e < 1.35 or 1.75 < e < 2.25:
-            if abs(d @ dr[ia]) < .45 * min(ln[ia], ln[ib]) + .4:
+            if abs(d @ dr[ia]) < max(.45 * min(ln[ia], ln[ib]) + .4, .5 * (ln[ia] + ln[ib]) - .25 * min(ln[ia], ln[ib]) if min(ln[ia], ln[ib]) > 1.2 else 0):
                 ot[kor(a)] = kor(b)
     G = {}
     for a in range(len(pr)):
         G.setdefault(kor(a), []).append(pr[a])
-    out, vprechodu, prech = [], np.zeros(len(A), bool), []
+    out, prech = [], []
     tpk = STRtree(np.array([s[2] for s in S if s[0] == "parkoviste"], object))
+    ul, sraf = Ulice(), 0
     for g in G.values():
         if len(g) < 3:
             continue
@@ -134,7 +222,6 @@ def prechody(A, R, S):
         n = np.array([-t[1], t[0]])
         c0 = np.median(mid[g], 0)
         if len(tpk.query(shapely.Point(c0), predicate="within")):   # „zebra“ na parkovišti jsou čáry stání mezi auty
-            vprechodu[g] = True
             continue
         u = (mid[g] - c0) @ n
         v0 = np.array([((A[k]["p"] - c0) @ t).min() for k in g])
@@ -152,6 +239,17 @@ def prechody(A, R, S):
         L = float(np.clip(np.percentile(v1 - v0, 65), 2., 6.))
         st = (v0 + v1) / 2
         sklon, posun = np.polyfit(u, st, 1) if len(g) > 4 and np.ptp(u) > 3 else (0., np.median(st))
+        # zebra má pruhy rovnoběžné s ulicí; šikmé čáry stínu míří 30–60° k ní a jejich konce ujíždějí nebo se zkracují
+        od = ul.odklon(c0, t)
+        mapa = ul.v_mape(c0)
+        nestejne = np.std(v1 - v0) / max(np.mean(v1 - v0), .1)
+        if od is not None and (od > (38 if mapa else 24) or abs(sklon) > (.62 if mapa else .30) or nestejne > .42 and not mapa):
+            if len(g) > 3 or w.max() > 1.8:
+                out += srafa(A, g, n, c0, t)
+                sraf += 1
+            continue
+        if np.median(w) < 1.3 and not mapa:              # řada krátkých čárek (rampa, text, dělicí čára V 2b) není přechod
+            continue
         sklon = float(np.clip(sklon, -.7, .7))
         L = 4. if abs(L - 4) < .45 else 3. if abs(L - 3) < .4 else round(L * 2) / 2
         lo, hi = k.min(), k.max()
@@ -160,8 +258,11 @@ def prechody(A, R, S):
             uu = i_ * krok + faze
             c = c0 + n * uu + t * (posun + sklon * uu)
             return Polygon([c + t * L / 2 + n * .25, c + t * L / 2 - n * .25, c - t * L / 2 - n * .25, c - t * L / 2 + n * .25])
-        for sm_ in (-1, 1):                              # dotáhnout ke krajům vozovky
-            for _ in range(5):
+        for sm_ in (-1, 1):                              # dotáhnout ke kraji vozovky, když do něj chybí nejvýš 3 m (jinak zebra končí u ostrůvku)
+            e = c0 + n * ((lo if sm_ < 0 else hi) * krok + faze) + t * posun
+            z = shapely.intersection(LineString([e, e + n * sm_ * 12]), R)
+            z = [q.length for q in shapely.get_parts(z) if q.distance(shapely.Point(e)) < .3]
+            for _ in range(5 if z and max(z) < 3.4 else 0):
                 x = pruh((lo if sm_ < 0 else hi) + sm_)
                 if shapely.area(shapely.intersection(R, x)) < .93 * x.area:
                     break
@@ -175,9 +276,12 @@ def prechody(A, R, S):
             out.append(("bila", pruh(i_)))
         cel = shapely.union_all(np.array([pruh(i_) for i_ in (lo, hi)], object)).convex_hull.buffer(.35)
         prech.append((c0, t, n, (lo * krok + faze, hi * krok + faze), L, cel))
-        vprechodu |= shapely.dwithin(shapely.points(mid), cel, .01)
-    print("přechodů", len(prech))
-    return out, prech, vprechodu
+    v = np.zeros(len(vse), bool)                         # kousky os, které leží v pruzích, se už jako čáry nekreslí
+    if out:
+        tt = STRtree(np.array([shapely.buffer(o[1], .16, quad_segs=2) for o in out] + [p[5] for p in prech], object))
+        v[tt.query(shapely.points([a["p"][len(a["p"]) // 2] for a in vse]), predicate="within")[0]] = True
+    print("přechodů", len(prech), "šrafovaných stínů", sraf)
+    return out, prech, v
 
 
 class Kraj:
