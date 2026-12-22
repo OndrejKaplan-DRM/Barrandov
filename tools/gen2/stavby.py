@@ -953,6 +953,26 @@ def hlukove_steny(T):
     print("hlukové stěny", n)
 
 
+def branky(casti, zed_=False):
+    """Plot přes konec schodiště má branku, zeď tam končí: technická mapa kreslí jejich čáry průběžně."""
+    if "branky" not in UZ:
+        for jm, vule in (("branky", .12), ("u_zdi", -.3)):
+            o = []
+            for r in vystup("uzly/reseni.pkl")["ramena"]:
+                a, b, d, e = (np.asarray(r[j], float) for j in "abde")
+                a, b, e = a - d * 1.6, b + d * 1.6, e * (r["w"] / 2 + vule)
+                o.append(shapely.Polygon([a - e, b - e, b + e, a + e]))
+            UZ[jm] = STRtree(o)
+    t = UZ["u_zdi" if zed_ else "branky"]
+    o = []
+    for q in casti:
+        j = t.query(q, predicate="intersects")
+        if len(j):
+            q = shapely.difference(q, shapely.union_all(t.geometries[j]))
+        o += [g for g in shapely.get_parts(q) if g.geom_type == "LineString" and g.length > .3]
+    return o
+
+
 def ploty_a_zdi(T):
     """Ploty, zábradlí, svodidla a volné zdi z technické mapy."""
     L, K = cary({61209: "", 61530: "", 71522: "", 71540: "", 81214: ""})
@@ -964,7 +984,7 @@ def ploty_a_zdi(T):
     st = defaultdict(float)
     mst = shapely.union_all([p for _, p, _ in MOSTOVKA]).buffer(.7)   # čáry na mostech kreslí zabradli_mostu ve výšce mostovky
     shapely.prepare(mst)
-    for l, k in ((q, k) for l, k in zip(L, K) for q in mimo_trat(l)):
+    for l, k in ((q, k) for l, k in zip(L, K) for q in (branky(mimo_trat(l)) if k == 61209 else mimo_trat(l))):
         if l.intersects(UZ["okoli"]) and k in (61530, 61209):  # zábradlí a zídky schodišť a ramp staví stavby_uzly.py
             l = shapely.difference(l, UZ["okoli"])
             l = max(shapely.get_parts(l), key=lambda g: g.length) if not l.is_empty else l
@@ -1007,7 +1027,7 @@ def ploty_a_zdi(T):
     print("ploty a zábradlí", {k: round(v) for k, v in st.items()})
     # opěrné zdi: římsa podél horní hrany
     n = 0
-    for druh, l in ((d, q) for d, l in vystup("zdi.pkl") for q in mimo_trat(l, .3)):
+    for druh, l in ((d, q) for d, l in vystup("zdi.pkl") for q in branky(mimo_trat(l, .3), True)):
         if l.length < 1:
             continue
         if l.intersection(mst).length > .6 * l.length or l.intersection(UZ["okoli"]).length > .5 * l.length:
@@ -1050,13 +1070,18 @@ def uloz_vse(prazce, tun, podchody=()):
     v2 = sklad("s_hrube", hr)
     json.dump(dict(bunky=info, cedule=CEDULE, tunely=tun, podchody=podchody), open(W + "stavby.json", "w"), ensure_ascii=False, separators=(",", ":"))
     np.asarray(prazce, np.float32).tofile(W + "prazce.bin")
+    otv = STRtree([LineString(h).buffer(.18, cap_style="flat") for v in vystup("uzly/reseni.pkl")["pruchody"] for h in v["hrany"]])
     for p in vystup("plochy.pkl"):                       # domy podle zaměřeného půdorysu
         if p[0] == "dum":
             for g in shapely.get_parts(p[2]):
                 for h in [g.exterior, *g.interiors]:
-                    c = shapely.get_coordinates(h.simplify(.06))
-                    if len(c) > 2:
-                        prekazka(c, -300., 900.)
+                    h = h.simplify(.06)
+                    if len(h.coords) < 3:
+                        continue
+                    j = otv.query(h, predicate="intersects")   # v otvoru průchodu dům nestojí, i když z něj zbyl úzký proužek
+                    h = shapely.difference(LineString(h.coords), shapely.union_all(otv.geometries[j])) if len(j) else h
+                    for q in shapely.get_parts(h):
+                        prekazka(shapely.get_coordinates(q), -300., 900.)
     K = np.concatenate(KOL)
     K = K[np.hypot(K[:, 2] - K[:, 0], K[:, 3] - K[:, 1]) > .02]
     K = K[np.lexsort((K[:, 1] // 16, K[:, 0] // 16))]

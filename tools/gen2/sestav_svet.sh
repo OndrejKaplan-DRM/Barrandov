@@ -1,7 +1,7 @@
 #!/bin/sh
 # Celý přepočet světa od zaměřených ploch po data aplikace (~18 min na dvou jádrech).
 # Předpoklad: stažená data, plochy.py, znaceni.py (surové čáry), fasady3.py, barvy.py.
-# OD=budovy: přeskočí uzly, terén a povrch (když se mění jen domy, vchody a stavby).
+# OD=teren začne výškami kolem uzlů, OD=budovy až domy (když se mění jen domy, vchody a stavby).
 # Každý krok píše do vlastního záznamu a při chybě se řetěz zastaví: další kroky by jinak tiše počítaly nad starými daty.
 cd "$(dirname "$0")" || exit 1
 Z=${TMPDIR:-/tmp}/krok.log
@@ -19,6 +19,8 @@ if [ -z "$OD" ]; then
   k python3 stani.py               # čáry stání podle řad zaparkovaných aut
   k python3 vyska.py
   k python3 koleje.py
+fi
+if [ "$OD" != budovy ]; then
   k python3 ../uzly/teren.py
   k python3 povrchy.py
   k python3 tin.py vse
