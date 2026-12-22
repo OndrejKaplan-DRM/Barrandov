@@ -9,7 +9,7 @@ import pickle
 import numpy as np
 import shapely
 
-from spolecne import OUT, rucni_fasady
+from spolecne import OUT, T, rucni_fasady
 
 DESKA, ZEBRO = (124, 101, 90), (84, 70, 64)               # hnědý beton u K Barrandovu, sRGB
 CERVENA, SOKL = (120, 78, 68), (102, 68, 60)             # omítka garáží v Lamačově
@@ -108,6 +108,7 @@ def podle_snimku(S, P):
 class Velke:
     def __init__(self, S, D):
         self.S, self.D, self.G = S, D, S.G
+        self.trat = {T["trat"] + 1}
 
     def steny(self, g, nejmin=1.):
         """Obvodové stěny domu na půdorysu g: (rámec, délka, vršek, terén)."""
@@ -203,6 +204,61 @@ class Velke:
             for v in (5.6, Wd - 7.2):
                 l = shapely.LineString([r[0] + n * v, r[1] + n * v]).buffer(.05, cap_style="flat").intersection(g.buffer(-.6))
                 G.b((190, 190, 186), "hladka").deska(l, y + .135)
+
+    def membrana(self, g):
+        """Textilní plachta napnutá na stožárech: tvar z výškového modelu povrchu, vršky stožárů jsou místní maxima."""
+        from scipy.spatial import Delaunay, cKDTree
+        from zdroje import Zdroje
+        S, G, Z = self.S, self.G, Zdroje()
+        g = g.simplify(.08)
+        x0, z0, x1, z1 = g.bounds
+        q = np.stack(np.meshgrid(np.arange(x0, x1, .8), np.arange(z0, z1, .8)), -1).reshape(-1, 2)
+        q[::2] += .2
+        q = q[shapely.contains_xy(g.buffer(-.55), q[:, 0], q[:, 1])]
+        h = np.max([Z.vyska(q[:, 0] + a, q[:, 1] + b, True) for a, b in ((0, 0), (.3, 0), (0, .3))], 0)
+        t = cKDTree(q)
+        med = np.array([np.median(h[i]) for i in t.query_ball_point(q, 2.4)])
+        h = np.clip(np.where(np.abs(h - med) > 2.2, med, h), np.percentile(med, 5) - .3, np.median(h) + 3.2)
+        for _ in range(3):
+            h = np.array([.45 * h[k] + .55 * h[i].mean() for k, i in enumerate(t.query_ball_point(q, 1.3))])
+        okraj = shapely.get_coordinates(shapely.segmentize(g.exterior, .8))[:-1]
+        d, i = t.query(okraj, k=4)
+        ho = (h[i] / (d + .2)).sum(1) / (1 / (d + .2)).sum(1) - .22
+        P = np.r_[np.c_[q[:, 0], h, q[:, 1]], np.c_[okraj[:, 0], ho, okraj[:, 1]]]
+        T = Delaunay(P[:, [0, 2]]).simplices
+        c = P[T][:, :, [0, 2]].mean(1)
+        T = T[shapely.contains_xy(g, c[:, 0], c[:, 1])]
+        n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+        T[n[:, 1] < 0] = T[n[:, 1] < 0][:, ::-1]
+        n[n[:, 1] < 0] *= -1
+        N = np.zeros_like(P)
+        for k in range(3):
+            np.add.at(N, T[:, k], n)
+        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+        G.b((238, 238, 234), "hladka").pridej(P, P[:, [0, 2]], N, T)
+        G.sv = 200
+        G.b((206, 203, 194), "hladka").pridej(P - [0, .015, 0], P[:, [0, 2]], -N, T[:, ::-1])
+        G.sv = 255
+        k0 = len(q)
+        G.b((222, 224, 226), "kov").trubka(np.r_[P[k0:], P[k0:k0 + 1]], .055, 6)
+        MODRA = (52, 92, 156)
+        zem = lambda p: float(S.zem(np.array([p[0]]), np.array([p[1]]))[0])
+        vrch = [k for k, i in enumerate(t.query_ball_point(q, 3.2)) if h[k] >= h[i].max() - 1e-9 and h[k] > np.median(h) + .5]
+        for k in vrch:                                   # stožáry pod špičkami
+            y = zem(q[k])
+            G.b(MODRA, "kov").trubka([[q[k, 0], y - .2, q[k, 1]], [q[k, 0], h[k] + .35, q[k, 1]]], .11, 8)
+            S.prekazka(np.array([q[k] - .12, q[k] + .12]), y - 1, y + 4)
+        e = osa(np.r_[okraj, okraj[:1]])
+        for u in np.arange(3., e[0] - 1, 7.5):           # krajní vzpěry šikmo ven
+            p, sm = e[1](u), e[2](u)
+            v = np.array([-sm[1], sm[0]])
+            v = -v if g.contains(shapely.Point(p + v * .3)) else v
+            y = float(np.interp(0, [0], [P[k0 + int(np.argmin(np.hypot(*(okraj - p).T))), 1]]))
+            b = p + v * 1.5
+            if self.D.tr[int((b[1] + 1536) * 2), int((b[0] + 2048) * 2)] in self.trat:
+                continue
+            G.b(MODRA, "kov").trubka([[b[0], zem(b) - .2, b[1]], [p[0], y + .3, p[1]]], .08, 7)
+        print("  membrána", round(g.area), "m2, výška", round(float(h.min()), 1), "až", round(float(h.max()), 1), "stožárů", len(vrch))
 
     def vse(self):
         with open(OUT + "uzly/reseni.pkl", "rb") as f:

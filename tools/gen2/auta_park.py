@@ -1,4 +1,4 @@
-"""Zaparkovaná auta na střechách garáží: polohy a barvy odečtené z ortofota (v2/auta0.bin + střechy → web/data/auta.bin).
+"""Zaparkovaná auta (v2/auta0.bin → web/data/auta.bin): jen na zpevněném povrchu, k tomu auta na střechách garáží z ortofota.
 
 Snímek je srovnaný do delší osy garáže, 20 bodů na metr, střed 800 × 800; řádky (x, y, délka m, barva), svisle stojící auta.
 """
@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 import shapely
 
-from spolecne import OUT
+from spolecne import OUT, T, X0, Z0
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 B = dict(bila=(232, 232, 230), strib=(178, 184, 188), seda=(112, 116, 120), tmava=(52, 56, 62), cerna=(24, 26, 30), cervena=(196, 40, 34), modra=(48, 84, 150), svmodra=(128, 158, 190), zelena=(48, 128, 70), tzel=(28, 52, 48), hneda=(74, 58, 54), bezova=(206, 200, 184), oranz=(220, 92, 34), tmodra=(28, 38, 62))
@@ -32,7 +32,16 @@ def main():
     if not os.path.exists(OUT + "auta0.bin"):
         shutil.copy(W + "auta.bin", OUT + "auta0.bin")
     U = {u["id"]: shapely.from_wkt(u["obrys"]) for u in json.load(open(OUT + "uzly/uzly.json", encoding="utf-8")) if u["id"] in AUTA}
-    out = [open(OUT + "auta0.bin", "rb").read()]
+    A = np.fromfile(OUT + "auta0.bin", np.dtype([("x", "<i2"), ("n", "<i2"), ("a", "u1"), ("l", "u1"), ("w", "u1"), ("c", "u1", 3)]))
+    tr = np.load(OUT + "trida.npy", mmap_mode="r")
+    x, z, a, q = A["x"] / 10., -A["n"] / 10., A["a"] / 255 * 2 * np.pi, A["l"] / 40.
+    mekko = np.zeros(len(A))
+    for u, v in ((1, .8), (1, -.8), (-1, .8), (-1, -.8), (0, 0)):
+        i, j = x + np.cos(a) * q * u + np.sin(a) * v, z - np.sin(a) * q * u + np.cos(a) * v
+        t = tr[np.clip(((j - Z0) * 2).astype(int), 0, tr.shape[0] - 1), np.clip(((i - X0) * 2).astype(int), 0, tr.shape[1] - 1)]
+        mekko += np.isin(t, [T[k] + 1 for k in ("trava", "les", "pole", "hriste", "dum", "voda", "piskoviste")])
+    print("aut mimo zpevněný povrch vynecháno", int((mekko >= 3).sum()))
+    out = [A[mekko < 3].tobytes()]
     n = 0
     for k, (uhel, svisle, podel) in AUTA.items():
         c = shapely.get_coordinates(U[k].minimum_rotated_rectangle)[:4].mean(0)

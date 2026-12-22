@@ -48,49 +48,43 @@ return Osa.y<-0.5?float3(Osa.x*Dvere,0.0,0.0):Osa.y>0.5?float3(o.x,0.0,o.y):floa
 KOLA_VSTUPY = [('UV', 'uv0'), ('Osa', 'uv3'), ('Kolo', 'cpd:Kolo:4:0'), ('Dvere', 'cpd:Dvere:6:0')]
 BARVY = [('B', 'uv1'), ('G', 'uv2')]   # barva a drsnost uložené ve vrcholech
 
+
+
+def zeme(tex, meritko, pv, road, sila=.55, uv=False, trava=False, kontrast=.62):
+    """Povrch jednoho druhu: barva z vrcholů (stejná jako v prohlížeči), struktura z textury, počasí."""
+    return dict(
+        vstupy=[('UV', 'uv0')] * uv + BARVY + [('P', 'P'), ('N', 'N'), ('K', 'kam'), ('D', 'tex:Povrch:det_%d:data' % tex)] + STAV + OBDOBI * trava,
+        hlavni=(3, 'MP_BASE_COLOR'), vystupy=[('Drsnost', 1, 'MP_ROUGHNESS'), ('Odraz', 1, 'MP_SPECULAR'), ('Normala', 3, 'MP_NORMAL')],
+        kod=SUM + 'float2 p=' + ('UV' if uv else 'P.xy*0.01') + ';' + ''' float d=length(P-K)*0.01; float3 a=float3(B,G.x); float k=smoothstep(140.0,18.0,d);
+float3 e=''' + det('D', meritko) + '''; float l=(e.r-0.5)*2.0; float2 nx=(e.bg*2.0-1.0)*float2(1.0,-1.0); p=P.xy*0.01;
+a*=(1.0+l*k*%.2f)*(0.90+0.20*S.f(p*0.13));
+''' % kontrast + (TRAVA + 'a=lerp(a,tr,0.55);\n' if trava else '') + '''float3 nn=normalize(N+float3(nx,0.0)*k*%.2f); float r=G.y; float pv=%.2f; float road=%.2f; float rov=smoothstep(0.985,0.9995,N.z);
+''' % (sila, pv, road) + POCASI + 'Drsnost=r; Odraz=0.4; Normala=nn; return saturate(a);')
+
+
 MATERIALY = {
-    # ---------------------------------------------------------------- země
-    'M_Zem': dict(
-        vstupy=[('UV', 'uv0'), ('P', 'P'), ('N', 'N'), ('K', 'kam'), ('C', 'tex:Zem:zem_0_0:barva'), ('M', 'tex:Maska:zemm_0_0:data'), ('A', 'tex:Asfalt:det_0:data'), ('D', 'tex:Dlazba:det_1:data'), ('R', 'tex:Trava:det_2:data'), ('L', 'tex:Les:det_3:data')] + STAV + OBDOBI,
+    # ---------------------------------------------------------------- povrch verze 2: každý druh vlastní materiál
+    'M_PAsfalt': zeme(0, 2.1, 1., 1.),
+    'M_PDlazba': zeme(1, 1.7, 1., 0., uv=True),
+    'M_PTrava': zeme(2, 2.4, 0., 0., 1.1, trava=True, kontrast=.85),
+    'M_PLes': zeme(3, 2.6, 0., 0., 1.1, kontrast=.85),
+    'M_PSterk': zeme(4, 2., .4, 0., 1.),
+    'M_PBeton': zeme(6, 2.7, 1., 0., .45),
+    'M_Stena': dict(
+        vstupy=BARVY + [('P', 'P'), ('N', 'N'), ('K', 'kam'), ('D', 'tex:Omitka:det_5:data'), ('Mokro', 'mpc:Mokro')],
         hlavni=(3, 'MP_BASE_COLOR'), vystupy=[('Drsnost', 1, 'MP_ROUGHNESS'), ('Odraz', 1, 'MP_SPECULAR'), ('Normala', 3, 'MP_NORMAL')],
-        kod=SUM + '''float2 p=P.xy*0.01; float d=length(P-K)*0.01;
-float3 a=Texture2DSample(C,CSampler,UV).rgb; float3 m=Texture2DSample(M,MSampler,UV).rgb; // r značení, g zpevněno, b druh povrchu
-float pv=smoothstep(0.35,0.65,m.g); float road=pv*(1.0-smoothstep(0.10,0.24,m.b)); float les=(1.0-pv)*smoothstep(0.84,0.97,m.b); float dla=pv*smoothstep(0.17,0.27,m.b)*(1.0-smoothstep(0.42,0.52,m.b));
-float k=smoothstep(140.0,18.0,d);
-float3 dA=''' + det('A', 2.1) + ''';
-float3 dD=''' + det('D', 1.7) + ''';
-float3 dR=''' + det('R', 2.4) + ''';
-float3 dL=''' + det('L', 2.6) + ''';
-float3 e=lerp(lerp(dR,dL,les),lerp(dA,dD,dla),pv); float l=(e.r-0.5)*2.0; float2 nx=(e.bg*2.0-1.0)*float2(1.0,-1.0);
-a*=1.0+l*k*lerp(0.85,0.62,pv); float lp=dot(a,float3(0.3,0.6,0.1)); a=lerp(a,lp*float3(1.02,0.995,0.95),pv*lerp(0.52,0.80,road));
-''' + TRAVA + '''float fl=lerp(lu,0.085,0.6); float3 hr=lerp(fl*float3(1.22,1.0,0.58),fl*float3(0.80,1.22,0.42),smoothstep(0.35,0.62,S.f(p*0.35))*(1.0-Zima));
-a=lerp(a,lerp(tr,hr,les),1.0-pv);
-if(d<17.0&&pv<0.05&&les<0.1&&Zima<0.3&&Podzim<0.5&&Snih<0.1){ // sedmikrásky a pampelišky v trávníku pod nohama
- float2 c=p/0.115; float2 ic=floor(c); float hh=S.h(ic); float pa=smoothstep(0.46,0.66,S.f(p*0.21+40.0));
- if(hh<pa*0.24){ float zl=step(S.h(ic+31.0),0.22); float rk=lerp(0.0085,0.0145,zl); float dd=length((frac(c)-0.5-(float2(S.h(ic+7.0),S.h(ic+13.0))-0.5)*0.7)*0.115); float fw=max(d*0.0016,0.0008);
-  a=lerp(a,lerp(float3(0.70,0.70,0.66),float3(0.72,0.50,0.02),max(zl,smoothstep(0.0036,0.0024,dd))),smoothstep(rk+fw,rk-fw*0.5,dd)*min(1.0,rk*1.6/fw)*smoothstep(17.0,9.0,d)*0.92); } }
-a=lerp(a,float3(0.60,0.60,0.57)*(1.0+l*0.5),smoothstep(0.30,0.62,m.r)*saturate(0.72+0.2*l));
-float3 nn=normalize(N+float3(nx,0.0)*k*lerp(1.1,0.55,pv)); float r=lerp(0.95,0.86,pv); float rov=smoothstep(0.985,0.9995,N.z);
-''' + POCASI + '''Drsnost=r; Odraz=0.4; Normala=nn; return saturate(a);'''),
-    # ---------------------------------------------------------------- domy
-    'M_Fasada': dict(
-        vstupy=[('UV', 'uv0'), ('P', 'P'), ('N', 'N'), ('K', 'kam'), ('F', 'tex:Fasada:fas_0_0:barva'), ('D', 'tex:Omitka:det_5:data'), ('Mokro', 'mpc:Mokro')],
+        kod=SUM + '''// omítka: barva z tabulky fasády, zrno zblízka, svislé šmouhy a místní odstín, ať není sterilní
+float d=length(P-K)*0.01; float3 T=normalize(float3(N.y,-N.x,0.0001)); float2 p=float2(dot(P,T),-P.z)*0.01; float k=smoothstep(45.0,5.0,d); float3 a=float3(B,G.x);
+float3 o=''' + det('D', 1.6) + '''; a*=1.0+(o.r-0.5)*0.42*k; float st=S.f(float2(p.x*1.7,p.y*0.12)); float sp=S.f(p*float2(0.35,0.5)+11.0);
+a*=0.92+0.14*sp; a*=1.0-0.11*smoothstep(0.50,0.80,st); a*=1.0-Mokro*0.28*smoothstep(0.35,0.7,st);
+Drsnost=lerp(G.y,0.62,Mokro*0.6); Odraz=0.35; Normala=normalize(N+(T*(o.b*2.0-1.0)+float3(0.0,0.0,1.0)*(o.g*2.0-1.0))*0.32*k); return saturate(a);'''),
+    'M_Krytina': dict(
+        vstupy=BARVY + [('P', 'P'), ('N', 'N'), ('K', 'kam'), ('D', 'tex:Krytina:det_7:data')] + STAV, dvoustranny=True,
         hlavni=(3, 'MP_BASE_COLOR'), vystupy=[('Drsnost', 1, 'MP_ROUGHNESS'), ('Odraz', 1, 'MP_SPECULAR'), ('Normala', 3, 'MP_NORMAL')],
-        kod=SUM + '''float d=length(P-K)*0.01; float3 T=normalize(float3(N.y,-N.x,0.0001)); float2 p=float2(dot(P,T),-P.z)*0.01;
-float3 a=Texture2DSample(F,FSampler,UV).rgb; float k=smoothstep(45.0,5.0,d);
-// zblízka hladké zvětšení snímku místo kostiček po 8 cm
-uint fw; uint fh; F.GetDimensions(fw,fh); float2 ts=float2(float(fw),float(fh)); float2 vb=UV*ts; float mg=smoothstep(1.0,0.45,d*0.0135/max(abs(dot(N,(K-P)/max(length(K-P),1.0))),0.15)); // stopa bodu obrazu v texelech po 8 cm, bez derivací kvůli Nanite
-float2 pb=vb-0.5; float2 ib=floor(pb); float2 f1=pb-ib; float2 g1=1.0-f1; float2 w0=g1*g1*g1/6.0; float2 w1=(4.0-6.0*f1*f1+3.0*f1*f1*f1)/6.0; float2 w3=f1*f1*f1/6.0; float2 w2=1.0-w0-w1-w3; float2 q0=w0+w1; float2 q1=w2+w3; float2 h0=(ib-0.5+w1/q0)/ts; float2 h1=(ib+1.5+w3/q1)/ts;
-float3 ab=(F.SampleLevel(FSampler,h0,0).rgb*q0.x+F.SampleLevel(FSampler,float2(h1.x,h0.y),0).rgb*q1.x)*q0.y+(F.SampleLevel(FSampler,float2(h0.x,h1.y),0).rgb*q0.x+F.SampleLevel(FSampler,h1,0).rgb*q1.x)*q1.y; a=lerp(a,ab,mg);
-float3 o=''' + det('D', 1.6) + ''';
-a*=1.0+(o.r-0.5)*0.42*k; float st=S.f(float2(p.x*1.7,p.y*0.12)); a*=1.0-Mokro*0.28*smoothstep(0.35,0.7,st);
-Drsnost=lerp(0.86,0.62,Mokro*0.6); Odraz=0.35; Normala=normalize(N+(T*(o.b*2.0-1.0)+float3(0.0,0.0,1.0)*(o.g*2.0-1.0))*0.32*k); return saturate(a);'''),
-    'M_Strecha': dict(
-        vstupy=[('UV', 'uv0'), ('P', 'P'), ('N', 'N'), ('K', 'kam'), ('C', 'tex:Zem:zem_0_0:barva'), ('D', 'tex:Krytina:det_7:data')] + STAV, dvoustranny=True,
-        hlavni=(3, 'MP_BASE_COLOR'), vystupy=[('Drsnost', 1, 'MP_ROUGHNESS'), ('Odraz', 1, 'MP_SPECULAR'), ('Normala', 3, 'MP_NORMAL')],
-        kod=SUM + '''float2 p=P.xy*0.01; float d=length(P-K)*0.01; float3 a=Texture2DSample(C,CSampler,UV).rgb; float3 e=''' + det('D', 3.0) + ''';
-a*=1.0+(e.r-0.5)*0.8*smoothstep(90.0,20.0,d); a=lerp(a,dot(a,float3(0.3,0.6,0.1)),0.45)*0.92; float3 nn=N; float r=0.90; float pv=1.0; float road=0.0; float rov=smoothstep(0.99,0.9999,N.z);
+        kod=SUM + '''float2 p=P.xy*0.01; float d=length(P-K)*0.01; float3 a=float3(B,G.x); float3 e=''' + det('D', 3.0) + ''';
+a*=(1.0+(e.r-0.5)*0.8*smoothstep(90.0,20.0,d))*(0.88+0.24*S.f(p*0.21)); float3 nn=N; float r=G.y; float pv=1.0; float road=0.0; float rov=smoothstep(0.99,0.9999,N.z);
 ''' + POCASI + '''Drsnost=r; Odraz=0.35; Normala=nn; return saturate(a);'''),
+    # ---------------------------------------------------------------- domy
     'M_Cisla': dict(
         vstupy=[('UV', 'uv0'), ('C', 'tex:Cisla:cisla:barva')],
         hlavni=(3, 'MP_BASE_COLOR'), vystupy=[('Drsnost', 1, 'MP_ROUGHNESS')],
@@ -253,4 +247,3 @@ return float3(0.98,0.985,0.99);'''),
 float m=pow(S.h(i+93.0),6.0); float s=smoothstep(0.10,0.0,r)*step(0.72,h)*(0.03+m); return lerp(float3(0.75,0.85,1.0),float3(1.0,0.86,0.70),S.h(i+61.0))*s*Hvezdy*smoothstep(0.02,0.25,d.z);'''),
 }
 # stěny, u kterých z dat nejde poznat vnější strana (atiky, zdi mezi domy): stejný vzhled, vidět z obou stran
-MATERIALY['M_Fasada2'] = dict(MATERIALY['M_Fasada'], dvoustranny=True)

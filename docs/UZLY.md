@@ -31,7 +31,7 @@ takže další běh rozhoduje stejně.
 | schodiště (450 ramen) | ramena a soustavy se společným sklonem, podesty, madla | `schodiste.py` |
 | garáže, trafostanice, kůlny | druh podle RÚIAN, čelo podle toho, kam vede cesta; vrata běžných rozměrů, za vraty není okno | `gen2/drobne.py` |
 | výdejní boxy, čerpací stanice, stání na vozíky, přístřešky | běžné rozměry výrobků, bez značek | `gen2/drobne.py` |
-| velké garáže a protihlukové stěny | tvar podle uličních snímků; garáž s auty na střeše je sjízdná plocha | `gen2/velke.py`, `gen2/auta_strecha.py` |
+| velké garáže a protihlukové stěny | tvar podle uličních snímků; garáž s auty na střeše je sjízdná plocha | `gen2/velke.py`, `gen2/auta_park.py` |
 | nové ulice (2,7 km) a chodníky (5 km) | OSM potvrzené ortofotem tam, kde technická mapa ještě kreslí staveniště | `doplnky.py` |
 
 ## Pravidla kontroly

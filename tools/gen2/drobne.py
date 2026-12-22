@@ -10,7 +10,7 @@ import numpy as np
 import shapely
 from shapely import STRtree
 
-from spolecne import OUT, T, X0, X1, Z0, Z1, nacti, scena, uloz, vystup
+from spolecne import OUT, T, X0, X1, Z0, Z1, nacti, rucni_fasady, scena, uloz, vystup
 
 YO = .12
 VRATA = [(96, 64, 44), (58, 88, 66), (124, 128, 130), (204, 203, 197), (56, 74, 104), (112, 44, 36), (150, 142, 124)]
@@ -268,9 +268,9 @@ class Drobne:
         S, t = Z.plochy
         fuel = shapely.union_all([g.buffer(25) for g, a in zip(Z.osm["plochy"], Z.osm["p_vl"]) if a.get("amenity") == "fuel"] + [shapely.Point(x, z).buffer(35) for x, z, a in Z.osm["body"] if a.get("amenity") == "fuel"])
         trat = shapely.union_all([s[2] for s in S if s[0] == "trat"]).buffer(9)
-        mist = 0
+        mist, rucni = 0, {i for i, _, _ in rucni_fasady()}
         for u in self.uzly:
-            if u["druh"] != "pristresek" or "OSM" not in u["zdroje"] or u["plocha"] < 30:
+            if u["druh"] != "pristresek" or "OSM" not in u["zdroje"] or u["plocha"] < 30 or u["id"] in rucni:
                 continue
             g = shapely.from_wkt(u["obrys"])
             if g.centroid.within(trat) or not (X0 + 30 < g.centroid.x < X1 - 30 and Z0 + 30 < g.centroid.y < Z1 - 30):

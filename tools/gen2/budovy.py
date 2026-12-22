@@ -280,6 +280,9 @@ class Otvory:
         return np.stack([c[..., 0] * ex[0] + nv[0] * d, c[..., 1], c[..., 0] * ex[1] + nv[1] * d], -1)
 
 
+STENY = []                                               # stěny v souřadnicích fasády pro vývoz do Unrealu (tools/unreal/export_svet2.py)
+
+
 def main():
     t0 = time.time()
     OT = Otvory()
@@ -381,6 +384,7 @@ def main():
         kl = np.round(np.c_[q, uv], 3)
         u, inv = np.unique(kl, axis=0, return_inverse=True)
         si.pridej(u[:, :3], u[:, 3:5], n3, DRUH["stena"], pid, inv.reshape(-1)[I])
+        STENY.append((pid, int(b), np.float32(ex), np.float32([n3[0], n3[2]]), float(u0), float(sv), float(np.mean(q[:, 0] * n3[0] + q[:, 2] * n3[2])), np.float32(uv).reshape(-1, 3, 2)))
 
     ndum = 0
     roky = vystup("ruian_rok.pkl")                       # {dům: (rok dokončení, podlaží, bytů)} z RÚIAN
@@ -469,6 +473,7 @@ def main():
                         if o[8] >> kk & 1:
                             b2 = ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * ds
                             lodz.append([b2[0], y1 - fl, b2[1], float(np.arctan2(n3[0], n3[2])), o[1] - o[0], .75 if (iw + int(o[0])) % 3 == 0 else 0., o[10], (k * 7 + iw) % 97])
+                nad_zemi(O_, yp, P, y1, m, ex, sir)
                 O_ = [o for o in O_ if o[8]]
                 bez_oken(O_, dvr, yp, P)
                 O_.sort(key=lambda o: o[0])
@@ -516,6 +521,7 @@ def main():
                                 xl = (l["x0"] + l["x1"]) / 2
                                 b2 = ex * (u0 + xl) + np.array([n3[0], n3[2]]) * float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
                                 lodz.append([b2[0], y1 - yp - kk * P, b2[1], float(np.arctan2(n3[0], n3[2])), min(sir, l["x1"]) - max(0, l["x0"]), pr, zi, (k * 7 + iw) % 97])
+                nad_zemi(O_, yp, P, y1, m, ex, sir)
                 bez_oken(O_, dvr, yp, P)
                 O_.sort(key=lambda o: o[0])
                 sp = [(a_[1] + b_[0]) / 2 for a_, b_ in zip(O_[:-1], O_[1:]) if b_[0] - a_[1] > .5] if styl == 1 else []
@@ -527,6 +533,7 @@ def main():
                 dr = druh if not je_a else "slepa"
                 P, yp, nk, O_ = obecny(sir, y1 - g, dr, r, patra)
                 hl = [o for o in O_ if not soused(*(ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * (float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])) + .9)), y1 - 1.5, k)]
+                nad_zemi(hl, yp, P, y1, m, ex, sir)
                 bez_oken(hl, dvr, yp, P)
                 pid = T.panel(sir, y1 - y0, P, yp, nk, styl, hl, None, zakl=hlavni)
                 info.append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in hl]))
@@ -630,6 +637,7 @@ def main():
                     pid = T.panel(L, h - g + .8, P, yp, nk, NOVY, O_, pole)
                 else:
                     P, yp, nk, O_ = obecny(L, h - g, druh, r)
+                    nad_zemi(O_, yp, P, h, (a + b) / 2, ex, L)
                     pid = T.panel(L, h - g + .8, P, yp, nk, 0, O_, None, zakl=hlavni)
                 xyz = np.array([[pa[0], h, pa[1]], [pb[0], h, pb[1]], [pb[0], g - .8, pb[1]], [pa[0], g - .8, pa[1]]])
                 U = OT.useky(ex, nv, u0, u0 + L, float(pa @ nv)) if L > .6 else ()
@@ -638,13 +646,17 @@ def main():
                     if len(t):
                         stena(si, k, t, [nv[0], 0, nv[1]], ex, u0, h, pid)
                 else:
-                    si.pridej(xyz, np.array([[0, 0], [L, 0], [L, h - g + .8], [0, h - g + .8]]), [nv[0], 0, nv[1]], DRUH["stena"], pid, [[0, 2, 1], [0, 3, 2]])
+                    r4 = np.array([[0, 0], [L, 0], [L, h - g + .8], [0, h - g + .8]])
+                    si.pridej(xyz, r4, [nv[0], 0, nv[1]], DRUH["stena"], pid, [[0, 2, 1], [0, 3, 2]])
+                    STENY.append((pid, int(k), np.float32(ex), np.float32(nv), u0, float(h), float(pa @ nv), np.float32(r4[[[0, 2, 1], [0, 3, 2]]])))
                 info.append(dict(b=k, w=0, pid=pid, u0=u0, ex=ex.tolist(), n=nv.tolist(), d=float(pa @ nv), y1=h, g=g, sir=L, P=P, yp=yp, nk=nk, A=0, okna=[o[:9] for o in O_]))
         strechy.append(dict(p=q, y=h, b=k, c=ci, a=p.area > 60, hl=T.barva(hlavni)))
     print("stěn s otvorem v přízemí", OT.n)
     pred = len(lodz)
-    lodz = [l for l in lodz if not OT.v_otvoru(l[0], l[2], l[1])]
-    print("lodžií v otvorech", pred - len(lodz))
+    lz = np.array(lodz)
+    nad = lz[:, 1] > zem(lz[:, 0] + np.sin(lz[:, 3]) * 1.2, lz[:, 2] + np.cos(lz[:, 3]) * 1.2) - .3
+    lodz = [l for l, q in zip(lodz, nad) if q and not OT.v_otvoru(l[0], l[2], l[1])]
+    print("lodžií v otvorech a pod zemí", pred - len(lodz))
     print("nové domy", nov, "panelů", T.npan, flush=True)
     # ploché střechy: atika jen po obvodu celku, ne mezi sekcemi
     SP = np.array([s["p"] for s in strechy], object)
@@ -727,6 +739,20 @@ def bez_oken(O_, dvr, yp, P):
                         o[8] &= ~(1 << kk)
 
 
+def nad_zemi(O_, yp, P, y1, m, ex, sir):
+    """Vyřadí okna a lodžie, které by ve svahu ležely pod terénem (výška země se bere v místě okna, ne nejnižší u domu)."""
+    if not O_:
+        return
+    u = np.array([(o[0] + o[1]) / 2 - sir / 2 for o in O_])
+    g = zem(m[0] + ex[0] * u, m[1] + ex[1] * u)
+    for o, gg in zip(O_, g):
+        for kk in range(31):
+            if o[8] >> kk & 1:
+                spodek = y1 - (yp + o[7] + kk * P - o[2])
+                if spodek < gg + (.3 if o[4] != 1 else -.25):
+                    o[8] &= ~(1 << kk)
+
+
 def posun_masky(o, yp, P, nk, par, zdroj, zeme):
     """Maska pater pro okno, jehož řada je posunutá o o[7] metrů dolů."""
     m = 0
@@ -740,6 +766,7 @@ def posun_masky(o, yp, P, nk, par, zdroj, zeme):
 
 def vyvoz(T, cell, lodz):
     """Binární soubor: tabulky + geometrie buněk."""
+    uloz("steny.pkl", dict(steny=STENY, P=np.array(T.P, np.float32), I=np.array(T.I, np.float32), C=np.concatenate(T.C).astype(np.uint16), pal=np.array(T.pal, np.float32), lodz=np.array(lodz, np.float32)))
     pal = np.array(T.pal, np.float32)
     # paleta na nejvýš 1024 barev (index 16 bitů)
     o = b""

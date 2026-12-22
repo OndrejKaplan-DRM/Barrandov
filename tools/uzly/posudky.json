@@ -11,5 +11,7 @@
  "garaz:60581911": {"fasada": "zebra", "zdroj": "snímky z K Barrandovu 2025-11 a 2026-03: hnědé desky a dvojice žeber, stejné jako protihluková stěna před garážemi"},
  "garaz:60581898": {"fasada": "zebra", "zdroj": "totéž"},
  "garaz:60611510": {"fasada": "strecha", "zdroj": "ortofoto a snímky 2025-10: parkoviště na střeše, cihlově červené stěny, tyčové zábradlí"},
- "garaz:60611412": {"fasada": "strecha", "zdroj": "totéž"}
+ "garaz:60611412": {"fasada": "strecha", "zdroj": "totéž"},
+ "pristresek:1157170473": {"fasada": "membrana", "zdroj": "ortofoto a snímky ze zastávky K Barrandovu 2025-10: bílá textilní plachta na stožárech"},
+ "pristresek:1157170474": {"fasada": "membrana", "zdroj": "totéž"}
 }

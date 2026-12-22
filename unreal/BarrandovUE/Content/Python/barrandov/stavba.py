@@ -18,7 +18,8 @@ from .shadery import MATERIALY
 from .spolecne import CHYBY, HRA, KOREN, ZDROJ, Krok, aktualni, nacti, nastav, sub, uklid, uloz, zapis
 
 SITE, MAPA = HRA + '/Site', HRA + '/Barrandov'
-JEDNODUCHE = {'barva': 'M_Vrchol', 'okna': 'M_Okna', 'vrchol': 'M_Vrchol', 'svit': 'M_Svit', 'sklo': 'M_Sklo', 'plot': 'M_Plot', 'kolej': 'M_Kolej', 'lak': 'M_Lak', 'svetlo': 'M_Svetlo', 'brzda': 'M_Brzda', 'okno_vozu': 'M_OknoVozu', 'listi': 'M_Listi', 'voda': 'M_Voda', 'cisla': 'M_Cisla', 'semafor': 'M_Semafor'}
+JEDNODUCHE = {'barva': 'M_Vrchol', 'okna': 'M_Okna', 'vrchol': 'M_Vrchol', 'svit': 'M_Svit', 'sklo': 'M_Sklo', 'plot': 'M_Plot', 'kolej': 'M_Kolej', 'lak': 'M_Lak', 'svetlo': 'M_Svetlo', 'brzda': 'M_Brzda', 'okno_vozu': 'M_OknoVozu', 'listi': 'M_Listi', 'voda': 'M_Voda', 'cisla': 'M_Cisla', 'semafor': 'M_Semafor',
+              'p_asfalt': 'M_PAsfalt', 'p_dlazba': 'M_PDlazba', 'p_trava': 'M_PTrava', 'p_les': 'M_PLes', 'p_sterk': 'M_PSterk', 'p_beton': 'M_PBeton', 'stena': 'M_Stena', 'krytina': 'M_Krytina'}
 AUTA = ('hatch', 'kombi', 'suv', 'sedan', 'mpv', 'van')
 # zásoba pohyblivých vozů a lidí; počty odpovídají nastavení v jadro.py
 ZASOBA = {'auto_hatch': 70, 'auto_kombi': 48, 'auto_suv': 42, 'auto_sedan': 26, 'auto_mpv': 24, 'auto_van': 24, 'auto_bus': 14, 'tram_cab': 20, 'tram_cab2': 20, 'tram_mid': 20, 'tram_old': 20}
@@ -34,14 +35,10 @@ def soubory(vzor):
 
 
 def materialy_dilu(jmeno, dily):
-    o, ij = [], '_'.join(jmeno.split('_')[1:])
+    o = []
     for d in dily:
         k = d[0]
-        if k == 'zem': m = varianta('MI_Zem_' + ij, 'M_Zem', Zem='zem_' + ij, Maska='zemm_' + ij)
-        elif k == 'fasada': m = varianta('MI_Fasada_' + ij, 'M_Fasada', Fasada='fas_' + ij)
-        elif k == 'fasada2': m = varianta('MI_Fasada2_' + ij, 'M_Fasada2', Fasada='fas_' + ij)
-        elif k == 'strecha': m = varianta('MI_Strecha_' + ij, 'M_Strecha', Zem='zem_' + ij)
-        elif k == 'okoli': m = varianta('MI_' + jmeno, 'M_Okoli', Okoli=jmeno)
+        if k == 'okoli': m = varianta('MI_' + jmeno, 'M_Okoli', Okoli=jmeno)
         elif k == 'kura':
             s = min(3, round(d[5][0] / 255 * 4))
             m = varianta('MI_Kura_%d' % s, 'M_Kura', Kura='kura_%d' % s)

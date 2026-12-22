@@ -1,5 +1,5 @@
 // Čtvrtá část vývozu: silniční a pěší síť, autobusy, přechody, zastávky, lavičky, výšky terénu – vše pro simulaci v Pythonu
-import { open } from '/home/claude/barrandov/test/h.mjs'; import fs from 'fs'; import zlib from 'zlib';
+import { open } from '../../test/h.mjs'; import fs from 'fs'; import zlib from 'zlib';
 const OUT = '/home/claude/ue/BarrandovUE/Zdroj/'; const o = await open({ w: 320, h: 180, q: 'vysoka' }); await o.pg.exposeFunction('ulozJson', (name, s) => { fs.writeFileSync(OUT + name + '.json', s); }); await o.pg.exposeFunction('ulozBin', (name, b64) => fs.writeFileSync(OUT + name, zlib.gzipSync(Buffer.from(b64, 'base64'), { level: 9 })));
 console.log(await o.pg.evaluate(async () => {
   const B = __B, W = B.world, T = B.traffic, K = B.walkers, S = T.S; const f1 = v => +v.toFixed(1), f2 = v => +v.toFixed(2); const ci = new Map(T.cross.map((c, i) => [c, i]));

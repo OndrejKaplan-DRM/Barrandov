@@ -21,7 +21,7 @@ k python3 stromy.py
 k python3 ../uzly/site.py
 k python3 ../uzly/predmety.py
 k python3 ../uzly/kontrola.py
-k python3 auta_strecha.py
+k python3 auta_park.py
 k python3 pocty.py
 (cd /home/claude/barrandov/gen && python3 pack.py | tail -1)
 echo KONEC

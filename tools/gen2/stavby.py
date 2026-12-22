@@ -64,6 +64,18 @@ def koruna(P, v, stupne=False, tol=.22):
     return y
 
 
+def rovna_koruna(P, v):
+    """Koruna betonové zdi: vodorovná, nebo z několika rovných úseků; chvění výškopisu u svislé stěny se nepřenáší."""
+    L = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+    if len(v) < 3 or np.ptp(v) < .3:
+        return np.full(len(v), float(np.percentile(v, 80)))
+    r = np.pad(v, 2, mode="edge")
+    m = np.median(np.stack([r[i:len(r) - 4 + i] for i in range(5)]), 0)
+    c = np.array(LineString(np.c_[L, m]).simplify(.38).coords)
+    y = np.interp(L, c[:, 0], c[:, 1])
+    return y + max(0., float(np.percentile(v - y, 85)))
+
+
 def zem(x, z):
     a = np.clip(np.asarray(x, float) - X0 - .5, 0, H.shape[1] - 1.001)
     b = np.clip(np.asarray(z, float) - Z0 - .5, 0, H.shape[0] - 1.001)
@@ -1010,23 +1022,25 @@ def ploty_a_zdi(T):
         if druh == "zed" and np.median(v) < .4:          # volně stojící zídka
             if len(td.query(l, predicate="dwithin", distance=.3)):
                 continue
-            zed(P, np.minimum(a, b) - .3, koruna(P, np.maximum(a, b)) + (1.55 if int(P[0][0]) % 3 else .9), .28, (176, 170, 158), "beton")
+            zed(P, np.minimum(a, b) - .3, rovna_koruna(P, np.maximum(a, b)) + (1.55 if int(P[0][0]) % 3 else .9), .28, (176, 170, 158), "beton")
             n += 1
         elif np.median(v) > .35:
-            zed(P, np.minimum(a, b) - .3, koruna(P, np.maximum(a, b), np.median(v) > 2.2) + .28, .32, (166, 161, 152), "kamen" if P[0][0] > 1380 and P[0][1] < -500 else "beton")
+            zed(P, np.minimum(a, b) - .3, rovna_koruna(P, np.maximum(a, b)) + .28, .32, (166, 161, 152), "kamen" if P[0][0] > 1380 and P[0][1] < -500 else "beton")
             n += 1
     print("zdí", n)
 
 
 def uloz_vse(prazce, tun, podchody=()):
     bl, hr, info = defaultdict(list), [], []
-    vel = [0, 0]
+    vel, ven = [0, 0], []
     for i, j, bliz, P, UV, N, C, I in G.bunky():
+        ven.append((i, j, bliz, P.astype(np.float32), UV.astype(np.float32), N.astype(np.float16), C.astype(np.uint8), I.astype(np.uint32)))
         o, nv, nt = zabal(i, j, P, UV, N, C, I)
         jm = "%s_%d_%d" % ("sh"[not bliz], i, j)
         (bl[i >> 1, j >> 1] if bliz else hr).append((jm, o))
         info.append([int(bliz), i, j, *[round(float(x), 1) for x in np.r_[P.min(0), P.max(0)]], nt])
         vel[bliz] += nt
+    uloz("stavby_sit.pkl", ven)                          # pro vývoz do Unrealu
     B = defaultdict(list)
     for x, y, z, a in prazce:
         B[int(x // 128), int(z // 128)].append((x, y, z, a))

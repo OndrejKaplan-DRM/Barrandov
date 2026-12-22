@@ -1,6 +1,7 @@
 # Třetí část vývozu pro Unreal: textury (JPG/PNG/EXR), okolí, okolní stromy, lidé s kostmi v textuře; nakonec srovná orientaci trojúhelníků s normálami
 import os, sys, re, glob, json, gzip, struct, math; os.environ['OPENCV_IO_ENABLE_OPENEXR'] = '1'
 import numpy as np, cv2
+# Volby: okoli, lide, orient; „tex“ jen poprvé (povrchy, listí, kůra), fotky fasád a země z verze 1 se už nepoužívají
 W = '/home/claude/barrandov/web/data/'; Z = '/home/claude/ue/BarrandovUE/Zdroj/'; T = Z + 'tex/'; S = Z + 'site/'; os.makedirs(T, exist_ok=True)
 al = lambda x: (x + 3) & ~3
 pot = lambda n: 1 << max(6, round(math.log2(n) + .06))
@@ -50,9 +51,12 @@ if 'okoli' in what:
             if key == 'fine' and par[str(i)] not in full: continue
             P = np.frombuffer(b, '<i2', v * 4, o).reshape(-1, 4)[:, :3] * J['scale'] + [cx, 0, cz]; N = np.frombuffer(b, 'i1', v * 4, o + v * 8).reshape(-1, 4)[:, :3] / 127; U = np.frombuffer(b, '<u2', v * 2, o + v * 12).reshape(-1, 2) / 65535; I = np.frombuffer(b, '<u4' if wide else '<u2', n, o + v * 16).astype(np.uint32); e = .5 / 512; c, r = lay % 16 % 4, lay % 16 // 4; G.setdefault(lay // 16, []).append((P[:, [0, 2, 1]] * 100, (np.clip(U, e, 1 - e) + [c, r]) / 4, I, N[:, [0, 2, 1]]))
         for pg, L in G.items():
+            # uvnitř podrobné oblasti (v2: x −2048…2432, z −1536…1280) okolí nekreslit
+            L = [(p_, u_, i_.reshape(-1, 3)[~((lambda c: (c[:, 0] > -203300) & (c[:, 0] < 241700) & (c[:, 1] > -152100) & (c[:, 1] < 126500))(p_[i_.reshape(-1, 3)].mean(1)))].reshape(-1), n_) for p_, u_, i_, n_ in L]; L = [q for q in L if len(q[2])]
+            if not L: continue
             of = np.cumsum([0] + [len(x[0]) for x in L]); P = np.concatenate([x[0] for x in L]); I = np.concatenate([x[2] + of[k] for k, x in enumerate(L)]).reshape(-1, 3); write(f'okoli{g}_{pg}', [('okoli', P, np.concatenate([x[1] for x in L]), I, np.concatenate([x[3] for x in L]), np.ones((len(P), 4)), None)]); cnt += len(I)
     print('okolí trojúhelníků', cnt)
-    b = np.frombuffer(open(W + 'okolni.bin', 'rb').read(), np.dtype([('x', '<i2'), ('n', '<i2'), ('y', '<i2'), ('h', 'u1'), ('r', 'u1')])); rg = np.random.default_rng(7); V = json.load(open(W + 'strom.json')); x, z, y, h, r = b['x'] / 10, -b['n'] / 10, b['y'] / 50, b['h'] / 6, b['r'] / 20; k = rg.choice(8, len(b), p=[.16, .18, .16, .10, .18, .14, .05, .03]); yaw = rg.uniform(0, 360, len(b)); A = np.column_stack([x * 100, z * 100, y * 100 - 6, yaw, h, np.clip(r * 2.1, h * .6, h * 1.35)]).astype('<f4'); H = {str(q): int((k == q).sum()) for q in range(8)}; o = np.argsort(k, kind='stable'); h_ = json.dumps(H).encode().ljust(256); open(Z + 'okolni_stromy.f32.gz', 'wb').write(gzip.compress(h_ + A[o].tobytes(), 9)); print('okolní stromy', H)
+    b = np.frombuffer(open(W + 'okolni.bin', 'rb').read(), np.dtype([('x', '<i2'), ('n', '<i2'), ('y', '<i2'), ('h', 'u1'), ('r', 'u1')])); rg = np.random.default_rng(7); V = json.load(open(W + 'strom.json')); x, z, y, h, r = b['x'] / 10, -b['n'] / 10, b['y'] / 50, (b['h'] & 254) / 6, b['r'] / 20; k = np.where(b['h'] & 1, rg.choice([6, 7], len(b), p=[.55, .45]), rg.choice(6, len(b), p=[.18, .19, .17, .11, .19, .16])); yaw = rg.uniform(0, 360, len(b)); A = np.column_stack([x * 100, z * 100, y * 100 - 6, yaw, h, np.clip(r * 2.1, h * .6, h * 1.35)]).astype('<f4'); H = {str(q): int((k == q).sum()) for q in range(8)}; o = np.argsort(k, kind='stable'); h_ = json.dumps(H).encode().ljust(256); open(Z + 'okolni_stromy.f32.gz', 'wb').write(gzip.compress(h_ + A[o].tobytes(), 9)); print('okolní stromy', H)
 if 'lide' in what:
     M = json.load(open(W + 'lide.json')); b = open(W + 'lide.bin', 'rb').read(); K = M['kosti']; par = M['par']
     def trs(t, q):
