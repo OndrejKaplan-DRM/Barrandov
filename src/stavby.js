@@ -1,4 +1,5 @@
 // Stavby ze zaměření: mosty, lávky, tunely, stanice, zdi, ploty, zábradlí a koleje; druh povrchu je ve vrcholu
+import { bloky, obal, pevna, slij } from './slij.js';
 import * as THREE from 'three';
 import * as A from './assets.js';
 import { mat, HGLSL, WX } from './spolecne.js';
@@ -61,7 +62,16 @@ export class Stavby {
     const e = pr(0, g.to, this.m, 4); pr(g.to, g.t, this.mp, 60); if (e && this.sh) { const q = new THREE.Mesh(e.geometry, this.sm); q.matrixAutoUpdate = false; q.matrix.copy(M); q.matrixWorld.copy(M); this.sh.scene.add(q); c.s = q; }
   }
   stiny(sh) { this.sh = sh; for (const c of this.bunky) if (c.o?.[0] && !c.s) { const e = c.o[0]; if (e.material !== this.m) continue; const q = new THREE.Mesh(e.geometry, this.sm); q.matrixAutoUpdate = false; q.matrix.copy(e.matrix); q.matrixWorld.copy(e.matrix); sh.scene.add(q); c.s = q; } }
-  async hrube() { const s = await A.sklad('s_hrube'); for (const c of this.bunky) if (!c.bl) { const u = await A.zeSkladu(s, `h_${c.i}_${c.j}`); if (u) this.vyrob(c, u); } this.hotovo = true; }
+  // vzdálená vrstva: všechny buňky bloku 4 × 4 v jedné dávce (zvlášť neprůhledná a průhledná část)
+  async hrube() {
+    const s = await A.sklad('s_hrube'), H = this.bunky.filter(c => !c.bl); this.bunky = this.bunky.filter(c => c.bl);
+    for (const L of bloky(H, 4)) {
+      const o = new THREE.Vector3(L[0].x, 0, L[0].z), D = []; for (const c of L) { const u = await A.zeSkladu(s, `h_${c.i}_${c.j}`); if (u) { const g = rozbal(u); D.push({ g, M: new THREE.Matrix4().makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(c.x - 100, -163.84, c.z - 100) }); } } if (!D.length) continue;
+      const b = { bl: 0, box: obal(L), o: [] }, dil = (f, m, ro) => { const K = D.map(({ g, M }) => { const [od, po] = f(g); return { g: geom(g, 0, g.t, null), M, od: od * 3, po: po * 3 }; }).filter(k => k.po > k.od); if (!K.length) return; const G = slij(K, o); G.boundingSphere = b.box.getBoundingSphere(new THREE.Sphere()); G.boundingSphere.center.sub(o); const e = pevna(G, m, o, ro); this.W.scene.add(e); b.o.push(e); };
+      dil(g => [0, g.to], this.m, 4); dil(g => [g.to, g.t], this.mp, 60); this.bunky.push(b); if (this.sh) this.stiny(this.sh);
+    }
+    this.hotovo = true;
+  }
   async blok(k) { this.nacita++; try { const s = await A.sklad('s_' + k); for (const c of this.bl.get(k).c) { const u = await A.zeSkladu(s, `s_${c.i}_${c.j}`); if (u && this.bl.get(k).on) this.vyrob(c, u); } } catch (e) { console.warn('stavby', k, e); } finally { this.nacita--; } }
   update(P) {
     if (!this.skup) { this.skup = new Map(); for (const c of this.bunky) if (c.bl) { const k = (c.i >> 1) + '_' + (c.j >> 1); let b = this.skup.get(k); if (!b) this.skup.set(k, b = { k, c: [], x: ((c.i >> 1) * 2 + 1) * BUNKA, z: ((c.j >> 1) * 2 + 1) * BUNKA }); b.c.push(c); } this.bl = this.skup; }

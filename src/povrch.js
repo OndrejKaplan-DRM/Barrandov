@@ -1,4 +1,5 @@
 // Povrch ze zaměřených ploch: silnice, chodníky, obrubníky a zeleň jako síť se skutečnými hranami, tři úrovně podrobnosti
+import { bloky, obal, pevna, slij } from './slij.js';
 import * as THREE from 'three';
 import * as A from './assets.js';
 import { mat, WX } from './spolecne.js';
@@ -90,6 +91,8 @@ export class Povrch {
     this.T = { tPB: { value: tb }, tPN: { value: tn }, tOd: { value: od }, tMT: { value: tabulka() } }; this.m = mat(this.U, PV, PF, this.T, { defines: { SHQ: this.q.shq } });
     const u8 = new Uint8Array(b); for (const [i, jj, o, y0, y1] of j.bunky) { const g = rozbal(u8, o), x = i * BUNKA, z = jj * BUNKA, m = new THREE.Mesh(geom(g), this.m); m.matrixAutoUpdate = false; m.matrix.makeScale(S3.x, S3.y, S3.z).setPosition(x, -32768 / 200, z); m.matrixWorld.copy(m.matrix); m.frustumCulled = false; m.renderOrder = 5; this.W.scene.add(m);
       const c = { i, j: jj, x, z, m, g: [null, null, m.geometry], l: 2, box: new THREE.Box3(new THREE.Vector3(x, y0 - 1.5, z), new THREE.Vector3(x + BUNKA, y1 + .5, z + BUNKA)), cx: x + 64, cz: z + 64, cy: (y0 + y1) / 2, d: 1e9 }; this.cells.set(i + ',' + jj, c); }
+    // vzdálená krajina: bloky 4 × 4 buněk v jedné dávce, dokud je celý blok v hrubé úrovni
+    this.dalka = bloky([...this.cells.values()], 4).map(L => { const box = obal(L), o = new THREE.Vector3(L[0].x, 0, L[0].z), m = pevna(slij(L.map(c => ({ g: c.g[2], M: c.m.matrix })), o), this.m, o, 5); m.visible = false; this.W.scene.add(m); return { L, box, m }; });
     return this;
   }
   // blok 2×2 buněk: podrobnější úrovně se stahují podle vzdálenosti
@@ -101,7 +104,7 @@ export class Povrch {
       if (c.b && d < D0 + 25 && !c.r) this.jemna(c); if (c.r && d > D0 * 1.6 + 60) { c.g[0]?.dispose(); c.g[0] = null; c.tin = c.gr = null; c.r = 0; this.onJemna?.(c, false); } const l = d < D0 && c.g[0] ? 0 : d < D1 && c.g[1] ? 1 : 2; if (l !== c.l) { c.l = l; c.m.geometry = c.g[l]; } }
     chce.sort((a, b) => a[0] - b[0]); for (const [, k] of chce) { if (n >= q.par + 1) break; if (this.bl.has(k)) continue; this.bl.set(k, undefined); n++; this.blok(k); }
   }
-  cull(fr) { for (const c of this.cells.values()) c.m.visible = fr.intersectsBox(c.box); }
+  cull(fr) { for (const b of this.dalka) { const v = fr.intersectsBox(b.box), celek = v && b.L.every(c => c.l === 2); b.m.visible = celek; for (const c of b.L) c.m.visible = v && !celek && fr.intersectsBox(c.box); } }
   // přesná výška na síti; bez podrobné úrovně null
   presne(x, z) {
     const c = this.cells.get(Math.floor(x / BUNKA) + ',' + Math.floor(z / BUNKA)); if (!c?.tin) return null; const g = c.tin, P = g.P, I = g.I, K = 32, u = (x - c.x) * 500, v = (z - c.z) * 500, s = BUNKA * 500 / K;

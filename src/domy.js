@@ -1,4 +1,5 @@
 // Domy: čistá geometrie, fasády počítané z tabulek (patra × sloupce oken, lodžie, barevná pole) – žádné fotografie
+import { bloky, obal, pevna, slij } from './slij.js';
 import * as THREE from 'three';
 import * as A from './assets.js';
 import { mat, HGLSL, WX } from './spolecne.js';
@@ -108,6 +109,7 @@ export class Domy {
       const ib = new THREE.InterleavedBuffer(P, 4); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('pid', new THREE.InterleavedBufferAttribute(ib, 1, 3)); g.setAttribute('uf', new THREE.BufferAttribute(f, 2)); g.setAttribute('nk', new THREE.BufferAttribute(n, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); { const c = new THREE.Vector3((x0 + x1) / 2 - i * BUNKA + 100, (y0 + y1) / 2 + 163.84, (z0 + z1) / 2 - jj * BUNKA + 100).multiplyScalar(200); g.boundingSphere = new THREE.Sphere(c, Math.hypot(x1 - x0, y1 - y0, z1 - z0) * 100); }
       const m = new THREE.Mesh(g, this.m); m.matrixAutoUpdate = false; m.matrix.makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(i * BUNKA - 100, -163.84, jj * BUNKA - 100); m.matrixWorld.copy(m.matrix); m.frustumCulled = false; m.renderOrder = 1; this.W.scene.add(m); this.b.push({ i, j: jj, m, g, box: new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)) });
     }
+    this.b = bloky(this.b, 2).map(L => { const o = new THREE.Vector3(L[0].i * BUNKA, 0, L[0].j * BUNKA), box = obal(L), g = slij(L.map(e => ({ g: e.g, M: e.m.matrix })), o); g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.center.sub(o); const m = pevna(g, this.m, o, 1); for (const e of L) { this.W.scene.remove(e.m); e.g.dispose(); } this.W.scene.add(m); return { i: L[0].i, j: L[0].j, m, g, box }; });
     return this;
   }
   cull(fr) { for (const e of this.b) e.m.visible = fr.intersectsBox(e.box); }

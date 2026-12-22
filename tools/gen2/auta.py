@@ -314,7 +314,7 @@ class Spara:
             o[i:i + 4000] = np.sqrt(D[j, k]) * np.where(self.d[k, 0] * p[j, k, 1] - self.d[k, 1] * p[j, k, 0] < 0, -1, 1)
         return o
 
-    def vyrizni(self, M, u, v, kde, w=.0045, mat=2, jen=None):
+    def vyrizni(self, M, u, v, kde, w=.0032, mat=2, jen=None):
         """u, v = souřadnice vrcholů v rovině čáry, kde = pole kladné tam, kde se spára smí kreslit."""
         M.rozdel(np.where(kde() > 0, self(u(), v()), 1.), None, jen)
         M.rozdel(np.minimum(w - np.abs(self(u(), v())), kde()), mat, jen)
