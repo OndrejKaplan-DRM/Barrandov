@@ -67,5 +67,5 @@ def uvitani():
         w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
         if w is None or w.get_name() != 'Barrandov': otevrit()
         start()
-    elif okno('Svět Barrandova ještě není postavený.\n\nPostavit ho teď? Naimportuje se asi 620 textur a 470 modelů; podle počítače to trvá zhruba 20 až 60 minut. Jde to přerušit a příště navázat.', unreal.AppMsgType.YES_NO) == unreal.AppReturnType.YES:
+    elif okno('Svět Barrandova ještě není postavený.\n\nPostavit ho teď? Naimportuje se asi 50 textur a 2 000 modelů; podle počítače to trvá zhruba 30 až 90 minut (odhad). Jde to přerušit a příště navázat.', unreal.AppMsgType.YES_NO) == unreal.AppReturnType.YES:
         postavit()

@@ -21,6 +21,7 @@ sys.path.insert(0, "/home/claude/barrandov/gen")
 import walls  # noqa: E402
 
 from budovy0 import nahore, orientuj, pudorys  # noqa: E402
+from volne_prizemi import steny_uzlu  # noqa: E402
 from spolecne import BUNKA, DATA, O, OUT, X0, X1, Z0, Z1, nacti, rucni_fasady, uloz, vystup  # noqa: E402
 
 W_ = "/home/claude/barrandov/web/data/"
@@ -246,9 +247,10 @@ class Otvory:
             self.V = pickle.load(f)["pruchody"]
         self.t = STRtree([v["plocha"] for v in self.V])
         self.n = 0
+        self.Z = []                                       # vyříznuté otvory pro ostění (stavby_uzly.py)
 
-    def useky(self, ex, nv, u0, u1, d):
-        """[(od, do, strop)] podél stěny; ex směr, nv normála ven, d vzdálenost roviny."""
+    def useky(self, ex, nv, u0, u1, d, zapis=False, cisla=False):
+        """[(od, do, strop)] podél stěny; ex směr, nv normála ven, d vzdálenost roviny. cisla: skutečné kraje a číslo průchodu."""
         nej = []
         for o in (.35, .8):
             q = [ex * u + nv * (d - o) for u in (u0, u1)]
@@ -259,6 +261,10 @@ class Otvory:
                         a = np.sort(shapely.get_coordinates(g) @ ex)
                         if not any(z == j and min(a[1], b1) - max(a[0], b0) > .5 * (a[1] - a[0]) for b0, b1, _, z in nej):
                             nej.append((a[0], a[1], self.V[j]["strop"], j))
+        if cisla:
+            return nej
+        if zapis:
+            self.Z += [(j, np.asarray(ex).tolist(), np.asarray(nv).tolist(), d, a, b, u0, u1, s) for a, b, s, j in nej]
         return [(a if a > u0 + .12 else u0 - 1, b if b < u1 - .12 else u1 + 1, s) for a, b, s, _ in nej]
 
     def v_otvoru(self, x, z, y):
@@ -386,7 +392,7 @@ def main():
         si.pridej(u[:, :3], u[:, 3:5], n3, DRUH["stena"], pid, inv.reshape(-1)[I])
         STENY.append((pid, int(b), np.float32(ex), np.float32([n3[0], n3[2]]), float(u0), float(sv), float(np.mean(q[:, 0] * n3[0] + q[:, 2] * n3[2])), np.float32(uv).reshape(-1, 3, 2)))
 
-    ndum = 0
+    ndum, vzhled = 0, {}                                 # vzhled domu pro stěny volného přízemí (volne_prizemi.py)
     roky = vystup("ruian_rok.pkl")                       # {dům: (rok dokončení, podlaží, bytů)} z RÚIAN
     novych = 0
     for n, k in enumerate(ids):
@@ -400,8 +406,14 @@ def main():
         r = np.random.RandomState(k % 2**31)
         kod = d["at"].get("KOD_label") or ""
         q = B[k] if k in ids_a else orientuj(B[k])[0]    # stěny modelu mimo sídliště míří většinou dovnitř
-        zd, stT, stN = walls.planes(q)
+        # roviny skládat blízko počátku: v souřadnicích UTM (5,5 milionu m) dá odchylka normály 0,0001 rozdíl vzdálenosti půl kilometru
+        # a jedna stěna se rozpadne na trojúhelníky (vlastní okna, trhlina u země)
+        po = np.array([*q.reshape(-1, 3)[:, :2].mean(0), 0.])
+        zd, stT, stN = walls.planes(q - po)
         zd = [z for w in zd for z in walls.split_runs(w)]
+        for z in zd:
+            z["tri"] = z["tri"] + po
+        stT = stT + po
         T3 = lambda t: np.stack([t[..., 0] - O[0], t[..., 2] - 300, O[1] - t[..., 1]], -1)
         vyska_d = float(q[..., 2].max() - q[..., 2].min())
         je_a = k in typ_b and k in bar
@@ -439,6 +451,7 @@ def main():
             druh, hlavni, styl, je_a, je_novy = "rucni", np.array(rucni[k]), STYL["omitka"], False, False
         ndum += 1
         mx = T.barva(hlavni)
+        vzhled[k] = (hlavni, styl, STD if je_novy else None)
         for iw, w in enumerate(zd):
             t = T3(w["tri"])
             n3 = np.array([w["n"][0], 0., -w["n"][1]])
@@ -537,7 +550,7 @@ def main():
                 bez_oken(hl, dvr, yp, P)
                 pid = T.panel(sir, y1 - y0, P, yp, nk, styl, hl, None, zakl=hlavni)
                 info.append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in hl]))
-            U = OT.useky(ex, np.array([n3[0], n3[2]]), u0, u1, float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))) if sir > .6 and y0 < g + 2 else ()
+            U = OT.useky(ex, np.array([n3[0], n3[2]]), u0, u1, float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), True) if sir > .6 and y0 < g + 2 else ()
             if U:
                 t = OT.vyrizni(t, ex, np.array([n3[0], n3[2]]), U)
                 if not len(t):
@@ -579,7 +592,7 @@ def main():
     print("domy", ndum, "panelů", T.npan, "%.0f s" % (time.time() - t0), flush=True)
     # C: nové domy bez 3D modelu
     dmp = np.load(DATA + "vysky_dmp_05m.npy", mmap_mode="r")
-    nov = 0
+    nov, novostavby = 0, []
     for p in dumy:
         if p.area < 9 or strecha_g.contains(p.centroid) or not (X0 + 3 < p.bounds[0] and p.bounds[2] < X1 - 3 and Z0 + 3 < p.bounds[1] and p.bounds[3] < Z1 - 3):
             continue
@@ -604,6 +617,8 @@ def main():
         druh = "bytovy" if velky else "rd" if p.area > 55 and h - g > 3.2 else "garaz"
         hlavni = (np.array([[.78, .77, .74], [.62, .61, .58], [.72, .66, .55]][r.randint(3)]) if velky else OMITKY[r.randint(len(OMITKY))]) * r.uniform(.92, 1.04)
         STD = raz_noveho(r, T, hlavni, np.hypot(c.x + 1100, c.y - 330) < 95) if velky else None
+        vzhled[900000 + nov] = (hlavni, STYL["omitka"], STD)
+        novostavby.append((900000 + nov, p))
         ci = (int(c.x // BUNKA), int(c.y // BUNKA))
         si = cell[ci]
         q = p.simplify(.05)
@@ -640,7 +655,7 @@ def main():
                     nad_zemi(O_, yp, P, h, (a + b) / 2, ex, L)
                     pid = T.panel(L, h - g + .8, P, yp, nk, 0, O_, None, zakl=hlavni)
                 xyz = np.array([[pa[0], h, pa[1]], [pb[0], h, pb[1]], [pb[0], g - .8, pb[1]], [pa[0], g - .8, pa[1]]])
-                U = OT.useky(ex, nv, u0, u0 + L, float(pa @ nv)) if L > .6 else ()
+                U = OT.useky(ex, nv, u0, u0 + L, float(pa @ nv), True) if L > .6 else ()
                 if U:
                     t = OT.vyrizni(xyz[[[0, 2, 1], [0, 3, 2]]], ex, nv, U)
                     if len(t):
@@ -652,6 +667,11 @@ def main():
                 info.append(dict(b=k, w=0, pid=pid, u0=u0, ex=ex.tolist(), n=nv.tolist(), d=float(pa @ nv), y1=h, g=g, sir=L, P=P, yp=yp, nk=nk, A=0, okna=[o[:9] for o in O_]))
         strechy.append(dict(p=q, y=h, b=k, c=ci, a=p.area > 60, hl=T.barva(hlavni)))
     print("stěn s otvorem v přízemí", OT.n)
+    ids_v = ids + [k for k, _ in novostavby]
+    P_v = np.array(list(P3) + [p for _, p in novostavby], object)
+    hotove = steny_uzlu(OT, T, cell, STENY, vzhled, DRUH, NOVY, BUNKA, (ids_v, P_v, STRtree(P_v)))
+    print("volná přízemí se stěnami domu", len(hotove), "z", len(OT.V))
+    uloz("otvory.pkl", dict(otvory=OT.Z, steny=hotove))
     pred = len(lodz)
     lz = np.array(lodz)
     nad = lz[:, 1] > zem(lz[:, 0] + np.sin(lz[:, 3]) * 1.2, lz[:, 2] + np.cos(lz[:, 3]) * 1.2) - .3

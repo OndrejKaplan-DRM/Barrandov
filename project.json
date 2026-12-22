@@ -1,24 +1,20 @@
 {
   "name": "Barrandov",
   "id": "barrandov",
+  "version": "2.0.0",
   "stage": "S2",
-  "author": "Claude",
-  "repo": "https://github.com/OndrejKaplan-DRM/barrandov",
-  "distribution": "private",
-  "ai": {
-    "tools": [
-      "Claude"
-    ],
-    "models": [],
-    "tokens": "neznámé"
+  "author": "Ondřej Kaplan",
+  "repo": "https://github.com/OndrejKaplan-DRM/Barrandov",
+  "distribution": "public",
+  "license": "MIT",
+  "ai": { "tools": ["Claude"], "models": ["Claude (Anthropic)"], "tokens": "neznámé" },
+  "env": { "BARRANDOV_DATA": "stažené podklady", "BARRANDOV_OUT": "mezivýsledky světa", "BARRANDOV_WEB": "vyrobená data aplikace", "BARRANDOV_UE": "projekt Unreal" },
+  "profiles": {
+    "usporna": { "stroj": "Lenovo T460, Intel HD 520", "cil_ms": 33 },
+    "stredni": { "stroj": "notebook s Iris Xe nebo starší GTX", "cil_ms": 25 },
+    "vysoka": { "stroj": "RTX 2060 a vyšší", "cil_ms": 16 },
+    "ultra": { "stroj": "RTX 4070 a vyšší", "cil_ms": 16 }
   },
-  "env": {},
-  "profiles": {},
-  "budgets": {},
-  "std": {
-    "stage": "S2",
-    "type": "app",
-    "std_version": "1.3.0"
-  },
-  "version": "0.1.0"
+  "budgets": { "draw_calls_low": 600, "tris_low_k": 1500 },
+  "std": { "stage": "S2", "type": "app", "std_version": "1.3.0", "src_dirs": ["src", "tools", "shell"], "dist_dirs": ["dist"] }
 }

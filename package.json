@@ -1,0 +1,15 @@
+{
+  "name": "barrandov",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Chodicí a jezdicí 3D model pražského sídliště Barrandov z otevřených dat",
+  "license": "MIT",
+  "author": "Ondřej Kaplan",
+  "type": "module",
+  "scripts": {
+    "build": "python3 tools/sestav.py",
+    "test": "node test/hra.mjs usporna pohyb,cas,ui",
+    "kontrola": "python3 tools/uzly/kontrola.py",
+    "program": "npm --prefix shell ci && npm --prefix shell run dist:win"
+  }
+}

@@ -51,28 +51,47 @@ def main():
             continue
         videno.add(q["adresa"])
         adr.append((x, z, m.group(1).replace("č.p.", "").strip() or m.group(4), m.group(2), m.group(3) or "", m.group(4)))
+    def zapusteni(i, u):
+        """Vede poloha u do výklenku nebo podloubí? → (hloubka k zadní stěně, střed dveří, číslo)."""
+        for x0, x1, _, j in OT.useky(ex[i], n[i], u0[i], u0[i] + L[i], d[i], cisla=True):
+            v = OT.V[j]
+            if v["druh"] not in ("vyklenek", "podloubi") or not x0 - .6 < u + u0[i] < x1 + .6 or x1 - x0 < 1.1:
+                continue
+            uu = float(np.clip(u + u0[i], x0 + .85, x1 - .85)) if x1 - x0 > 1.8 else (x0 + x1) / 2
+            q = ex[i] * uu + n[i] * d[i]
+            r = shapely.intersection(shapely.LineString([q + n[i] * .4, q - n[i] * 9]), v["plocha"])
+            r = [g for g in shapely.get_parts(r) if g.geom_type == "LineString" and shapely.distance(g, shapely.Point(*q)) < .7]
+            if r:
+                D = float(max(((q - c) @ n[i]) for g in r for c in shapely.get_coordinates(g)))
+                if .3 < D < 8:
+                    return D, uu - u0[i], j
+        return None
     out, dv = [], defaultdict(list)
     obs = defaultdict(list)
     bez = se_schody = 0
+    zap = defaultdict(int)
     for x, z, ul, cp, co, cast in adr:
         p = np.array([x, z])
         k = st.query(shapely.Point(x, z).buffer(17))
         best = None
         for i in k:
             u = float(np.clip((p - a[i]) @ ex[i], .9, L[i] - .9)) if L[i] > 1.9 else L[i] / 2
-            for x0, x1, _ in OT.useky(ex[i], n[i], u0[i], u0[i] + L[i], d[i]):   # v otvoru průchodu dveře nejsou: nejbližší místo vedle
+            zp = zapusteni(i, u)
+            for x0, x1, _ in () if zp else OT.useky(ex[i], n[i], u0[i], u0[i] + L[i], d[i]):   # v otvoru průchodu dveře nejsou: nejbližší místo vedle
                 if x0 - .95 < u + u0[i] < x1 + .95:
                     m = [v - u0[i] for v in (x0 - 1., x1 + 1.) if .9 < v - u0[i] < L[i] - .9]
                     u = min(m, key=lambda v: abs(v - u)) if m else None
                     break
             if u is None:
                 continue
+            if zp:
+                u = zp[1]
             q = a[i] + ex[i] * u
             dist = float(np.hypot(*(q - p)))
             if dist > 16:
                 continue
             w = I[i]
-            sc = dist
+            sc = dist - 3 * (zp is not None)
             por = None
             for j in tp.query(shapely.Point(*q).buffer(4.2)):
                 c = np.array(pr[j].centroid.coords[0])
@@ -98,12 +117,13 @@ def main():
                 sc += 30
             if any(abs(v[0] - q[0]) + abs(v[1] - q[1]) < 3.2 for v in obs[w["b"]]):
                 sc += 6
+            zp = zapusteni(i, u)
             if best is None or sc < best[0]:
-                best = (sc, i, u, q, por)
+                best = (sc, i, u, q, por, zp)
         if best is None or best[0] > 14:
             bez += 1
             continue
-        _, i, u, q, por = best
+        _, i, u, q, por, zp = best
         w = I[i]
         vys = w["y1"] - w["g"]
         typ = 0 if vys > 9 else 1
@@ -131,14 +151,21 @@ def main():
         if prah + 2.3 > w["y1"]:
             prah, stup = g, 0
         obs[w["b"]].append(q)
+        if zp and typ == 0 and (por or .7 < zp[0] < 1.3):       # panelák: podesta a stříška před stěnou, dveře o kus vzadu
+            typ, hl = 3, zp[0]
+        elif zp:                                                # dveře v zadní stěně podloubí nebo výklenku
+            typ, q, prah, stup, hl = 2, q - n[i] * (zp[0] - .02), OT.V[zp[2]]["pata"], 0, zp[0]
+            v = OT.V[zp[2]]
+            prah = max(prah, float(zem(*(q + n[i] * .5))) + (.12 if v["povrch"] == "chodnik" else 0.))
+        zap[typ] += 1
         out.append([round(float(q[0]), 2), round(float(q[1]), 2), round(prah, 2), round(float(np.arctan2(n[i][0], n[i][1])), 3), typ, cp, co, ul, int(w["b"]), stup, round(hl, 2), round(sv, 2), cast])
-        dv[w["b"], w["pid"]].append((round(u, 2), 1.3 if typ == 0 else .75, round(w["y1"] - prah - (2.95 if typ == 0 else 2.45), 2)))
+        dv[w["b"], w["pid"]].append((round(u, 2), 1.3 if typ in (0, 3) else .75, round(w["y1"] - prah - (2.95 if typ in (0, 3) else 2.45), 2)))
     UL = sorted({o[7] for o in out})
     C = sorted({o[12] for o in out})
     V = [o[:7] + [UL.index(o[7]), o[8], o[9], o[10], o[11], C.index(o[12])] for o in out]
     json.dump(dict(ulice=UL, casti=C, v=V), open(W_ + "vchody.json", "w"), ensure_ascii=False, separators=(",", ":"))
     uloz("dvere.pkl", {(I_["b"], round(I_["u0"], 1), round(I_["d"], 1)): dv[I_["b"], I_["pid"]] for I_ in I if (I_["b"], I_["pid"]) in dv})
-    print("adres", len(adr), "vchodů", len(out), "se schody", se_schody, "bez stěny", bez, "části", C, os.path.getsize(W_ + "vchody.json") // 1024, "kB")
+    print("adres", len(adr), "vchodů", len(out), "se schody", se_schody, "bez stěny", bez, "druhy", dict(zap), "části", C, os.path.getsize(W_ + "vchody.json") // 1024, "kB")
 
 
 if __name__ == "__main__":

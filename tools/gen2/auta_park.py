@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 import shapely
 
-from spolecne import OUT, T, X0, Z0
+from spolecne import OUT, T, X0, Z0, vystup
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 B = dict(bila=(232, 232, 230), strib=(178, 184, 188), seda=(112, 116, 120), tmava=(52, 56, 62), cerna=(24, 26, 30), cervena=(196, 40, 34), modra=(48, 84, 150), svmodra=(128, 158, 190), zelena=(48, 128, 70), tzel=(28, 52, 48), hneda=(74, 58, 54), bezova=(206, 200, 184), oranz=(220, 92, 34), tmodra=(28, 38, 62))
@@ -41,6 +41,10 @@ def main():
         t = tr[np.clip(((j - Z0) * 2).astype(int), 0, tr.shape[0] - 1), np.clip(((i - X0) * 2).astype(int), 0, tr.shape[1] - 1)]
         mekko += np.isin(t, [T[k] + 1 for k in ("trava", "les", "pole", "hriste", "dum", "voda", "piskoviste")])
     print("aut mimo zpevněný povrch vynecháno", int((mekko >= 3).sum()))
+    if os.path.exists(OUT + "stani.pkl"):                # auta v řadách srovnat do stání (stani.py)
+        for i, (p, d) in vystup("stani.pkl").items():
+            A["x"][i], A["n"][i] = round(p[0] * 10), round(-p[1] * 10)
+            A["a"][i] = int(round(np.arctan2(-d[1], d[0]) % (2 * np.pi) / (2 * np.pi) * 255))
     out = [A[mekko < 3].tobytes()]
     n = 0
     for k, (uhel, svisle, podel) in AUTA.items():

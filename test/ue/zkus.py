@@ -1,5 +1,5 @@
 """Projde celou stavbu a minutu simulace proti náhražce modulu unreal; hlásí neexistující jména a špatné typy."""
-import sys, os, time, math; os.environ['UE_PROJEKT'] = '/home/claude/ue/BarrandovUE'; sys.path[:0] = ['/home/claude/barrandov/test/ue/mock', '/home/claude/ue/BarrandovUE/Content/Python']
+import sys, os, time, math; os.environ['UE_PROJEKT'] = '/home/claude/ue/BarrandovUE'; sys.path[:0] = ['/home/claude/repo/Barrandov/test/ue/mock', '/home/claude/ue/BarrandovUE/Content/Python']
 import unreal; rychle = '--rychle' in sys.argv
 import barrandov as b; from barrandov import stavba, nabidka, geometrie, textury, spolecne
 if rychle:

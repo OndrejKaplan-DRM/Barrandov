@@ -2,7 +2,9 @@
 import numpy as np
 import schodiste
 import shapely
+from volne_prizemi import nacti_vchody, sirka_vrat, useky_sten, zadni_stena
 from shapely import STRtree
+from spolecne import vystup
 
 YO = .12                                                 # chodník a trávník leží v síti povrchu o obrubník výš než výškové pole
 BETON, SVETLY, TMAVY, KOV = (172, 168, 159), (190, 186, 176), (128, 125, 118), (92, 98, 102)
@@ -249,23 +251,18 @@ class Uzly:
 
     # --- průchody, průjezdy a podloubí ---
     def pruchody(self):
+        """Strop, sloupy a svítidla volných přízemí; stěny jsou fasády domu (volne_prizemi.py), tady jen tam, kde se dům nenašel."""
         G = self.G
-        for v in self.R["pruchody"]:
-            f = v["plocha"]
-            f = max(shapely.get_parts(f), key=lambda g: g.area)
-            hr = shapely.union_all([shapely.LineString(h) for h in v["hrany"]])
+        OT = vystup("otvory.pkl")
+        for j, v in enumerate(self.R["pruchody"]):
+            f, useky = useky_sten(v)
             yz, ys = v["pata"], v["strop"]
             G.sv = {"podloubi": 150, "vyklenek": 165, "pruchod": 105, "prujezd": 120}[v["druh"]]
             G.b((206, 202, 192), "hladka").deska(f, lambda x, z: np.full(np.shape(x), ys - .001))
-            zdi = shapely.difference(f.exterior, hr.buffer(.09))
-            zdi = shapely.line_merge(zdi) if zdi.geom_type == "MultiLineString" else zdi
-            nova = v["obrys"].area > 260
-            for l in shapely.get_parts(zdi):
-                if l.geom_type != "LineString" or l.length < .12:
-                    continue
-                P = shapely.get_coordinates(l)
-                for a, b in zip(P[:-1], P[1:]):
-                    self.stena(a, b, f, yz, ys, v, nova)
+            if j not in OT["steny"]:
+                for a, b, _ in useky:
+                    self.stena(a, b, f, yz, ys, v, v["obrys"].area > 260)
+            hr = shapely.union_all([shapely.LineString(h) for h in v["hrany"]])
             for q in self.sloupy(v, f, hr):
                 G.b((150, 147, 140), "beton").kvadr([q[0], yz - .6, q[1]], [1, 0], .38, ys - yz + .6, .38)
                 self.S.prekazka(np.array([[q[0] - .19, q[1] - .19], [q[0] + .19, q[1] - .19], [q[0] + .19, q[1] + .19], [q[0] - .19, q[1] + .19], [q[0] - .19, q[1] - .19]]), yz - 1, ys)
@@ -274,7 +271,59 @@ class Uzly:
                 G.sv = 255
                 G.b((255, 246, 228), "svitidlo").kvadr([m.x, ys - .09, m.y], [1, 0], .5, .08, .5, dno=True)
             G.sv = 255
-        print("průchodů a podloubí", len(self.R["pruchody"]))
+        print("průchodů a podloubí", len(self.R["pruchody"]), "ostění", self.osteni(OT["otvory"], OT["steny"]), "dveří ve výklencích", self.dvere_vyklenku())
+
+    def osteni(self, Z, barvy):
+        """Ostění otvoru ve stěně v barvě domu: zakryje spáru mezi stěnou a vnitřkem průchodu (3D model a obrys z mapy se liší o centimetry)."""
+        Z = sorted(Z, key=lambda z: -z[3])
+        hotovo, n = [], 0
+        for j, ex, nv, d, a, b, u0, u1, ys in Z:
+            if b - a < .8 or any(j == q[0] and np.dot(nv, q[1]) > .97 and min(b, q[3]) - max(a, q[2]) > .4 and abs(d - q[4]) < 1.2 for q in hotovo):
+                continue
+            hotovo.append((j, nv, a, b, d))
+            ex, nv = np.array(ex), np.array(nv)
+            yz, G = self.R["pruchody"][j]["pata"], self.G
+            P = lambda u, o, y: [ex[0] * u + nv[0] * (d + o), y, ex[1] * u + nv[1] * (d + o)]
+            G.sv = 190
+            G.b(tuple(int(c * .93) for c in barvy.get(j, (172, 168, 160))), "hladka")
+            s = .17 if self.R["pruchody"][j]["sirka"] > .78 else .09        # ústupek pod arkýřem má jen tenkou hranu
+            o = .02 if s > .1 else .0
+            for u, kraj in ((a - .04 + s / 2, a > u0 + .12), (b + .04 - s / 2, b < u1 - .12)):
+                if kraj:
+                    G.kvadr(P(u, o - .29, yz - .6), ex, s, ys - yz + .6, .60)
+            G.kvadr(P((a + b) / 2, o - .29, ys - s * .6), ex, b - a, s * .6 + .03, .60, dno=True)
+            n += 1
+        self.G.sv = 255
+        return n
+
+    def dvere_vyklenku(self):
+        """Výklenek bez adresního vchodu má v zadní stěně provozní dveře, jinak by to byla slepá díra."""
+        vch, n = nacti_vchody(), 0
+        for v in self.R["pruchody"]:
+            f, U = useky_sten(v)
+            i = zadni_stena(v, f, U, vch)
+            if i is None:
+                continue
+            a, b, q = U[i]
+            s, d = (a + b) / 2, np.array([-q[1], q[0]])
+            yz, h, G = v["pata"], min(2.08, v["strop"] - v["pata"] - .12), self.G
+            A = lambda u, o, y: [s[0] + d[0] * u + q[0] * o, y, s[1] + d[1] * u + q[1] * o]
+            G.sv = 150
+            w = sirka_vrat(v, float(np.hypot(*(b - a))))
+            if w:                                        # sekční vrata s prolisy po půl metru a proskleným pásem
+                hv, bv = min(3.4, v["strop"] - yz - .14), [(168, 172, 174), (120, 126, 130), (186, 182, 172)][n % 3]
+                G.b((70, 74, 78), "kov").ctyr(A(-w / 2 - .07, .012, yz), A(w / 2 + .07, .012, yz), A(w / 2 + .07, .012, yz + hv + .07), A(-w / 2 - .07, .012, yz + hv + .07))
+                m = max(4, int(round(hv / .5)))
+                for q_ in range(m):
+                    y0, y1 = yz + hv * q_ / m + .012, yz + hv * (q_ + 1) / m
+                    G.b(bv if q_ != m - 2 else (46, 54, 60), "kov" if q_ != m - 2 else "hladka").ctyr(A(-w / 2, .035, y0), A(w / 2, .035, y0), A(w / 2, .035, y1), A(-w / 2, .035, y1))
+                n += 1
+                continue
+            for u0, u1, y0, y1, o, barva in ((-.54, .54, 0, h + .06, .012, (92, 96, 99)), (-.47, .47, .03, h, .03, [(74, 84, 88), (112, 116, 118), (96, 72, 54)][n % 3]), (.33, .37, .95, 1.12, .06, (196, 198, 200))):
+                G.b(barva, "kov").ctyr(A(u0, o, yz + y0), A(u1, o, yz + y0), A(u1, o, yz + y1), A(u0, o, yz + y1))
+            n += 1
+        self.G.sv = 255
+        return n
 
     def stena(self, a, b, f, yz, ys, v, nova):
         """Zeď přízemí za podloubím; u delších obchodních a bytových domů s výkladci a dveřmi."""

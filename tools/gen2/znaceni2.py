@@ -3,6 +3,7 @@ import sys
 
 import numpy as np
 import shapely
+from scipy.linalg import solve_banded
 from shapely import STRtree
 from shapely.geometry import LineString, Polygon, box
 
@@ -17,8 +18,37 @@ def smer(p):
     return d / max(np.linalg.norm(d), 1e-9)
 
 
-def vycisti(C, R):
-    """Drobky z aut a stínů pryč: barvy jen tam, kde dávají smysl, krátké čárky jen v řadě s jinými."""
+def vyhlad(p, l, mez=.2):
+    """Čára z letecké fotky se vlní podle stínů a zrnitosti; skutečná je rovná nebo plynulý oblouk.
+
+    Whittakerovo vyhlazení druhou diferencí: co nejhladší, dokud se čára nikde nehne o víc než mez."""
+    t = np.array([p[0], p[-1]])
+    if l.length < 16:
+        c = shapely.get_coordinates(shapely.segmentize(l, .5))
+        m = c.mean(0)
+        d = np.linalg.svd(c - m)[2][0]
+        d = d if d @ smer(p) > 0 else -d
+        if np.abs((c - m) @ np.array([-d[1], d[0]])).max() < mez:
+            u = (c - m) @ d
+            return LineString([m + d * u.min(), m + d * u.max()])
+    q = shapely.get_coordinates(shapely.line_interpolate_point(l, np.linspace(0, l.length, max(4, int(l.length / .5)))))
+    n = len(q)
+    D2 = np.diff(np.eye(3), 2, axis=0)[0]
+    for lam in (4000., 1200., 300., 60., 8.):
+        A = np.zeros((5, n))                             # pásová matice I + λ·D2ᵀD2
+        for i in range(3):
+            for j in range(3):
+                k = np.arange(n - 2)
+                A[2 + i - j, k + j] += lam * D2[i] * D2[j]
+        A[2] += 1
+        x = solve_banded((2, 2), A, q)
+        if np.hypot(*(x - q).T).max() < mez or lam == 8.:
+            break
+    return LineString(x).simplify(.015) if np.isfinite(x).all() else LineString(t)
+
+
+def vycisti(C, R, parkoviste):
+    """Drobky z aut a stínů pryč: barvy jen tam, kde dávají smysl, krátké čárky jen v řadě s jinými, na parkovišti jen stání a řady."""
     hr = shapely.get_parts(shapely.boundary(shapely.get_parts(R)))
     us = np.concatenate([np.stack([c[:-1], c[1:]], 1) for c in (shapely.get_coordinates(h) for h in hr)])
     t = STRtree(shapely.linestrings(us))
@@ -37,8 +67,13 @@ def vycisti(C, R):
     m = (i != j) & (np.abs((D[i] * D[j]).sum(1)) > .985) & (np.abs(L[i] - L[j]) < .35 * L[i]) & (pod < 1.2) & (pri > 1.6) & (pri < 3.4)
     np.add.at(rada, i[m], 1)                             # souběžné čáry parkovacích stání
     out = []
+    tp = STRtree(parkoviste)
+    na_park = np.zeros(len(C), bool)
+    na_park[tp.query(shapely.points(S), predicate="within")[0]] = True
     for k, (p, s, b) in enumerate(C):
         if b == "modra" and L[k] < 5:
+            continue
+        if na_park[k] and L[k] < 12 and not rada[k]:           # osamělá čárka mezi auty je odlesk nebo střecha, ne stání
             continue
         if b == "zluta":
             if kr[k] > 1.4:
@@ -115,6 +150,7 @@ def main():
     for a in range(len(pr)):
         G.setdefault(kor(a), []).append(pr[a])
     out, vprechodu, prech = [], np.zeros(len(A), bool), []
+    tpk = STRtree(np.array([s[2] for s in S if s[0] == "parkoviste"], object))
     for g in G.values():
         if len(g) < 3:
             continue
@@ -125,6 +161,9 @@ def main():
         t /= np.linalg.norm(t)
         n = np.array([-t[1], t[0]])
         c0 = np.median(mid[g], 0)
+        if len(tpk.query(shapely.Point(c0), predicate="within")):   # „zebra“ na parkovišti jsou čáry stání mezi auty
+            vprechodu[g] = True
+            continue
         u = (mid[g] - c0) @ n
         v0 = np.array([((A[k]["p"] - c0) @ t).min() for k in g])
         v1 = np.array([((A[k]["p"] - c0) @ t).max() for k in g])
@@ -201,19 +240,14 @@ def main():
             hot |= {ia, ib}
             zm = True
         C = [c for c in C if c]
-    C = vycisti(C, R)
+    C = vycisti(C, R, np.array([s[2] for s in S if s[0] == "parkoviste"], object))
     # vyrovnat: rovné čárky jako úsečky, dlouhé jako hladká čára
     n = {}
     for p, s, b in C:
         l = LineString(p)
         r = l.simplify(.09)
         if len(r.coords) > 2:
-            q = shapely.get_coordinates(shapely.segmentize(l, .5))
-            w = min(9, len(q) // 2 * 2 - 1)
-            if w >= 3:
-                v = np.pad(q, ((w // 2, w // 2), (0, 0)), mode="reflect", reflect_type="odd")
-                q = np.stack([np.convolve(v[:, i_], np.ones(w) / w, "valid") for i_ in (0, 1)], 1)
-            r = LineString(q).simplify(.03)
+            r = vyhlad(p, l)
         elif l.length < 3.4 and l.length > 2.6:          # běžná délka čárky 3 m
             c, d = (p[0] + p[-1]) / 2, smer(p)
             r = LineString([c - d * 1.5, c + d * 1.5])

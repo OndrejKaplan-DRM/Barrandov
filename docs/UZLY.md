@@ -9,7 +9,7 @@ najdi.py      kde: hledá uzly ve 4 zdrojích (3D mosty, technická mapa, OSM, R
 spis.py       spis uzlu: ortofoto | technická mapa se skrytými hranami | terén a vrstevnice | řezy | uliční snímky
 posudky.json  co rozhodl člověk nebo AI při pohledu na spis (vynechat, výška, druh fasády) i s důvodem
 resic.py      geometrie všech uzlů → plochy.pkl (povrch na zemi), reseni.pkl, web/data/uzly.json
-kontrola.py   7 měřitelných pravidel, návratový kód 1 při porušení
+kontrola.py   9 měřitelných pravidel, návratový kód 1 při porušení; -v vypíše i místa v kulisách
 ```
 `python3 spis.py most:1000163`, přehled `python3 spis.py prehled list.jpg id id …`. Skript sám žádný jazykový model nevolá: počítá, skládá
 spisy a hlídá pravidla. Posouzení spisu dělá ten, kdo s nástrojem pracuje (Claude, člověk), a jeho závěr se ukládá do `posudky.json`,
@@ -32,14 +32,18 @@ takže další běh rozhoduje stejně.
 | garáže, trafostanice, kůlny | druh podle RÚIAN, čelo podle toho, kam vede cesta; vrata běžných rozměrů, za vraty není okno | `gen2/drobne.py` |
 | výdejní boxy, čerpací stanice, stání na vozíky, přístřešky | běžné rozměry výrobků, bez značek | `gen2/drobne.py` |
 | velké garáže a protihlukové stěny | tvar podle uličních snímků; garáž s auty na střeše je sjízdná plocha | `gen2/velke.py`, `gen2/auta_park.py` |
+| zastávka K Barrandovu | textilní plachta z výškového modelu, sloupy a lana | `gen2/velke.py` `membrana` |
 | nové ulice (2,7 km) a chodníky (5 km) | OSM potvrzené ortofotem tam, kde technická mapa ještě kreslí staveniště | `doplnky.py` |
 
 ## Pravidla kontroly
 vozovka pod mostem má dvě napojení · světlá výška · rozměry stupňů · auta po vozovce a plynule · předměty mimo schody a rampy ·
-vchody dosažitelné z terénu · rampy podchodů vycházejí na povrch.
+vchody dosažitelné z terénu · rampy podchodů vycházejí na povrch · stěny domů míří ven · na mostech nerostou stromy.
+
+Meze nejsou nulové tam, kde se zdroje rozcházejí o decimetry (stupně 12 ze ~450, vchody 5 z 2 305). Kulisy za hranicí oblasti (x ≥ 1 240 m) se počítají zvlášť.
 
 ## Poučení
 - Než se začne kreslit, zeptat se u každé vrstvy: **je to pohled shora, nebo stav na zemi?** Rastr výšek, třídy povrchu, značení i stromy
   musí každý použít tu správnou (`plochy0.pkl` shora, `plochy.pkl` na zemi). Koruny stromů se hledají z pohledu shora, jinak se mostovka tváří jako strom.
 - Stěny 3D modelu města mimo sídliště míří normálou dovnitř (2 728 domů). Pozná se to paritou průsečíků paprsku (`budovy0.orientuj`).
+- Strop průchodu se srovnává s podlahou prvního patra domu nad ním (`resic.stropy_podle_pater`), jinak rám zakryje spodek oken.
 - Lávka jen pro pěší je v grafu cest obyčejná hrana: chodec potřebuje výšku z mostovky (`pe[5]`), ne z terénu.

@@ -37,9 +37,10 @@ async function zkus(win, log) {
   const stav = await js(`(async () => { const B = window.__B; B.step = () => {}; await new Promise(r => setTimeout(r, 1200));
     B.env.setLocal(2026, 5, 18, 17.2); B.env.jump = true; B.cam.position.set(-160, 75, 130); B.cam.lookAt(60, 5, -150); B.cam.updateMatrixWorld();
     for (let i = 0; i < 4; i++) { B.frame(.1, .1); await new Promise(r => setTimeout(r, 1500)); }
-    const p = B.r.domElement.toDataURL('image/jpeg', .9);
+    B.frame(.1, .1); const p = B.r.domElement.toDataURL('image/jpeg', .9); // ve stejné úloze, dokud je obraz v paměti
     return { p, kvalita: B.q.id, volani: B.r.info.render.calls, trojuhelniku: B.r.info.render.triangles, obal: !!window.obal }; })()`);
   fs.writeFileSync(kam, Buffer.from(stav.p.split(',')[1], 'base64')); delete stav.p;
+  if (fs.statSync(kam).size < 20000) log.push({ uroven: 'error', text: 'snímek je prázdný' });
   const chyby = log.filter((l) => l.uroven === 'error');
   fs.writeFileSync(kam.replace(/\.\w+$/, '') + '.json', JSON.stringify({ electron: process.versions.electron, nactenoMs: nacteno, stav, chyby, log: log.slice(-30) }, null, 1));
   app.exit(chyby.length ? 1 : 0);

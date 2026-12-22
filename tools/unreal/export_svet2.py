@@ -193,6 +193,8 @@ def domy():
         if not len(T):
             continue
         g = shapely.union_all(shapely.set_precision(T, .002), grid_size=.002)
+        if g.is_empty or g.area < 1e-3:
+            continue
         c = shapely.get_coordinates(g.centroid)[0]
         m = bod(c[0], c[1])
         ij = (int(m[0] // BUNKA), int(m[2] // BUNKA))

@@ -1,6 +1,6 @@
 # Barrandov pro Unreal Engine 5
 
-Stejný svět jako ve verzi pro prohlížeč, ale kreslený Unrealem: Lumen, Nanite, objemové mraky a mlha, skutečné stíny lamp a slunce. Dodávají se data a program, který si svět v editoru sám postaví.
+Stejný svět jako ve verzi 2 pro prohlížeč (4,5 × 2,8 km, domy jako čisté tvary s otvory oken, mosty, podchody a průchody), ale kreslený Unrealem: Lumen, Nanite, objemové mraky a mlha, skutečné stíny lamp a slunce. Dodávají se data a program, který si svět v editoru sám postaví.
 
 **Poctivě předem:** Unreal jsem k dispozici neměla, takže projekt v něm ještě nikdy neběžel. Ověřila jsem, co šlo bez něj (oddíl Co je ověřené). Při prvním otevření se proto může něco nepovést. Stavba se u chyby nezastaví, zapíše ji a pokračuje; pošli mi pak soubory `Saved/Barrandov/vysledek.txt` a `zaznam.txt` a opravím to.
 
@@ -14,7 +14,7 @@ Stejný svět jako ve verzi pro prohlížeč, ale kreslený Unrealem: Lumen, Nan
 
 1. Rozbal zip do krátké cesty, třeba `C:\Barrandov`. Vznikne složka `BarrandovUE`.
 2. Otevři `BarrandovUE.uproject`. Když se editor zeptá na jinou verzi, vyber svoji (pravé tlačítko na souboru → Switch Unreal Engine version).
-3. Editor se zeptá, jestli má svět postavit. Potvrď. Importuje se asi 630 textur a 470 modelů, počítej s 20 až 60 minutami podle počítače (odhad). Jde to přerušit; příště se naváže.
+3. Editor se zeptá, jestli má svět postavit. Potvrď. Importuje se asi 50 textur a 2 000 modelů, počítej s 30 až 90 minutami podle počítače (odhad). Jde to přerušit; příště se naváže.
 4. Simulace se pak spustí sama. První minuty se ještě překládají shadery, obraz se postupně zlepšuje.
 
 ## Ovládání
@@ -29,9 +29,9 @@ Stejný svět jako ve verzi pro prohlížeč, ale kreslený Unrealem: Lumen, Nan
 
 | Složka | Obsah |
 |---|---|
-| `Zdroj/site` | terén, domy, vchody, koleje, zdi, semafory, vozidla, stromy, lidé (vlastní formát, cm, osy Unrealu) |
-| `Zdroj/tex` | fasády, zem, okolí, povrchy, oblečení, kosti postav (`kosti.exr`) |
-| `Zdroj/*.json` | síť ulic a chodníků, trať, jízdní řády, rozmístění, adresy 665 vchodů |
+| `Zdroj/site` | povrch se skutečnými obrubníky, domy s vyříznutými otvory oken, mosty, schodiště, podchody, zdi, koleje, vozidla, stromy, lidé (vlastní formát, cm, osy Unrealu) |
+| `Zdroj/tex` | materiály povrchů, okolí za hranicí oblasti, oblečení, kosti postav (`kosti.exr`) |
+| `Zdroj/*.json` | síť ulic a chodníků, trať, jízdní řády, rozmístění, adresy 2 305 vchodů |
 | `Content/Python/barrandov` | `stavba` (import), `materialy` a `shadery` (HLSL), `obloha`, `tramvaje`, `provoz`, `chodci`, `jadro` (běh), `nabidka` |
 
 Tramvaje a autobusy jedou podle jízdního řádu PID, auta podle modelu IDM se skutečnými přednostmi, chodci po skutečných chodnících. Postavy se hýbou přímo ve vertex shaderu z kostí uložených v textuře. V každém rozsvíceném okně je spočítaný pokoj. Semafory řídí v simulaci jednu křižovatku; na ostatních světla jen blikají oranžově a auta si dávají přednost podle značek.
@@ -39,8 +39,8 @@ Tramvaje a autobusy jedou podle jízdního řádu PID, auta podle modelu IDM se 
 ## Co je ověřené
 
 - Všechna volání Unrealu proti popisu jeho rozhraní pro Python (existence tříd, funkcí, vlastností a výčtů). Geometry Script v tom popisu není, jeho funkce a parametry jsem porovnala s dokumentací Epicu.
-- Celá stavba a minuta simulace proti náhradnímu modulu: 0 chyb, 2,57 milionu trojúhelníků, 1 770 assetů.
-- Geometrie, orientace stěn, UV a materiály vykreslené mimo Unreal; všech 32 shaderů se po převodu do GLSL přeložilo.
+- Celá stavba a minuta simulace (den, bouřka, sníh, noc, kabina, zrychlení) proti náhradnímu modulu: @@ZKOUSKA@@.
+- Geometrie, orientace stěn, UV a materiály vykreslené mimo Unreal; všechny shadery (@@SHADERY@@) se po převodu do GLSL přeložily.
 - Provoz: 16 běhů po 400 s se 160 auty. V patnácti se nic nezaseklo, v jednom se tvořila pomalá fronta, která se ale hýbala.
 
 Neověřené: skutečný překlad shaderů a import v enginu, vzhled světla, výkon na grafice, doba stavby.
@@ -58,10 +58,10 @@ Neověřené: skutečný překlad shaderů a import v enginu, vzhled světla, v�
 
 ## Zdroje a licence
 
-Skutečné jsou domy, fasády (letecké snímky 2023), ulice, koleje, zastávky, stromy a jízdní řád. Vchody stojí podle skutečných adres, jejich vzhled a některá přízemí (na snímcích je kryly stromy a auta) jsem dokreslila. Vymyšlené jsou auta a lidé, pokoje za okny, obsazenost a čísla vozů. Vozidla jsou vlastní tvary bez značek.
+Skutečné jsou půdorysy, výšky a patra domů, ulice a jejich povrch (technická mapa Prahy), koleje, mosty, schody, zastávky, stromy, adresy a jízdní řád. Okna, lodžie a barvy 404 domů sídliště jsou odečtené z leteckých snímků a srovnané do typových modulů; zbytek domů má okna dopočítaná podle druhu a počtu pater. Vymyšlené jsou auta a lidé, pokoje za okny, obsazenost a čísla vozů. Vozidla jsou vlastní tvary bez značek.
 
 - © ČÚZK: DMR 5G, DMP, Ortofoto ČR
-- datový podklad © IPR Praha, CC BY 4.0: 3D model a mesh, geoportalpraha.cz
+- datový podklad © IPR Praha, CC BY 4.0: 3D model a mesh, mosty 3D, technická mapa, geoportalpraha.cz
 - © OpenStreetMap contributors, ODbL: ulice, chodníky, koleje, adresy (z RÚIAN)
 - PID/ROPID: jízdní řády GTFS (platnost 21. 12. 2026 – 3. 1. 2027, použité celý rok)
 - Poly Haven (CC0): povrchy; EZ-Tree (MIT): stromy; Microsoft Rocketbox (MIT): postavy a pohyby

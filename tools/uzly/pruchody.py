@@ -8,6 +8,7 @@ import shapely
 from shapely import STRtree
 
 from mostni import jen_plochy
+from spolecne import X0, X1, Z0, Z1
 from zdroje import PODCHODNA, PRUCHOD, SLOUP
 
 NEJSIRSI = 5.5                                           # širší pás bez cesty a značky je spíš jádro domu než podloubí
@@ -104,7 +105,10 @@ def najdi(Z):
     Zn = Z.body.get(PODCHODNA, np.zeros((0, 3)))
     tZ = STRtree(shapely.points(Zn[:, 0], Zn[:, 1]))
     out = []
+    uvnitr = shapely.box(X0 + 4, Z0 + 4, X1 - 4, Z1 - 4)
     for k, d in enumerate(D):
+        if not uvnitr.contains(d):                       # na okraji modelu už není terén
+            continue
         i = tL.query(d.buffer(.15), predicate="intersects")
         c = [q for q in tC.query(d, predicate="intersects") if shapely.intersection(C[q][0], d).length > 2.5]
         if not len(i) and not c:

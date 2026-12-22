@@ -168,7 +168,7 @@ def main():
     kj, ki = kj[vy], ki[vy]
     dcc = dal(cesty)[kj, ki] / 2
     kx, kz, kv = X0 + (ki + rng.random(len(ki))) / 2, Z0 + (kj + rng.random(len(kj))) / 2, C2[kj, ki]
-    s = (dcc < 26) & (rng.random(len(kx)) < np.where(dcc < 9, .75, .35))
+    s = (dcc < 26) & (dcc > np.maximum(.25, .4 * kv)) & (rng.random(len(kx)) < np.where(dcc < 9, .75, .35))    # koruna keře nesahá přes chodník
     b = np.zeros(int(s.sum()), dtype=[("x", "<i2"), ("n", "<i2"), ("h", "u1"), ("t", "u1")])
     b["x"], b["n"], b["h"], b["t"] = np.round(kx[s] * 10), np.round(-kz[s] * 10), np.clip(np.round(kv[s] * 100), 50, 255), rng.integers(0, 256, int(s.sum()))
     b.tofile(W + "kere.bin")

@@ -21,7 +21,7 @@ import mostni
 import podchody
 import pruchody
 import schodiste
-from spolecne import KOD, rucni_fasady, uloz
+from spolecne import KOD, rucni_fasady, uloz, vystup
 from zdroje import OUT, UZLY, ZDE, Zdroje
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
@@ -73,6 +73,71 @@ def schody_do_terenu(R, P, dumy, vyska):
     return out, pod
 
 
+def ulomky(N, puvodni):
+    """Proužky užší než 12 cm, které zbyly po ořezech, dostanou druh souseda s nejdelší společnou hranicí.
+
+    Jinak z nich síť povrchu udělá obrubník napříč vozovkou (pod mostem přes Štěpařskou)."""
+    g = np.array([p for _, _, p in N], object)
+    uz = 2 * shapely.area(g) / np.maximum(shapely.length(g), 1e-9) < .12
+    P = {p.wkb for _, _, p in puvodni if 2 * p.area / max(p.length, 1e-9) < .12}
+    t = STRtree(g)
+    n = 0
+    for i in np.flatnonzero(uz):
+        if N[i][0] == "dum" or g[i].wkb in P:
+            continue
+        b = g[i].buffer(.04)
+        j = np.array([k for k in t.query(b, predicate="intersects") if not uz[k] and N[k][0] not in ("dum", "stavba")], int)
+        if not len(j):
+            continue
+        k = j[np.argmax(shapely.area(shapely.intersection(g[j], b)))]
+        N[i] = (N[k][0], N[k][1], g[i])
+        n += 1
+    return N, n
+
+
+WEB = "/home/claude/barrandov/web/data/"
+
+
+def stropy_podle_pater(V):
+    """Strop volného přízemí: u vchodu pod stříškou, jinak u podlahy prvního patra nad ním, ne uprostřed oken.
+
+    Bere patra z tabulky fasád a prahy z vchodů předchozího výpočtu domů; sousedící plochy mají strop společný."""
+    if not os.path.exists(OUT + "budovy.pkl"):
+        return 0
+    I = [w for w in vystup("budovy.pkl")["info"] if w["nk"] > 1 and 2.5 < w["P"] < 3.7 and w["sir"] > 2]
+    a = np.array([np.array(w["ex"]) * w["u0"] + np.array(w["n"]) * w["d"] for w in I])
+    b = a + np.array([w["ex"] for w in I]) * np.array([w["sir"] for w in I])[:, None]
+    t = STRtree(shapely.linestrings(np.stack([a, b], 1)))
+    with open(WEB + "vchody.json") as f:
+        E = [e for e in json.load(f)["v"] if e[4] in (0, 3)]
+    te = STRtree(shapely.points([[e[0], e[1]] for e in E]))
+    n = 0
+    for v in V:
+        h = shapely.union_all([shapely.LineString(q) for q in v["hrany"]])
+        e = te.query(h, predicate="dwithin", distance=.8)
+        if len(e) and v["plocha"].area < 14:             # panelový vchod: výklenek končí pod stříškou
+            v["strop"] = max(E[e[0]][2] + 2.57, v["ymax"] + 2.2)
+            n += 1
+            continue
+        C = []
+        for j in t.query(h, predicate="dwithin", distance=.6):
+            w = I[j]
+            fl = w["y1"] - w["yp"] - np.arange(w["nk"]) * w["P"]      # podlahy pater odshora
+            fl = fl[fl > v["ymax"] + (3.6 if v["druh"] == "prujezd" else 2.2)]
+            if len(fl):
+                C += [float(fl.min())] * max(1, int(shapely.intersection(shapely.LineString([a[j], b[j]]).buffer(.6), h).length))
+        if C and -1.5 < np.median(C) - .13 - v["strop"] < .6:
+            v["strop"] = float(np.median(C)) - .13
+            n += 1
+    P = np.array([v["plocha"] for v in V], object)
+    tp = STRtree(P)
+    for i, v in enumerate(V):                            # dvě plochy vedle sebe pod jedním domem: jeden strop
+        for j in tp.query(P[i], predicate="dwithin", distance=.35):
+            if j != i and abs(V[j]["strop"] - v["strop"]) < 1.2:
+                v["strop"] = V[j]["strop"] = max(min(v["strop"], V[j]["strop"]), v["ymax"] + 2.15, V[j]["ymax"] + 2.15)
+    return n
+
+
 def main():
     Z, J = Zdroje(), posudky()
     S, _ = Z.plochy
@@ -109,7 +174,9 @@ def main():
         c = shapely.get_coordinates(shapely.segmentize(shapely.union_all([shapely.LineString(h) for h in v["hrany"]]), 2.))
         y = vys(*c.T) + .12
         v["pata"] = float(np.median(y))
-        v["strop"] = max(v["pata"] + v["vyska"], float(y.max()) + 2.25)
+        v["ymax"] = float(y.max())
+        v["strop"] = max(v["pata"] + v["vyska"], v["ymax"] + 2.25)
+    zprava("stropů srovnaných podle pater", stropy_podle_pater(V))
 
     # --- podchody ---
     pod = []
@@ -188,6 +255,8 @@ def main():
     nove, m = doplnky.najdi(Z, N)
     zprava("nové plochy podle OSM a ortofota", len(nove), m)
     N = preloz(N, nove + prekr)
+    N, n = ulomky(N, S)
+    zprava("úzkých zbytků po ořezech připojeno k sousedům", n)
     uloz("plochy.pkl", N)
     cary += [z["g"].boundary for z in zap]
     pickle.dump(dict(mosty=mosty, podchody=pod, pruchody=V, ramena=ramena, podesty=podesty, vsechna_ramena=R, zaplaty=zap, vypln=vypln, bez_steny=bez, cary=cary, strechy=strechy), open(UZLY + "reseni.pkl", "wb"))

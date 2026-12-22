@@ -18,8 +18,12 @@ mat4x3 skin(){ float s=0.; mat4x3 m=mat4x3(0.); for(int i=0;i<NB;i++){ if(we[i]<
 #endif
  *we[i]; s+=we[i]; } return m*(1./max(s,.01)); }
 vec3 place(vec3 p){ p*=iQ.w; float a=cos(iP.w),b=sin(iP.w); return vec3(a*p.x+b*p.z,p.y,-b*p.x+a*p.z)+iP.xyz; }\n`;
-const PV = HGLSL + SK + /* glsl */`in vec3 nor; in vec2 uv2; out vec3 vP; out vec3 vN; out vec3 vU; out float vH; flat out float vS; uniform float uL; void main(){ mat4x3 m=skin(); vec3 p=m*vec4(pos4.xyz*2.18446,1.); vec3 n=mat3(m)*nor; vH=p.y; vP=place(p); float a=cos(iP.w),b=sin(iP.w); vN=vec3(a*n.x+b*n.z,n.y,-b*n.x+a*n.z); vU=vec3(uv2,uL+step(.5,pos4.w*32767.)); vS=fract(iP.w*17.13+uL*.37); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const PF = WX + /* glsl */`in vec3 vP; in vec3 vN; in vec3 vU; in float vH; flat in float vS; uniform sampler2DArray tP; void main(){ vec4 t=texture(tP,vU); bool hair=mod(vU.z,2.)>.5&&vU.x>.5; if(hair&&t.a<.5)discard; vec3 V=normalize(uCam-vP); vec3 N=normalize(vN); N=faceN(N,vP,V); Mat m; m.a=toLin(t.rgb)*.82; m.a=mix(vec3(dot(m.a,vec3(.3,.6,.1))),m.a,.68); m.n=N; m.r=.82; m.f0=.035; vec2 u=heroUv(vP); m.ao=(inHero(u)?textureLod(tAO,u,0.).r*.8+.2:1.)*mix(.55,1.,clamp(vH*1.1,0.,1.)); m.em=vec3(0); m.sh=1.; m.sss=hair?.3:.12; m.so=.05; m.a*=1.-.18*uWet; fin(lit(m,vP,V,vP.y-vH),vP,0.); }`;
+const PV = HGLSL + SK + /* glsl */`in vec3 nor; in vec2 uv2; out vec3 vP; out vec3 vN; out vec3 vU; out float vH; flat out float vS; uniform float uL; void main(){ mat4x3 m=skin(); vec3 p=m*vec4(pos4.xyz*2.18446,1.); vec3 n=mat3(m)*nor; vH=p.y; vP=place(p); float a=cos(iP.w),b=sin(iP.w); vN=vec3(a*n.x+b*n.z,n.y,-b*n.x+a*n.z); vU=vec3(uv2,uL+step(.5,pos4.w*32767.)); vS=fract(iQ.w*1371.3+uL*.377); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const PF = WX + /* glsl */`in vec3 vP; in vec3 vN; in vec3 vU; in float vH; flat in float vS; uniform sampler2DArray tP; void main(){ vec4 t=texture(tP,vU); bool hair=mod(vU.z,2.)>.5&&vU.x>.5; if(hair&&t.a<.5)discard; vec3 V=normalize(uCam-vP); vec3 N=normalize(vN); N=faceN(N,vP,V); vec3 c=pow(t.rgb,vec3(.8)); /* látky: černá v textuře je tmavší než skutečná tkanina; každý chodec má trochu jiný odstín oblečení */
+ if(!hair&&mod(vU.z,2.)<.5){ float rg=t.r/max(t.g,.01),gb=t.g/max(t.b,.01),sk=smoothstep(.36,.46,t.r)*smoothstep(1.1,1.18,rg)*(1.-smoothstep(1.9,2.3,rg))*smoothstep(1.,1.08,gb);
+  float q=fract(vS*7.31),h=(fract(vS*3.17)-.5)*1.5*smoothstep(.25,.55,abs(q-.5)*2.); vec3 k=vec3(.57735); vec3 e=c*cos(h)+cross(k,c)*sin(h)+k*dot(k,c)*(1.-cos(h));
+  e=max(e,0.)*mix(.9,1.3,fract(vS*11.7))+.05; c=mix(e,c,sk); }
+ Mat m; m.a=toLin(min(c,1.))*.72; m.a=mix(vec3(dot(m.a,vec3(.3,.6,.1))),m.a,.8); m.n=N; m.r=.82; m.f0=.035; vec2 u=heroUv(vP); m.ao=(inHero(u)?textureLod(tAO,u,0.).r*.8+.2:1.)*mix(.55,1.,clamp(vH*1.1,0.,1.)); m.em=vec3(0); m.sh=1.; m.sss=hair?.3:.12; m.so=.05; m.a*=1.-.18*uWet; fin(lit(m,vP,V,vP.y-vH),vP,0.); }`;
 export class People {
   constructor(B) { this.B = B; }
   async load() {
