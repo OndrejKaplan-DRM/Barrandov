@@ -1,1 +1,7 @@
-{}
+{
+  "D1": {
+    "reason": "Aplikace má jediný životní cyklus = stránka: posluchače vznikají jednou při startu, scéna se nikdy neruší a nezakládá znovu (změna kvality načte stránku znovu)",
+    "until": "2027-06-30",
+    "date": "2026-12-22"
+  }
+}

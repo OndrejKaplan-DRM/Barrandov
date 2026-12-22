@@ -1,0 +1,108 @@
+{
+ "miry": {
+  "cikcak kraje na 10 km": {
+   "hodnota": 0.561,
+   "jednotka": "",
+   "pravidlo": "obrubník je rovný nebo v oblouku"
+  },
+  "ostrůvků do 60 m2 ve vozovce": {
+   "hodnota": 189.0,
+   "jednotka": "",
+   "pravidlo": ""
+  },
+  "strom ve vozovce": {
+   "hodnota": 33.0,
+   "jednotka": " z 38099",
+   "pravidlo": ""
+  },
+  "lampy ve vozovce": {
+   "hodnota": 33.0,
+   "jednotka": " z 1310",
+   "pravidlo": ""
+  },
+  "skrine ve vozovce": {
+   "hodnota": 10.0,
+   "jednotka": " z 682",
+   "pravidlo": ""
+  },
+  "lavicky ve vozovce": {
+   "hodnota": 26.0,
+   "jednotka": " z 125",
+   "pravidlo": ""
+  },
+  "kose ve vozovce": {
+   "hodnota": 7.0,
+   "jednotka": " z 73",
+   "pravidlo": ""
+  },
+  "stozary ve vozovce": {
+   "hodnota": 4.0,
+   "jednotka": " z 193",
+   "pravidlo": ""
+  },
+  "jízdní dráhy s kolem mimo vozovku": {
+   "hodnota": 21.388,
+   "jednotka": " %",
+   "pravidlo": "0"
+  },
+  "zlomů výšky na 10 km": {
+   "hodnota": 5.927,
+   "jednotka": "",
+   "pravidlo": ""
+  }
+ },
+ "nalezy": {
+  "cikcak kraje vozovky": [
+   13,
+   3
+  ],
+  "ostrůvek bez opory ve snímku": [
+   47,
+   38
+  ],
+  "strom ve vozovce": [
+   18,
+   15
+  ],
+  "lampy ve vozovce": [
+   33,
+   0
+  ],
+  "skrine ve vozovce": [
+   10,
+   0
+  ],
+  "lavicky ve vozovce": [
+   26,
+   0
+  ],
+  "kose ve vozovce": [
+   7,
+   0
+  ],
+  "stozary ve vozovce": [
+   2,
+   2
+  ],
+  "kola mimo vozovku (pruh)": [
+   632,
+   61
+  ],
+  "kola mimo vozovku (oblouk křižovatky)": [
+   130,
+   4
+  ],
+  "vozidlo uvázlo": [
+   11,
+   0
+  ],
+  "zlom výšky vozovky": [
+   24,
+   12
+  ],
+  "příčný sklon vozovky": [
+   39,
+   24
+  ]
+ }
+}

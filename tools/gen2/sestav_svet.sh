@@ -1,7 +1,7 @@
 #!/bin/sh
 # Celý přepočet světa od zaměřených ploch po data aplikace (~18 min na dvou jádrech).
-# Předpoklad: stažená data, plochy.py, znaceni.py (surové čáry), fasady3.py, barvy.py.
-# OD=teren začne výškami kolem uzlů, OD=budovy až domy (když se mění jen domy, vchody a stavby).
+# Předpoklad: stažená data (docs/PODKLADY.md), surové čáry značení (znaceni.py a znaceni5.py vse, ~20 min), fasady3.py, barvy.py.
+# OD=uzly přeskočí třídění ploch, OD=teren začne výškami kolem uzlů, OD=budovy až domy (když se mění jen domy, vchody a stavby).
 # Každý krok píše do vlastního záznamu a při chybě se řetěz zastaví: další kroky by jinak tiše počítaly nad starými daty.
 cd "$(dirname "$0")" || exit 1
 Z=${TMPDIR:-/tmp}/krok.log
@@ -14,9 +14,16 @@ k() {
 }
 [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/uzly/uzly.json" ] || k python3 ../uzly/najdi.py
 if [ -z "$OD" ]; then
+  k python3 plochy.py              # technická mapa rozdělená zaměřenými hranami → plochy_tm.pkl
+  k python3 snimek_ploch.py        # co je na každém dílku vidět na snímcích
+  N=30 k python3 druhy.py          # druh dílku podle důkazů, nová zástavba a cesty → plochy0.pkl
+fi
+if [ -z "$OD" ] || [ "$OD" = uzly ]; then
   N=12 k python3 ../uzly/resic.py       # plochy0.pkl → plochy.pkl (povrch na zemi) a uzly/reseni.pkl
-  k python3 znaceni2.py            # čáry a přechody z letecké fotky, srovnané
+  k python3 sipky.py               # směrové šipky podle šablon
+  N=24 k python3 znaceni2.py       # čáry a přechody ze snímku 5 cm: řetězy s pravidelným vzorem
   k python3 stani.py               # čáry stání podle řad zaparkovaných aut
+  k python3 zastavky.py zalivy     # dlážděné zálivy autobusů
   k python3 vyska.py
   k python3 koleje.py
 fi
@@ -36,6 +43,7 @@ k python3 stavby.py
 k python3 stromy.py
 k python3 ../uzly/site.py
 k python3 ../uzly/predmety.py
+k python3 zastavky.py oznacniky
 MUZE=1 N=60 k python3 ../uzly/kontrola.py
 k python3 auta_park.py
 k python3 pocty.py

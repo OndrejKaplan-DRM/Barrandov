@@ -10,7 +10,8 @@ podle úkolu `ARCHITECTURE.md`, `docs/PODKLADY.md` (odkud jsou data a jak je st�
 
 ## Začátek a konec sešny
 1. Připoj `OndrejKaplan-DRM/STANDARDS` (`add_repo`, push) a naklonuj ho; nástroj `python3 <standards>/scripts/std.py`.
-2. `std session start "co dnes" --repo .` → práce → `std log exp|dec|bug|warn|win …` při události, ne na konci.
+2. `git config core.hooksPath tools/hooks` (uložení kódu bez nového záznamu v deníku neprojde).
+   `std session start "co dnes" --repo .` → práce → `std log exp|dec|bug|warn|win …` při události, ne na konci. Po každém hotovém kroku commit a push.
 3. Konec: `std session end "shrnutí"`, nové lekce do `.std/lessons.md`, aktualizuj `TODO.md`, spoj deník do
    `STANDARDS/denik/journal/barrandov.jsonl`, `std digest --global`, commit a push obou rep.
 4. Commituj a posílej často: kontejner se restartuje a co není v Gitu, je pryč.
@@ -23,7 +24,8 @@ podle úkolu `ARCHITECTURE.md`, `docs/PODKLADY.md` (odkud jsou data a jak je st�
 | Sestavení stránky a programu | `tools/sestav.py` → `dist/` |
 | Vývoz pro Unreal | `tools/unreal/`, projekt `unreal/BarrandovUE/` |
 | Program pro Windows (Electron) | `shell/`, sestavuje `.github/workflows/windows.yml` |
-| Zkoušky | `test/` |
+| Sondy (kontrola světa proti skutečnosti) | `tools/sondy/`, popis `docs/SONDY.md`, výsledky `docs/sondy/` |
+| Zkoušky | `test/`, svět `test/svet.py` |
 | Běhová data (nejsou v `main`) | větev `data` (jeden commit, přepisuje se) |
 | Pracovní podklady (GB, jen v kontejneru) | `$BARRANDOV_DATA`, výchozí `/home/claude/barrandov/data` |
 
@@ -37,7 +39,8 @@ Z = 100·y (cm). Vpravo od směru jízdy (dx, dz) je (−dz, dx). Instance: úhe
 
 ## Zkoušky
 `test/`: `h.mjs` (server a prohlížeč bez grafické karty), `v.mjs` (snímky z daných pohledů), `hra.mjs` (pohyb, čas, vůz, auto, tunel, rozhraní), `volani.mjs`
-(počet kreslení), `prof.mjs`. Změna vzhledu = snímek ze stejného místa před a po, a **podívat se na něj**. Změna světa = `tools/uzly/kontrola.py`.
+(počet kreslení), `prof.mjs`. Změna vzhledu = snímek ze stejného místa před a po, a **podívat se na něj**. Změna světa = `python3 test/svet.py`.
+V aplikaci: klávesa `J` zkopíruje odkaz na místo (`#m=x,y,z,směr,sklon`), `#dev` ukáže souřadnice a počty kreslení. Ondřej tak může poslat přesné místo chyby.
 
 ## Pravidla
 0. U každé vrstvy vědět, jestli popisuje **pohled shora**, nebo **stav na zemi** (pod mosty, v podchodech, v podloubí). Viz `docs/UZLY.md`.

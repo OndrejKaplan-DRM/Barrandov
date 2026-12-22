@@ -1,6 +1,8 @@
 """Technická mapa → čistá rovinná mozaika ploch: společné hranice, vyhlazené oblouky, bez třísek a děr.
 
-Výstup plochy0.pkl: seznam (třída, kód, polygon v souřadnicích scény x, z).
+Plochy technické mapy samy nestačí: jeden polygon „chodník“ (702) často zahrnuje i ulici s parkovištěm a obrubníky jsou jen v liniích.
+Zaměřené hrany komunikací a chodníků (71800, 81800, letecké snímky 99810, pomocné 99812) proto plochy dál dělí; co na dílku opravdu je,
+rozhodne druhy.py podle snímků a sítě ulic. Výstup plochy_tm.pkl: seznam (třída, kód, polygon v souřadnicích scény x, z, číslo původní plochy).
 """
 import sys
 import time
@@ -13,6 +15,8 @@ from shapely.geometry import Polygon, box
 from spolecne import KOD, X0, X1, Z0, Z1, nacti, scena, uloz
 
 ZDI = {61422: "opera", 71422: "opera", 81422: "opera", 76420: "opera", 71420: "opera", 61210: "zed", 71210: "zed", 81210: "zed", 91210: "zed"}
+
+DELI = {71800, 81800, 99810, 99812}                       # hrany komunikací, chodníků a cest, obrysy z leteckých snímků
 
 t0 = time.time()
 OKRAJ = 24.0
@@ -60,6 +64,27 @@ def cary(kody):
                 L.append(shapely.LineString(q))
                 K.append(k)
     return np.array(L, object), np.array(K)
+
+
+def dotahni(L, dosah=1.2):
+    """Volné konce čar dotáhnout k nejbližší jiné čáře, aby se dílky uzavřely."""
+    L = shapely.get_parts(shapely.line_merge(shapely.union_all(L, grid_size=.01)))
+    k = np.array([c for g in L for c in (np.asarray(g.coords)[0], np.asarray(g.coords)[-1])])
+    m = np.repeat(np.arange(len(L)), 2)
+    t = STRtree(L)
+    b = shapely.points(k)
+    i, j = t.query(b, predicate="dwithin", distance=dosah)
+    d = shapely.distance(b[i], L[j])
+    st = np.bincount(i[d < .006], minlength=len(k))
+    volne = st <= 1
+    ok = volne[i] & (j != m[i]) & (d >= .006)
+    i, j, d = i[ok], j[ok], d[ok]
+    o = np.lexsort((d, i))
+    p = o[np.r_[True, np.diff(i[o]) > 0]] if len(o) else o
+    q = shapely.line_interpolate_point(L[j[p]], shapely.line_locate_point(L[j[p]], b[i[p]]))
+    x = shapely.linestrings(np.stack([k[i[p]], shapely.get_coordinates(q)], 1))
+    print("volných konců", int(volne.sum()), "dotaženo", len(x), flush=True)
+    return np.concatenate([L, x[shapely.length(x) > .005]])
 
 
 def vyhlad(c):
@@ -112,7 +137,8 @@ def main():
     h = shapely.boundary(P)
     ZL, ZK = cary(ZDI)
     ZL = shapely.segmentize(ZL, 40)
-    U = shapely.union_all(np.concatenate([h, ZL, [RAM.boundary]]), grid_size=0.01)
+    DL, _ = cary(DELI)
+    U = shapely.union_all(np.concatenate([dotahni(np.concatenate([h, DL])), ZL, [RAM.boundary]]), grid_size=0.01)
     M = shapely.line_merge(U)
     G = shapely.get_parts(M)
     print("oblouků", len(G), "%.0f s" % (time.time() - t0), flush=True)
@@ -134,19 +160,21 @@ def main():
     i, j = tr.query(b, predicate="within")
     A = shapely.area(P)
     kod = np.zeros(len(F), int)
+    rodic = np.full(len(F), -1)
     best = np.full(len(F), np.inf)
     for a, c in zip(i, j):                      # při překryvu vyhrává menší plocha
         if A[c] < best[a]:
-            best[a], kod[a] = A[c], K[c]
+            best[a], kod[a], rodic[a] = A[c], K[c], c
     uvnitr = shapely.within(b, RAM)
-    F, kod = F[uvnitr], kod[uvnitr]
+    F, kod, rodic = F[uvnitr], kod[uvnitr], rodic[uvnitr]
+    delena = np.bincount(rodic[rodic >= 0], minlength=len(P)) > 1
     print("bez třídy", int((kod == 0).sum()), "%.0f m2" % shapely.area(F[kod == 0]).sum())
     # třísky a díry bez třídy přidej sousedovi s nejdelší společnou hranicí
     for kolo in range(4):
         a = shapely.area(F)
         o = shapely.length(shapely.boundary(F))
         tenka = 2 * a / np.maximum(o, 1e-6)
-        zle = (a < 0.35) | (tenka < 0.07) | (kod == 0) & (a < 400)
+        zle = (a < 0.35) | (tenka < 0.07) | (kod == 0) & (a < 400) | (rodic >= 0) & delena[rodic] & ((tenka < .24) | (a < .8))
         if not zle.any():
             break
         tr = STRtree(F)
@@ -175,15 +203,15 @@ def main():
             F[y] = max(shapely.get_parts(g), key=lambda q: q.area) if g.geom_type != "Polygon" else g
         zb = np.ones(len(F), bool)
         zb[list(hotovo)] = False
-        F, kod = F[zb], kod[zb]
+        F, kod, rodic = F[zb], kod[zb], rodic[zb]
         print("kolo", kolo, "třísek", int(zle.sum()), "sloučeno", len(hotovo), "%.0f s" % (time.time() - t0), flush=True)
         if not hotovo:
             break
     kod[kod == 0] = 402
-    S = [(KOD.get(int(k), "trava"), int(k), f) for k, f in zip(kod, F)]
-    uloz("plochy0.pkl", S)                              # pohled shora; plochy.pkl (povrch na zemi) skládá tools/uzly/resic.py
+    S = [(KOD.get(int(k), "trava"), int(k), f, int(r)) for k, f, r in zip(kod, F, rodic)]
+    uloz("plochy_tm.pkl", S)                            # druhy.py → plochy0.pkl (pohled shora); plochy.pkl (povrch na zemi) skládá tools/uzly/resic.py
     c = {}
-    for t, k, f in S:
+    for t, k, f, _ in S:
         c[t] = c.get(t, 0) + 1
     print(len(S), c, "%.0f s" % (time.time() - t0))
 

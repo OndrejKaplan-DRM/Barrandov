@@ -74,10 +74,9 @@ class Svet:
 
     @cached_property
     def stromy(self):
-        """x, z, výška, koruna podle web/data/stromy.bin."""
-        from struct import iter_unpack  # noqa: F401
-        d = np.fromfile(WEB + "stromy.bin", np.uint8)
-        return d
+        """Pole x, z, h (výška), r (koruna), k (jehličnan) podle web/data/stromy.bin."""
+        d = np.fromfile(WEB + "stromy.bin", np.dtype([("x", "<i2"), ("n", "<i2"), ("h", "u1"), ("r", "u1"), ("k", "u1"), ("t", "u1")]))
+        return dict(x=d["x"] / 10., z=-d["n"] / 10., h=d["h"] / 8., r=d["r"] / 20., k=d["k"], t=d["t"])
 
     @cached_property
     def orto(self):

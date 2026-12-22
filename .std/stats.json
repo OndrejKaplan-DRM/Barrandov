@@ -1,0 +1,27 @@
+{
+  "name": "Barrandov",
+  "version": "2.0.0",
+  "build_date": "2026-12-22T23:18",
+  "commit": "e98606f",
+  "commits": 18,
+  "first_commit": "2026-12-22T11:49:14+01:00",
+  "last_commit": "2026-12-22T22:02:07+01:00",
+  "history_complete": true,
+  "sessions": 1,
+  "journal_entries": 31,
+  "minutes_logged": 694,
+  "tests": 19,
+  "ai": {
+    "tools": [
+      "Claude"
+    ],
+    "models": [
+      "Claude (Anthropic)"
+    ],
+    "tokens": "neznámé"
+  },
+  "author": "Ondřej Kaplan",
+  "repo": "https://github.com/OndrejKaplan-DRM/Barrandov",
+  "license": "MIT",
+  "note": "Údaje, které nejde zjistit (tokeny, přesný čas modelu), jsou \"neznámé\"; nic se neodhaduje."
+}

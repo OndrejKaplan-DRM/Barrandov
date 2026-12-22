@@ -1,0 +1,20 @@
+{
+ "miry": {
+  "domů z mapy v oblasti": {
+   "hodnota": 1845.0,
+   "jednotka": "",
+   "pravidlo": ""
+  },
+  "chybějící zastavěná plocha": {
+   "hodnota": 49620.4,
+   "jednotka": " m2",
+   "pravidlo": "0"
+  }
+ },
+ "nalezy": {
+  "dům z mapy v modelu chybí": [
+   93,
+   0
+  ]
+ }
+}

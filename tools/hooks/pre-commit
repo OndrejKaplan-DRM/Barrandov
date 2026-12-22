@@ -1,0 +1,18 @@
+#!/bin/sh
+# Zábrana: kód se neuloží bez nového záznamu v deníku (.std/journal.jsonl) od posledního uložení.
+# Zapnout v každém klonu: git config core.hooksPath tools/hooks
+# Úprava pod rozlišovací schopností deníku (překlep, přejmenování): DENIK=drobnost git commit …
+git diff --cached --name-only | grep -qE '^(src|tools|test|shell|unreal)/' || exit 0
+[ -n "$DENIK" ] && exit 0
+python3 - "$(git log -1 --format=%ct 2>/dev/null || echo 0)" <<'P'
+import datetime, json, sys
+posl = 0
+for r in open(".std/journal.jsonl", encoding="utf-8"):
+    if r.strip():
+        posl = max(posl, datetime.datetime.fromisoformat(json.loads(r)["t"]).timestamp())
+if posl <= float(sys.argv[1]):
+    print("Uložení zastaveno: od posledního uložení není v deníku žádný záznam.\n"
+          "Zapiš, co se stalo:  std log exp|dec|bug|win|warn \"…\" --why \"…\" --repo .\n"
+          "Jde-li o drobnost:   DENIK=drobnost git commit …")
+    sys.exit(1)
+P

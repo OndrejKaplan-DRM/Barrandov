@@ -4,10 +4,14 @@ python3 tools/sestav.py [--data složka] [--cil dist]
 Data jsou mimo větev main (větev „data“); bez --data se bere pracovní složka.
 """
 import argparse
+import datetime
 import glob
+import hashlib
+import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 
 ZDE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -15,6 +19,25 @@ ZDE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STARE = re.compile(r"^(b_-?\d.*|[cmf]_-?\d.*|budovy.*|teren.*|zemA.*|zem\.json|fasA.*|detail\.webp|povrch\.bin.*|auta_nahled.*|.*\.bin)$")
 # názvy, které se skládají až za běhu
 SKLADANE = re.compile(r"^(s_|p_|pov|ring|lide|silueta|impostor|listi|mapa|zvuk|hrube)")
+
+
+def udaje(cil):
+    """Verze, čas a revize do okna o aplikaci (src/sestaveni.js → BUILD_INFO)."""
+    j = json.load(open(os.path.join(ZDE, "project.json"), encoding="utf-8"))
+    r = subprocess.run(["git", "-C", ZDE, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip() or "neznámá"
+    d = dict(verze=j["version"], cas=datetime.datetime.now().strftime("%-d. %-m. %Y %H:%M"), revize=r)
+    open(os.path.join(cil, "js", "sestaveni.js"), "w", encoding="utf-8").write("export const BUILD_INFO = %s;\n" % json.dumps(d, ensure_ascii=False))
+    return d
+
+
+def otisky(cil, d):
+    """BUILD.json: SHA-256 všech souborů, aby šlo poznat pozměněnou nebo neúplnou kopii."""
+    F = {}
+    for r, _, q in os.walk(cil):
+        for x in sorted(q):
+            p = os.path.join(r, x)
+            F[os.path.relpath(p, cil).replace(os.sep, "/")] = hashlib.sha256(open(p, "rb").read()).hexdigest()
+    json.dump(dict(d, soubory=F), open(os.path.join(cil, "BUILD.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
 
 
 def main():
@@ -33,6 +56,7 @@ def main():
     h = open(os.path.join(ZDE, "web", "index.html"), encoding="utf-8").read()
     h = re.sub(r'<script type="importmap">.*?</script>\n', "", h)      # adresa knihovny rovnou v modulech
     open(os.path.join(a.cil, "index.html"), "w", encoding="utf-8").write(h)
+    d = udaje(a.cil)
     kod = ""
     for f in glob.glob(os.path.join(a.cil, "js", "*.js")):
         s = open(f, encoding="utf-8").read()
@@ -48,6 +72,7 @@ def main():
             continue
         shutil.copy(os.path.join(a.data, f), os.path.join(a.cil, "data"))
         n += 1
+    otisky(a.cil, d)
     F = [(os.path.relpath(os.path.join(r, x), a.cil), os.path.getsize(os.path.join(r, x))) for r, _, q in os.walk(a.cil) for x in q]
     print("souborů", len(F), "z toho dat", n, "celkem %.1f MB" % (sum(s for _, s in F) / 1e6), "největší %s %.1f MB" % max(((f, s / 1e6) for f, s in F), key=lambda x: x[1]))
 
