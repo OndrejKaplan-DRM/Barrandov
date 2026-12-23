@@ -26,7 +26,7 @@ import { zivot } from './zivot.js';
 import * as A from './assets.js';
 const $ = s => document.querySelector(s);
 export const KVALITA = {
-  usporna: { name: 'Úsporná', tex: .5, aniso: 2, near: 95, par: 1, shadow: 1024, casc: [42, 170, 900], shEvery: [4, 60], shq: 1, clouds: 0, msaa: 0, ao: 0, ssr: 0, ringFine: false, dpr: .85, veg: .45, people: 120, cars: 60, grass: 0 },
+  usporna: { name: 'Úsporná', tex: .5, aniso: 2, near: 60, par: 1, shadow: 1024, casc: [42, 170, 900], shEvery: [4, 60], shStav: 45, shq: 1, clouds: 0, msaa: 0, ao: 0, ssr: 0, ringFine: false, dpr: .85, veg: .45, people: 120, cars: 60, grass: 0 },
   stredni: { name: 'Střední', tex: 1, aniso: 4, near: 170, par: 2, shadow: 1536, casc: [45, 190, 1100], shEvery: [2, 30], shq: 1, clouds: 1, msaa: 2, ao: 1, ssr: 0, ringFine: true, dpr: 1, veg: .75, people: 260, cars: 110, grass: .5 },
   vysoka: { name: 'Vysoká', tex: 1, aniso: 8, near: 260, par: 3, shadow: 2048, casc: [45, 200, 1200], shEvery: [1, 16], shq: 2, clouds: 2, msaa: 4, ao: 1, ssr: 1, ringFine: true, dpr: 1.25, veg: 1, people: 420, cars: 160, grass: 1 },
   ultra: { name: 'Ultra', tex: 1, aniso: 16, near: 380, par: 4, shadow: 3072, casc: [50, 230, 1400], shEvery: [1, 8], shq: 2, clouds: 2, msaa: 4, ao: 2, ssr: 1, ringFine: true, dpr: 1.75, veg: 1.35, people: 640, cars: 220, grass: 1.6 },

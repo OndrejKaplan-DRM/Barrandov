@@ -1,7 +1,8 @@
 """Povrch dětských hřišť a sportovišť podle snímku 5 cm → hriste_povrch.pkl [(materiál, Polygon)] a sporty.pkl [(Polygon, značky OSM, materiál)].
 
 Mapa zná jen „hřiště“ bez povrchu, proto býval všude zelený koberec – i na louce, na oválu a na písku. Povrch se čte z barvy: písek je světlý a teplý,
-tráva zelená, guma sytá, kačírek světlý a šedý, tartan a antuka červené. Stín a holé větve o povrchu nevypovídají, tam rozhoduje osvětlené okolí.
+tráva zelená, guma sytá, kačírek světlý a šedý, tartan a antuka červené. Stín a holé větve o povrchu nevypovídají, tam rozhoduje osvětlené okolí
+a letní snímek: šedá zem pod holým stromem, která je v létě zelená, není asfalt.
 Ohraničená sportoviště z OSM dostanou jeden povrch (značka surface, jinak barva středu) a obrys podle technické mapy, když tam totéž hřiště je.
 """
 import math
@@ -17,6 +18,7 @@ import geo  # noqa: E402
 
 import znaceni5 as Z5  # noqa: E402
 from spolecne import X0, X1, Z0, Z1, uloz, vystup  # noqa: E402
+from zelen_leto import orto10, vyhlad  # noqa: E402
 
 KROK = .10                                  # m na bod při třídění
 # střed barvy (a, b v Lab), tolerance a nejnižší jas
@@ -135,6 +137,14 @@ def tridit(p, tridy):
         if t in ("chodnik", "pisek"):
             w[l > 78] *= .3
         W.append(w)
+    q = orto10(x0, z0, l.shape[0], "l").astype(np.float32)
+    s = q.sum(2) + 1
+    leto = ((2 * q[..., 1] - q[..., 0] - q[..., 2]) / s > .055) & ((q[..., 0] - q[..., 2]) / s < .06)
+    if "chodnik" in tridy:
+        W[tridy.index("chodnik")][leto] = 0
+    if "guma_zelena" in tridy:                                      # umělý trávník je zelený celý rok: čáry a stíny na něm nejsou tráva
+        leto &= cv2.GaussianBlur(W[tridy.index("guma_zelena")].astype(np.float32), (0, 0), 25) < .12
+    W[tridy.index("trava")][leto & (np.max(W, 0) < .12)] = .3
     plat = np.max(W, 0) > .12
     V = np.zeros((*l.shape, len(tridy)), np.float32)
     for si, k in ((.35, 1.), (1.2, .12), (4., .012)):           # hranice určuje blízké okolí, díry ve stínu a pod stromy vzdálenější
@@ -160,7 +170,7 @@ def plochy(m, roh, p, i, nej):
         o.append(Polygon(c[:, 0] * KROK + roh + KROK / 2, [e * KROK + roh + KROK / 2 for e in d]).buffer(0))
     if not o:
         return []
-    g = shapely.union_all(o).buffer(.5).buffer(-1.).buffer(.5).simplify(.06)
+    g = vyhlad(shapely.union_all(o).buffer(.5).buffer(-1.).buffer(.5), .8).simplify(.06)
     g = shapely.intersection(g, p, grid_size=.005)
     return [x for x in shapely.get_parts(g) if x.geom_type == "Polygon" and x.area > nej]
 

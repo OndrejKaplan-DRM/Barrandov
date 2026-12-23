@@ -22,9 +22,12 @@ export function slij(D, o) {
     });
     G.setAttribute(jm, new THREE.BufferAttribute(A, n, a0.normalized));
   }
-  const I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let q = 0; for (const u of U) { I.set(u.R, q); q += u.R.length; }
+  const I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let q = 0; for (const u of U) { I.set(u.R, q); u.od = q; q += u.R.length; }
+  G.userData.casti = U.map(u => [u.od, u.R.length]);                                 // rozsahy indexů po položkách: jde z nich udělat výřez beze změny dat
   G.setIndex(new THREE.BufferAttribute(I, 1)); return G;
 }
+// výřez jedné položky slité sítě (sdílí data na grafice), s vlastní obalovou koulí pro ořez
+export function vyrez(G, k, koule) { const g = new THREE.BufferGeometry(); for (const n in G.attributes) g.setAttribute(n, G.attributes[n]); g.setIndex(G.index); g.setDrawRange(...G.userData.casti[k]); g.boundingSphere = koule; return g; }
 // pevná síť ve světě: bez automatických matic a ořezu, o to se stará volající
 export function pevna(G, m, o, poradi) { const e = new THREE.Mesh(G, m); e.matrixAutoUpdate = false; e.matrix.makeTranslation(o.x, o.y, o.z); e.matrixWorld.copy(e.matrix); e.frustumCulled = false; e.renderOrder = poradi; return e; }
 // seskupí položky s indexy buněk i, j do bloků n × n

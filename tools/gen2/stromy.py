@@ -111,7 +111,13 @@ def osy_cest(h, w):
         if e[2] != 2 and len(e[3]) > 1:
             q = np.array([[x, -n] for x, n in e[3]])
             cv2.polylines(o, [np.round((q - (X0, Z0)) * 2 * 16 - 8).astype(np.int32)], False, 1, 3, 8, 4)
-    for k in vystup("osy.pkl").values():                 # průjezdný průřez tramvaje mimo tunely: 2,5 m od osy
+    return o > 0
+
+
+def prujezd(h, w):
+    """Průjezdný průřez tramvaje mimo tunely (2,5 m od osy): odsud pryč i kmeny ze zaměření."""
+    o = np.zeros((h, w), np.uint8)
+    for k in vystup("osy.pkl").values():
         t = np.array([str(q) for q in k["t"]]) == "."
         z = np.r_[0, np.flatnonzero(t[1:] != t[:-1]) + 1, len(t)]
         for a, b in zip(z[:-1], z[1:]):
@@ -210,7 +216,7 @@ def main():
     uloz_json("stromy_rok.json", st)
     i, j = np.clip(((x - X0) * 2).astype(int), 0, w - 1), np.clip(((z - Z0) * 2).astype(int), 0, h - 1)
     # kmen nestojí na vozovce, na jejím obrubníku, v domě ani uprostřed cesty: posunout do nejbližší zeleně (do 3,5 m); zaměřené kmeny zůstávají
-    tvrde = voz | (m > 0)
+    tvrde = voz | (m > 0) | prujezd(h, w)
     zak = tvrde | np.isin(tr, [T[k] for k in ("chodnik", "zpevnena", "mlat", "hriste") if k in T]) | osy_cest(h, w)
     kraj = cv2.distanceTransform((~voz).astype(np.uint8), cv2.DIST_L2, 5) / 2
     d2, l, k = nejblizsi(~zak & (kraj > .8))

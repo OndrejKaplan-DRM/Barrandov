@@ -40,5 +40,5 @@ export class Balkony {
     this.D = { usporna: 130, stredni: 260, vysoka: 420, ultra: 650 }[W.q.id] || 260; W.domy.T.uBal.value = this.D;
   }
   stiny(sh) { for (const e of this.b) sh.scene.add(e.s); }
-  cull(fr, P) { for (const e of this.b) { const d = e.bx.distanceToPoint(P); e.m.visible = d < this.D && fr.intersectsBox(e.bx); e.s.visible = d < 90; } }
+  cull(fr, P) { for (const e of this.b) { const d = e.bx.distanceToPoint(P); e.m.visible = d < this.D && fr.intersectsBox(e.bx); e.s.visible = d < (this.W.q.shStav || 90); } }
 }
