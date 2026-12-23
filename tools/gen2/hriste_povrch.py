@@ -243,6 +243,7 @@ def main():
         nove = []
         for i, k in enumerate(tridy):
             for q in plochy(m, roh, p, i, NEJ.get(k, 9)):
+                k = "umela" if tridy is SPORT and k == "guma_zelena" else k       # zelený lem u velkého hřiště je umělý trávník, ne guma
                 nove.append((k, q))
                 podil[k] = podil.get(k, 0) + q.area
         for k, q in sorted(nove, key=lambda q: q[1].area):      # malé skvrny leží ve velkých
@@ -250,7 +251,7 @@ def main():
         dej("trava", p)
         sez.append((round(c.x), round(c.y), {k: round(v) for k, v in podil.items()}))
         if nahled:
-            BAR = dict(pisek=(60, 220, 255), trava=(60, 170, 60), guma_modra=(220, 120, 40), tartan=(40, 40, 220), guma_okr=(0, 130, 255), mlat=(255, 255, 255), guma_zelena=(160, 220, 60), antuka=(60, 110, 230),
+            BAR = dict(pisek=(60, 220, 255), trava=(60, 170, 60), guma_modra=(220, 120, 40), tartan=(40, 40, 220), guma_okr=(0, 130, 255), mlat=(255, 255, 255), guma_zelena=(160, 220, 60), antuka=(60, 110, 230), umela=(60, 220, 60),
                        chodnik=(150, 150, 150), bily=(255, 60, 255))
             f = min(3., 1500 / a.shape[0])
             y = cv2.resize(a, None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC)

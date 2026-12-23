@@ -206,7 +206,8 @@ def ploty():
     B, _ = cary({61423: ""})
     L = np.array(list(L), object)
     t = STRtree(L)
-    tb = STRtree([b for b in B if b.length > .1])
+    import brany
+    tb = STRtree([b for b in B if b.length > .1] + [shapely.LineString([g["a"], g["b"]]) for g in brany.nacti()])        # brány z mapy i ty, které přidal pristupy.py
     for h in HRANY:
         if h["y"] is not None:
             continue

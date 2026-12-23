@@ -23,6 +23,7 @@ import walls  # noqa: E402
 import rady  # noqa: E402
 from budovy0 import nacti_vse, nahore, orientuj, pudorys  # noqa: E402
 import zastavba  # noqa: E402
+from druh_stavby import Druhy  # noqa: E402
 from volne_prizemi import steny_uzlu  # noqa: E402
 from spolecne import BUNKA, DATA, O, OUT, X0, X1, Z0, Z1, nacti, rucni_fasady, uloz, vystup  # noqa: E402
 
@@ -173,9 +174,12 @@ def obecny(W, V, druh, r, patra=None, rada=None):
         P = V / nk
         yp = P
         sir, vys, dole, osa = 2.1, 1.7, .9, 2.7
+    elif druh == "hala" and V > 5.4 and W > 14 and r.rand() < .45:       # pásová okna pod střechou
+        P, yp, nk = V, V, 1
+        sir, vys, dole, osa = 3.2, .95, V - 2.05, 4.3
     else:
         return max(V, 2.5), V, 1, []
-    if rada and V > 2.6:
+    if rada and V > 2.6 and druh != "hala":
         P, yp, nk = radky(V, rada)
     if W < sir + .9 or V < 2.3:
         return P, yp, nk, []
@@ -407,7 +411,8 @@ def main():
         si.pridej(u[:, :3], u[:, 3:5], n3, DRUH["stena"], pid, inv.reshape(-1)[I])
         STENY.append((pid, int(b), np.float32(ex), np.float32([n3[0], n3[2]]), float(u0), float(sv), float(np.mean(q[:, 0] * n3[0] + q[:, 2] * n3[2])), np.float32(uv).reshape(-1, 3, 2)))
 
-    ndum, vzhled = 0, {}                                 # vzhled domu pro stěny volného přízemí (volne_prizemi.py)
+    ndum, vzhled, druhy_fasad = 0, {}, {}                                 # vzhled domu pro stěny volného přízemí (volne_prizemi.py)
+    DR = Druhy()
     roky = {**vystup("ruian_rok.pkl"), **zastavba.domy()[2]}                       # {dům: (rok dokončení, podlaží, bytů)} z RÚIAN
     novych = 0
     for n, k in enumerate(ids):
@@ -445,8 +450,10 @@ def main():
         else:
             hlavni = OMITKY[r.randint(len(OMITKY))] * r.uniform(.9, 1.05)
             styl = STYL["omitka"]
-        druh = "rd" if "rodinn" in kod else "chata" if "rekrea" in kod else "bytovy" if "bytov" in kod or "ubytov" in kod or "sociální" in kod else "garaz" if "garáž" in kod else "cinzovni" if "činžovní" in kod or "polyfunkční" in kod else "skola" if "škol" in kod or "klinik" in kod else "kancelar" if "kancel" in kod or "služby" in kod or "obchod" in kod or "strav" in kod else "hala" if "výrob" in kod or "sklad" in kod or "sport" in kod else ("rd" if p.area > 60 and vyska_d > 4.5 else "bouda")
-        if druh in ("hala", "bouda"):
+        druh = DR(kod, p, vyska_d, d["at"].get("POCET_PODLAZI"))[0]
+        if druh == "market":
+            hlavni, styl = np.array([[.68, .69, .70], [.60, .60, .58], [.52, .54, .56]][r.randint(3)]) * r.uniform(.95, 1.05), STYL["plech"]
+        elif druh in ("hala", "bouda"):
             hlavni = np.array([[.55, .56, .57], [.42, .45, .47], [.60, .58, .52], [.35, .30, .24]][r.randint(4)]) * r.uniform(.85, 1.1)
             styl = STYL["plech"] if druh == "hala" and p.area > 200 else STYL["omitka"]
         patra = d["at"].get("POCET_PODLAZI")
@@ -465,6 +472,7 @@ def main():
         if k in rucni:
             druh, hlavni, styl, je_a, je_novy = "rucni", np.array(rucni[k]), STYL["omitka"], False, False
         ndum += 1
+        druhy_fasad[k] = (druh, bool(je_a or druh == "rucni"), p)
         mx = T.barva(hlavni)
         vzhled[k] = (hlavni, styl, STD if je_novy else None)
         # stropy v jedné rovině kolem celého domu: řadu udává největší stěna, u domu složeného z hmot společná podlaha přízemí
@@ -599,7 +607,7 @@ def main():
                     pp = shapely.union_all(np.array([shapely.Polygon(x_[:, [0, 2]]).buffer(0) for x_ in q_], object), grid_size=.005)
                     for g_ in shapely.get_parts(pp):
                         if g_.geom_type == "Polygon" and g_.area > .05:
-                            strechy.append(dict(p=g_, y=float(q_[..., 1].mean()), b=k, c=ci, a=je_a or p.area > 220 or druh in ("bytovy", "hala", "skola", "kancelar"), hl=mx))
+                            strechy.append(dict(p=g_, y=float(q_[..., 1].mean()), b=k, c=ci, a=je_a or p.area > 220 or druh in ("bytovy", "hala", "market", "skola", "kancelar"), hl=mx))
             if (~rov).any():
                 q_ = t[~rov]
                 m_ = nn[~rov]
@@ -772,6 +780,7 @@ def main():
                 if q:
                     si.pridej(np.c_[q[0][:, 0], np.full(len(q[0]), s["y"]), q[0][:, 1]], q[0] - np.floor(q[0].min(0)), [0, 1, 0], DRUH["plocha"], bi, q[1])
     print("střechy", len(strechy), "s atikou", natik, "%.0f s" % (time.time() - t0), flush=True)
+    uloz("druhy_fasad.pkl", druhy_fasad)                 # druh stavby pro vrata hal a vchody obchodů (drobne.py)
     uloz("budovy.pkl", dict(info=info, lodz=np.array(lodz, np.float32), pal=np.array(T.pal), strechy=[(s["p"], s["y"], s["b"], s["a"]) for s in strechy]))
     vyvoz(T, cell, lodz)
     print("hotovo %.0f s" % (time.time() - t0))

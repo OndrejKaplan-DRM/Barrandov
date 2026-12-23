@@ -1,22 +1,62 @@
 {
  "miry": {
+  "domů z mapy v oblasti": {
+   "hodnota": 1845.0,
+   "jednotka": "",
+   "pravidlo": ""
+  },
+  "chybějící zastavěná plocha": {
+   "hodnota": 6588.085,
+   "jednotka": " m2",
+   "pravidlo": "0"
+  },
+  "střecha proti měření, medián": {
+   "hodnota": 0.217,
+   "jednotka": " m",
+   "pravidlo": "< 0,3"
+  },
+  "střech o víc než 1 m jinde": {
+   "hodnota": 3.019,
+   "jednotka": " %",
+   "pravidlo": ""
+  },
+  "výška domů proti měření do 0,5 m": {
+   "hodnota": 53.185,
+   "jednotka": " % plochy",
+   "pravidlo": "co nejvíc"
+  },
+  "výška domů proti měření do 1 m": {
+   "hodnota": 87.753,
+   "jednotka": " % plochy",
+   "pravidlo": ""
+  },
+  "sloupců lodžií": {
+   "hodnota": 1833.0,
+   "jednotka": "",
+   "pravidlo": ""
+  },
+  "sloupců lodžií s dírou": {
+   "hodnota": 0.0,
+   "jednotka": " %",
+   "pravidlo": "0"
+  },
   "domů s různou výškou podlaží": {
-   "hodnota": 17.263,
+   "hodnota": 0.0,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "domů s nenavazujícími řadami oken": {
-   "hodnota": 28.632,
+   "hodnota": 21.955,
    "jednotka": " %",
    "pravidlo": "ústupky a svah ano"
   },
   "oken": {
-   "hodnota": 41925.0,
+   "hodnota": 43056.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "oken přes sebe na 1000": {
-   "hodnota": 0.048,
+   "hodnota": 0.093,
    "jednotka": "",
    "pravidlo": "0"
   },
@@ -24,19 +64,63 @@
    "hodnota": 0.0,
    "jednotka": "",
    "pravidlo": "0"
+  },
+  "vchodů do domů s 5 a více podlažími": {
+   "hodnota": 406.0,
+   "jednotka": "",
+   "pravidlo": ""
+  },
+  "s okny nad vchodem": {
+   "hodnota": 84.483,
+   "jednotka": " %",
+   "pravidlo": "většina"
+  },
+  "se strojovnou nebo výlezem na střeše": {
+   "hodnota": 81.527,
+   "jednotka": " %",
+   "pravidlo": "většina"
+  },
+  "lomů a zubů na km obrysu": {
+   "hodnota": 5.323,
+   "jednotka": "",
+   "pravidlo": "0"
   }
  },
  "nalezy": {
-  "různá výška podlaží na domě": [
-   46,
-   36
+  "dům z mapy v modelu chybí": [
+   33,
+   0
+  ],
+  "střecha v jiné výšce": [
+   39,
+   0
+  ],
+  "na domě něco chybí": [
+   1120,
+   0
+  ],
+  "na domě něco přebývá": [
+   183,
+   0
   ],
   "řady oken sousedních stěn nenavazují": [
    128,
-   8
+   0
   ],
   "okna přes sebe": [
-   2,
+   4,
+   0
+  ],
+  "nad vchodem slepá stěna": [
+   63,
+   0
+  ],
+  "nad schodištěm není strojovna ani výlez": [
+   61,
+   0
+  ],
+  "zvlněný obrys domu": [
+   485,
    0
   ]
  }

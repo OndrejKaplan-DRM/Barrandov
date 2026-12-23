@@ -105,6 +105,11 @@ def main():
     t = STRtree(P)
     O = {k: [] for k in ("komin", "vylez", "antena", "parabola", "vzt", "hlavice2", "hlavice1", "hlavice2h", "hlavice1h")}
     videno = 0
+    vch = {}
+    with open(W_ + "vchody.json", encoding="utf-8") as f:
+        for v in json.load(f)["v"]:
+            if v[5]:                                     # jen vchody s číslem popisným, ne vedlejší dveře
+                vch.setdefault(v[8], []).append((v[0], v[1], v[3]))
     for i, (p, y, b, a) in enumerate(S):
         if p.area < 95:
             continue
@@ -143,6 +148,14 @@ def main():
             if vn.contains(shapely.Point(x, z)):
                 O[{1: "hlavice1", 2: "hlavice2", 3: "vzt"}[k] + ("h" if k < 3 and barva(x, z) else "")] += [round(float(x), 2), round(float(y), 2), round(float(z), 2), round(uh, 2)]
         videno += bool(hr)
+        for vx, vz, va in vch.get(b, ()) if h > 12 else ():         # výlez na střechu je nad schodištěm, pokud tam není strojovna výtahu
+            for hl in (4.6, 6., 3.4, 7.6):
+                x, z = vx - np.sin(va) * hl, vz - np.cos(va) * hl
+                if any(q_.distance(shapely.Point(x, z)) < 3. for q_, _ in vyssi if q_.area < 90):
+                    break                                # nad schodištěm stojí strojovna, výlez je v ní
+                if volno(x, z, .9):
+                    O["vylez"] += [round(float(x), 2), round(float(y), 2), round(float(z), 2), round(float(-np.arctan2(u[1], u[0])), 2)]
+                    break
         if h > 7 and a:
             s = -L / 2 + r.uniform(1.8, 3.2)
             k = 0
@@ -150,7 +163,7 @@ def main():
                 if not hr:
                     dej("komin", s, -W * .13 + r.uniform(-.2, .2))
                     dej("komin", s + r.uniform(.8, 1.4), W * .13 + r.uniform(-.2, .2))
-                if k % 3 == 1:
+                if k % 3 == 1 and not vch.get(b):
                     dej("vylez", s + 2.6, r.uniform(-.08, .08) * W, rr=.9)
                 if r.rand() < (.30 if h > 15 else .18):
                     dej("antena", s + 1.9, r.uniform(-.3, .3) * W)

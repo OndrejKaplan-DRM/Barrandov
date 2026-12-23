@@ -1,5 +1,5 @@
 #!/bin/sh
-# Celý přepočet světa od zaměřených ploch po data aplikace (~18 min na dvou jádrech).
+# Celý přepočet světa od zaměřených ploch po data aplikace (~50 min na dvou jádrech).
 # Předpoklad: stažená data (docs/PODKLADY.md), surové čáry značení (znaceni.py a znaceni5.py vse, ~20 min), fasady3.py, barvy.py.
 # OD=uzly přeskočí třídění ploch, OD=pesi navíc značení (vozovka se nezměnila), OD=teren začne výškami kolem uzlů, OD=budovy až domy (když se mění jen domy, vchody a stavby).
 # Každý krok píše do vlastního záznamu a při chybě se řetěz zastaví: další kroky by jinak tiše počítaly nad starými daty.
@@ -21,6 +21,8 @@ fi
 if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   k python3 teren_dnes.py          # výškopis opravený o dnešní stav: navážky, zářezy a dvory nových domů
   k python3 domy_dnes.py           # zastaralé domy z modelu města složené znovu podle měření, zbourané pryč
+  k python3 dvory.py               # dvory a odstavné plochy pod zaparkovanými auty
+  k python3 ostrovy.py             # trávníky a ostrůvky uvnitř vozovky, cesty bez asfaltu
   N=12 k python3 ../uzly/resic.py       # plochy0.pkl → plochy.pkl (povrch na zemi) a uzly/reseni.pkl
   N=6 k python3 pristupy.py        # chodníčky od vchodů k ulici, brány a branky v plotech
   if [ "$OD" != pesi ]; then
@@ -38,6 +40,8 @@ if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
 fi
 if [ "$OD" != budovy ]; then
   k python3 ../uzly/teren.py
+  [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/dlazba_rastr.npy" ] && k python3 dlazba.py -r || k python3 dlazba.py   # barva dlažby ze snímku
+  k python3 hriste_povrch.py       # písek, guma, tráva a tartan hřišť a sportovišť ze snímku
   k python3 povrchy.py
   k python3 tin.py vse
   k python3 exp_povrch.py tin

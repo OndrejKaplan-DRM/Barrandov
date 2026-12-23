@@ -10,6 +10,7 @@ import pickle
 import sys
 from collections import defaultdict
 
+import cv2
 import numpy as np
 import shapely
 from scipy.ndimage import gaussian_filter1d
@@ -964,6 +965,26 @@ def branky(casti, zed_=False):
     return o
 
 
+_VZ = []
+
+
+def zidka_vyska(P, nn):
+    """Výška volné zídky z modelu povrchu; None, když ji zakrývá zeleň nebo dům (okolí je taky vysoko)."""
+    if not _VZ:
+        from domy_dnes import povrch
+        H, Z = povrch()
+        D = H - Z
+        _VZ.extend([D, cv2.dilate(D, np.ones((2, 2), np.uint8))])
+    D, M = _VZ
+    u = np.linspace(0, len(P) - 1, max(3, len(P) * 4))
+    i = np.minimum(u.astype(int), len(P) - 2)
+    q, m = P[i] + (P[i + 1] - P[i]) * (u - i)[:, None], nn[i]
+    f = lambda A, c: A[np.clip(((c[:, 1] - Z0) * 2).astype(int), 0, A.shape[0] - 1), np.clip(((c[:, 0] - X0) * 2).astype(int), 0, A.shape[1] - 1)]
+    o = np.minimum(f(D, q + m * 1.6), f(D, q - m * 1.6))
+    h = f(M, q)[o < .5]
+    return float(np.clip(np.median(h), .25, 3.)) if len(h) > max(3, .3 * len(q)) and np.median(h) < 4 else None
+
+
 def ploty_a_zdi(T):
     """Ploty, zábradlí, svodidla a volné zdi z technické mapy."""
     L, K = cary({61209: "", 61530: "", 71522: "", 71540: "", 81214: ""})
@@ -1033,7 +1054,10 @@ def ploty_a_zdi(T):
         if druh == "zed" and np.median(v) < .4:          # volně stojící zídka
             if len(td.query(l, predicate="dwithin", distance=.3)):
                 continue
-            zed(P, np.minimum(a, b) - .3, rovna_koruna(P, np.maximum(a, b)) + (1.55 if int(P[0][0]) % 3 else .9), .28, (176, 170, 158), "beton")
+            vz = zidka_vyska(P, nn)
+            if vz is None:                               # koruny stromů měření zakrývají: u hřiště podezdívka plotu, jinde běžná zídka
+                vz = .3 if len(th.query(l, predicate="dwithin", distance=1.)) else .9
+            zed(P, np.minimum(a, b) - .3, rovna_koruna(P, np.maximum(a, b)) + vz, .28 if vz > .5 else .2, (176, 170, 158), "beton", rimsa=vz > .5)
             n += 1
         elif np.median(v) > .35:
             zed(P, np.minimum(a, b) - .3, rovna_koruna(P, np.maximum(a, b)) + .28, .32, (166, 161, 152), "kamen" if P[0][0] > 1380 and P[0][1] < -500 else "beton")

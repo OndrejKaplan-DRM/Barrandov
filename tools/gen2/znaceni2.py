@@ -175,6 +175,18 @@ def siroke(A):
     return pulky(B)
 
 
+def je_na_snimku(c, t, n, lo, hi, L):
+    """Střídají se na snímku světlé pruhy s asfaltem? (medián rozdílu jasu pruh − mezera, podíl pruhů světlejších než mezera)"""
+    import znaceni5 as Z5
+    m = max(1, int(round((hi - lo) / 1.)))
+    f = lambda u, v: Z5.orto5(*(c + n * u + t * v - .1), 4).reshape(-1, 3).mean(0)
+    jas = lambda B: np.array(B) @ (.114, .587, .299)
+    kr, V = (hi - lo) / m, (-L * .3, 0, L * .3)
+    B = jas([f(lo + i * kr, v) for i in range(m + 1) for v in V]).reshape(-1, 3)
+    G = jas([f(lo + (i + .5) * kr, v) for i in range(m) for v in V]).reshape(-1, 3)
+    return float(np.median(B) - np.median(G)), float((B[:-1] - G > 14).mean())
+
+
 def prechody(vse, R, S):
     """Zebry a šrafované stíny: rovnoběžné pruhy po metru; vrátí polygony pruhů, popis přechodů a které kousky os k nim patří."""
     A = siroke(vse)
@@ -210,7 +222,7 @@ def prechody(vse, R, S):
         G.setdefault(kor(a), []).append(pr[a])
     out, prech = [], []
     tpk = STRtree(np.array([s[2] for s in S if s[0] == "parkoviste"], object))
-    ul, sraf = Ulice(), 0
+    ul, sraf, falesne = Ulice(), 0, 0
     for g in G.values():
         if len(g) < 3:
             continue
@@ -272,6 +284,11 @@ def prechody(vse, R, S):
                     hi += 1
         if hi - lo < 3:
             continue
+        if not mapa:                                     # bez dokladu v mapě musí být pruhy opravdu vidět: rytmus holých stromů a panelů není zebra
+            kt, po = je_na_snimku(c0 + t * posun, t, n, lo * krok + faze, hi * krok + faze, L)
+            if kt < 20 or po < .55:
+                falesne += 1
+                continue
         for i_ in range(lo, hi + 1):
             out.append(("bila", pruh(i_)))
         cel = shapely.union_all(np.array([pruh(i_) for i_ in (lo, hi)], object)).convex_hull.buffer(.35)
@@ -280,7 +297,7 @@ def prechody(vse, R, S):
     if out:
         tt = STRtree(np.array([shapely.buffer(o[1], .16, quad_segs=2) for o in out] + [p[5] for p in prech], object))
         v[tt.query(shapely.points([a["p"][len(a["p"]) // 2] for a in vse]), predicate="within")[0]] = True
-    print("přechodů", len(prech), "šrafovaných stínů", sraf)
+    print("přechodů", len(prech), "šrafovaných stínů", sraf, "falešných zeber", falesne)
     return out, prech, v
 
 

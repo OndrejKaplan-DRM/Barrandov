@@ -95,7 +95,7 @@ def snizeni(x, z):
 
 VOZ = np.array([M["asfalt"], M["bila"], M["zluta"], M["modra"], M["trat_asfalt"]])
 MEKKE = {M[k] for k in ("trava", "louka", "les", "pole", "hlina", "tartan", "umela", "antuka", "pisek", "travnata_trat", "sterk", "mlat", "guma_modra", "guma_okr", "guma_zelena")}
-CEST = {M[k] for k in ("chodnik", "ikona", "parketa", "dlazdice", "beton", "kostky")}
+CEST = {M[k] for k in ("chodnik", "ikona", "parketa", "dlazdice", "beton", "kostky", "ruzova", "cervena")}
 
 
 def pl(g):
@@ -194,7 +194,7 @@ def sit(i, j, lod):
     G, Gm, ram = b
     cx, cz = i * BUNKA, j * BUNKA
     if lod == 2:                                        # z dálky: příbuzné povrchy spojit, drobné plochy připojit k sousedům
-        sk = {M["louka"]: M["trava"], M["travnata_trat"]: M["trava"], **{M[k]: M["chodnik"] for k in ("ikona", "parketa", "dlazdice", "tvarnice", "kostky", "hmat", "obrubnik", "lem")}, M["trat_asfalt"]: M["asfalt"], M["koleje_panel"]: M["beton"], M["koleje_kostky"]: M["kostky"]}
+        sk = {M["louka"]: M["trava"], M["travnata_trat"]: M["trava"], **{M[k]: M["chodnik"] for k in ("ikona", "parketa", "dlazdice", "tvarnice", "kostky", "hmat", "obrubnik", "lem", "ruzova", "cervena")}, M["trat_asfalt"]: M["asfalt"], M["koleje_panel"]: M["beton"], M["koleje_kostky"]: M["kostky"]}
         Gm = np.array([sk.get(int(m), int(m)) for m in Gm])
         for mez in (6., 25.):
             G = [pl(shapely.union_all(G[Gm == m], grid_size=SLAB)) for m in np.unique(Gm)]
@@ -352,7 +352,7 @@ def smer_dlazby(t):
     """Natočení dlažby: směr nejbližší dlouhé hrany vlastní plochy (stupně 0–180)."""
     I, W, mt = t["I"], t["W"], t["mt"]
     out = np.zeros(len(I), np.uint8)
-    dl = np.isin(mt, [M["ikona"], M["parketa"], M["dlazdice"], M["kostky"], M["obrubnik"], M["lem"], M["beton"], M["hmat"], M["tvarnice"], M["koleje_kostky"], M["koleje_panel"]])
+    dl = np.isin(mt, [M["ikona"], M["parketa"], M["ruzova"], M["cervena"], M["dlazdice"], M["kostky"], M["obrubnik"], M["lem"], M["beton"], M["hmat"], M["tvarnice"], M["koleje_kostky"], M["koleje_panel"]])
     if not dl.any():
         return out
     gt = STRtree(t["G"])

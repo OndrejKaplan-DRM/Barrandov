@@ -78,34 +78,42 @@ def vzorky(e, p):
     k[(k == 2) & (podil < np.where(e > 0, .62, .35))] = 0   # hladký flíček v křoví není zem
     stavba = np.zeros(e.shape, np.uint8)                 # staveniště: haldy a jámy tam za rok nebudou
     for d in vystup("nove_domy.pkl"):
-        if d["druh"] != "rd":
-            malba(stavba, d["p"], 1, 90)
+        if d["druh"] != "rd" and d["p"].area > 150:      # dokončené domy a obchody mají kolem hotový terén
+            malba(stavba, d["p"], 1, 90 if d["druh"] in ("byty", "stavba") and (d.get("rok") or 2025) >= 2024 else 20)
     k[(stavba > 0) & (np.abs(e) > 1.2) & (k != 1)] = 0   # hotový chodník nebo ulice vedle staveniště platí
     k[k == 3] = 1
-    return k, m, podil
+    return k, m, podil, stavba
 
 
-def membrana(V, zname, uroven=0):
+def pruchod(X, W, kriz):
+    """Průměr čtyř sousedů, který neprochází přes domy (W = 0): dvůr nad garáží a ulice pod domem mají každý svou výšku."""
+    return cv2.filter2D(X * W, -1, kriz, borderType=cv2.BORDER_REPLICATE) / np.maximum(cv2.filter2D(W, -1, KRIZ, borderType=cv2.BORDER_REPLICATE), .05)
+
+
+KRIZ = np.float32([[0, .25, 0], [.25, 0, .25], [0, .25, 0]])
+
+
+def membrana(V, zname, W, uroven=0):
     """Hladká plocha napnutá mezi známými body; od hrubé mřížky k jemné, ať se vyplní i místa široká desítky metrů."""
     if min(V.shape) > 160 and uroven < 5:
         w = zname.astype(np.float32)
         s, f = (V.shape[1] // 2, V.shape[0] // 2), cv2.INTER_AREA
         k = cv2.resize(w, s, interpolation=f)
-        X = membrana(cv2.resize(np.where(zname, V, 0).astype(np.float32), s, interpolation=f) / np.maximum(k, 1e-6), k > 0, uroven + 1)
+        X = membrana(cv2.resize(np.where(zname, V, 0).astype(np.float32), s, interpolation=f) / np.maximum(k, 1e-6), k > 0, (cv2.resize(W, s, interpolation=f) > .4).astype(np.float32), uroven + 1)
         X = cv2.resize(X, (V.shape[1], V.shape[0]), interpolation=cv2.INTER_LINEAR)
     else:
         X = np.full(V.shape, float(V[zname].mean()) if zname.any() else 0., np.float32)
     V, m = V.astype(np.float32), zname.astype(np.uint8)
     cv2.copyTo(V, m, X)
-    for _ in range(40):
-        X = cv2.filter2D(X, -1, np.float32([[0, .25, 0], [.25, 0, .25], [0, .25, 0]]), borderType=cv2.BORDER_REPLICATE)
+    for _ in range(60):
+        X = pruchod(X, W, KRIZ)
         cv2.copyTo(V, m, X)
     return X
 
 
 def main():
     e, p = rozdil()
-    k, m, hladko = vzorky(e, p)
+    k, m, hladko, stavba = vzorky(e, p)
     z = cv2.medianBlur(e, 5)
     print("rozdíl na silnicích medián %.3f, 5–95 %% %.2f až %.2f m" % (np.median(z[k == 1]), *np.percentile(z[k == 1], [5, 95])))
     zm = ((k == 1) & (np.abs(z) > .3)) | ((k == 2) & ((z < -.4) | (z > 1.25)))   # nízké kladné rozdíly na zeleni bývá tráva nebo obilí
@@ -138,9 +146,14 @@ def main():
     zm |= (k == 2) & (z < -.22) & (z >= -.4)             # zem níž, než byla, nemůže být porost: platí i malý rozdíl
     np.save(OUT + "domy_navic.npy", domy)                # rovné střechy, které mapa jako dům nemá (dočte domy_dnes.py)
     klid = (k == 1) & (np.abs(z) < .22) | (k == 2) & (np.abs(z) < .25)
-    # mřížka 1 m; neznámá místa doplní hladká membrána, která se s délkou 9 m vrací k nule
+    # mřížka 1 m; neznámá místa doplní hladká membrána, která se s délkou 22 m vrací k nule a neprochází domy
     f = lambda a: cv2.resize(a.astype(np.float32), None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
-    kriz = np.float32([[0, 1, 0], [1, 0, 1], [0, 1, 0]]) * .25 / (1 + (1 / 9.) ** 2 / 4)
+    kriz = KRIZ / (1 + (1 / 22.) ** 2 / 4)
+    dum = np.zeros(e.shape, np.uint8)
+    for q in vystup("plochy0.pkl"):
+        if q[0] == "dum" and q[2].area > 60:
+            malba(dum, q[2])
+    W = (f(dum) < .5).astype(np.float32)
     for kolo in range(4):
         v, w0 = f(np.where(zm, z, 0)), f(zm)
         kl = (f(klid) > .4) & (w0 < .05)
@@ -151,7 +164,7 @@ def main():
         nula = ~blizko & ~pev
         pev = pev.astype(np.uint8)
         for _ in range(260 if kolo == 3 else 90):
-            X = cv2.filter2D(X, -1, kriz, borderType=cv2.BORDER_REPLICATE)
+            X = pruchod(X, W, kriz)
             cv2.copyTo(C, pev, X)
             X[nula] = 0
         if kolo < 3:                                     # trávník mezi navezenými cestami: tam nízký rozdíl není tráva, ale taky navážka
@@ -162,15 +175,26 @@ def main():
     i0, j0 = int(X0 - AX), int(Z0 - AZ)
     d = D[j0:j0 + X.shape[0], i0:i0 + X.shape[1]] - 300
     zn = pev > 0
-    M = membrana(d + X, zn | (nula > 0)) - d
+    M = membrana(d + X, zn | (nula > 0), W) - d
     X = np.where(zn, X, np.where(X > 0, np.minimum(X, np.maximum(M, 0)), np.maximum(X, np.minimum(M, 0))))
     pm = cv2.resize(cv2.erode(p, np.ones((2, 2), np.uint8)), (X.shape[1], X.shape[0]), interpolation=cv2.INTER_NEAREST) - 300
     X = np.where((X > .05) & ~zn, np.minimum(X, np.maximum(pm + .1 - d, 0)), X).astype(np.float32)
+    # zem nikdy není nad naměřeným povrchem (stromy, domy i mosty ho jen zvedají): platí i tam, kde je plocha hrubá a vzorek neprošel
+    strop = cv2.medianBlur(pm.astype(np.float32), 5) + .08 - d
+    sk = np.hypot(cv2.Sobel(d, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(d, cv2.CV_32F, 0, 1, scale=.125))
+    voda = np.zeros(e.shape, np.uint8)
+    for q in vystup("plochy0.pkl"):
+        if q[0] == "voda":
+            malba(voda, q[2], 1, 2.)
+    n, L, st, _ = cv2.connectedComponentsWithStats(((strop < X - .3) & (sk < .6) & (f(voda) < .5) & (f(stavba) < .5)).astype(np.uint8))      # výkop staveniště za rok nebude
+    niz = (st[:, 4] >= 40)[L] & (L > 0)
+    print("odkopáno podle stropu povrchu %.2f ha" % (niz.sum() / 1e4))
+    X = np.where(cv2.dilate(niz.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0, np.minimum(X, strop), X).astype(np.float32)
     kr = np.ones(X.shape, np.float32)                    # k okraji oblasti beze změny, kulisy na ni navazují
     kr[0] = kr[-1] = 0
     kr[:, 0] = kr[:, -1] = 0
     X *= np.clip(cv2.distanceTransform((kr > 0).astype(np.uint8), cv2.DIST_L2, 5) / 25, 0, 1)
-    X = cv2.GaussianBlur(X, (0, 0), .7)
+    X = np.where(W > 0, cv2.GaussianBlur(X * W, (0, 0), .7) / np.maximum(cv2.GaussianBlur(W, (0, 0), .7), 1e-3), cv2.GaussianBlur(X, (0, 0), .7))
     D[j0:j0 + X.shape[0], i0:i0 + X.shape[1]] += X
     np.save(OUT + "dmr_dnes.npy", D)
     np.save(OUT + "dmr_zmena.npy", X.astype(np.float16))

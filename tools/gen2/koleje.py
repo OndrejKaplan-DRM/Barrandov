@@ -13,7 +13,7 @@ from scipy.ndimage import gaussian_filter1d
 from shapely import STRtree
 
 from plochy import cary
-from spolecne import OUT, X0, X1, Z0, Z1, uloz, vystup
+from spolecne import DATA, OUT, X0, Z0, uloz, vystup
 
 W = "/home/claude/barrandov/web/data/"
 
@@ -90,8 +90,9 @@ def main():
         p["x"], p["n"] = Q[:, 0].round(3).tolist(), (-Q[:, 1]).round(3).tolist()
         p["stops"] = [round(float(np.interp(v, s0, s)), 1) for v in p["stops"]]
         osy[k] = dict(P=Q, y=np.array(p["y"]), s=s, t=p["t"], stops=p["stops"], names=p["names"])
+    na_teren(osy)
     profil(osy)
-    for k in "AB":
+    for k in osy:
         T["paths"][k]["y"] = osy[k]["y"].round(3).tolist()
     json.dump(T, open(W + "tram.json", "w"), ensure_ascii=False, separators=(",", ":"))
     uloz("osy.pkl", osy)
@@ -104,6 +105,33 @@ def main():
 # niveleta kolem tunelů (staničení A, výška): změřeno z výškového modelu v otevřených úsecích, v tunelech plynulý spád
 NIVELETA = [(2020, 15.78), (2040, 15.72), (2060, 15.46), (2080, 15.02), (2100, 14.32), (2120, 13.40), (2137, 12.62), (2303, 8.46), (2320, 8.46), (2340, 8.56), (2360, 8.60), (2380, 8.42),
             (2400, 8.09), (2420, 7.56), (2440, 6.93), (2460, 6.24), (2480, 5.42), (2500, 4.76), (2515, 4.30), (2738, .84), (2760, .52), (2780, .36), (2800, .28), (2820, -.12)]
+
+
+def na_teren(osy):
+    """Nová trať stojí na dnešním terénu: kde se niveleta ze staršího modelu liší, převzít ho (smyčka Slivenec jezdila 4,6 m nad zemí)."""
+    N, D = np.load(OUT + "dmr_dnes.npy", mmap_mode="r"), np.load(DATA + "vysky_dmr_1m.npy", mmap_mode="r")
+    for k, o in osy.items():
+        P, y, s = o["P"], np.asarray(o["y"], float), o["s"]
+        i, j = np.clip((P[:, 0] + 2304).astype(int), 0, N.shape[1] - 1), np.clip((P[:, 1] + 1792).astype(int), 0, N.shape[0] - 1)
+        u = np.arange(0, s[-1] + 1)
+        v = gaussian_filter1d(np.interp(u, s, np.asarray(N[j, i], float) - 300), 6, mode="nearest")
+        t = np.array([c != "." for c in o["t"]])[np.minimum(np.searchsorted(s, u), len(s) - 1)]
+        if k in "ABCD":                                  # u mostů, tunelů a zářezů platí niveleta stavby
+            a = np.interp(u, s, osy["A"]["s"][np.hypot(*(osy["A"]["P"][:, None] - P[None]).transpose(2, 0, 1)).argmin(0)]) if len(P) < 4000 else u
+            t |= (a > NIVELETA[0][0] - 30) & (a < NIVELETA[-1][0] + 30)
+        daleko = gaussian_filter1d(t.astype(float), 12, mode="nearest") < .02
+        d = v - np.interp(u, s, y)
+        zm = np.abs(gaussian_filter1d(np.interp(u, s, np.asarray(N[j, i], float) - np.asarray(D[j, i], float)), 6, mode="nearest")) > .4     # jen kde se terén změnil
+        w = gaussian_filter1d(((np.abs(d) > .5) & daleko & zm).astype(float), 5, mode="nearest")
+        w = np.clip(w * 2, 0, 1) if k in "ABCD" else np.ones(len(u))
+        o["y"] = np.interp(s, u, np.interp(u, s, y) + d * w)
+        if (np.abs(d * w) > .5).any():
+            print("niveleta", k, "podle dnešního terénu na", int((np.abs(d * w) > .5).sum()), "m, nejvíc %.1f m" % np.abs(d * w).max())
+    for k, (a, b) in {"LS": ("B", "A"), "LB": ("D", "C")}.items():       # smyčka navazuje na příjezd a odjezd
+        if k in osy:
+            o, q = osy[k], np.linspace(0, 1, len(osy[k]["y"]))
+            u, v = osy[a]["y"][-1] - o["y"][0], osy[b]["y"][0] - o["y"][-1]
+            o["y"] = o["y"] + u * np.clip(1 - o["s"] / 40, 0, 1) + v * np.clip(1 - (o["s"][-1] - o["s"]) / 40, 0, 1)
 
 
 def bez_zlomu(y, s, mez=.020):

@@ -1,29 +1,29 @@
 {
  "miry": {
   "cest bez povrchu na zemi": {
-   "hodnota": 0.64,
+   "hodnota": 1.204,
    "jednotka": "%",
    "pravidlo": "cíl do 3 %"
   },
   "schodišť v mapě": {
-   "hodnota": 94.0,
+   "hodnota": 117.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "docházka na zastávku, medián": {
-   "hodnota": 278.69,
+   "hodnota": 450.261,
    "jednotka": "m",
    "pravidlo": "Praha: do 400 m k autobusu, 600 m k tramvaji"
   },
   "vchodů do 600 m od zastávky": {
-   "hodnota": 60.434,
+   "hodnota": 57.553,
    "jednotka": "%",
    "pravidlo": ""
   },
   "přechodů v mapě × v modelu": {
    "hodnota": 279.0,
    "jednotka": "",
-   "pravidlo": "v modelu 379"
+   "pravidlo": "v modelu 353"
   },
   "bran a branek v technické mapě": {
    "hodnota": 684.0,
@@ -36,78 +36,139 @@
    "pravidlo": ""
   },
   "zaměřený strom má v modelu protějšek do 2,5 m": {
-   "hodnota": 34.833,
+   "hodnota": 74.06,
    "jednotka": "%",
    "pravidlo": ""
+  },
+  "zaměřených stromů, které už nestojí": {
+   "hodnota": 24.722,
+   "jednotka": "%",
+   "pravidlo": "výškový model povrchu"
+  },
+  "trasa [M] Velká Chuchle - Holyně": {
+   "hodnota": 2.075,
+   "jednotka": "km",
+   "pravidlo": "mimo síť 260 m, bez povrchu 0 m"
+  },
+  "trasa NS MČ Praha - Slivenec": {
+   "hodnota": 3.17,
+   "jednotka": "km",
+   "pravidlo": "mimo síť 420 m, bez povrchu 5 m"
+  },
+  "trasa naučná stezka Údolím Dalejského poto": {
+   "hodnota": 3.635,
+   "jednotka": "km",
+   "pravidlo": "mimo síť 5 m, bez povrchu 25 m"
+  },
+  "trasa [Z] Řeporyje - Hlubočepy": {
+   "hodnota": 3.935,
+   "jednotka": "km",
+   "pravidlo": "mimo síť 55 m, bez povrchu 5 m"
+  },
+  "trasa [Ž] Jinonice - Geologická": {
+   "hodnota": 4.255,
+   "jednotka": "km",
+   "pravidlo": "mimo síť 115 m, bez povrchu 15 m"
+  },
+  "trasa naučná stezka Prokopské údolí – Buto": {
+   "hodnota": 1.295,
+   "jednotka": "km",
+   "pravidlo": "mimo síť 0 m, bez povrchu 15 m"
+  },
+  "trasa [Ž] NS Barrandovské skály a Chuchels": {
+   "hodnota": 1.63,
+   "jednotka": "km",
+   "pravidlo": "mimo síť 170 m, bez povrchu 0 m"
+  },
+  "trasa naučná stezka Chuchelský háj": {
+   "hodnota": 1.415,
+   "jednotka": "km",
+   "pravidlo": "mimo síť 105 m, bez povrchu 0 m"
+  },
+  "trasa [Z] Zbraslav - Malá Chuchle": {
+   "hodnota": 0.195,
+   "jednotka": "km",
+   "pravidlo": "mimo síť 0 m, bez povrchu 0 m"
+  },
+  "trasa NS Barrandovské skály": {
+   "hodnota": 0.215,
+   "jednotka": "km",
+   "pravidlo": "mimo síť 65 m, bez povrchu 0 m"
+  },
+  "trasa [Ž] odb. Mariánský pramen": {
+   "hodnota": 0.07,
+   "jednotka": "km",
+   "pravidlo": "mimo síť 0 m, bez povrchu 0 m"
+  },
+  "trasa [Z] odbočka Jezírko": {
+   "hodnota": 0.085,
+   "jednotka": "km",
+   "pravidlo": "mimo síť 0 m, bez povrchu 20 m"
   }
  },
  "nalezy": {
   "cesta není na zemi vidět": [
-   7,
+   39,
    2
   ],
   "svah nad 22 % bez schodů": [
-   27,
+   287,
    0
   ],
   "ulice nad 22 %": [
-   1,
+   7,
    0
   ],
   "schodiště z mapy v modelu chybí": [
-   72,
+   22,
    0
   ],
   "překážka na ose cesty: strom": [
-   94,
+   2,
    0
   ],
   "překážka na ose cesty: lampa": [
-   57,
+   6,
    0
   ],
   "překážka na ose cesty: skrin": [
-   14,
-   0
-  ],
-  "překážka na ose cesty: kos": [
-   1,
-   0
-  ],
-  "překážka na ose cesty: kontejner": [
    1,
    0
   ],
   "vchod bez cesty": [
-   686,
-   234
+   30,
+   20
   ],
   "vchod míří do zdi": [
-   9,
+   8,
    2
   ],
   "vchod daleko od sítě cest": [
-   939,
-   661
-  ],
-  "ze vchodu se nedá dojít na zastávku": [
-   409,
-   0
+   49,
+   649
   ],
   "dům bez vchodu": [
-   209,
-   128
-  ],
-  "přechod z mapy bez zebry": [
-   17,
-   5
-  ],
-  "zebra nekončí na chodníku": [
-   111,
+   28,
    119
   ],
+  "přechod z mapy bez zebry": [
+   13,
+   4
+  ],
+  "zebra nekončí na chodníku": [
+   166,
+   77
+  ],
   "cesta přes plot bez branky": [
-   29,
+   99,
+   0
+  ],
+  "zaměřený strom v modelu chybí": [
+   158,
+   40
+  ],
+  "trasa mimo síť cest": [
+   9,
    0
   ]
  }

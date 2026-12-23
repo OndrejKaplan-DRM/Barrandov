@@ -78,7 +78,7 @@ class Uzly:
         R = self.R["ramena"]
         for r in R:
             n += self.rameno(r["a"], r["b"], r["y0"] + YO, r["y1"] + YO, max(.8, r["w"] - .04))
-        P = self.R["podesty"]
+        P = [(q, y) for g, y in self.R["podesty"] for q in shapely.get_parts(g) if q.geom_type == "Polygon" and q.area > .05]   # podesta rozdělená domem jsou dvě
         tR, tP = STRtree([r["obrys"].buffer(.12) for r in R]), STRtree([g for g, _ in P])
         for i, (g, y) in enumerate(P):                   # zábradlí na volných okrajích podest
             c = shapely.get_coordinates(shapely.segmentize(g.exterior if not g.exterior.is_ccw else shapely.reverse(g.exterior), .4))

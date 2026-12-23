@@ -194,8 +194,28 @@ def trolej():
             Z.nalez("stožár v průjezdném průřezu", *P[i], d[i], "%.2f m od osy koleje %s" % (d[i], k))
 
 
+def teren():
+    """Otevřená trať leží na dnešním terénu: násep nebo zářez přes metr, který v měření není, znamená zastaralou niveletu."""
+    from spolecne import DATA
+    H = np.load(DATA + "vysky_dmp_05m.npy", mmap_mode="r")
+    n = 0
+    for k in KOLEJE:
+        o = osa(k, 2.)
+        P = o["P"]
+        h = np.array([np.median(H[int((z + 1792) * 2) - 1:int((z + 1792) * 2) + 2, int((x + 2304) * 2) - 1:int((x + 2304) * 2) + 2]) - 300 for x, z in P])
+        d = o["y"] - h                                   # model povrchu: kolej na zemi ≈ 0, pod mostem nebo trolejí bývá povrch výš
+        kr = np.convolve((o["tun"] | o["most"]).astype(float), np.ones(31), "same") > 0
+        q_ = np.flatnonzero((np.abs(d) > 1.) & (d > -6) & ~kr)
+        n += len(q_) * 2
+        for q in shluk(q_, 4):
+            if len(q) >= 6:
+                i = q[len(q) // 2]
+                Z.nalez("kolej mimo dnešní terén", *P[i], abs(np.median(d[q])), "kolej %s, %.0f–%.0f m, %+.1f m proti měření" % (k, q[0] * 2, q[-1] * 2, np.median(d[q])))
+    Z.mira("kolej víc než 1 m od měřeného povrchu", n, "m")
+
+
 def main():
-    vse = dict(geometrie=geometrie, zastavky=zastavky, prurez=prurez, povrch=povrch, trolej=trolej)
+    vse = dict(geometrie=geometrie, zastavky=zastavky, prurez=prurez, povrch=povrch, trolej=trolej, teren=teren)
     for k in sys.argv[1:] or vse:
         vse[k]()
     Z.uloz(6)

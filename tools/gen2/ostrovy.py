@@ -1,0 +1,161 @@
+"""Zelené ostrůvky ve vozovce a nezpevněné cesty, které technická mapa nezná → ostrovy.pkl {ostrovy: [(druh, Polygon)], hlina: [index barvy…]}.
+
+Nové křižovatky a vjezdy bývají v mapě jedna plocha asfaltu a do vozovky se počítají i trávníky u vjezdů. Na snímku 5 cm je trávník souvislá zelená
+nebo hnědá plocha ve výšce země (aspoň 8 m² a metr široká); koruny stromů a auta vyřadí výškový model, stín nic nedokazuje. Mezera do čtyř metrů mezi
+dvěma ostrůvky je dlážděný průchod pro chodce.
+Když je hnědá celá cesta, není to ostrůvek, ale cesta bez asfaltu.
+"""
+import sys
+
+import cv2
+import numpy as np
+import shapely
+from shapely import STRtree
+from shapely.geometry import Polygon
+
+import znaceni5 as Z5
+from spolecne import DATA, X0, Z0, Z1, uloz, vystup
+
+K, D = .2, 1024
+SILNICE = ("vozovka", "parkoviste")
+
+
+def dilek(a, m):
+    """Zelená bez pochyb, slabá zelená a asfalt; barva se porovnává s asfaltem v okolí 10 m (snímek má každý den jiný odstín). m = maska vozovky."""
+    f = cv2.resize(a, (D, D), interpolation=cv2.INTER_AREA)
+    L = cv2.cvtColor(cv2.medianBlur(f, 3), cv2.COLOR_BGR2LAB).astype(np.float32)
+    l, u, v = L[..., 0] / 2.55, L[..., 1] - 128, L[..., 2] - 128
+    g = lambda q, s: cv2.GaussianBlur(q.astype(np.float32), (0, 0), s / K)
+    s_ = cv2.blur(l, (5, 5))
+    hrube = np.sqrt(np.maximum(cv2.blur(l * l, (5, 5)) - s_ * s_, 0))
+    r = (m > 0) & (v < 7.5) & (np.abs(u) < 3) & (l > 45)
+    w = g(r, 8.) + 1e-3
+    dv, dl = v - (g(np.where(r, v, 0), 8.) + 4e-3) / w, l - (g(np.where(r, l, 0), 8.) + .06) / w
+    znam = w > .03                                       # poblíž je osvětlený asfalt na srovnání
+    zelen = (l > 31) & ((u < -2.4) & (v > 6.5) | (v > 11.5) & (l < 60) & (u < 7.5) | znam & (dv > 5.) & (dl < 1) & (dl > -26) & (hrube > 1.3) & (u < 4))
+    slabe = (l > 31) & (l < 67) & (u < 7.5) & ((v > 8.8) | (u < -2) & (v > 5.5) | znam & (dv > 3.6) & (dl < 2) & (dl > -26))
+    seda = (l > 38) & (np.abs(u) < 3) & np.where(znam, dv < 2.8, v < 8.)
+    return [g(q, .45) for q in (zelen, slabe, seda)]
+
+
+def main():
+    S = vystup("plochy0.pkl")
+    P = np.array([s[2] for s in S if s[0] in SILNICE and s[1] not in (797, 798, 799) and s[2].area > 60], object)
+    t = STRtree(P)
+    from domy_dnes import povrch
+    V = np.subtract(*povrch())                           # výška povrchu nad zemí po půl metru
+    A = shapely.union_all(P, grid_size=.01).buffer(-.45)
+    kusy = shapely.get_parts(A)
+    tk = STRtree(kusy)
+    i0, i1 = 0, int((1240 - Z5.X05) // 204.8)
+    j0, j1 = int((Z0 - Z5.Z05) // 204.8), int((Z1 - Z5.Z05) // 204.8)
+    G = np.zeros(((j1 - j0 + 1) * D, (i1 - i0 + 1) * D), np.uint8)
+    roh = np.array([Z5.X05 + i0 * 204.8, Z5.Z05 + j0 * 204.8])
+    for j in range(j0, j1 + 1):
+        for i in range(i0, i1 + 1):
+            x, z = Z5.X05 + i * 204.8, Z5.Z05 + j * 204.8
+            q = tk.query(shapely.box(x, z, x + 204.8, z + 204.8), predicate="intersects")
+            if not len(q):
+                continue
+            a = cv2.imread(DATA + "orto5/d_%d_%d.jpg" % (i, j))
+            if a is None:
+                continue
+            m = np.zeros((D, D), np.uint8)
+            for p in shapely.get_parts(shapely.intersection(kusy[q], shapely.box(x - 1, z - 1, x + 206, z + 206))):
+                if p.geom_type == "Polygon" and not p.is_empty:
+                    cv2.fillPoly(m, [np.round((np.asarray(c.coords) - (x, z)) / K * 16 - 8).astype(np.int32) for c in (p.exterior, *p.interiors)], 1, 8, 4)
+            W = dilek(a, m)
+            X, Y = np.meshgrid(((x + (np.arange(D) + .5) * K - X0) * 2).astype(np.float32) - .5, ((z + (np.arange(D) + .5) * K - Z0) * 2).astype(np.float32) - .5)
+            m[cv2.remap(V, X, Y, cv2.INTER_LINEAR, borderValue=9) > .55] = 0           # koruna nebo auto, ne zem
+            g, sl, se = W
+            G[(j - j0) * D:(j - j0 + 1) * D, (i - i0) * D:(i - i0 + 1) * D] = np.where(m == 0, 0, np.where((g > .55) & (g > 1.6 * se), 3, np.where((sl > .5) & (sl > 1.1 * se), 2, 1)))
+    el = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(round(r / K)) + 1,) * 2)
+    Z = cv2.morphologyEx(cv2.morphologyEx((G >= 2).astype(np.uint8), cv2.MORPH_CLOSE, el(.4)), cv2.MORPH_OPEN, el(.5))
+    del V
+    H, st = cv2.findContours(Z, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    del Z
+    dira = {}
+    for y in range(len(H)):
+        if st[0][y][3] >= 0 and len(H[y]) > 20:
+            dira.setdefault(st[0][y][3], []).append(y)
+    o = []
+    for k, h in enumerate(H):
+        if st[0][k][3] >= 0 or len(h) < 14 or cv2.contourArea(h) * K * K < 7:
+            continue
+        x, y, w, v = cv2.boundingRect(h)
+        m = np.zeros((v, w), np.uint8)
+        cv2.fillPoly(m, [h - (x, y)] + [H[q] - (x, y) for q in dira.get(k, ())], 1)
+        n = int(((G[y:y + v, x:x + w] == 3) & (m > 0)).sum())
+        if n * K * K > 6 and n > .22 * m.sum():              # aspoň pětina plochy je zelená bez pochyb
+            o.append(Polygon(h[:, 0] * K + roh + K / 2, [H[q][:, 0] * K + roh + K / 2 for q in dira.get(k, ())]).buffer(0))
+    del G
+    # cesta, která je hnědá skoro celá, nemá asfalt
+    o = np.array(o, object)
+    to = STRtree(o)
+    from povrchy import osm_cesty
+    cesty = osm_cesty()[0]
+    tc = STRtree(cesty)
+    hlina, zelene, pryc = [], [], set()
+    for i, p in enumerate(P):
+        q = to.query(p, predicate="intersects")
+        if len(q):
+            a = shapely.area(shapely.intersection(o[q], p)).sum()
+            if a > .42 * max(p.buffer(-.45).area, 1):
+                pryc |= set(q.tolist())
+                r = np.asarray(p.minimum_rotated_rectangle.exterior.coords)
+                delka = max(np.hypot(*(r[1] - r[0])), np.hypot(*(r[2] - r[1])))
+                c = tc.query(p, predicate="intersects")
+                vede = shapely.length(shapely.intersection(cesty[c], p)).sum() if len(c) else 0
+                (hlina if vede > .5 * delka else zelene).append(p)        # vede tudy cesta z mapy: polní cesta, jinak pás trávníku
+    ost = [g for i, g in enumerate(o) if i not in pryc]
+    ost = [q for g in ost for q in shapely.get_parts(g.buffer(.5).buffer(-1.).buffer(.5).simplify(.1)) if q.geom_type == "Polygon" and q.area > 8]
+    pas = shapely.difference(shapely.union_all(P, grid_size=.01), A)           # proužek u kraje, který se neměřil: trávník sahá až k hraně
+    shapely.prepare(pas)
+    cele = shapely.union_all(P, grid_size=.01)
+    shapely.prepare(cele)
+    m = dict(join_style="mitre", mitre_limit=2.)
+    dobre = [q for g in ost for q in shapely.get_parts(shapely.intersection(shapely.union(g, shapely.intersection(g.buffer(.95), pas)).buffer(.4, **m).buffer(-.6, **m).buffer(.2, **m), cele))
+             if q.geom_type == "Polygon" and q.area > 8]
+    D_ = STRtree(dobre)
+    pruchody = []
+    for a, g in enumerate(dobre):
+        for b in D_.query(g, predicate="dwithin", distance=4.2):
+            if b > a:
+                c = shapely.intersection(shapely.union(g, dobre[b]).buffer(2.3).buffer(-2.3), shapely.union_all(P[t.query(g, predicate="intersects")]))
+                c = shapely.difference(c, shapely.union_all(dobre))
+                pruchody += [q for q in shapely.get_parts(c) if q.geom_type == "Polygon" and 3 < q.area < 60]
+    out = [("trava", g) for g in dobre] + [("chodnik", g) for g in pruchody]
+    uloz("ostrovy.pkl", dict(ostrovy=out, hlina=hlina, zelene=zelene))
+    print("trávníků ve vozovce", len(dobre), "%.0f m2" % sum(g.area for g in dobre), "průchodů", len(pruchody), "cest bez asfaltu", len(hlina), "%.0f m2" % sum(g.area for g in hlina),
+          "zelených pásů", len(zelene), "%.0f m2" % sum(g.area for g in zelene))
+
+
+KOD, KOD_HLINA = 795, 799
+
+
+def pridej(S):
+    """Vloží ostrůvky a průchody do vozovky v pohledu shora; cesty bez asfaltu dostanou kód hliněné pěšiny."""
+    O = vystup("ostrovy.pkl")
+    P = np.array([g for _, g in O["ostrovy"]], object)
+    d = [k for k, _ in O["ostrovy"]]
+    t = STRtree(P)
+    klic = lambda p: (round(p.centroid.x, 1), round(p.centroid.y, 1), round(p.area))
+    hl, ze = {klic(p) for p in O["hlina"]}, {klic(p) for p in O["zelene"]}
+    o = []
+    for q in S:
+        k, kod, p = q
+        if k in SILNICE and kod not in (797, 798, 799) and klic(p) in hl | ze:
+            o.append((k, KOD_HLINA, p) if klic(p) in hl else ("trava", KOD, p))
+            continue
+        j = t.query(p, predicate="intersects") if k in SILNICE else ()
+        if not len(j):
+            o.append(q)
+            continue
+        for i in j:
+            o += [(d[i], KOD, x) for x in shapely.get_parts(shapely.intersection(p, P[i], grid_size=.005)) if x.geom_type == "Polygon" and x.area > .05]
+        o += [(k, kod, x) for x in shapely.get_parts(shapely.difference(p, shapely.union_all(P[j]), grid_size=.005)) if x.geom_type == "Polygon" and x.area > .05]
+    return o
+
+
+if __name__ == "__main__":
+    sys.exit(main())

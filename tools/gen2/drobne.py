@@ -190,8 +190,73 @@ class Drobne:
                     if L > 2.9 and v > 2.1:
                         self.okenko(A, L * .72, y + 1.15, .75, .6)
                     n["kulna"] += 1
-        uloz("vrata.pkl", self.vr)
         print("drobné stavby", n)
+
+    def haly(self):
+        """Haly dostanou sekční vrata a dveře na stěně k příjezdu, obchody prosklený vchod se stříškou (stěny samy jsou bez oken)."""
+        n = dict(hala=0, market=0)
+        for k, (druh, odecet, g) in vystup("druhy_fasad.pkl").items():
+            if odecet or druh not in n or g.area < 180 or g.geom_type != "Polygon":
+                continue
+            c = self.celo(g, 7.)
+            if c is None:
+                continue
+            p, ex, nn, L, y1, kde = c
+            A = self.ramec(p, ex, nn)
+            y = self.zem(*(p + ex * L / 2 + nn * 1.2))
+            v = y1 - y
+            if v < 3.2:
+                continue
+            r = nahoda(round(p[0]), round(p[1]), 3)
+            with self.S.zblizka():
+                if druh == "hala":
+                    m, w, h = max(1, min(4, int(L // 13))), 3.4 + round(r * 2) * .4, min(4.2, v - .9)
+                    for j in range(m):
+                        u = L * (j + .5) / m
+                        yu = self.zem(*(p + ex * u + nn * 1.2))
+                        self.sekcni(A, u, yu, w, min(h, y1 - yu - .5), nahoda(p[0], p[1], 11))
+                        self.bez_okna(kde, u, w, yu + h)
+                    u = L * .5 / m + w / 2 + 1.1
+                    if u < L - .8:
+                        self.dvere(A, u, self.zem(*(p + ex * u + nn * 1.2)), .95, 2.1, (92, 98, 102))
+                else:
+                    w, h = float(np.clip(L * .34, 4.5, 15.)), min(3.3, v - .7)
+                    u = L * (.5 if r < .4 else .27 if r < .7 else .73)
+                    self.vyloha(A, u, y, w, h, p, ex, nn)
+                    self.bez_okna(kde, u, w, y + h)
+            n[druh] += 1
+        print("vrata hal a vchody obchodů", n)
+
+    def sekcni(self, A, u, y, w, h, k):
+        """Sekční vrata: vodorovné lamely, úzká okénka ve třetí, rám a nárazníky."""
+        b = [(196, 198, 198), (92, 104, 118), (74, 96, 82), (150, 154, 156)][int(k * 3.99)]
+        self.ram(A, u - w / 2, u + w / 2, y, y + h, .05, (70, 74, 78), .09)
+        m = max(4, round(h / .55))
+        for i in range(m):
+            a, c = y + .02 + h * i / m, y + h * (i + 1) / m - .015
+            self.deska(A, u - w / 2, u + w / 2, a, c, .03, b, "kov")
+            if i == min(2, m - 1):
+                for j in range(3):
+                    q = u + (j - 1) * w * .3
+                    self.deska(A, q - w * .11, q + w * .11, a + .12, c - .12, .036, (30, 36, 42))
+        for a, c in ((u - w / 2 - .24, u - w / 2 - .10), (u + w / 2 + .10, u + w / 2 + .24)):
+            self.deska(A, a, c, y, y + .9, .06, (196, 164, 36))
+
+    def vyloha(self, A, u, y, w, h, p, ex, nn):
+        """Prosklený vchod obchodu: dělené tabule v tmavém rámu, posuvné dveře uprostřed, stříška na táhlech."""
+        r, m = (54, 58, 62), max(3, int(round(w / 1.5)) | 1)
+        self.deska(A, u - w / 2, u + w / 2, y, y + h, .02, (28, 36, 44))
+        for i in range(m + 1):
+            q = u - w / 2 + w * i / m
+            self.deska(A, q - .035, q + .035, y, y + h, .05, r, "kov")
+        for q in (y, y + 2.35, y + h - .07):
+            self.deska(A, u - w / 2, u + w / 2, q, q + .07, .055, r, "kov")
+        d = w / m
+        self.deska(A, u - d * .5 - .05, u + d * .5 + .05, y + 2.32, y + 2.62, .09, (176, 180, 182), "kov")       # kryt pohonu dveří
+        self.deska(A, u - .02, u + .02, y + .05, y + 2.3, .06, r, "kov")
+        c = p + ex * u + nn * .95
+        self.G.b((206, 208, 208), "kov").kvadr([c[0], y + h + .12, c[1]], ex, w + .8, .16, 1.9, dno=True)
+
 
     # --- výdejní boxy ---
     def boxy(self):
@@ -408,6 +473,8 @@ class Drobne:
 
     def vse(self):
         self.domky()
+        self.haly()
+        uloz("vrata.pkl", self.vr)
         self.boxy()
         self.pristresky()
         self.voziky()

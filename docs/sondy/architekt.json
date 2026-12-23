@@ -16,12 +16,12 @@
    "pravidlo": "1 = vychází přesně"
   },
   "bytů s lodžií nebo balkonem": {
-   "hodnota": 76.812,
+   "hodnota": 77.148,
    "jednotka": "%",
    "pravidlo": "skutečnost odhadem 85–95 %"
   },
   "domů zatříděných podle dokladů": {
-   "hodnota": 60.973,
+   "hodnota": 92.072,
    "jednotka": "%",
    "pravidlo": "zbytek jen podle velikosti"
   },
@@ -31,9 +31,9 @@
    "pravidlo": ""
   },
   "sídliště Barrandov: aut na ulici a parkovištích": {
-   "hodnota": 1391.0,
+   "hodnota": 3259.0,
    "jednotka": "",
-   "pravidlo": "0.20 na byt"
+   "pravidlo": "0.46 na byt"
   },
   "sídliště Barrandov: odhad stání v podzemních garážích": {
    "hodnota": 2632.0,
@@ -46,9 +46,9 @@
    "pravidlo": ""
   },
   "Nový Barrandov (na západ od sídliště): aut na ulici a parkovištích": {
-   "hodnota": 345.0,
+   "hodnota": 1120.0,
    "jednotka": "",
-   "pravidlo": "0.10 na byt"
+   "pravidlo": "0.33 na byt"
   },
   "Nový Barrandov (na západ od sídliště): odhad stání v podzemních garážích": {
    "hodnota": 3112.0,
