@@ -194,7 +194,11 @@ def cteni(ids, cele):
         for (b, i), r in R.items():
             D[b][i] = r
         C = {b: q for b, q in p.imap_unordered(barvy.jeden, [(b, d, None, True) for b, d in D.items()], chunksize=4) if q}
-    uloz("omitky.pkl", {b: barvy.omitka(*C[b]) for b in C if b not in cele})
+    # hlavní barva tmavší než 12 % je stín pod stromy, ne omítka: takový dům snímek neukázal a dostane průčelí i barvu podle typu
+    tma = {b for b, q in C.items() if barvy.omitka(*q) @ LW < .12}
+    C = {b: q for b, q in C.items() if b not in tma}
+    print("domů jen ve stínu", len(tma))
+    uloz("omitky.pkl", {**{b: barvy.omitka(*C[b]) for b in C if b not in cele}, **{b: None for b in tma}})
     C = {b: q for b, q in C.items() if b in cele}
     R = {k: r for k, r in R.items() if k[0] in C}
     print("sloupců doplněných z barev", tmave_sloupce(R, C))

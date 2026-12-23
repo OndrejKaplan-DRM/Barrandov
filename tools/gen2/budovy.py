@@ -263,7 +263,8 @@ def main():
             pl_ = np.array([w["area"] for w in zd])
             ct = np.array([bool((f_ := typ_b[k].get(i)) and (f_["okna"] or f_["lod"] or f_.get("rucni"))) for i in range(len(zd))])
             je_novy = pl_[ct].sum() < .35 * pl_.sum()
-        mer = omitky.get(k, celky.get(dum_, (0, None))[1])
+        mer = omitky.get(k)
+        mer = celky.get(dum_, (0, None))[1] if mer is None else mer
         if mer is not None and not je_a:                 # skutečná barva má přednost před odhadem podle typu
             hlavni = np.clip(mer, .03, .76)
         if je_novy:

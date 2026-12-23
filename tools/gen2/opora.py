@@ -71,15 +71,16 @@ def v_jedne_rovine(info, d="d"):
 
 
 def ustupy(info, krok=.04):
-    """O kolik má která stěna ustoupit, aby se žádné dvě přes sebe nekreslily v téže rovině: {(dům, stěna): metry}. Největší stěna stojí."""
-    S, V = {}, {}
+    """O kolik má která stěna ustoupit, aby se žádné dvě přes sebe nekreslily v téže rovině: {(dům, stěna): metry}. Největší stěna stojí,
+    každá menší je aspoň o krok za všemi většími, které překrývá (ne o krok za svou polohou: mohla stát o dva centimetry před nimi)."""
+    S, V, D = {}, {}, {}
     for a, b in v_jedne_rovine(info, "d0"):
         for x, y in ((a, b), (b, a)):
             k = x["b"], x["w"]
             S.setdefault(k, set()).add((y["b"], y["w"]))
-            V[k] = x["sir"] * (x["y1"] - x["g"])
-    out = {}
+            V[k], D[k] = x["sir"] * (x["y1"] - x["g"]), x.get("d0", x["d"])
+    novy = {}
     for k in sorted(S, key=lambda k: (-V[k], k)):
-        jine = {out[s] for s in S[k] if s in out}
-        out[k] = next(n for n in range(99) if n not in jine)
-    return {k: n * krok for k, n in out.items() if n}
+        vetsi = [novy[s] - krok for s in S[k] if s in novy]
+        novy[k] = min([D[k], *vetsi])
+    return {k: D[k] - d for k, d in novy.items() if D[k] - d > 1e-6}

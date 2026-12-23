@@ -55,6 +55,7 @@ def tri_steny_v_rovine():
     from opora import ustupy, v_jedne_rovine
     w = lambda b, u0, sir, y1: dict(b=b, w=0, n=[0., 1.], ex=[1., 0.], d=5., u0=u0, sir=sir, y1=y1, g=0.)
     info = [w(1, 0., 20., 9.), w(2, 5., 10., 9.), w(3, 8., 6., 9.), w(4, 40., 6., 9.)]
+    info[1]["d"] += .025                                 # menší stěna stála o kousek před větší
     z = ustupy(info)
     for q in info:
         q["d"] -= z.get((q["b"], q["w"]), 0)

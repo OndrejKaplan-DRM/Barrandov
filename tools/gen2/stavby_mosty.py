@@ -1,12 +1,14 @@
 """Mostovky, spodky a zábradlí mostů a lávek z 3D modelu města a z mosty_navic.py."""
+import json
 from collections import defaultdict
 
 import numpy as np
 import shapely
+import shapely.ops
 from shapely.geometry import LineString, Polygon
 from shapely import STRtree
 
-from spolecne import X0, X1, Z0, Z1, mosty3d, vystup
+from spolecne import OUT, X0, X1, Z0, Z1, mosty3d, vystup
 from stavby_zaklad import G, plot, pochozi, useky, zblizka, zed, zem
 
 # --- mosty ---------------------------------------------------------------------------
@@ -98,6 +100,8 @@ def zabradli_mostu(k, V):
         j = st.nearest(shapely.points(x, z))
         return np.array([V[a][2](u, w) for a, u, w in zip(np.atleast_1d(j), np.atleast_1d(x), np.atleast_1d(z))])
     pesi = k in MOSTY_PESI
+    if not pesi:
+        silnice_na_moste(V, vy)
     for g in shapely.get_parts(U):
         if g.geom_type != "Polygon" or g.area < 6:
             continue
@@ -131,6 +135,56 @@ def zabradli_mostu(k, V):
                         plot(Q, 1.1, "tyce", (128, 140, 148) if pesi else (112, 124, 134), y=lambda x, z: vy(x, z))
                         Y = vy(*Q.T)
                         G.b((136, 146, 152), "kov").trubka(np.c_[Q[:, 0], Y + 1.12, Q[:, 1]], .035, 7)
+
+
+def pasy_na_moste(U):
+    """Jízdní pásy vedené po mostech mimo snímek 5 cm: [(osa, pruhů, jednosměrný, rychlost)] z mapy, oříznuté na mostovku U."""
+    with open(OUT + "site0.json", encoding="utf-8") as f:
+        E = json.load(f)["edges"]
+    out = []
+    for e in E:
+        if e[10] and len(e[7]) > 1 and e[2] > 2:
+            l = LineString([(p[0], -p[1]) for p in e[7]])
+            if l.intersects(U):
+                out += [(shapely.segmentize(g, 4.), e[3], e[4], e[5]) for g in shapely.get_parts(shapely.intersection(l, U.buffer(-.3))) if g.geom_type == "LineString" and g.length > 6]
+    return out
+
+
+def silnice_na_moste(V, vy, od=1240.):
+    """Vodorovné značení (krajní čára 0,25 m, mezi pruhy čárky 6/12 nebo 3/6 m) a svodidlo mezi protisměrnými pásy. Západně od od je nátěr ze snímku."""
+    U = shapely.union_all([p.buffer(.03) for _, p, _ in V]).buffer(-.03)
+    P = [q for q in pasy_na_moste(U) if q[0].centroid.x > od]
+    for l, n, jedno, v in P:
+        for i in range(n + 1):
+            c = shapely.offset_curve(l, (i - n / 2) * 3.5)
+            if c.is_empty or c.geom_type != "LineString":
+                continue
+            kraj, stred = i in (0, n), not jedno and i * 2 == n
+            car, mez = (0, 0) if kraj else (3., 1.5) if stred else (6., 12.) if v >= 70 else (3., 6.)
+            kusy = [c] if not car else [shapely.ops.substring(c, s, min(s + car, c.length)) for s in np.arange(0, c.length - 1, car + mez)]
+            pr = shapely.union_all([shapely.segmentize(k, 4.).buffer(.125 if kraj else .07, cap_style="flat") for k in kusy])
+            for g in shapely.get_parts(shapely.intersection(pr, U)):
+                if g.geom_type == "Polygon" and g.area > .1:
+                    G.b((226, 226, 220), "hladka").deska(g, lambda x, z: vy(x, z) + .034)
+    for i, a in enumerate(P):
+        for b in P[i + 1:]:
+            s = np.arange(2., a[0].length - 1, 4.)
+            if not (a[2] and b[2]) or len(s) < 3:
+                continue
+            A = shapely.line_interpolate_point(a[0], s)
+            d = shapely.distance(A, b[0])
+            smer = lambda l: np.subtract(l.coords[-1], l.coords[0]) / max(np.hypot(*np.subtract(l.coords[-1], l.coords[0])), 1e-6)
+            if smer(a[0]) @ smer(b[0]) > -.8 or np.median(d) > 16 or np.median(d) < 7.2:
+                continue
+            Q = (shapely.get_coordinates(A) + shapely.get_coordinates(shapely.line_interpolate_point(b[0], shapely.line_locate_point(b[0], A)))) / 2
+            Q = Q[(d > 7) & (d < 17)]
+            if len(Q) > 2:
+                Y = vy(*Q.T)
+                zed(Q, Y + .44, Y + .76, .12, (176, 182, 186), "kov", rimsa=False)
+                with zblizka():
+                    for q in shapely.get_coordinates(shapely.line_interpolate_point(LineString(Q), np.arange(0, LineString(Q).length, 4.))):
+                        y = float(vy(q[:1], q[1:])[0])
+                        G.b((150, 156, 160), "kov").trubka([[q[0], y, q[1]], [q[0], y + .72, q[1]]], .05, 5)
 
 
 def lavka(osy, sirka, y, zabr=(150, 154, 156), sloupy=()):
