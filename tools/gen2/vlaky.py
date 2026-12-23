@@ -1,16 +1,18 @@
 """Vlaky v Prokopském údolí a u Vltavy podle jízdního řádu PID: S6 přes Hlubočepy a Holyni, S65 po semmerinku přes Žvahov, S7 a rychlíky po hlavní trati.
 
 Vstup data/gtfs (stejné dny jako tramvaje) a osy kolejí, které položila stavby.py (vlakove_osy.pkl). Výstup web/data/vlaky.json:
-{cesty: [{x, n, y}], spoje: {prac: [[linka, cesta, typ, cíl, [příjezd, odjezd, dráha, …]]], so, ne}}; čas v sekundách od půlnoci, dráha středu vlaku
+{cesty: [{x, n, y}], prejezdy: [[x, n, směr x, n, délka závory nebo 0, [[cesta, dráha], …]]], spoje: {prac: [[linka, cesta, typ, cíl, [příjezd, odjezd, dráha, …]]], so, ne}}; čas v sekundách od půlnoci, dráha středu vlaku
 v metrech od začátku cesty. Do seznamu patří zastávky v oblasti a po jedné před ní a za ní; body, kde vlak jen projíždí, se vynechávají.
 """
 import collections
 import csv
 import datetime
 import json
+import os
 import sys
 
 import numpy as np
+import shapely
 from pyproj import Transformer
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
@@ -100,6 +102,48 @@ def na_koleje(P, osy):
     return Q, np.where(ok, Y[o], np.nan)
 
 
+def prejezdy(cesty):
+    """Výstražníky a závory u úrovňových přejezdů z mapy: vždy vpravo před kolejí, čelem k přijíždějícímu; šířka ulice ze zaměřených ploch."""
+    sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"), "/home/claude/barrandov/gen"]
+    from zdroje import Zdroje
+    q = Zdroje().osm
+    voz = [p for d, _, p in vystup("plochy.pkl") if d in ("vozovka", "parkoviste")]
+    tv = shapely.STRtree(voz)
+    ulice = [(g, t) for g, t in zip(q["cesty"], q["c_vl"]) if t.get("highway") in ("living_street", "residential", "tertiary", "secondary", "service", "unclassified")]
+    tr = [np.c_[c["x"], -np.array(c["n"])] for c in cesty]
+    st = [np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))] for P in tr]
+    out = []
+    for x, z, t in q["body"]:
+        if t.get("railway") != "level_crossing" or t.get("crossing:light") != "yes" or not (X0 + 8 < x < X1 - 8 and Z0 + 8 < z < Z1 - 8):
+            continue
+        b = np.array([x, z])
+        kol = [(i, j) for i, P in enumerate(tr) for j in [int(np.argmin(np.hypot(*(P - b).T)))] if np.hypot(*(P[j] - b)) < 7]
+        g = min((u for u, _ in ulice), key=lambda u: u.distance(shapely.Point(x, z)))
+        if not kol or g.distance(shapely.Point(x, z)) > 1:
+            print("přejezd", t.get("ref"), "bez koleje nebo bez ulice")
+            continue
+        s0 = g.project(shapely.Point(x, z))
+        for o in (1, -1):                                    # o = směr příjezdu podél čáry ulice
+            for u in np.arange(3., 16., .4):                 # místo, odkud je k ose nejbližší koleje 4,6 m
+                a = np.array(g.interpolate(np.clip(s0 - o * u, 0, g.length)).coords[0])
+                if min(np.hypot(*(tr[i] - a).T).min() for i, _ in kol) >= 4.6:
+                    break
+            e = np.array(g.interpolate(np.clip(s0 - o * (u - 2), 0, g.length)).coords[0]) - a
+            e = e if np.hypot(*e) > .3 else b - a
+            e /= np.hypot(*e)
+            r = np.array([-e[1], e[0]])
+            pr = shapely.LineString([a - r * 7, a + r * 7])
+            k = shapely.union_all([shapely.intersection(voz[j], pr) for j in tv.query(pr, predicate="intersects")])
+            k = [shapely.get_coordinates(v) for v in shapely.get_parts(k) if v.distance(shapely.Point(a)) < .6]
+            w = [float((c - a) @ r) for v in k for c in v] or [-2.6, 2.6]
+            hi, lo = np.clip(max(w), 1.4, 3.6), np.clip(min(w), -3.6, -1.4)
+            m = a + r * (hi + .75)
+            zav = {"full": hi - lo + .6, "half": (hi - lo) / 2 + .7}.get(t.get("crossing:barrier"), 0)
+            out.append([round(float(v), 2) for v in (m[0], -m[1], e[0], -e[1], zav)] + [[[i, round(float(st[i][j]), 1)] for i, j in kol]])
+        print("přejezd", t.get("ref"), g.length and round(float(hi - lo), 1), "m široký, závory", t.get("crossing:barrier"))
+    return out
+
+
 def main():
     linky = {r["route_id"]: r["route_short_name"] for r in cti("routes.txt") if r["route_type"] == "2" and r["route_short_name"] in TYP}
     spoje = {t["trip_id"]: t for t in cti("trips.txt") if t["route_id"] in linky}
@@ -162,7 +206,7 @@ def main():
                 J[den].append([linky[t["route_id"]], c, TYP[linky[t["route_id"]]], cil.setdefault(jmena[L[-1][4]], len(cil)), o])
     for den in J:
         J[den].sort(key=lambda q: q[4][0])
-    json.dump(dict(cesty=cesty, cile=list(cil), spoje=J), open(W + "vlaky.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(dict(cesty=cesty, cile=list(cil), prejezdy=prejezdy(cesty), spoje=J), open(W + "vlaky.json", "w"), ensure_ascii=False, separators=(",", ":"))
     print("vlaků", {k: len(q) for k, q in J.items()}, "cest", len(cesty), collections.Counter(q[0] for q in J["prac"]))
 
 

@@ -58,6 +58,23 @@ def rozmer(u):
     return nej and nej[1:]
 
 
+def useky(u):
+    """Řada rozdělená tam, kde se rozměření mění (sloup, vjezd, jiná šíře stání): [(indexy, rozteč, posun)]."""
+    m = rozmer(u) if len(u) > 1 else None
+    if m and np.abs((u - m[1] + m[0] / 2) % m[0] - m[0] / 2).max() < .55 and m[2] < .32:
+        return [(np.arange(len(u)), *m[:2])]
+    if len(u) < 4:
+        return []
+    o = np.argsort(u)
+    nej = None
+    for k in range(2, len(u) - 1):                       # dělit v mezeře, po které obě části sedí nejlépe
+        A = [rozmer(u[q]) for q in (o[:k], o[k:])]
+        c = sum((q[2] if q else .6) * n for q, n in zip(A, (k, len(u) - k))) - .02 * (u[o[k]] - u[o[k - 1]])
+        if nej is None or c < nej[0]:
+            nej = (c, k)
+    return [(q[i], s, f) for q in (o[:nej[1]], o[nej[1]:]) for i, s, f in useky(u[q])]
+
+
 def main():
     p, d = auta()
     S = vystup("plochy.pkl")
@@ -78,34 +95,35 @@ def main():
         n = np.array([-e[1], e[0]])
         c = p[r].mean(0)
         u, v = (p[r] - c) @ n, (p[r] - c) @ e
-        m = rozmer(u)
-        if m is None or m[2] > .42:
-            pryc += 1
-            continue
-        s, f, _ = m
         sklon, pos = np.polyfit(u, v, 1) if np.ptp(u) > 6 else (0., float(np.median(v)))
         sklon = float(np.clip(sklon, -.5, .5))
-        k = np.round((u - f) / s)
-        cary = []
-        for q in np.arange(k.min(), k.max() + 2) - .5:
-            uu = f + q * s
-            a = c + n * uu + e * (sklon * uu + pos)
-            g = Polygon([a + e * x + n * y for x, y in ((-DELKA / 2, -SIRKA / 2), (DELKA / 2, -SIRKA / 2), (DELKA / 2, SIRKA / 2), (-DELKA / 2, SIRKA / 2))])
-            x = shapely.intersection(shapely.union_all(pk[t.query(g, predicate="intersects")]), g)
-            x = [y for y in shapely.get_parts(x) if y.geom_type == "Polygon" and y.area > .15]
-            if not x or sum(y.area for y in x) < .55 * g.area:
-                continue
-            if len(tz.query(shapely.LineString([a - e * 1.2, a + e * 1.2]).buffer(.45, cap_style="flat"), predicate="intersects")):
-                continue                                 # tady už je čára z fotky
-            cary += x
-        out += [("bila", y) for y in cary]
-        if cary:
-            zb = u - (f + k * s)
+        U = useky(u)
+        pryc += not U
+        cary, srovnat = [], {}
+        for w, s, f in U:
+            k = np.round((u[w] - f) / s)
+            for q in np.arange(k.min(), k.max() + 2) - .5:
+                uu = f + q * s
+                if np.abs(u - uu).min() < .75:
+                    continue                             # čára by vedla pod autem
+                a = c + n * uu + e * (sklon * uu + pos)
+                g = Polygon([a + e * x + n * y for x, y in ((-DELKA / 2, -SIRKA / 2), (DELKA / 2, -SIRKA / 2), (DELKA / 2, SIRKA / 2), (-DELKA / 2, SIRKA / 2))])
+                x = shapely.intersection(shapely.union_all(pk[t.query(g, predicate="intersects")]), g)
+                x = [y for y in shapely.get_parts(x) if y.geom_type == "Polygon" and y.area > .15]
+                if not x or sum(y.area for y in x) < .55 * g.area:
+                    continue
+                if len(tz.query(shapely.LineString([a - e * 1.2, a + e * 1.2]).buffer(.45, cap_style="flat"), predicate="intersects")):
+                    continue                             # tady už je čára z fotky
+                cary += x
+            zb = u[w] - (f + k * s)
             nz = np.clip(zb * .45, -.24, .24)
-            for i, a, b in zip(r, nz - zb, d[r]):
+            for i, a, b in zip(r[w], nz - zb, d[r[w]]):
                 e2 = e if b @ e > 0 else -e
                 q = b * .35 + e2 * .65
-                posun[int(kde[i])] = ((p[i] + n * a).tolist(), (q / np.linalg.norm(q)).tolist())
+                srovnat[int(kde[i])] = ((p[i] + n * a).tolist(), (q / np.linalg.norm(q)).tolist())
+        out += [("bila", y) for y in cary]
+        if cary:
+            posun.update(srovnat)
         rad += bool(cary)
     print("řad", rad, "bez pravidelné rozteče", pryc, "čar stání", len(out))
     uloz("znaceni.pkl", Z + [(b, y, "stani") for b, y in out])

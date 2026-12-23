@@ -18,7 +18,7 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 
 - 23 mostů a lávek, které 3D model města nemá, mezi nimi lávka přes parkoviště u obchodního centra; schody na ni a na dvory nad garážemi v Devonské.
 - 409 staveb, které technická mapa nezná, ale stojí: haly, kůlny, novější domy.
-- Železnice v Prokopském údolí a u Vltavy: kolejnice, pražce, mostky.
+- Železnice v Prokopském údolí a u Vltavy: kolejnice, pražce, mostky, nástupiště s tabulemi; vlaky S6, S65, S7 a rychlíky podle jízdního řádu PID, přejezdy s výstražníky a závorami.
 - Dalejský, Prokopský a další potoky s hladinou a korytem, nový park s retenční nádrží.
 - Značka zastávky autobusu s nápisem BUS na 13 místech, ochranné ostrůvky přechodů, místa pro přecházení.
 - Zahrady šesti mateřských škol, 22 zahradních bazénů.
@@ -30,6 +30,7 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Ustoupená patra, strojovny, světlíky a vzduchotechnika na 50 střechách, měděná věžička obchodního centra.
 
 ### Změněno
+- Lidí na chodnících je tolik, kolik jich v okolí bydlí; v údolí jde po cestě jen pár.
 - Přechody vedou od obrubníku k obrubníku a leží přesně na nátěru ze snímku.
 - Řady oken a stropy sousedních stěn v jedné rovině; plynulý podélný profil ulic; vozidla se drží mezi skutečnými obrubníky.
 - Vozidla mají čtvrtou úroveň podrobnosti pro dálku.

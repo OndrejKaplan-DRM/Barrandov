@@ -106,6 +106,16 @@ Ochranný ostrůvek přechodu prozradí semafor nebo lampa, která by jinak stá
 
 **Barva stání** (`dlazba.py`): střechy aut a jejich stíny jsou hladké a šedé jako asfalt, před čtením barvy se musí odečíst.
 
+**Čára na karoserii** (`overeni.py bez_aut()`): lesk střechy a bok bílé dodávky vypadají jako nátěr. Značka, která leží ze 70 % na rozpoznaném vozidle a mimo něj nepokračuje, není.
+Totéž platí pro vybočení dlouhé čáry o několik decimetrů na pár metrech: čára sjela na bok auta (`retezy.py _bez_vyboceni()`).
+
+**Řada stání** (`stani.py`): rozteč 2,3–2,8 m drží jen mezi sloupy, vjezdy a změnami šíře. Řada se dělí, dokud každé auto nestojí do 0,55 m od středu stání; čára nesmí vést pod autem.
+
+**Železnice** (`zeleznice.py`, `vlaky.py`, `nadrazi.py`): kolej leží na mostovce jen tam, kde v mapě vede po mostě, jinak pod mostem projíždí. Na mostovku najede plynule (do 3,6 %).
+V úrovňovém přejezdu je vozovka ve výšce kolejnic, výstražník stojí vpravo 4,6 m před osou koleje a zavře se aspoň 26 s před vlakem. Hrana nástupiště 1,67 m od osy.
+
+**Kolik lidí jde po chodníku** (`hustota.py`): podle bytů, obchodů, škol a zastávek do 150 m, ne podle toho, kolik jich má být kolem kamery.
+
 **Porovnání tříd povrchu se snímkem po celé ploše** (zeleň na tvrdém, šeď na měkkém, souvislé kusy nad 18 m²) najde místa, kde je mapa zastaralá celá: filmové městečko,
 dopravní hřiště, křižovatka u nové trati. Tam nepomůže pravidlo, plochy se kreslí podle snímku (`rucne_plochy.py`, `areal.py`, `dopravni_hriste.py`, `kulisy_film.py`).
 
@@ -158,3 +168,6 @@ dopravní hřiště, křižovatka u nové trati. Tam nepomůže pravidlo, plochy
 | 23. 12. 2026 | tramvaj | nástupiště konečné Slivenec napříč výhybkou, odjezdové chybí | příjezd i odjezd na staničení 0 | `stavby_stanice.py konecna()` |
 | 23. 12. 2026 | dron | filmové městečko v ateliérech jako 160 stromů na hlíně | domy bez půdorysu v mapě vypadají ve výškách jako koruny | `kulisy_film.py`, `areal.py` |
 | 23. 12. 2026 | chodec | 46 mladých stromů v dlážděných kruzích a mřížích chybí | korunu bez listí laser nevidí, na snímku má stín | `stromy.py MLADE` |
+| 23. 12. 2026 | tramvaj | koleje železnice vyjely na silniční mosty nad tratí, až 14 m nad zem | mostovka se hledala jen podle půdorysu | `zeleznice.py mostovky_trati()`, kontrola `zeleznice` v sondě |
+| 23. 12. 2026 | auto | čáry přes karoserie a stání pod auty | lesk vozu je bílý jako nátěr; jedna rozteč pro celou dlouhou řadu | `overeni.py bez_aut()`, `stani.py useky()` |
+| 23. 12. 2026 | chodec | davy v Hlubočepích a v údolí | počet chodců nezávisel na zástavbě | `hustota.py` |

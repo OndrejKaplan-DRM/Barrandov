@@ -15,6 +15,7 @@ from shapely import STRtree
 from shapely.geometry import Point, Polygon
 
 sys.path.insert(0, os.environ.get("BARRANDOV_GEN", "/home/claude/barrandov/gen"))
+import hustota  # noqa: E402
 from spolecne import X0, X1, Z0, Z1, vystup  # noqa: E402
 from zastavba import pudorysy3d, ruian  # noqa: E402
 
@@ -272,6 +273,7 @@ def main():
         if r:
             st[r["t"]] += 1
     json.dump(out, open(W + "uvnitr.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    hustota.uloz(D, out)
     for e, m in objekty.values():
         if e:
             soulad.append(m)

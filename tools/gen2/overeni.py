@@ -5,9 +5,11 @@
 """
 import cv2
 import numpy as np
+import shapely
 
 import retezy as RZ
 import znaceni5 as Z5
+from spolecne import OUT
 
 DOSAH = 1238.                                                # východněji snímek 5 cm není
 DROBNE = ((.5, .5), (1., 1.), (3., 3.))                      # vzory, které se dají složit z náhodných úlomků
@@ -98,3 +100,29 @@ def oprav(K, s, V, pocty):
             pocty["vyřazeno"] += 1
     ven.sort(key=lambda q: q[0])
     return ven
+
+
+def bez_aut(out, prechody):
+    """Vyřadí značky, které leží na rozpoznaném vozidle a mimo něj nepokračují: lesk karoserie a bílé střechy dodávek nejsou nátěr."""
+    A = np.load(OUT + "auta5.npy")
+    c, s = np.cos(A[:, 2]), np.sin(A[:, 2])
+    u, v = np.c_[c, s] * A[:, 3:4] / 2, np.c_[-s, c] * A[:, 4:5] / 2
+    B = shapely.polygons(np.stack([A[:, :2] + u + v, A[:, :2] + u - v, A[:, :2] - u - v, A[:, :2] - u + v], 1))
+    G = np.array([o[1] for o in out], object)
+    i, j = shapely.STRtree(B).query(G, predicate="intersects")
+    kryto = np.zeros(len(G))
+    np.maximum.at(kryto, i, shapely.area(shapely.intersection(G[i], B[j])) / np.maximum(shapely.area(G[i]), 1e-6))
+    t = shapely.STRtree(G)
+    pryc = set()
+    for k in np.flatnonzero(kryto > .7):
+        if not prechody.is_empty and prechody.distance(G[k]) < .6:
+            continue                                     # pruh přechodu pod stojícím autem
+        q = shapely.get_coordinates(G[k].minimum_rotated_rectangle)[:3]
+        a, b = q[1] - q[0], q[2] - q[1]
+        e = a if np.hypot(*a) > np.hypot(*b) else b
+        d = np.hypot(*e)
+        m = shapely.get_coordinates(G[k].centroid)[0]
+        l = shapely.LineString([m - e / d * (d / 2 + 5), m + e / d * (d / 2 + 5)]).buffer(.14)
+        if not any(kryto[h] < .7 and shapely.intersection(G[h], l).area > .5 * min(G[h].area, .4) for h in t.query(l, predicate="intersects") if h != k):
+            pryc.add(k)
+    return [o for k, o in enumerate(out) if k not in pryc], len(pryc)

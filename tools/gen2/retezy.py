@@ -155,9 +155,32 @@ def krivka(K, mez=.12):
                 np.add.at(A[3 - (j - i)], k + j, lam * D[i] * D[j])
         A[3] += w + 1e-9
         x = solveh_banded(A, g * w[:, None])
-        if np.hypot(*(x - g)[w > .5].T).max() < mez:
+        r = np.where(w > .5, np.hypot(*(x - g).T), 0)
+        if r.max() < mez:
             break
+        x2, r = _bez_vyboceni(A, g, w, r, mez)
+        if x2 is not None:
+            return x2
     return x
+
+
+def _bez_vyboceni(A, g, w, r, mez):
+    """Krátké vybočení (čára sjela na bok auta nebo na obrubník) nesmí rozvlnit celou křivku: vynechá se, když zbytek sedí a je dlouhý."""
+    x, v = None, w
+    for _ in range(3):
+        m = r > .7 * mez
+        i = np.flatnonzero(m)
+        beh = max((len(q) for q in np.split(i, np.flatnonzero(np.diff(i) > 3) + 1)), default=0)
+        if m.sum() > .16 * (w > .5).sum() or beh > 20 or r.max() > .9:
+            return None, r
+        v = np.where(m, 1e-4, w)
+        B = A.copy()
+        B[3] += v - w
+        x = solveh_banded(B, g * v[:, None])
+        r = np.where(w > .5, np.hypot(*(x - g).T), 0)
+        if r[v > .5].max() < mez:
+            return x, r
+    return None, r
 
 
 def bod(C, S, u):

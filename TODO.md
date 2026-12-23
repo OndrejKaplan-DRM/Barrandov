@@ -13,7 +13,7 @@ Připomínky a jejich stav: `docs/ZADANI.md`. Důvody rozhodnutí: `DECISIONS.md
 - [ ] Ochranné ostrůvky přechodů jsou zadané ručně (`ostrovy.py RUCNE`, 6 kusů); další hledat podle vyvýšení a barvy
 - [ ] Strmé pěšiny v údolí (nad 22 %) mají hladký povrch; skutečné mají kořeny a dřevěné stupně
 - [ ] Úsporná kvalita kreslí přes 2 miliony trojúhelníků, mez standardu je 1,5 (F3): zlevnit dálku
-- [ ] Vlaky na železnici v údolí (jen kolejnice), hodiny a tabule na zastávkách
+- [ ] Jízda vlakem zevnitř; provoz aut v Hlubočepích (síť ulic pro auta končí na hranici Barrandova)
 
 ## Známé vady a dluhy
 - [ ] Zídka u nástupiště K Barrandovu je lehce zvlněná podle bodů zaměření

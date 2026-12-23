@@ -1,4 +1,4 @@
-"""Železniční nástupiště podle obrysů v mapě: deska nad temenem, hrana, vodicí pás, rampy na koncích, přístřešek, lavice a tabule se jménem stanice.
+"""Železniční nástupiště podle obrysů v mapě (deska nad temenem, hrana, vodicí pás, rampy, přístřešek, tabule) a úrovňové přejezdy v úrovni kolejnic.
 
 postav(O) volá stavby_trat.vlakove_koleje(); O = osy ze zeleznice.osy().
 """
@@ -11,7 +11,7 @@ from scipy.spatial import cKDTree
 from shapely import LineString, Polygon
 from shapely.ops import substring
 
-from spolecne import X0, X1, Z0, Z1
+from spolecne import X0, X1, Z0, Z1, vystup
 from stavby_stanice import Kolej, pristresek
 from stavby_zaklad import CEDULE, G, pochozi, zblizka, zem
 
@@ -22,10 +22,7 @@ HRANA = 1.67                                             # hrana nástupiště o
 RAMPA = 6.
 
 
-def obrysy():
-    sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"), "/home/claude/barrandov/gen"]
-    from zdroje import Zdroje
-    Z = Zdroje()
+def obrysy(Z):
     B = shapely.box(X0 + 6, Z0 + 6, X1 - 6, Z1 - 6)
     for g, t in list(zip(Z.osm["plochy"], Z.osm["p_vl"])) + list(zip(Z.osm["cesty"], Z.osm["c_vl"])):
         if t.get("id") in STANICE:
@@ -35,13 +32,49 @@ def obrysy():
                 yield max(shapely.get_parts(p), key=lambda q: q.area), *STANICE[t["id"]]
 
 
+def prejezdy(Z, O, temeno):
+    """Vozovka nebo chodník vyjede do výšky kolejnic: panel mezi nimi, panely po stranách a nájezdy; u kolejnic zůstane žlábek."""
+    V = [p for d, _, p in vystup("plochy.pkl") if d in ("vozovka", "parkoviste", "chodnik", "zpevnena")]
+    tv = shapely.STRtree(V)
+    osy = [LineString(o[0]) for o in O]
+    n = 0
+    for x, z, t in Z.osm["body"]:
+        b = shapely.Point(x, z)
+        if t.get("railway") not in ("level_crossing", "crossing") or not (X0 + 20 < x < X1 - 20 and Z0 + 20 < z < Z1 - 20):
+            continue
+        kol = shapely.union_all([shapely.intersection(k, b.buffer(16)) for k in osy if k.distance(b) < 7])
+        if kol.is_empty or abs(float(temeno(x, z)) - float(zem(np.array([x]), np.array([z]))[0])) > 1.2:
+            continue
+        cesty = [g for g, q in zip(Z.osm["cesty"], Z.osm["c_vl"]) if q.get("highway") and g.distance(b) < .5]
+        S = [V[i] for i in tv.query(b, predicate="dwithin", distance=1.2)] if t["railway"] == "level_crossing" else []
+        S = shapely.union_all([shapely.intersection(p, b.buffer(11)) for p in S]) if S else shapely.union_all([shapely.intersection(g, b.buffer(9)).buffer(1.1, cap_style="flat") for g in cesty])
+
+        def f(u, v):
+            d = np.clip((shapely.distance(shapely.points(u, v), kol) - 1.6) / 2.8, 0, 1)
+            return (temeno(u, v) - .012) * (1 - d) + (zem(u, v) + .02) * d
+        for a, c, barva, druh in ((0, .685, (92, 90, 88), "beton"), (.825, 1.6, (92, 90, 88), "beton"), (1.6, 4.4, (104, 102, 100), "asfalt")):
+            p = shapely.intersection(S, shapely.difference(kol.buffer(c, cap_style="flat"), kol.buffer(a, cap_style="flat")) if a else kol.buffer(c, cap_style="flat"))
+            p = shapely.union_all([q for q in shapely.get_parts(p) if q.geom_type == "Polygon" and q.area > .05])
+            G.b(barva, druh).deska(p, f)
+            pochozi(p, f)
+        n += 1
+    print("přejezdů a přechodů přes trať", n)
+
+
 def postav(O):
+    sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"), "/home/claude/barrandov/gen"]
+    from zdroje import Zdroje
+    Z = Zdroje()
     K = np.concatenate([P for P, *_ in O])
     Y = np.concatenate([o[1] for o in O])
     kdo = np.concatenate([np.full(len(o[0]), i) for i, o in enumerate(O)])
     t = cKDTree(K)
+
+    def temeno(x, z):
+        return Y[t.query(np.c_[np.ravel(x), np.ravel(z)])[1]].reshape(np.shape(x))
+    prejezdy(Z, O, temeno)
     n = 0
-    for p, jmeno, hor, kryt in obrysy():
+    for p, jmeno, hor, kryt in obrysy(Z):
         c = shapely.get_coordinates(shapely.segmentize(p.exterior, 4.))
         d, j = t.query(c)
         osy = [i for i in np.unique(kdo[j[d < 5]])]       # koleje, u kterých nástupiště leží
@@ -56,9 +89,6 @@ def postav(O):
             k = LineString(O[i][0])
             p = shapely.difference(shapely.union(p, shapely.intersection(p.buffer(1.), k.buffer(4.))), k.buffer(HRANA, cap_style="flat"))
         p = max(shapely.get_parts(p.buffer(-.15).buffer(.15, join_style="mitre")), key=lambda q: q.area)
-
-        def temeno(x, z):
-            return Y[t.query(np.c_[np.ravel(x), np.ravel(z)])[1]].reshape(np.shape(x))
 
         def vrch(x, z):
             q = shapely.line_locate_point(osa, shapely.points(x, z))

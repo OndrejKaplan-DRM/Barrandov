@@ -100,23 +100,25 @@ function vystraznik() {
   for (const r of [.5, -.5]) for (const [w, b, c, x] of [[1.16, .20, [.60, .03, .03], .075], [1.06, .11, [.82, .82, .80], .095]]) g.at(x, 2.82, 0, Math.PI / 2, 0, r).set(c, [.5]).box(w, b, .02, 0, -b / 2, 0);
   return g.at();
 }
-function brevno() { const g = new Geo(); for (let i = 0; i < 12; i++) g.set(i & 1 ? [.62, .03, .03] : [.80, .80, .78], [.5]).box(.5, .11, .05, .45 + i * .5, -.055, 0); return g.set([.09, .09, .095], [.7]).box(1.0, .30, .16, -.5, -.15, 0); }
+function brevno(n) { const g = new Geo(); for (let i = 0; i < n; i++) g.set(i & 1 ? [.62, .03, .03] : [.80, .80, .78], [.5]).box(.5, .11, .05, .45 + i * .5, -.055, 0); return g.set([.09, .09, .095], [.7]).box(1.0, .30, .16, -.5, -.15, 0); }
 const cocka = () => new Geo().at(0, 0, 0, 0, 0, -Math.PI / 2).set([.42, .012, .01], [.15, .08, .30, 7]).cyl(.115, .115, .03, 16, 0, 0, 0).at();
 
 const SESTAVY = {                                                      // [díl, střed od čela, půl rozteče podvozků]
   motor: [['vm1', 7.1, 4.2], ['vm2', 21.6, 4.2]], patro: [['vp1', 13.1, 9.3], ['vps', 39.5, 9.3], ['vp2', 65.9, 9.3]],
   souprava: [['vlok', 8.4, 4.15], ...[0, 1, 2, 3, 4].map(i => ['vvuz', 30.2 + i * 26.5, 9.5])],
-}, DELKA = { motor: 28.7, patro: 79, souprava: 149.4 }, PREDSTIH = 26;
+}, DELKA = { motor: 28.7, patro: 79, souprava: 149.4 }, PREDSTIH = 26, BREVNA = [8, 11, 14];        // délky břeven v půlmetrech
 
 export class Vlaky {
   constructor(B) { this.B = B; this.list = []; this.P = {}; this.den = {}; this.prej = []; }
   async load() {
     const J = await this.B.A.json('vlaky.json').catch(() => null); if (!J) return this;       // starší data bez vlaků
     J.cesty.forEach((c, i) => { const n = c.x.length, s = [0], z = c.n.map(v => -v); for (let k = 1; k < n; k++) s.push(s[k - 1] + Math.hypot(c.x[k] - c.x[k - 1], z[k] - z[k - 1])); this.P['V' + i] = { x: c.x, y: c.y, z, s, L: s[n - 1], t: c.x.map(() => 'V') }; });
-    this.cile = J.cile; for (const d in J.spoje) this.den[d] = J.spoje[d].map(([l, c, typ, h, o], id) => ({ id, l, k: 'V' + c, typ, h, o, t0: o[1], t1: o[o.length - 3] }));
+    this.cile = J.cile; for (const d in J.spoje) this.den[d] = J.spoje[d].map(([l, c, typ, h, o], id) => ({ id, l, k: 'V' + c, typ, h, o, t0: Math.min(o[0], o[1] - 40), t1: o[o.length - 3] }));
     const F = this.B.fleet, r = (k, f, a, b) => F.reg(k, [f(false), f(true)], [a, b]);
     r('vm1', q => motor(0, q), 4, 8); r('vm2', q => motor(1, q), 4, 8); r('vp1', q => patro(1, q), 4, 8); r('vps', q => patro(0, q), 4, 8); r('vp2', q => patro(2, q), 4, 8); r('vlok', lokomotiva, 3, 6); r('vvuz', vagon, 10, 24);
-    for (const [k, f] of [['vystr', vystraznik], ['brevno', brevno], ['cocka', cocka]]) F.reg(k, [f(), f()], [24, 48]); return this;
+    for (const [k, f] of [['vystr', vystraznik], ...BREVNA.map(n => ['brevno' + n, () => brevno(n)]), ['cocka', cocka]]) F.reg(k, [f(), f()], [16, 24]);
+    this.prej = (J.prejezdy || []).map(([x, n, dx, dn, zav, K]) => ({ x, z: -n, dx, dz: -dn, zav, K })).map(p => ({ ...p, y: this.B.world.hAt(p.x, p.z), celo: Math.atan2(p.dz, -p.dx), rameno: Math.atan2(p.dx, p.dz), brevno: p.zav ? 'brevno' + (BREVNA.find(n => n * .5 + .2 >= p.zav) || BREVNA.at(-1)) : null, koleje: p.K.map(([c, s]) => ['V' + c, s]), uhel: 1.42 }));
+    return this;
   }
   at(k, s) { const p = this.P[k]; if (!p || s < 0 || s > p.L) return null; let a = 0, b = p.s.length - 1; while (b - a > 1) { const m = (a + b) >> 1; p.s[m] <= s ? a = m : b = m; } const t = (s - p.s[a]) / (p.s[b] - p.s[a]); return { x: p.x[a] + (p.x[b] - p.x[a]) * t, y: p.y[a] + (p.y[b] - p.y[a]) * t, z: p.z[a] + (p.z[b] - p.z[a]) * t }; }
   /** Čelo vlaku v čase t: { s, v, i = příští zastávka, stoji }; mimo dobu jízdy null. */
@@ -126,29 +128,23 @@ export class Vlaky {
     const [q, w] = run(o[i * 3 + 5] - s, Math.max(1, o[i * 3 + 3] - od), t - od, .55); return { s: s + pul + q, v: w, i: i + 1, stoji: false };
   }
   update(dt = 0) {
-    const l = this.B.env.local(), sec = l.h * 3600, D = this.den[DEN(l)], L = this.list = []; if (!D) return L;
+    const l = this.B.env.local(), sec = l.h * 3600, D = this.den[DEN(l)], L = this.list = [], VSE = this.vse = []; if (!D) return L;      // vse: i vlaky, které teprve přijedou z okolí
     const yd = new Date(Date.UTC(l.y, l.m, l.d - 1)), Y = this.den[DEN({ m: yd.getUTCMonth(), d: yd.getUTCDate(), dow: yd.getUTCDay() })];
     for (const [S, now, posun] of [[D, sec, 0], [Y, sec + 86400, 5e4]]) for (const v of S) {
-      if (now < v.t0 || now > v.t1 + 40) continue; const q = this.stav(v, now), len = DELKA[v.typ]; if (!q || q.s < 0 || q.s - len > this.P[v.k].L) continue;
-      const w = { id: v.id + posun, vlak: true, sp: v, now, ...q, len }, a = this.at(v.k, Math.min(this.P[v.k].L, Math.max(1, w.s - 6))); w.pos = a || N; L.push(w);
+      if (now < v.t0 || now > v.t1 + 40) continue; const q = this.stav(v, now), len = DELKA[v.typ]; if (!q || q.s < -1200 || q.s - len > this.P[v.k].L) continue;
+      const w = { id: v.id + posun, vlak: true, sp: v, now, ...q, len }, a = this.at(v.k, Math.min(this.P[v.k].L, Math.max(1, w.s - 6))); w.pos = a || N; VSE.push(w); if (w.s >= 0) L.push(w);
     }
     for (const p of this.prej) { const z = p.koleje.some(([k, s]) => this.near(k, s)), c = z ? 0 : 1.42; p.zavreno = z; p.uhel = Math.abs(l.h - (this.lh ?? 99)) > .01 ? c : p.uhel + Math.max(-dt * .24, Math.min(dt * .24, c - p.uhel)); } this.lh = l.h; return L;
   }
   /** Je místo s na koleji k obsazené, nebo k němu vlak dojede do 26 sekund? */
-  near(k, s) { for (const w of this.list) { if (w.sp.k !== k || w.s - w.len > s + 3) continue; if (w.s > s - 6) return true; const q = this.stav(w.sp, w.now + PREDSTIH); if (q && q.s > s) return true; } return false; }
-  /** Výstražníky a závory tam, kde pruh vozovky kříží trať v úrovni; volá se po načtení provozu. */
-  prejezdy(lanes) {
-    for (const l of lanes) if (l) { const T = l.tx.filter(q => q[1][0] === 'V').sort((a, b) => a[0] - b[0]); while (T.length) { const G = T.splice(0, T.filter(q => q[0] < T[0][0] + 16).length), s = G[0][0] - 5.4; if (s < 1) continue;
-      let i = 1; while (i < l.n - 1 && l.S[i] < s) i++; const t = (s - l.S[i - 1]) / (l.S[i] - l.S[i - 1]), m = A => A[i - 1] + (A[i] - A[i - 1]) * t, dx = l.X[i] - l.X[i - 1], dz = l.Z[i] - l.Z[i - 1], h = Math.hypot(dx, dz), x = m(l.X) - dz / h * 2.35, z = m(l.Z) + dx / h * 2.35;
-      if (this.prej.some(p => Math.hypot(p.x - x, p.z - z) < 3)) continue; this.prej.push({ x, z, y: this.B.world.hAt(x, z), celo: Math.atan2(dz, -dx), rameno: Math.atan2(dx, dz), koleje: G.map(q => [q[1], q[2]]), uhel: 1.42 }); } }
-  }
+  near(k, s) { for (const w of this.vse || []) { if (w.sp.k !== k || w.s - w.len > s + 3) continue; if (w.s > s - 6) return true; const q = this.stav(w.sp, w.now + PREDSTIH); if (q && q.s > s) return true; } return false; }
   draw(F) {
     const P = F.P, h = this.B.env.local().h, plno = .15 + .6 * Math.exp(-(((h - 7.4) / 1.5) ** 2)) + .5 * Math.exp(-(((h - 16.4) / 2.2) ** 2));
     for (const w of this.list) { if ((w.pos.x - P.x) ** 2 + (w.pos.z - P.z) ** 2 > 2300 ** 2) continue; const S = SESTAVY[w.sp.typ];
       S.forEach(([k, f, b], i) => { const a = this.at(w.sp.k, w.s - f + b), q = this.at(w.sp.k, w.s - f - b); if (!a || !q) return; const dx = a.x - q.x, dz = a.z - q.z;
         F.add(k, (a.x + q.x) / 2, (a.y + q.y) / 2, (a.z + q.z) / 2, Math.atan2(-dz, dx), [1, 1, 1], i === 0 ? 1 : i === S.length - 1 ? 2 : 0, Math.atan2(a.y - q.y, Math.hypot(dx, dz)), hsh(w.id, i), plno, true, w.otevreno ? 1 : 0); }); }
     const blik = Math.floor(performance.now() / 500) & 1;
-    for (const p of this.prej) { if ((p.x - P.x) ** 2 + (p.z - P.z) ** 2 > 700 ** 2) continue; const c = Math.cos(p.celo), s = Math.sin(p.celo); F.add('vystr', p.x, p.y, p.z, p.celo, [1, 1, 1], 0); F.add('brevno', p.x - c * .3, p.y + .95, p.z + s * .3, p.rameno, [1, 1, 1], 0, p.uhel);
+    for (const p of this.prej) { if ((p.x - P.x) ** 2 + (p.z - P.z) ** 2 > 700 ** 2) continue; const c = Math.cos(p.celo), s = Math.sin(p.celo); F.add('vystr', p.x, p.y, p.z, p.celo, [1, 1, 1], 0); if (p.brevno) F.add(p.brevno, p.x - c * .3, p.y + .95, p.z + s * .3, p.rameno, [1, 1, 1], 0, p.uhel);
       for (const u of [0, 1]) { const o = u ? .27 : -.27; F.add('cocka', p.x + c * .09 + s * o, p.y + 2.21, p.z - s * .09 + c * o, p.celo, [1, 1, 1], p.zavreno && u === blik ? 2 : 0); } }
   }
   najdi(id) { return this.list.find(w => w.id === id) || null; }
