@@ -31,6 +31,14 @@ PISMENA = {
 }
 
 
+PISMENA["P"] = [[(0, 0), (0, 1), (.65, 1), (1, .87), (1, .6), (.65, .46), (0, .46)]]
+PISMENA["R"] = [[(0, 0), (0, 1), (.65, 1), (1, .87), (1, .62), (.65, .5), (0, .5)], [(.55, .5), (1, 0)]]
+PISMENA["O"] = [[(.25, 0), (.75, 0), (1, .13), (1, .87), (.75, 1), (.25, 1), (0, .87), (0, .13), (.25, 0)]]
+PISMENA["Z"] = [[(0, 1), (1, 1), (0, 0), (1, 0)]]
+# V 15 nápis na vozovce: text, levý dolní roh prvního písmene, směr jízdy, šířka a výška nápisu
+NAPISY = [("POZOR", (-559.2, 353.8), (.905, -.43), 3.35, 2.5), ("POZOR", (-513.3, 330.7), (-.894, .447), 3., 2.45)]
+
+
 def cara(P, w=SIRKA):
     return LineString(P).buffer(w / 2, cap_style="flat", join_style="mitre", mitre_limit=2)
 
@@ -58,6 +66,16 @@ def zastavky():
             s = np.hypot(*(d(u) - h(u)))
             G += napis("BUS", h(u) + e * (RAMEC - 1.25) / 2 + n * .3, e, n, s - .55)
         out.append((Polygon([A, B, D, C]), [g for g in G if not g.is_empty]))
+    return out
+
+
+def napisy():
+    """[(čtyřúhelník nápisu, polygony písmen)]."""
+    out = []
+    for text, o, e, w, h in NAPISY:
+        o, e = np.array(o), np.array(e) / np.hypot(*e)
+        n = np.array([-e[1], e[0]])
+        out.append((Polygon([o, o + n * w, o + n * w + e * h, o + e * h]), napis(text, o, e, n, w, h)))
     return out
 
 

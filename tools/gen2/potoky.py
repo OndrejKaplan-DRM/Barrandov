@@ -28,6 +28,7 @@ PARK = dict(
     cesta=[(-1269.5, 688.2), (-1277.3, 687.7), (-1285.4, 686.5), (-1293.5, 683.9), (-1300.4, 680.8), (-1307.3, 677.4), (-1314.2, 674.7), (-1319.4, 673.7), (-1324.6, 674.9), (-1329., 677.9), (-1331.8, 682.5), (-1332.2, 687.1), (-1331.5, 692.1), (-1329.8, 696.9), (-1326.3, 701.3), (-1322.9, 704.2), (-1320.2, 705.8)],
     skluz=[(-1301.2, 692.3), (-1294.6, 692.1), (-1288.3, 692.1), (-1279.6, 691.6), (-1272.7, 691.8), (-1266.9, 692.5), (-1262.9, 694.6), (-1260.6, 697.5), (-1260.2, 700.2)])
 SKALKA = [[(-1037.2, 499.), (-1035.4, 498.6), (-1034., 500.4), (-1034.3, 503.), (-1035.8, 504.2), (-1037., 502.6)], [(-1034.8, 508.), (-1032.8, 507.), (-1030., 508.6), (-1029.6, 510.4), (-1031.6, 511.), (-1034.2, 510.2)]]
+PLAZ = [(-676., 746.4), (-665., 747.1), (-667.9, 767.9), (-679.1, 766.4)]                  # pískové hřiště u koupaliště
 KAMEN = 794                                              # kamenný zához
 
 
@@ -45,7 +46,7 @@ def hladka(c, zavri=True):
 def nove():
     """Plochy, které žádná mapa nezná: [(druh, kód, polygon)], pozdější překrývá dřívější."""
     v = Polygon(hladka(PARK["voda"])).buffer(0)
-    return [("chodnik", 798, LineString(hladka(PARK["cesta"], False)).buffer(1.45, cap_style="flat")),
+    return [("hriste", 901, Polygon(PLAZ)), ("chodnik", 798, LineString(hladka(PARK["cesta"], False)).buffer(1.45, cap_style="flat")),
             ("zpevnena", KAMEN, LineString(hladka(PARK["skluz"], False)).buffer(1.2, cap_style="flat")),
             ("zpevnena", KAMEN, v.buffer(1.1)), ("voda", 500, v)] + [("voda", 500, Polygon(hladka(q)).buffer(0)) for q in SKALKA]
 

@@ -522,9 +522,9 @@ def main():
         prech.append((c, d, nv, (u.min(), u.max()), 4., None))
         dop += 1
     print("doplněno podle mapy", dop, "v mapě ano, na snímku není", nevidet)
-    for q, G in v11.zastavky():                          # zastávky autobusů: místo útržků klikaté čáry celá značka
-        q = shapely.buffer(q, .12)
-        out = [o for o in out if not shapely.area(shapely.intersection(o[1], q)) > .6 * o[1].area] + [("bila", g) for g in G]
+    for q, G in v11.zastavky() + v11.napisy():                       # zastávky autobusů: místo útržků klikaté čáry celá značka
+        q = shapely.buffer(q, -.25)                      # plná čára podél značky zůstane
+        out = [o for o in out if not shapely.area(shapely.intersection(o[1], q)) > .4 * o[1].area] + [("bila", g) for g in G]
     # ořez na vozovku a odstranění překryvů
     G = np.array([o[1] for o in out], object)
     Rp = shapely.get_parts(R)
