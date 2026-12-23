@@ -16,6 +16,7 @@ Celek hlídá `python3 test/svet.py`. Čísla posledního běhu jsou v `docs/son
 ## Postup
 1. `node test/provoz.mjs` a `python3 tools/sondy/auto.py [kontrola …]` → výpis s místy; podrobně v `v2/sondy/auto.json`.
 2. `python3 tools/sondy/nahled.py výstup.jpg auto "druh nálezu"` → mřížka výřezů snímku 5 cm s obrysy modelu. **Podívat se**, než se cokoli opraví.
+   `python3 tools/sondy/pas.py výstup.jpg trat` nebo `… "Lamačova" 0 9999 6 13` → celá trať nebo ulice narovnaná do pásů.
 3. Opravit generátor, ne výsledek. Přepočet `tools/gen2/sestav_svet.sh`.
 4. Sondu znovu, porovnat „bylo“. Celek hlídá `python3 test/svet.py`.
 
@@ -159,6 +160,15 @@ barevného vzoru, prohlédnout je vedle snímku a zapsat do tabulky (24 stěn za
 **Dvojice pohledů** (`tools/sondy/dvojice.py`): šikmý pohled na náhodný dům v aplikaci vedle téhož pohledu do fotogrammetrie. Osm domů za dvě minuty ukázalo vady, které
 tisíce změřených čísel neviděly: škvíry v zaoblených zdech, střechy rozsekané na schody, šedé jehlany, černé Kaskády. Pustit po každé větší změně domů a jen vyjmenovat rozdíly.
 
+**Narovnaný pás** (`tools/sondy/pas.py`): snímek shora otočený tak, že osa trati nebo ulice vede vodorovně, a pod ním totéž s hranicemi ploch a nátěrem modelu. Celá trať
+(5,3 km) jsou dva obrázky a každá vada vynikne jako porušený vzor. Za deset minut ukázal, co měřené sondy neviděly: žlab a chodníky estakád, 21 chybějících oblouků trolejí,
+58 stožárů trati z roku 2025, kolejovou spojku u Holyně. Sonda trolejí byla spokojená, protože počítala s předpokládanými závěsy: **pravidlo, které si chybějící věc samo doplní, ji nikdy nenahlásí.**
+
+**Estakáda tramvaje** (`stavby_mosty.py estakady()`): mostovka 3D modelu města je jen spodní deska. Štěrk leží 0,2 m pod temenem kolejnice ve žlabu mezi zídkami 3,7 m od osy trati,
+služební chodník 0,42 m pod temenem, římsa a červené zábradlí 6,3 m od osy. Příčný řez dal medián naměřeného povrchu podél celého mostu, šířky dal jas narovnaného snímku.
+
+**Zem pod estakádou** (`mostni.py VYSOKO`): pod nízkým mostem jsou svahy vydlážděné, od světlé výšky 6,5 m je pod ním táž zem jako vedle.
+
 **Průčelí se čte vcelku** (`pruceli.py zapisy()`): model města dělí dům na desítky stěn, oko ne. Popis se píše v metrech od středu průčelí a ve výškách scény podle kolmého pohledu
 s mřížkou (`dvojice.py … pruceli`), rozdělení na stěny, posun pater a vodorovné řezy se dopočítají. Osm průčelí Kaskád = 109 stěn.
 
@@ -294,3 +304,6 @@ je nátěr na hřišti, parkoviště obchodu nebo staveniště; „vchod bez ces
 | 23. 12. 2026 | chodec | vchody pod zemí, trávník u zdi klesá do jámy | výškopis se pod domem dopočítává mezi oběma stranami | `teren_zdi.py` |
 | 23. 12. 2026 | chodec | dětské hřiště a louka pod stromy jako asfalt | šedé větve na jarním snímku | `hriste_povrch.py` podle léta |
 | 23. 12. 2026 | chodec | tři schodiště na svazích u domů chybějí | nezná je mapa, jen snímek | `schody_osm.py RUCNE` |
+| 23. 12. 2026 | tramvaj | kolejnice na estakádách do Hlubočep půl metru nad holou deskou, žádné oblouky, šedé zábradlí | 3D model má jen spodní desku mostu, zaměření oblouky na mostech nemá | `stavby_mosty.py estakady()`, `stavby_trat.py OBLOUKY` |
+| 23. 12. 2026 | tramvaj | trať ze Sídliště Barrandov na Slivenec bez stožárů, dráty visely ve vzduchu | technická mapa je starší než trať a sonda počítala předpokládané závěsy jako skutečné | `stavby_trat.py STOZARY`, `tools/sondy/pas.py` |
+| 23. 12. 2026 | chodec | šedé „asfaltové“ srázy pod vysokými mosty | pravidlo o vydlážděném svahu platilo pro každý most | `mostni.py VYSOKO` |

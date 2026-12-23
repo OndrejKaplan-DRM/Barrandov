@@ -36,7 +36,9 @@ ultrarealistického, co každého ohromí mírou dokonalosti a promyšlenosti.�
 
 ## Pět sond (22. 12. 2026, 21:40)
 Každá sonda sleduje svůj obor, najde nesrovnalosti a navrhne opravy grafiky, mapy, vrstevnic, povrchů a průchodů. Postup i referenční data ukládat jako podklad pro skill.
-Stav vede `docs/SONDY.md`.
+☑ Všech pět sond běží a opravy jsou v generátoru (čísla, pravidla a seznam nálezů `docs/SONDY.md`, poslední měření `docs/sondy/*.json`).
+◐ Dispozice bytů a podzemní garáže jsou odhad podle typu domu, počtu bytů a roku dokončení (`docs/ARCHITEKT.md`), ne skutečné plány.
+◐ Stromy v čase: poloha a rok zaměření z technické mapy proti dnešní koruně (24 % zaměřených stromů už nestojí); srovnání s konkrétním starým snímkem, třeba z roku 2008, udělané není.
 
 | Sonda | Co má hlídat (zkráceně z Ondřejovy zprávy) |
 |---|---|

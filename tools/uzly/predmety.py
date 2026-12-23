@@ -66,7 +66,13 @@ def main():
                 n += 1
             L.append(o)
         O[k] = L
+    dvoj = 0
+    if os.path.exists(OUT + "troleje.pkl"):              # svítidlo na trakčním stožáru je zaměřené jako další sloup na témže místě
+        st = STRtree(shapely.points(np.array(pickle.load(open(OUT + "troleje.pkl", "rb"))["stozary"], float)))
+        L = [o for o in O["lampy"] if not len(st.query(shapely.Point(o[0], -o[1]), predicate="dwithin", distance=1.5))]
+        dvoj, O["lampy"] = len(O["lampy"]) - len(L), L
     json.dump(O, open(W + "objekty.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print("lamp na stožáru trolejí vynecháno", dvoj)
     print("posunuto", n, "vynecháno", pryc, "z vozovky na kraj", ven, "z jízdního pruhu pryč", ze_silnice)
 
 

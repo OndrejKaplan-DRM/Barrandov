@@ -7,6 +7,7 @@ from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter1d
 
 from plochy import cary
+from povrch_tin import PovrchTin
 from spolecne import X0, X1, Z0, Z1, nacti, scena, uloz
 from stavby_mosty import MOSTOVKA
 from stavby_zaklad import G, prekazka, useky, zabradli_trubky, zblizka, zem
@@ -126,6 +127,14 @@ def kolejnice(S, n, volna=True):
             G.tazeni(S, n, [(a, -.004), (b, -.004)])
 
 
+def nad_dlazbu(tin, S, n):
+    """Zapuštěné kolejnice drží temeno aspoň 6 mm nad hotovým povrchem; jinak v asfaltu a panelech místy zmizí."""
+    g = np.nanmax(np.vstack([np.full(len(S), -1e9), *(tin.vyska(S[:, 0] + n[:, 0] * e, S[:, 2] + n[:, 1] * e) for e in (-.79, -.72, .72, .79))]), 0)
+    z = np.clip(g + .006 - S[:, 1], 0, .06)
+    z = np.max(np.stack([np.r_[z[1:], z[-1]], z, np.r_[z[0], z[:-1]]]), 0)
+    return S + np.c_[0 * z, gaussian_filter1d(z, 1, mode="nearest"), 0 * z]
+
+
 def spojky(T):
     """Kolejové spojky mezi oběma kolejemi: dvě křížící se S-křivky."""
     for s0, s1 in SPOJKY:
@@ -146,6 +155,7 @@ def koleje(T):
         A = T.o["A"]
         ta = cKDTree(A["P"])
         spojky(T)
+        tin = PovrchTin()
         hot = None
         PR = []
         for k in ("A", "B", "LS", "LB"):
@@ -164,7 +174,7 @@ def koleje(T):
             for od, do, st in useky(ote):
                 do = min(do + 1, len(s))
                 if do - od > 1:
-                    kolejnice(S[od:do], n[od:do], st)
+                    kolejnice(S[od:do] if st else nad_dlazbu(tin, S[od:do], n[od:do]), n[od:do], st)
             # pražce
             ss = np.arange(.3, o["s"][-1] - .3, .61)
             i = np.clip(np.round(ss).astype(int), 0, len(s) - 1)
