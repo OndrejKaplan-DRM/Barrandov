@@ -19,7 +19,7 @@ def kresli(r, k=12.5, bi=None):
     im = np.zeros((H, W, 3), np.float32)
     P, yp = r["P"], r["yp"]
     pole = r["pole"].copy()
-    if bi and bi[0] in C:
+    if bi and bi[0] in C and bi[1] in C[bi[0]][0]:
         J, pal = C[bi[0]]
         pole = pal[J[bi[1]]].astype(np.float32)
     m = np.isfinite(pole[..., 0])

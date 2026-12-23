@@ -184,7 +184,7 @@ def dum(a):
         p = podil(q) if q else 0.
         if p > .11 or struktura(s) < .13:
             continue
-        r = cti(s, P0, q["lod"] if q else ())
+        r = cti(F.srovnej(s)[0], P0, q["lod"] if q else ())
         if r is None or r[0] < max(.09, p + .05) or r[1] < .24:
             continue
         V[i] = dict(r[2], typ=(b, i))

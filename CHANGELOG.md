@@ -28,6 +28,9 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Příjezdové a odjezdové nástupiště konečné Slivenec s přístřešky; nová křižovatka K Holyni u zastávky Holyně.
 - 46 mladých stromů v dlážděných kruzích a mřížích, osázené záhony, skalka s jezírky a balvany.
 - Ustoupená patra, strojovny, světlíky a vzduchotechnika na 50 střechách, měděná věžička obchodního centra.
+- 39 průčelí, která 3D model města nemá (lodžie a nižší patra před ustoupeným posledním patrem): dům u Tilleho náměstí, terasové domy, čtyři viladomy.
+- Tilleho náměstí: kruhové stupně, vodní kanál s mostky, kašna, terasa s hvězdou, lavičky kolem stromů.
+- Symboly vozíčku na vyhrazených stáních, šrafy a další nátěr, který nezapadá do žádného vzoru.
 
 ### Změněno
 - Lidí na chodnících je tolik, kolik jich v okolí bydlí; v údolí jde po cestě jen pár.
@@ -43,6 +46,8 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Zaparkovaná auta v sobě, keře v trávníku dvorů nad garážemi, černé postavy v dálce.
 - Smyčka Slivenec jezdila na náspu nad zemí; ulice vedly po chodnících a po trávě; trávníky u vjezdů byly asfalt; přechody v lese, na střechách a ve šrafách; supermarket s okny kanceláře; označník Štěpařská otočený napříč ulicí.
 - Vozidla uvázlá v zúženích mezi zaparkovanými auty.
+- Barvy domů: tam, kde odstín z uličního snímku patřil sousednímu domu nebo stromu, platí fotogrammetrie; bílé domy už nejsou šedé; stinná strana domu má tutéž omítku jako osluněná.
+- Velké stěny bez oken u terasových domů, lodžie nakreslené místo oken, výkladce a prosklený parter obchodů.
 
 ## [2.0.0] – 2026-12-22
 

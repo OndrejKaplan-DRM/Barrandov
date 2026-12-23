@@ -111,6 +111,21 @@ Totéž platí pro vybočení dlouhé čáry o několik decimetrů na pár metre
 
 **Řada stání** (`stani.py`): rozteč 2,3–2,8 m drží jen mezi sloupy, vjezdy a změnami šíře. Řada se dělí, dokud každé auto nestojí do 0,55 m od středu stání; čára nesmí vést pod autem.
 
+**Zbylý nátěr** (`zbytky.py`): co je bílé na jarním i letním snímku z různých let a nevysvětlil to žádný řetěz, je skutečný nátěr (symbol vozíčku, šrafy, čáry hřiště).
+Symboly a nápisy se hledají podle vzorku vystřiženého ze samotného snímku; nakreslená šablona je nenajde, protože nátěr je sjetý.
+
+**Průčelí před ustoupeným patrem** (`pasy.py`): 3D model města kreslí terasový dům jako hranol podle posledního patra. Pozná se to tak, že na stěně modelu je na snímku vidět
+jen horní patro a pod ním nic. Skutečnou rovinu najde vrchol hloubek fotogrammetrie 1 až 6,5 m před stěnou (zábradlí lodžií a zdi leží v jedné rovině).
+
+**Zeď mimo rovinu modelu** (`fasada.srovnej()`): omítka bývá až 1,5 m vedle roviny modelu. Než se čtou okna a barvy, musí se hloubky počítat od skutečné zdi;
+jinak se za barvu domu vezme to jediné, co v rovině modelu zbylo, tedy sklo v lodžiích.
+
+**Lodžie musí mít hloubku** (`fasady_shoda.py`): výklenek je aspoň 30 cm za zdí, balkon před ní, nebo se výplň zábradlí liší od omítky. Když neplatí nic z toho, jsou to okna.
+Z několika čtení téže stěny vyhraje to, jehož mapa oken nejlíp souhlasí s kontrastem proti zdi.
+
+**Barva domu** (`barvy.py`): odstín určuje osluněná strana ve fotogrammetrii. Uliční snímek ho smí posunout nejvýš o 0,24 v log RGB, jinak trefil strom, auto nebo souseda.
+Stinná stěna, která se od osluněné liší jen tmavostí a modrým nádechem oblohy, má tutéž omítku.
+
 **Železnice** (`zeleznice.py`, `vlaky.py`, `nadrazi.py`): kolej leží na mostovce jen tam, kde v mapě vede po mostě, jinak pod mostem projíždí. Na mostovku najede plynule (do 3,6 %).
 V úrovňovém přejezdu je vozovka ve výšce kolejnic, výstražník stojí vpravo 4,6 m před osou koleje a zavře se aspoň 26 s před vlakem. Hrana nástupiště 1,67 m od osy.
 
@@ -171,3 +186,8 @@ dopravní hřiště, křižovatka u nové trati. Tam nepomůže pravidlo, plochy
 | 23. 12. 2026 | tramvaj | koleje železnice vyjely na silniční mosty nad tratí, až 14 m nad zem | mostovka se hledala jen podle půdorysu | `zeleznice.py mostovky_trati()`, kontrola `zeleznice` v sondě |
 | 23. 12. 2026 | auto | čáry přes karoserie a stání pod auty | lesk vozu je bílý jako nátěr; jedna rozteč pro celou dlouhou řadu | `overeni.py bez_aut()`, `stani.py useky()` |
 | 23. 12. 2026 | chodec | davy v Hlubočepích a v údolí | počet chodců nezávisel na zástavbě | `hustota.py` |
+| 23. 12. 2026 | dron | 30 metrů široké stěny bez jediného okna u Tilleho náměstí a u viladomů | model města končí u ustoupeného patra, průčelí stojí 2–5 m před ním | `pasy.py`, `fasady5.py`, kontrola `fasady` |
+| 23. 12. 2026 | dron | domy v jiné barvě než ve skutečnosti (šedý červeně, žlutý tmavě šedě) | odstín z uličního snímku sousedního domu nebo stromu | `barvy.py`, kontrola `odstiny` |
+| 23. 12. 2026 | dron | bílé domy šedé | převod jasu z leteckého modelu tmavil světlé omítky o třetinu | `barvy.py globalne()` |
+| 23. 12. 2026 | architekt | lodžie tam, kde má dům okna | průměr skupiny podobných sekcí, do které stěna nepatří | `fasady_shoda.py` |
+| 23. 12. 2026 | chodec | kruhové náměstí s vodním kanálem jako šikmá plocha | výškopis po metru stupně rozmaže | `namesti.py` |

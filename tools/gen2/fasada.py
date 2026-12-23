@@ -3,6 +3,7 @@
 Stěna se složí po patrech přes sebe; medián přes patra odstraní závěsy, odlesky i větve a zbude čistý vzor jednoho patra.
 """
 import glob
+import os
 import pickle
 import sys
 
@@ -31,6 +32,23 @@ def perioda(domy):
     o = np.argsort(v)
     p = v[o][np.searchsorted(np.cumsum(w[o]), w.sum() / 2)]
     return 2.8 if abs(p - 2.8) < .07 else round(p, 2)
+
+
+def srovnej(s):
+    """Stěna s hloubkou počítanou od skutečné zdi, ne od roviny modelu. Vrací (stěna, o kolik se zeď posunula)."""
+    if os.environ.get("BEZ_SROVNANI"):                   # druhá sada čtení pro výběr lepšího rozvržení (fasady5.py)
+        return s, 0.
+    z = cv2.imdecode(s["z"], 0)
+    d = (z[z > 0].astype(np.float32) - 1) / 254 * 4.2 - 2.6
+    d = d[(d > -2.4) & (d < 1.55)]
+    if len(d) < 80:
+        return s, 0.
+    h, k = np.histogram(d, np.arange(-2.4, 1.61, .1))
+    m = float(k[int(np.argmax(np.convolve(h, [1, 1, 1], "same")))] + .05)
+    if abs(m) < .25:
+        return s, 0.
+    q = np.where(z > 0, np.clip(np.round(z - m / 4.2 * 254), 1, 255), 0).astype(np.uint8)
+    return dict(s, z=cv2.imencode(".png", q)[1]), m
 
 
 def sloz(a, d, ok, zs, P):

@@ -170,15 +170,72 @@ def barvy_domu(X, prah=.13):
     return G
 
 
+def rozepis_steny(s, P, yp, h, okna_, lod_, typ, sila):
+    """Rozvržení jedné stěny po patrech a barvy polí ze snímku: výskyt oken, viditelnost, výplň zábradlí."""
+    sir, vys = s["u1"] - s["u0"], s["z1"] - s["z0"]
+    im, d = okna.load(s)
+    a_, ok, sh = okna.delight(im, d, s["n"])
+    H, W = ok.shape
+    dat = d > -2.4
+    L_ = a_ @ LW
+    nk = int(np.floor((vys - yp + .02) / P)) + 1    # podlahy viditelných pater: yp + k P
+    nx = max(1, int(np.ceil(sir / MODUL_X)))
+    zakryto = np.zeros((H, W), bool)
+    def kus(x0, x1, y0, y1):
+        return slice(max(0, int(y0 / RES)), max(0, int(np.ceil(y1 / RES)))), slice(max(0, int(x0 / RES)), max(0, int(np.ceil(x1 / RES))))
+    for kk in range(-1, nk + 1):
+        f = yp + kk * P
+        for o in okna_:
+            sill = f - (.9 if h <= 1.55 else max(.25, 2.4 - h)) + o["r"]
+            zakryto[kus(o["x0"] - .22, o["x1"] + .22, sill - o["h"] - .15, sill + .28)] = True
+    for l in lod_:
+        zakryto[:, kus(l["x0"] - .35, l["x1"] + .35, 0, 1)[1]] = True
+    dob = ok & dat & ~zakryto
+    # výskyt oken po patrech
+    G = cv2.GaussianBlur(np.abs(cv2.Sobel(np.log(np.maximum(L_, .02)).astype(np.float32), cv2.CV_32F, 1, 0, ksize=3)) + np.abs(cv2.Sobel(np.log(np.maximum(L_, .02)).astype(np.float32), cv2.CV_32F, 0, 1, ksize=3)), (0, 0), 1.2)
+    gz = np.median(G[dob]) if dob.any() else .1
+    for o in okna_:
+        m, vid = [], []
+        for kk in range(nk):
+            f = yp + kk * P
+            sill = f - (.9 if h <= 1.55 else max(.25, 2.4 - h)) + o["r"]
+            q = kus(o["x0"], o["x1"], sill - o["h"], sill)
+            if sill - o["h"] < .05 or sill > vys - .12 or not dat[q].size:
+                m.append(-1)
+                vid.append(0)
+                continue
+            vid.append(float((ok & dat)[q].mean()))
+            m.append(float(G[q].mean() / max(gz, 1e-3)))
+        o["m"], o["vid"] = m, vid
+    for l in lod_:
+        l["vid"] = [float((dat)[kus(l["x0"], l["x1"], yp + (kk - 1) * P, yp + kk * P)].mean()) if yp + kk * P > 1.5 else 0 for kk in range(nk)]
+        c = [np.median(a_[q][(dat)[q]], 0) for q in (kus(l["x0"] + .35, l["x1"] - .35, yp + kk * P - .92, yp + kk * P - .15) for kk in range(nk)) if dat[q].size and dat[q].mean() > .6]
+        l["zab"] = np.median(c, 0) if len(c) else None      # barva zábradlí lodžie
+    # barvy
+    pole = np.full((2 * (nk + 1), nx, 3), np.nan, np.float32)
+    vaha = np.zeros((2 * (nk + 1), nx), np.float32)
+    for r_ in range(2 * (nk + 1)):
+        kk, pas = r_ >> 1, r_ & 1                    # pas 0 = okenní pás (0,9–2,8 m nad podlahou kk), 1 = parapet (0–0,9 m)
+        f = yp + kk * P
+        y0, y1 = (f - P, f - .9) if pas == 0 else (f - .9, f)
+        for x_ in range(nx):
+            q = kus(x_ * MODUL_X, min(sir, (x_ + 1) * MODUL_X), max(0, y0) + .04, min(vys, y1) - .04)
+            m = dob[q]
+            if m.sum() >= 5:
+                pole[r_, x_] = np.median(a_[q][m], 0)
+                vaha[r_, x_] = m.sum()
+    return dict(P=P, yp=yp, h=h, nk=nk, sir=sir, vys=vys, okna=okna_, lod=lod_, pole=pole, vaha=vaha, slunce=1 - sh, typ=typ, sila=sila, par=.9 if h <= 1.55 else max(.25, 2.4 - h), gz=float(gz))
+
+
 def dum(a):
     b, V = a
     w = pickle.load(open(DATA + "fas/%d.pkl" % b, "rb"))
     out = {}
-    vz = []
     for i, s in enumerate(w["walls"]):
         v = V.get(i)
         if v is None:
             continue
+        s = F.srovnej(s)[0]                              # barvy brát ze skutečné zdi, ne z toho, co zbylo v rovině modelu
         P, n, z = v["P"], v["n"], v["zrc"]
         sir, vys = s["u1"] - s["u0"], s["z1"] - s["z0"]
         podl, hl, h, okn, lod = v["r"]
@@ -198,61 +255,7 @@ def dum(a):
             yp = P
         if yp < .35:
             yp += P
-        im, d = okna.load(s)
-        a_, ok, sh = okna.delight(im, d, s["n"])
-        H, W = ok.shape
-        dat = d > -2.4
-        L_ = a_ @ LW
-        nk = int(np.floor((vys - yp + .02) / P)) + 1    # podlahy viditelných pater: yp + k P
-        # barvy polí: krok 0,3 m × (parapet | okenní pás)
-        yok = (hl + dy) % P if hl is not None and okn else None
-        nx = max(1, int(np.ceil(sir / MODUL_X)))
-        zakryto = np.zeros((H, W), bool)
-        def kus(x0, x1, y0, y1):
-            return slice(max(0, int(y0 / RES)), max(0, int(np.ceil(y1 / RES)))), slice(max(0, int(x0 / RES)), max(0, int(np.ceil(x1 / RES))))
-        for kk in range(-1, nk + 1):
-            f = yp + kk * P
-            for o in okna_:
-                sill = f - (.9 if h <= 1.55 else max(.25, 2.4 - h)) + o["r"]
-                zakryto[kus(o["x0"] - .22, o["x1"] + .22, sill - o["h"] - .15, sill + .28)] = True
-        for l in lod_:
-            zakryto[:, kus(l["x0"] - .35, l["x1"] + .35, 0, 1)[1]] = True
-        dob = ok & dat & ~zakryto
-        # výskyt oken po patrech
-        fz = np.median(L_[dob]) if dob.any() else .3
-        G = cv2.GaussianBlur(np.abs(cv2.Sobel(np.log(np.maximum(L_, .02)).astype(np.float32), cv2.CV_32F, 1, 0, ksize=3)) + np.abs(cv2.Sobel(np.log(np.maximum(L_, .02)).astype(np.float32), cv2.CV_32F, 0, 1, ksize=3)), (0, 0), 1.2)
-        gz = np.median(G[dob]) if dob.any() else .1
-        for o in okna_:
-            m, vid = [], []
-            for kk in range(nk):
-                f = yp + kk * P
-                sill = f - (.9 if h <= 1.55 else max(.25, 2.4 - h)) + o["r"]
-                q = kus(o["x0"], o["x1"], sill - o["h"], sill)
-                if sill - o["h"] < .05 or sill > vys - .12 or not dat[q].size:
-                    m.append(-1)
-                    vid.append(0)
-                    continue
-                vid.append(float((ok & dat)[q].mean()))
-                m.append(float(G[q].mean() / max(gz, 1e-3)))
-            o["m"], o["vid"] = m, vid
-        for l in lod_:
-            l["vid"] = [float((dat)[kus(l["x0"], l["x1"], yp + (kk - 1) * P, yp + kk * P)].mean()) if yp + kk * P > 1.5 else 0 for kk in range(nk)]
-            c = [np.median(a_[q][(dat)[q]], 0) for q in (kus(l["x0"] + .35, l["x1"] - .35, yp + kk * P - .92, yp + kk * P - .15) for kk in range(nk)) if dat[q].size and dat[q].mean() > .6]
-            l["zab"] = np.median(c, 0) if len(c) else None      # barva zábradlí lodžie
-        # barvy
-        pole = np.full((2 * (nk + 1), nx, 3), np.nan, np.float32)
-        vaha = np.zeros((2 * (nk + 1), nx), np.float32)
-        for r_ in range(2 * (nk + 1)):
-            kk, pas = r_ >> 1, r_ & 1                    # pas 0 = okenní pás (0,9–2,8 m nad podlahou kk), 1 = parapet (0–0,9 m)
-            f = yp + kk * P
-            y0, y1 = (f - P, f - .9) if pas == 0 else (f - .9, f)
-            for x_ in range(nx):
-                q = kus(x_ * MODUL_X, min(sir, (x_ + 1) * MODUL_X), max(0, y0) + .04, min(vys, y1) - .04)
-                m = dob[q]
-                if m.sum() >= 5:
-                    pole[r_, x_] = np.median(a_[q][m], 0)
-                    vaha[r_, x_] = m.sum()
-        out[i] = dict(P=P, yp=yp, h=h, nk=nk, sir=sir, vys=vys, okna=okna_, lod=lod_, pole=pole, vaha=vaha, slunce=1 - sh, typ=v["typ"], sila=v["sila"], par=.9 if h <= 1.55 else max(.25, 2.4 - h), gz=float(gz))
+        out[i] = rozepis_steny(s, P, yp, h, okna_, lod_, v["typ"], v["sila"])
     return b, out
 
 

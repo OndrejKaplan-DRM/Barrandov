@@ -4,6 +4,8 @@ Prázdné zůstaly ze tří důvodů: skutečná zeď leží vedle roviny modelu
 (zbytek kryje předsazená část domu) nebo je viditelná jen část šířky. Rovina se posune podle vrcholu hloubek, patro se přečte i samotné
 a zakrytá patra dostanou stejná okna. Hladký štít zůstane štítem: musí být vidět okna, ne jen spáry dlaždic.
 Doplní fasady3.pkl (stav po druhém čtení zůstane ve fasady3_druhe.pkl), potom pustit barvy.py.
+fasady3_jine.pkl je druhá sada téhož čtení bez srovnání roviny (BEZ_SROVNANI=1 při fasady1, 3 a 4): skupiny podobných stěn vyjdou jinak
+a u každé stěny vyhraje rozvržení, které lépe sedí na snímek.
 """
 import os
 import pickle
@@ -23,7 +25,8 @@ import fasady3
 import fasady4
 import fasady_rucne as T
 import okna
-from fasada import LW, RES
+from fasada import LW, RES, srovnej
+from fasady_shoda import lepsi
 from pasy import PRVNI
 from spolecne import DATA, O, OUT, uloz, vystup
 
@@ -32,21 +35,6 @@ warnings.simplefilter("ignore")
 
 DIL = 10000                                              # stěna + DIL · m = její m-tý vodorovný díl odshora (jen odečtené okem)
 NE = {(171937, 4)}                                       # z průčelí jsou vidět jen koruny stromů
-
-
-def srovnej(s):
-    """Stěna s hloubkou počítanou od skutečné zdi, ne od roviny modelu. Vrací (stěna, o kolik se zeď posunula)."""
-    z = cv2.imdecode(s["z"], 0)
-    d = (z[z > 0].astype(np.float32) - 1) / 254 * 4.2 - 2.6
-    d = d[(d > -2.4) & (d < 1.55)]
-    if len(d) < 80:
-        return s, 0.
-    h, k = np.histogram(d, np.arange(-2.4, 1.61, .1))
-    m = float(k[int(np.argmax(np.convolve(h, [1, 1, 1], "same")))] + .05)
-    if abs(m) < .25:
-        return s, 0.
-    q = np.where(z > 0, np.clip(np.round(z - m / 4.2 * 254), 1, 255), 0).astype(np.uint8)
-    return dict(s, z=cv2.imencode(".png", q)[1]), m
 
 
 def prouzek(s, P):
@@ -139,6 +127,11 @@ def vyskyt(s, q, jiste=False):
                         m &= ~(1 << k)
                     elif "lo" in o:
                         break
+        if "lo" not in o and m:                          # jedno vynechané patro mezi okny je záclona nebo stín, ne slepá zeď
+            on = [k for k in range(q["nk"]) if m >> k & 1]
+            for a_, b_ in zip(on[:-1], on[1:]):
+                if b_ - a_ < 4:
+                    m |= ((1 << b_) - 1) & ~((1 << a_) - 1)
         if "lo" in o:                                    # lodžie: výklenek je hluboko pod rovinou zdi, nebo tak hluboko, že na snímku chybí
             y0, y1 = max(0, int((q["yp"] - 2.4) / RES)), int((q["yp"] + (q["nk"] - 1) * P) / RES)
             k = d[y0:y1, int((o["x0"] + .2) / RES):int((o["x1"] - .2) / RES)]
@@ -197,6 +190,9 @@ def rucni(b, i, r):
         v = dict(typ=(b, i), r=(r["yp"] % P, None, 1.5, [dict(x0=0, x1=1, r=0., h=1.5)], []), zrc=False, pos=0, W0=1, W=1, n=1, P=P, K=9, sila=99, ncc=1.)
         q = fasady3.dum((b, {i: v}))[1][i]
         posun = int(round((r["yp"] - q["yp"]) / P))      # patro 0 v tabulce je tolikáté patro panelu
+        if max((o[3] for o in r["okna"]), default=0) > q["yp"] + (q["nk"] - 1) * P + .02:      # podlaha přízemí leží pod snímkem stěny
+            q["nk"] += 1
+            q["pole"], q["vaha"] = (np.concatenate([a, a[-2:]]) for a in (q["pole"], q["vaha"]))
         q.update(okna=[], lod=[], od=od, rucni=1, barvy=r.get("barvy"))
         for a, c, t, u in r["okna"]:
             k = max(0, int(np.ceil((u - .02 - q["yp"]) / P)))
@@ -207,10 +203,10 @@ def rucni(b, i, r):
                     o["patra"] |= 1 << k
                 else:
                     q["okna"].append(dict(x0=a, x1=c, r=r_, h=h, m=[9.] * q["nk"], vid=[1.] * q["nk"], patra=1 << k))
-        for a, c, k0, k1 in r.get("lod", ()):
+        for a, c, k0, k1, *bal in r.get("lod", ()):      # pátá položka = barva zábradlí balkonu, který stojí před zdí
             K = [k + posun for k in range(k0, k1 + 1) if od <= r["yp"] + k * P - 1.2 < do and k + posun < q["nk"]]
             if K:
-                q["lod"].append(dict(x0=a, x1=c, lo=-1.4, hi=.1, vid=[1.] * q["nk"], zab=None, patra=sum(1 << k for k in K)))
+                q["lod"].append(dict(x0=a, x1=c, lo=-1.4, hi=.9 if bal else .1, vid=[1.] * q["nk"], zab=np.array(bal[0]) if bal else None, patra=sum(1 << k for k in K)))
         out.append((m, q))
     return out
 
@@ -271,6 +267,20 @@ def rozepis(a):
     return b, {i: vyskyt(posunute[i], q, b >= PRVNI) for i, q in R.items()}
 
 
+def oprav(a):
+    """Stěny jednoho domu z prvních dvou čtení: kde lodžie nemá hloubku nebo okna nesedí na snímek, vybere se lepší čtení."""
+    b, D, P0, J = a
+    with open(DATA + "fas/%d.pkl" % b, "rb") as f:
+        S = pickle.load(f)["walls"]
+    o = {}
+    for i, q in D.items():
+        if q["sir"] * q["vys"] > 45 and (q["okna"] or q["lod"] or i in J):
+            n, h0, h1 = lepsi(b, i, srovnej(S[i])[0], q, P0, vyskyt, J.get(i))
+            if n is not q:
+                o[i] = n
+    return b, o
+
+
 def main():
     t0 = time.time()
     if not os.path.exists(OUT + "fasady3_druhe.pkl"):
@@ -311,6 +321,19 @@ def main():
                 R[b, i] = q
                 n += 1
                 pl += q["sir"] * q["vys"]
+    with Pool(2) as p:
+        stare, jine = defaultdict(dict), defaultdict(dict)
+        for (b, i), q in (vystup("fasady3_jine.pkl") if os.path.exists(OUT + "fasady3_jine.pkl") else {}).items():
+            jine[b][i] = q
+        for (b, i), q in R.items():
+            if not q.get("treti") and (not sys.argv[1:] or b in domy):
+                stare[b][i] = q
+        opr = 0
+        for b, o in p.imap_unordered(oprav, [(b, v, patro.get(b), jine[b]) for b, v in stare.items()], chunksize=4):
+            for i, q in o.items():
+                R[b, i] = q
+                opr += q["sir"] * q["vys"]
+    print("lepší čtení proti průměru typu", sum(1 for q in R.values() if q.get("opravene")), "stěn %.0f m2" % opr, "%.0f s" % (time.time() - t0))
     if not sys.argv[1:]:
         print("odečtených okem", rucne(R), "jen barvy", jen_barvy(R))
     print("prázdných stěn", len(L), "+ jediné patro", jeden, "→ doplněných", n, "%.0f m2" % pl, "%.0f s" % (time.time() - t0))

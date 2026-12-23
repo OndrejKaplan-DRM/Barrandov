@@ -36,9 +36,16 @@ def dum(fn):
     out = []
     for i, s in enumerate(w["walls"]):
         z = w2["walls"][i]
-        if not P or s["area"] < 25 or z.get("hid") or z.get("vis", 0) < .25 or s["z1"] - s["z0"] < 2.4:
+        if not P or s["area"] < 25 or s["z1"] - s["z0"] < 2.4:
             continue
-        q = popis(b, i, s, P, z["vis"])
+        s, m = F.srovnej(s)                              # zeď mimo rovinu modelu by jinak vypadala jako neviditelná
+        vis = z.get("vis", 0)
+        if m:
+            d = F.okna.load(s)[1]
+            vis = float(((d > -2.2) & (d < .55)).mean())
+        if vis < .25 or z.get("hid") and not m:
+            continue
+        q = popis(b, i, s, P, vis)
         if q:
             out.append(q)
     return out
