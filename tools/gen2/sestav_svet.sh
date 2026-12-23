@@ -20,6 +20,7 @@ if [ -z "$OD" ]; then
 fi
 if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   k python3 teren_dnes.py          # výškopis opravený o dnešní stav: navážky, zářezy a dvory nových domů
+  k python3 domy_dnes.py           # zastaralé domy z modelu města složené znovu podle měření, zbourané pryč
   N=12 k python3 ../uzly/resic.py       # plochy0.pkl → plochy.pkl (povrch na zemi) a uzly/reseni.pkl
   N=6 k python3 pristupy.py        # chodníčky od vchodů k ulici, brány a branky v plotech
   if [ "$OD" != pesi ]; then

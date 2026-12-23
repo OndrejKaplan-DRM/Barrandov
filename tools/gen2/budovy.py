@@ -618,12 +618,12 @@ def main():
         druh = "bytovy" if velky else "rd" if p.area > 55 and h - g > 3.2 else "garaz"
         hlavni = (np.array([[.78, .77, .74], [.62, .61, .58], [.72, .66, .55]][r.randint(3)]) if velky else OMITKY[r.randint(len(OMITKY))]) * r.uniform(.92, 1.04)
         STD = raz_noveho(r, T, hlavni, np.hypot(c.x + 1100, c.y - 330) < 95) if velky else None
-        vzhled[900000 + nov] = (hlavni, STYL["omitka"], STD)
-        novostavby.append((900000 + nov, p))
+        vzhled[950000 + nov] = (hlavni, STYL["omitka"], STD)
+        novostavby.append((950000 + nov, p))
         ci = (int(c.x // BUNKA), int(c.y // BUNKA))
         si = cell[ci]
         q = p.simplify(.05)
-        k = 900000 + nov
+        k = 950000 + nov
         nov += 1
         for rr in [q.exterior, *q.interiors]:
             cc = np.asarray(rr.coords)

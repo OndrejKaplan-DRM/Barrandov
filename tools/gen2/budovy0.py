@@ -6,12 +6,17 @@ from spolecne import O, nacti
 
 
 def nacti_vse():
-    """3D model města a k němu domy mladší než podklady (zastavba.py), obojí v UTM."""
+    """3D model města opravený podle měření povrchu (domy_dnes.py) a k němu domy mladší než podklady (zastavba.py), vše v UTM."""
+    import domy_dnes
     import zastavba
     B, A = nacti("bud3d.pkl")
+    B1, A1, pryc = domy_dnes.tela()
+    for k in pryc:
+        B.pop(k, None)
     B2, A2, _ = zastavba.domy()
-    B.update(B2)
-    A.update(A2)
+    for b, a in ((B1, A1), (B2, A2)):
+        B.update(b)
+        A.update(a)
     return B, A
 
 

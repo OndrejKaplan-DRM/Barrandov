@@ -82,51 +82,95 @@ def vzorky(e, p):
             malba(stavba, d["p"], 1, 90)
     k[(stavba > 0) & (np.abs(e) > 1.2) & (k != 1)] = 0   # hotový chodník nebo ulice vedle staveniště platí
     k[k == 3] = 1
-    return k, m
+    return k, m, podil
+
+
+def membrana(V, zname, uroven=0):
+    """Hladká plocha napnutá mezi známými body; od hrubé mřížky k jemné, ať se vyplní i místa široká desítky metrů."""
+    if min(V.shape) > 160 and uroven < 5:
+        w = zname.astype(np.float32)
+        s, f = (V.shape[1] // 2, V.shape[0] // 2), cv2.INTER_AREA
+        k = cv2.resize(w, s, interpolation=f)
+        X = membrana(cv2.resize(np.where(zname, V, 0).astype(np.float32), s, interpolation=f) / np.maximum(k, 1e-6), k > 0, uroven + 1)
+        X = cv2.resize(X, (V.shape[1], V.shape[0]), interpolation=cv2.INTER_LINEAR)
+    else:
+        X = np.full(V.shape, float(V[zname].mean()) if zname.any() else 0., np.float32)
+    V, m = V.astype(np.float32), zname.astype(np.uint8)
+    cv2.copyTo(V, m, X)
+    for _ in range(40):
+        X = cv2.filter2D(X, -1, np.float32([[0, .25, 0], [.25, 0, .25], [0, .25, 0]]), borderType=cv2.BORDER_REPLICATE)
+        cv2.copyTo(V, m, X)
+    return X
 
 
 def main():
     e, p = rozdil()
-    k, m = vzorky(e, p)
+    k, m, hladko = vzorky(e, p)
     z = cv2.medianBlur(e, 5)
     print("rozdíl na silnicích medián %.3f, 5–95 %% %.2f až %.2f m" % (np.median(z[k == 1]), *np.percentile(z[k == 1], [5, 95])))
     zm = ((k == 1) & (np.abs(z) > .3)) | ((k == 2) & ((z < -.4) | (z > 1.25)))   # nízké kladné rozdíly na zeleni bývá tráva nebo obilí
     n, L, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(zm.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)))
-    ok = st[:, 4] >= 240                                 # aspoň 60 m²
-    for i in np.flatnonzero(ok[1:] & (st[1:, 4] < 6000)) + 1:
-        x, y, w, h = st[i, :4]                           # kolmé hrany dokola = předmět (stoh panelů, plachta), ne zem
-        v = np.s_[max(y - 6, 0):y + h + 6, max(x - 6, 0):x + w + 6]
+    zm &= (st[:, 4] >= 240)[L]                           # aspoň 60 m²
+    # vysoko nad terénem a s kolmými hranami dokola: střecha nebo předmět (stoh panelů, plachta), ne zem
+    domy = np.zeros(e.shape, np.uint8)
+    n, L, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx((zm & (z > 1.3)).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)))
+    for i in range(1, n):
+        x, y, w, h = st[i, :4]
+        v = np.s_[max(y - 80, 0):y + h + 80, max(x - 80, 0):x + w + 80]
         a = (L[v] == i).astype(np.uint8)
-        q = z[v] * a
-        if q.sum() / a.sum() < 1.2:
+        if (domy[v] & a).any():
             continue
-        kraj = (cv2.dilate(a, np.ones((9, 9), np.uint8)) > 0) & (cv2.dilate(a, np.ones((7, 7), np.uint8)) == 0)
-        ok[i] = (z[v][kraj] < q.sum() / a.sum() - 1).mean() < (.6 if st[i, 4] > 1600 else .4)
-    zm &= ok[L]
+        u = float(np.median(z[v][a > 0]))
+        if u < 2.3:
+            continue                                     # nízký předmět i nízká navážka vypadají jako zem a nevadí to
+        # proti skutečnému povrchu vedle, ne proti rozdílu: ulice zaměřená jako výkop má dnes okolí ve stejné výšce
+        N = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
+        m9 = cv2.dilate(a, N(37)) > 0
+        kraj = (k[v] > 0) & (a == 0) & m9 & (cv2.dilate(a, N(9)) == 0)
+        pa = cv2.dilate(np.where(a > 0, p[v], -999).astype(np.float32), N(37))
+        q = (p[v] - pa)[kraj]
+        if kraj.sum() > 30 and (q < -.72 * u).mean() > .3:
+            _, M = cv2.connectedComponents((np.abs(z[v] - u) < 1.2).astype(np.uint8), connectivity=4)
+            domy[v] |= np.isin(M, np.unique(M[(a > 0) & (M > 0)])).astype(np.uint8)
+        elif st[i, 4] < 1600 and (u > 3.2 or hladko[v][a > 0].mean() < .8 and (k[v][a > 0] == 2).mean() > .5):
+            zm[v] &= a == 0                              # hladký vršek křoví
+    zm &= domy == 0
+    zm |= (k == 2) & (z < -.22) & (z >= -.4)             # zem níž, než byla, nemůže být porost: platí i malý rozdíl
+    np.save(OUT + "domy_navic.npy", domy)                # rovné střechy, které mapa jako dům nemá (dočte domy_dnes.py)
     klid = (k == 1) & (np.abs(z) < .22) | (k == 2) & (np.abs(z) < .25)
     # mřížka 1 m; neznámá místa doplní hladká membrána, která se s délkou 9 m vrací k nule
     f = lambda a: cv2.resize(a.astype(np.float32), None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
-    v, w0 = f(np.where(zm, z, 0)), f(zm)
-    kl = (f(klid) > .4) & (w0 < .05)
-    C = np.where(w0 > .3, v / np.maximum(w0, 1e-3), 0).astype(np.float32)
-    pev = (w0 > .3) | kl
-    blizko = cv2.distanceTransform((w0 <= .3).astype(np.uint8), cv2.DIST_L2, 5) < 45
-    a = 1 / (1 + (1 / 9.) ** 2 / 4)
-    X = C.copy()
-    kriz = np.float32([[0, 1, 0], [1, 0, 1], [0, 1, 0]]) * .25 * a
-    nula = (~blizko & ~pev).astype(np.uint8)
-    pev = pev.astype(np.uint8)
-    for _ in range(500):
-        X = cv2.filter2D(X, -1, kriz, borderType=cv2.BORDER_REPLICATE)
-        cv2.copyTo(C, pev, X)
-        X[nula > 0] = 0
+    kriz = np.float32([[0, 1, 0], [1, 0, 1], [0, 1, 0]]) * .25 / (1 + (1 / 9.) ** 2 / 4)
+    for kolo in range(4):
+        v, w0 = f(np.where(zm, z, 0)), f(zm)
+        kl = (f(klid) > .4) & (w0 < .05)
+        C = np.where(w0 > .3, v / np.maximum(w0, 1e-3), 0).astype(np.float32)
+        pev = (w0 > .3) | kl
+        blizko = cv2.distanceTransform((w0 <= .3).astype(np.uint8), cv2.DIST_L2, 5) < 45
+        X = C.copy()
+        nula = ~blizko & ~pev
+        pev = pev.astype(np.uint8)
+        for _ in range(260 if kolo == 3 else 90):
+            X = cv2.filter2D(X, -1, kriz, borderType=cv2.BORDER_REPLICATE)
+            cv2.copyTo(C, pev, X)
+            X[nula] = 0
+        if kolo < 3:                                     # trávník mezi navezenými cestami: tam nízký rozdíl není tráva, ale taky navážka
+            u = cv2.resize(X, (z.shape[1], z.shape[0]), interpolation=cv2.INTER_LINEAR)
+            zm |= (k == 2) & (z > .25) & (z <= 1.25) & (u > .2) & (z - u < .9) & (domy == 0)
+    # mezi známými body nesmí zem vystoupit nad plochu, která je spojuje, ani nad naměřený povrch: jinak by po zasypaném výkopu zbyly valy
+    D = np.load(DATA + "vysky_dmr_1m.npy").astype(np.float32)
+    i0, j0 = int(X0 - AX), int(Z0 - AZ)
+    d = D[j0:j0 + X.shape[0], i0:i0 + X.shape[1]] - 300
+    zn = pev > 0
+    M = membrana(d + X, zn | (nula > 0)) - d
+    X = np.where(zn, X, np.where(X > 0, np.minimum(X, np.maximum(M, 0)), np.maximum(X, np.minimum(M, 0))))
+    pm = cv2.resize(cv2.erode(p, np.ones((2, 2), np.uint8)), (X.shape[1], X.shape[0]), interpolation=cv2.INTER_NEAREST) - 300
+    X = np.where((X > .05) & ~zn, np.minimum(X, np.maximum(pm + .1 - d, 0)), X).astype(np.float32)
     kr = np.ones(X.shape, np.float32)                    # k okraji oblasti beze změny, kulisy na ni navazují
     kr[0] = kr[-1] = 0
     kr[:, 0] = kr[:, -1] = 0
     X *= np.clip(cv2.distanceTransform((kr > 0).astype(np.uint8), cv2.DIST_L2, 5) / 25, 0, 1)
     X = cv2.GaussianBlur(X, (0, 0), .7)
-    D = np.load(DATA + "vysky_dmr_1m.npy").astype(np.float32)
-    i0, j0 = int(X0 - AX), int(Z0 - AZ)
     D[j0:j0 + X.shape[0], i0:i0 + X.shape[1]] += X
     np.save(OUT + "dmr_dnes.npy", D)
     np.save(OUT + "dmr_zmena.npy", X.astype(np.float16))

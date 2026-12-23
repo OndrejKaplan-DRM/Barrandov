@@ -9,10 +9,10 @@ import shutil
 
 import numpy as np
 import shapely
+from scipy.spatial import cKDTree
 from shapely import STRtree
-from shapely.geometry import LineString
 
-from spolecne import OUT, X0, X1, Z0, Z1, vystup
+from spolecne import OUT, X0, Z0, Z1, vystup
 
 TYP = np.dtype([("x", "<i2"), ("n", "<i2"), ("a", "u1"), ("l", "u1"), ("w", "u1"), ("c", "u1", 3)])
 VYCHOD = 1428.
@@ -23,6 +23,9 @@ def main():
         shutil.copy(OUT + "auta0.bin", OUT + "auta0_v1.bin")
     R = np.load(OUT + "auta5.npy")
     R = R[(R[:, 5] > .30) & (R[:, 0] > X0 + 2) & (R[:, 0] < VYCHOD) & (R[:, 1] > Z0 + 2) & (R[:, 1] < Z1 - 2)]
+    with open(os.path.join(os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/"), "objekty.json"), encoding="utf-8") as f:
+        kont = np.array([(q[0], -q[1]) for q in json.load(f)["trideny"]])
+    R = R[(cKDTree(kont).query(R[:, :2])[0] > 2.4) | (R[:, 5] > .72)]   # kontejnery na tříděný odpad vypadají shora jako malé auto
     P = shapely.points(R[:, :2])
     S = vystup("plochy0.pkl")
     D = np.array([s[2] for s in S if s[0] == "dum"], object)

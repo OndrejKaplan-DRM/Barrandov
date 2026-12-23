@@ -1,19 +1,37 @@
 {
  "miry": {
-  "domů z mapy v oblasti": {
-   "hodnota": 1845.0,
-   "jednotka": "",
+  "střecha proti měření, medián": {
+   "hodnota": 0.228,
+   "jednotka": " m",
+   "pravidlo": "< 0,3"
+  },
+  "střech o víc než 1 m jinde": {
+   "hodnota": 5.343,
+   "jednotka": " %",
    "pravidlo": ""
   },
-  "chybějící zastavěná plocha": {
-   "hodnota": 49620.4,
-   "jednotka": " m2",
-   "pravidlo": "0"
+  "výška domů proti měření do 0,5 m": {
+   "hodnota": 51.344,
+   "jednotka": " % plochy",
+   "pravidlo": "co nejvíc"
+  },
+  "výška domů proti měření do 1 m": {
+   "hodnota": 84.733,
+   "jednotka": " % plochy",
+   "pravidlo": ""
   }
  },
  "nalezy": {
-  "dům z mapy v modelu chybí": [
-   93,
+  "střecha v jiné výšce": [
+   67,
+   0
+  ],
+  "na domě něco chybí": [
+   1091,
+   0
+  ],
+  "na domě něco přebývá": [
+   216,
    0
   ]
  }

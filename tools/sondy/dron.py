@@ -1,14 +1,23 @@
-"""Sonda 4 · dron: jestli domy, střechy a balkony odpovídají skutečnosti. Zatím první část: domy, které v modelu chybějí.
+"""Sonda 4 · dron: jestli domy, střechy, balkony a schodiště odpovídají skutečnosti a stavební logice.
 
 python3 dron.py [jen kontrola, …]"""
+import ctypes
+import os
+import subprocess
 import sys
+import tempfile
+from collections import defaultdict
 
+import cv2
 import numpy as np
 import shapely
+from scipy.spatial import cKDTree
 from shapely import STRtree
 from shapely.geometry import Polygon
 
-from zaklad import HRANICE, X0, Z0, Z1, Svet, Zprava, vystup
+from zaklad import DATA, HRANICE, WEB, X0, X1, Z0, Z1, ZDE, Svet, Zprava, vystup
+
+from spolecne import BUNKA  # noqa: E402
 
 sys.path.insert(0, "/home/claude/barrandov/gen")
 import geo  # noqa: E402
@@ -45,8 +54,254 @@ def chybi():
     Z.mira("chybějící zastavěná plocha", plocha, " m2", "0")
 
 
+def _povrch():
+    """Výškový model povrchu (rok 2023) − 300 m v mřížce po půl metru."""
+    P = np.load(DATA + "vysky_dmp_05m.npy", mmap_mode="r")
+    i0, j0 = int((X0 + 2304) * 2), int((Z0 + 1792) * 2)
+    return np.asarray(P[j0:j0 + int(Z1 - Z0) * 2, i0:i0 + int(X1 - X0) * 2], np.float32) - 300
+
+
+def _vyrez(g, okraj=0.):
+    """Maska mnohoúhelníku a výřez mřížky: (řez, maska)."""
+    x0, z0, x1, z1 = g.bounds
+    a, b = max(int((x0 - X0) * 2) - 2, 0), max(int((z0 - Z0) * 2) - 2, 0)
+    c, d = min(int((x1 - X0) * 2) + 3, int(X1 - X0) * 2), min(int((z1 - Z0) * 2) + 3, int(Z1 - Z0) * 2)
+    m = np.zeros((max(d - b, 1), max(c - a, 1)), np.uint8)
+    for q in shapely.get_parts(g.buffer(okraj)):
+        if q.geom_type == "Polygon" and not q.is_empty:
+            cv2.fillPoly(m, [np.round((np.asarray(r.coords)[:, :2] - (X0, Z0)) * 32 - 8 - np.array([a, b]) * 16).astype(np.int32) for r in (q.exterior, *q.interiors)], 1, 8, 4)
+    return np.s_[b:b + m.shape[0], a:a + m.shape[1]], m > 0
+
+
+def _strechy():
+    """Ploché střechy modelu, které jsou vidět shora: [(mnohoúhelník, výška, dům)]; plochy schované pod vyšší střechou ne."""
+    L = [(p, y, b) for p, y, b, _ in vystup("budovy.pkl")["strechy"] if p.area > 4 and X0 + 3 < p.centroid.x < HRANICE]
+    P, Y = np.array([q[0] for q in L], object), np.array([q[1] for q in L])
+    c = shapely.get_coordinates(shapely.point_on_surface(P))
+    k = Y > S.vyska(c[:, 0], c[:, 1]) + 1.8              # spodky těles pod zemí nejsou střechy
+    L, P, Y = [q for q, m in zip(L, k) if m], P[k], Y[k]
+    a, b = STRtree(P).query(P, predicate="intersects")
+    k = Y[b] > Y[a] + .5
+    a, b = a[k], b[k]
+    pod = np.bincount(a, shapely.area(shapely.intersection(shapely.make_valid(P[a]), shapely.make_valid(P[b]))), len(P)) / shapely.area(P)
+    return [q for q, m in zip(L, pod) if m < .5]
+
+
+def strechy():
+    """Výška plochých střech proti modelu povrchu; nový dům od měření přibýt mohl, starý musí sedět."""
+    H = _povrch()
+    n = zle = 0
+    od = []
+    for p, y, b in _strechy():
+        q = p.buffer(-1.)
+        if q.is_empty or q.area < 20 or b >= 900000:
+            continue
+        r, m = _vyrez(q)
+        v = H[r][m]
+        if len(v) < 40:
+            continue
+        n += 1
+        d = float(np.median(v)) - y
+        od.append(abs(d))
+        if abs(d) > 1.:
+            zle += 1
+            Z.nalez("střecha v jiné výšce", q.centroid.x, q.centroid.y, d, "model povrchu %+.1f m, plocha %.0f m2" % (d, p.area))
+    Z.mira("střecha proti měření, medián", np.median(od), " m", "< 0,3")
+    Z.mira("střech o víc než 1 m jinde", 100 * zle / n, " %")
+
+
+def _model():
+    """Výška modelu domů při pohledu shora (síť, kterou kreslí aplikace) ve stejné mřížce jako model povrchu; mimo domy −999."""
+    so = os.path.join(tempfile.gettempdir(), "vyska3d.so")
+    subprocess.check_call(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "-o", so, os.path.join(ZDE, "vyska3d.c"), "-lm"])
+    L = ctypes.CDLL(so)
+    F = np.ctypeslib.ndpointer(np.float32, flags="C")
+    L.vyska3d.argtypes = [F, ctypes.c_int, F, ctypes.c_int, ctypes.c_int, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+    J, D = S.json("domy"), np.memmap(WEB + "domy.bin", np.uint8, "r")
+    H = np.full((int(Z1 - Z0) * 2, int(X1 - X0) * 2), -999, np.float32)
+    for i, j, od, nv, ni, wide, *_ in J["bunky"]:
+        q = np.frombuffer(D[od:od + nv * 8].tobytes(), np.uint16).reshape(-1, 4)
+        v = np.c_[q[:, 0] / 200. - 100 + i * BUNKA, q[:, 1] / 200. - 163.84, q[:, 2] / 200. - 100 + j * BUNKA].astype(np.float32)
+        o = od + nv * (8 + 4 + 4)
+        I = np.frombuffer(D[o:o + ni * (4 if wide else 2)].tobytes(), np.uint32 if wide else np.uint16)
+        t = np.ascontiguousarray(v[I].reshape(-1, 9))
+        L.vyska3d(t, len(t), H, H.shape[1], H.shape[0], X0, Z0, .5)
+    return H
+
+
+def tvar():
+    """Tvar domů proti měření: co z modelu shora vyčnívá, nebo naopak chybí (věžička, strojovna, komín, přístavba)."""
+    H, M = _povrch(), _model()
+    dum = np.zeros(H.shape, np.uint8)
+    P = [p for k, _, p in vystup("plochy0.pkl") if k == "dum" and p.area > 20]
+    for p in P:
+        r, m = _vyrez(p)
+        dum[r] |= m.astype(np.uint8)
+    for d in vystup("nove_domy.pkl"):                    # postavené až po měření povrchu
+        r, m = _vyrez(d["p"], 2.)
+        dum[r][m] = 0
+    vnitr = cv2.erode(dum, np.ones((5, 5), np.uint8))    # 1 m od obrysu: hrany modelu povrchu jsou rozmazané
+    R = np.where((vnitr > 0) & (M > -900), H - M, 0)
+    c = (np.arange(R.shape[1]) < (HRANICE - X0) * 2)[None]
+    ok = (vnitr > 0) & (M > -900) & c
+    Z.mira("výška domů proti měření do 0,5 m", 100 * (np.abs(R[ok]) < .5).mean(), " % plochy", "co nejvíc")
+    Z.mira("výška domů proti měření do 1 m", 100 * (np.abs(R[ok]) < 1).mean(), " % plochy")
+    # tenké pruhy podél hran jsou posun o bod, ne chybějící část
+    lo, hi = cv2.erode(M, np.ones((5, 5), np.uint8)), cv2.dilate(M, np.ones((5, 5), np.uint8))
+    for jm, m in (("na domě něco chybí", (H - hi > .8) & ok), ("na domě něco přebývá", (lo - H > .8) & ok)):
+        k, C, st, ce = cv2.connectedComponentsWithStats(cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)))
+        for a in range(1, k):
+            if st[a, 4] < 12:                            # pod 3 m² to jsou drobnosti, ty se posuzují ze snímku
+                continue
+            x, y, w, h = st[a, :4]
+            d = float(np.median(R[y:y + h, x:x + w][C[y:y + h, x:x + w] == a]))
+            Z.nalez(jm, X0 + (ce[a][0] + .5) / 2, Z0 + (ce[a][1] + .5) / 2, st[a, 4] / 4 * d, "%.0f m2, %+.1f m" % (st[a, 4] / 4, d))
+
+
+def _steny():
+    D = defaultdict(list)
+    for w in vystup("budovy.pkl")["info"]:
+        D[w["b"]].append(w)
+    return D
+
+
+def balkony():
+    """Lodžie a balkony jsou ve sloupcích: sloupec s dírou uprostřed je chyba čtení fasády."""
+    n = der = 0
+    for b, W in _steny().items():
+        for w in W:
+            if w["nk"] < 4:
+                continue
+            for o in w["okna"]:
+                if o[4] != 1 or not o[-1]:
+                    continue
+                m = int(o[-1])
+                k = [i for i in range(w["nk"]) if m >> i & 1]
+                n += 1
+                if len(k) < 2 or k[-1] - k[0] + 1 == len(k):
+                    continue
+                der += 1
+                u = w["u0"] + (o[0] + o[1]) / 2
+                Z.nalez("díra ve sloupci lodžií", w["ex"][0] * u + w["n"][0] * w["d"], w["ex"][1] * u + w["n"][1] * w["d"], k[-1] - k[0] + 1 - len(k), "podlaží %s z %d" % (k, w["nk"]), w["n"])
+    Z.mira("sloupců lodžií", n)
+    Z.mira("sloupců lodžií s dírou", 100 * der / max(n, 1), " %", "0")
+
+
+def patra():
+    """Výška podlaží je na jednom domě stejná a stropy sousedních stěn na sebe navazují."""
+    n = a = c = 0
+    for b, W in _steny().items():
+        W = [w for w in W if w["nk"] >= 4 and w["sir"] > 5]
+        if len(W) < 2:
+            continue
+        n += 1
+        P = np.array([w["P"] for w in W])
+        if np.ptp(P) > .12:
+            a += 1
+            w = W[int(np.argmax(np.abs(P - np.median(P))))]
+            u = w["u0"] + w["sir"] / 2
+            Z.nalez("různá výška podlaží na domě", w["ex"][0] * u + w["n"][0] * w["d"], w["ex"][1] * u + w["n"][1] * w["d"], np.ptp(P), "od %.2f do %.2f m" % (P.min(), P.max()), w["n"])
+            continue
+        p = np.median(P)
+        f = np.array([(w["y1"] - w["yp"]) % p for w in W]) / p * 2 * np.pi   # stropní rovina jako úhel
+        st = np.arctan2(np.sin(f).mean(), np.cos(f).mean())
+        d = np.abs(np.angle(np.exp(1j * (f - st)))) / 2 / np.pi * p
+        if d.max() > .35:
+            c += 1
+            w = W[int(np.argmax(d))]
+            u = w["u0"] + w["sir"] / 2
+            Z.nalez("stropy sousedních stěn nenavazují", w["ex"][0] * u + w["n"][0] * w["d"], w["ex"][1] * u + w["n"][1] * w["d"], d.max(), "o %.2f m" % d.max(), w["n"])
+    Z.mira("domů s různou výškou podlaží", 100 * a / n, " %", "0")
+    Z.mira("domů s nenavazujícími stropy", 100 * c / n, " %", "ústupky a svah ano")
+
+
+def okna():
+    """Okna se nepřekrývají, nepřesahují stěnu a mají v domě jen pár rozměrů."""
+    n = pr = mi = 0
+    for b, W in _steny().items():
+        for w in W:
+            O = [o for o in w["okna"] if o[-1]]
+            n += len(O)
+            xz = lambda o: (w["ex"][0] * (w["u0"] + (o[0] + o[1]) / 2) + w["n"][0] * w["d"], w["ex"][1] * (w["u0"] + (o[0] + o[1]) / 2) + w["n"][1] * w["d"])
+            for o in O:
+                if o[0] < -.02 or o[1] > w["sir"] + .02:
+                    mi += 1
+                    Z.nalez("okno přes roh stěny", *xz(o), max(-o[0], o[1] - w["sir"]), "šířka stěny %.1f m" % w["sir"], w["n"])
+            O.sort(key=lambda o: o[0])
+            for i, o in enumerate(O):
+                for q in O[i + 1:]:
+                    if q[0] > o[1] - .04:
+                        break
+                    if int(o[-1]) & int(q[-1]) and o[4] != 1 and q[4] != 1 and min(o[2] + o[3] if o[3] < o[2] else o[3], q[3]) - max(o[2], q[2]) > .05:
+                        pr += 1
+                        Z.nalez("okna přes sebe", *xz(q), o[1] - q[0], "o %.2f m" % (o[1] - q[0]), w["n"])
+    Z.mira("oken", n)
+    Z.mira("oken přes sebe na 1000", 1000 * pr / n, "", "0")
+    Z.mira("oken přes roh na 1000", 1000 * mi / n, "", "0")
+
+
+def schodiste():
+    """Panelák nad čtyři podlaží: nad vchodem je schodiště s okny po podestách a na střeše strojovna výtahu nebo výlez."""
+    D = _steny()
+    L = _strechy()
+    P = np.array([q[0] for q in L], object)
+    Y = np.array([q[1] for q in L])
+    A = shapely.area(P)
+    t = STRtree(P)
+    tv = cKDTree(np.array(S.json("strechy_veci")["vylez"], float).reshape(-1, 4)[:, [0, 2]])
+    n = okno = stroj = 0
+    for v in S.vchody["v"]:
+        x, z, b = v[0], v[1], v[8]
+        W = [w for w in D.get(b, []) if w["nk"] >= 5]
+        if not W or not v[5] or x > HRANICE:
+            continue
+        q = []
+        for w in W:
+            u = (x - w["n"][0] * w["d"]) * w["ex"][0] + (z - w["n"][1] * w["d"]) * w["ex"][1] - w["u0"]
+            e = abs(x * w["n"][0] + z * w["n"][1] - w["d"])
+            if e < 3.5 and -1 < u < w["sir"] + 1:
+                q.append((e, u, w))
+        if not q:
+            continue
+        n += 1
+        e, u, w = min(q, key=lambda a: a[0])
+        nad = [o for o in w["okna"] if o[-1] and o[0] - 1.2 < u < o[1] + 1.2 and int(o[-1]).bit_count() >= w["nk"] - 3]
+        okno += bool(nad)
+        if not nad:
+            Z.nalez("nad vchodem slepá stěna", x, z, w["nk"], "%s, %d podlaží" % (v[5], w["nk"]), w["n"])
+        c = shapely.Point(x - w["n"][0] * 5, z - w["n"][1] * 5)
+        j = t.query(c.buffer(6.5), predicate="intersects")
+        hl = Y[j][A[j] > 90]
+        if (len(hl) and ((A[j] < 90) & (Y[j] > hl.max() + 1.2)).any()) or tv.query([c.x, c.y])[0] < 7:
+            stroj += 1
+        elif w["nk"] >= 6:
+            Z.nalez("nad schodištěm není strojovna ani výlez", c.x, c.y, w["nk"], "%s, %d podlaží" % (v[5], w["nk"]), w["n"])
+    Z.mira("vchodů do domů s 5 a více podlažími", n)
+    Z.mira("s okny nad vchodem", 100 * okno / max(n, 1), " %", "většina")
+    Z.mira("se strojovnou nebo výlezem na střeše", 100 * stroj / max(n, 1), " %", "většina")
+
+
+def pudorys():
+    """Zvlněná stěna: drobné zuby a lomy do 5° na obrysu, kde má být rovná čára."""
+    n = z_ = 0
+    for p, y, b in _strechy():
+        if p.area < 60:
+            continue
+        q = np.asarray(p.exterior.coords)[:-1]
+        n += p.length
+        a, c = q - np.roll(q, 1, 0), np.roll(q, -1, 0) - q
+        la, lc = np.hypot(*a.T), np.hypot(*c.T)
+        s = np.degrees(np.abs(np.arcsin(np.clip((a[:, 0] * c[:, 1] - a[:, 1] * c[:, 0]) / np.maximum(la * lc, 1e-9), -1, 1))))
+        k = (s > .8) & (s < 5) & (la > 1.) & (lc > 1.) & ((a * c).sum(1) > 0)
+        zub = (la < .2) & (np.roll(la, 1) > 1.) & (lc > 1.)
+        for i in np.flatnonzero(k | zub):
+            z_ += 1
+            Z.nalez("zvlněný obrys domu", *q[i], s[i], "lom %.1f°" % s[i] if k[i] else "zub %.0f cm" % (la[i] * 100))
+    Z.mira("lomů a zubů na km obrysu", 1000 * z_ / n, "", "0")
+
+
 def main():
-    vse = dict(chybi=chybi)
+    vse = dict(chybi=chybi, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, schodiste=schodiste, pudorys=pudorys)
     for k in sys.argv[1:] or vse:
         vse[k]()
     Z.uloz(8)
