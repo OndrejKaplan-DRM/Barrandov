@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as A from './assets.js';
 import { mat, HGLSL, WX } from './spolecne.js';
 import { VZOR, BUNKA } from './povrch.js';
+import { rozbalStavby as rozbal } from './rozbal.js';
 
 const V = HGLSL + /* glsl */`in vec2 uf; in vec4 nk; in vec4 bar; out vec3 vP; out vec3 vN; out vec2 vF; flat out float vK; out vec3 vC; out float vG; out float vO;
 void main(){ vec4 w=modelMatrix*vec4(position.xyz,1.); vN=nk.xyz; vK=floor(nk.w*127.+.5); vF=uf*327.675; vC=bar.rgb*bar.rgb*(bar.rgb*.305+.695); vO=bar.a;
@@ -40,13 +41,6 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec3 N=normalize(vN); if(d
 }`;
 const SM = 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position.xyz,1.);}';
 
-export function rozbal(u8) {
-  const v = new DataView(u8.buffer, u8.byteOffset), n = v.getUint32(0, true), t = v.getUint32(4, true), to = v.getUint32(8, true); let p = 12; const P = new Uint16Array(n * 4), Q = new Uint16Array(n * 2), N = new Int8Array(n * 4), C = new Uint8Array(n * 4);
-  for (let k = 0; k < 5; k++) { let a = 0; for (let i = 0; i < n; i++) { const d = u8[p + i] | u8[p + n + i] << 8; a = (a + ((d >> 1) ^ -(d & 1))) & 65535; k < 3 ? P[i * 4 + k] = a : Q[i * 2 + k - 3] = a; } p += 2 * n; }
-  for (let k = 0; k < 8; k++) { let a = 0; for (let i = 0; i < n; i++) { a = (a + u8[p + i]) & 255; k < 4 ? N[i * 4 + k] = a << 24 >> 24 : C[i * 4 + k - 4] = a; } p += n; }
-  const I = n > 65535 ? new Uint32Array(t * 3) : new Uint16Array(t * 3); let hw = 0; const m = t * 3; for (let i = 0; i < m; i++) { const d = u8[p + i] | u8[p + m + i] << 8 | u8[p + 2 * m + i] << 16; I[i] = hw - d; if (d === 0) hw++; }
-  return { P, Q, N, C, I, n, t, to };
-}
 function geom(g, od, po, box) {
   const b = new THREE.BufferGeometry(); b.setAttribute('position', g.aP ??= new THREE.BufferAttribute(g.P, 4)); b.setAttribute('uf', g.aQ ??= new THREE.BufferAttribute(g.Q, 2, true)); b.setAttribute('nk', g.aN ??= new THREE.BufferAttribute(g.N, 4, true)); b.setAttribute('bar', g.aC ??= new THREE.BufferAttribute(g.C, 4, true)); b.setIndex(g.aI ??= new THREE.BufferAttribute(g.I, 1)); b.setDrawRange(od * 3, (po - od) * 3); b.boundingSphere = box; return b;
 }
@@ -72,6 +66,8 @@ export class Stavby {
       const o = new THREE.Vector3(L[0].x, 0, L[0].z), D = []; for (const c of L) { const u = await A.zeSkladu(s, `h_${c.i}_${c.j}`); if (u) { const g = rozbal(u); D.push({ g, box: c.box, M: new THREE.Matrix4().makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(c.x - 100, -163.84, c.z - 100) }); } } if (!D.length) continue;
       const b = { bl: 0, box: obal(L), o: [] }, dil = (f, m, ro) => { const K = D.map(({ g, M, box }) => { const [od, po] = f(g); return { g: geom(g, 0, g.t, null), M, od: od * 3, po: po * 3, box }; }).filter(k => k.po > k.od); if (!K.length) return; if (m === this.m) b.dily = K.map(k => k.box); const G = slij(K, o); G.boundingSphere = b.box.getBoundingSphere(new THREE.Sphere()); G.boundingSphere.center.sub(o); const e = pevna(G, m, o, ro); this.W.scene.add(e); b.o.push(e); };
       dil(g => [0, g.to], this.m, 4); dil(g => [g.to, g.t], this.mp, 60); this.bunky.push(b); if (this.sh) this.stiny(this.sh);
+      const F = []; for (const c of L) { const u = await A.zeSkladu(s, `f_${c.i}_${c.j}`); if (u) { const g = rozbal(u); F.push({ g: geom(g, 0, g.t, null), M: new THREE.Matrix4().makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(c.x - 100, -163.84, c.z - 100) }); } }
+      if (F.length) { b.f = pevna(slij(F, o), this.m, o, 4); b.f.visible = false; this.W.scene.add(b.f); }                    // totéž bez zábradlí a drobností, pro velkou vzdálenost
     }
     this.hotovo = true;
   }
@@ -82,7 +78,7 @@ export class Stavby {
     ch.sort((a, b) => a.d - b.d); for (const b of ch) { if (this.nacita >= this.q.par) break; b.on = true; this.blok(b.k); }
   }
   cull(fr, P) {
-    for (const c of this.bunky) { if (!c.o) continue; let v = fr.intersectsBox(c.box); if (v && c.bl) v = c.box.distanceToPoint(P) < this.dal; for (const o of c.o) o.visible = v; if (c.s && c.bl) c.s.visible = c.box.distanceToPoint(P) < (this.q.shStav || 150); }
+    for (const c of this.bunky) { if (!c.o) continue; let v = fr.intersectsBox(c.box); if (v && c.bl) v = c.box.distanceToPoint(P) < this.dal; const dal = v && !!c.f && c.box.distanceToPoint(P) > this.q.dalka; if (c.f) c.f.visible = dal; for (const o of c.o) o.visible = v && !dal; if (c.s && c.bl) c.s.visible = c.box.distanceToPoint(P) < (this.q.shStav || 150); }
     const g = this.pg; if (g) { const d2 = 190 * 190, a = g.attributes.iP.array; if (!this.pp || this.pp.distanceToSquared(P) > 100) { this.pp = P.clone(); let n = 0; const D = this.pd; for (let i = 0; i < D.length; i += 4) { const x = D[i] - P.x, z = D[i + 2] - P.z; if (x * x + z * z > d2) continue; a[n * 4] = D[i]; a[n * 4 + 1] = D[i + 1]; a[n * 4 + 2] = D[i + 2]; a[n * 4 + 3] = D[i + 3]; if (++n >= this.pmax) break; } g.instanceCount = n; g.attributes.iP.needsUpdate = true; this.pm.visible = n > 0; } }
   }
   // betonové pražce s upevněním; kreslí se jen kolem kamery

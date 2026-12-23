@@ -2,7 +2,6 @@
 
 Běží v pravidelném volání z editoru. Funguje v náhledu editoru i po stisku Play (Python z editoru běží dál).
 """
-import bisect
 import json
 import math
 import os

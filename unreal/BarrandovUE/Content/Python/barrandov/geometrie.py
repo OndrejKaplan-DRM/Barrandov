@@ -11,7 +11,7 @@ import struct
 
 import unreal
 
-from .spolecne import HRA, ZDROJ, je, nacti, nastav, oznac, zapis
+from .spolecne import ZDROJ, je, nastav, oznac
 
 
 def _pole(typ, b, o, n):

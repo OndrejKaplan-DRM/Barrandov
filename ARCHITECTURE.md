@@ -1,6 +1,6 @@
 # Architektura (verze 2)
 
-`web/index.html` → `src/start.js` (volba kvality, postup načítání, smyčka) → `src/main.js` (`boot`, `frame`, `simulate`; objekt aplikace `window.__B`).
+`web/index.html` → `src/start.js` (volba kvality, postup načítání, smyčka; nastavení má schéma v `src/nastaveni.js`, klávesy v `src/klavesy.js`) → `src/main.js` (`boot`, `frame`, `simulate`; objekt aplikace `window.__B`).
 
 ## Aplikace (`src/`)
 | Oblast | Moduly |
@@ -8,9 +8,12 @@
 | Povrch a domy | `world.js` (výšky, třídy, prstence okolí, výběr plochy pod nohama), `povrch.js` (síť povrchu po buňkách 128 m a její shader), `domy.js` (analytická fasáda: okna, ostění, lodžie, parapety z tabulky panelů), `balkony.js`, `stavby.js` (mosty, stanice, zdi, ploty, garáže, drobné stavby), `uzly.js` (zakázaná místa, světla podchodů), `vchody.js`, `voda.js` |
 | Zeleň | `veg.js` (stromy, keře, úrovně detailu), `trava.js` |
 | Obloha a světlo | `env.js` (čas, počasí, expozice), `sky.js` (mraky, hvězdy), `shadow.js`, `glsl.js` (společné osvětlení, tunely), `pocasi.js`, `post.js` |
-| Pohyb | `trams.js` (poloha = funkce času podle jízdního řádu), `traffic.js`, `walkers.js`, `people.js`, `vehicles.js`, `interier.js`, `parked.js`, `zivot.js`, `semafory.js` |
-| Hráč a rozhraní | `kamera.js` (chůze, skok, let, jízda ve voze), `kolize.js`, `ui.js`, `mapa.js`, `prohlidka.js`, `zvuk.js` |
-| Data a výkon | `assets.js`, `worker.js`, `slij.js` (slévání vzdálených dávek), `spolecne.js`, `props.js` (lampy, koše, sloupy) |
+| Pohyb | `trams.js` (poloha = funkce času podle jízdního řádu + zpoždění), `rozestupy.js` (vozy na společné koleji, výhybky, tři odstavné koleje smyček, druhé místo v zastávce), `traffic.js`, `srazky.js` (skříně vozů a jejich dveře, brzdění před lidmi, sražení, úhyby chodců), `vlaky.js`, `walkers.js`, `people.js`, `vehicles.js` (tvary vozů a vnitřek za okny), `interier.js`, `parked.js`, `zivot.js`, `semafory.js` |
+| Hráč a rozhraní | `kamera.js` (chůze, skok, let, chůze jedoucím vozem, pád po srážce), `kolize.js` (zdi, ploty, stromy, sloupy, vozy jako obdélníky), `ui.js`, `mapa.js`, `prohlidka.js`, `zvuk.js` |
+| Data a výkon | `assets.js`, `worker.js`, `rozbal.js` (rozdílové kódování sítí, společné s nástroji), `slij.js` (slévání vzdálených dávek), `spolecne.js`, `props.js` (lampy, koše, sloupy) |
+
+**Srážky.** `srazky.js` nesahá na jízdní řád: tramvaji před překážkou jen přičte zpoždění (`trams.zp`), `rozestupy.js` ho potom rozdělí na další vozy a postupně dožene.
+Srážky hráče platí při čase 1× a jdou vypnout v nastavení. Chodci čtou dráhu vozu na 4 s dopředu (`vyhled`), ne jeho směr, jinak je srazí auto v zatáčce.
 
 Kvality `usporna`, `stredni`, `vysoka`, `ultra`; rozlišení se samo snižuje, když snímek trvá přes 25 ms.
 
@@ -23,13 +26,13 @@ Kvality `usporna`, `stredni`, `vysoka`, `ultra`; rozlišení se samo snižuje, k
 3. Pohled shora: `gen2/plochy.py` → `plochy0.pkl`; značení: `znaceni*.py`, `retezy.py` (řetězy), `overeni.py` (vzor proti jasu na snímku).
 4. **Celý svět jedním příkazem:** `gen2/sestav_svet.sh` (~40 min): `teren_dnes` → `domy_dnes` (+ `hmoty`) → `nastavby` → `dvory` → `ostrovy` → `bile_kraje` → `uzly/resic` (povrch na zemi `plochy.pkl`, řešení uzlů; místa překreslená podle snímku `rucne_plochy`, `dopravni_hriste`, `areal`, `namesti`) →
    `znaceni2` (+ `rucne_znaceni`) → `zbytky` (nátěr, který žádný řetěz nevysvětlil) → `stani` → `vyska` →
-   `koleje` → `uzly/teren` → `povrchy` → `tin` (síť povrchu s obrubníky) → `exp_povrch` → `budovy` → `vchody2` → `strecha_veci` → `rastry` →
-   `stavby` (+ `stavby_uzly`, `drobne`, `velke`, `dominanty`, `pamatky`, `dopravni_hriste`, `namesti`, `kulisy_film`, `zeleznice`, `nadrazi`) → `vlaky` (jízdy vlaků) → `stromy` → `uzly/site` → `uzly/predmety` → `uzly/kontrola` → `auta_park` → `pocty` → `gen/pack`.
+   `koleje` (+ `smycky`: tři koleje obou smyček ze zaměřených os) → `uzly/teren` → `povrchy` → `tin` (síť povrchu s obrubníky) → `exp_povrch` → `budovy` (+ `sousede`, `opora`: společné stěny podle výšky střechy v místě styku; `slouceni`: klíny jedné stěny k sobě) → `vchody2` → `strecha_veci` → `rastry` →
+   `stavby` (+ `stavby_uzly`, `drobne`, `velke`, `dominanty`, `pamatky`, `dopravni_hriste`, `namesti`, `kulisy_film`, `zeleznice`, `nadrazi`) → `vlaky` (jízdy vlaků) → `stromy` (+ `telesa`: co by stálo uvnitř kresleného domu, jde ven) → `uzly/site` → `uzly/predmety` → `uzly/kontrola` → `auta_park` → `pocty` → `daleko.mjs` (zjednodušení hrubé úrovně a bloky pro velkou dálku) → `gen/pack`.
    Okna vynechává `budovy.py` podle dveří a vrat z předchozího běhu, po změně půdorysů proto pustit dvakrát.
 5. Vozidla: `gen2/auta.py` (pole vzdáleností) a `auta_lod.mjs`; lidé `gen/lide/`, stromy `gen/strom/`.
 
 ## Formáty (`web/data`)
-Binární soubory jsou gzip v base64 (`.bin.txt`), protože hostitel stránky jiné binární typy nepodává. Buňky po 128 m: `p_i_j.txt` povrch,
+Binární soubory jsou gzip v base64 (`.bin.txt`), protože hostitel stránky jiné binární typy nepodává. Úrovně povrchu: `t0` do 60–380 m, `t1` do 300–1 150 m, `povrch2` dál, `p_dalka` (bloky 512 m) za hranicí `dalka` v `KVALITA`. Buňky po 128 m: `p_i_j.txt` povrch,
 `s_i_j.txt` stavby (sklad: 1. řádek JSON s odkazy, dál data). `domy.bin` všechny domy, `site.json` síť pro auta a chodce, `tram.json`, `bus.json`.
 
 ## Výstupy

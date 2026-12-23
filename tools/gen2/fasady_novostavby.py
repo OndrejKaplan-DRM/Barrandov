@@ -1,6 +1,6 @@
 """Skutečná průčelí domů, které první čtení neznalo: domy složené z měření (800000+) a větší domy mimo jádro sídliště.
 
-python3 fasady_nove.py [snimky|cteni]   bez argumentu obojí
+python3 fasady_novostavby.py [snimky|cteni]   bez argumentu obojí
 
 První čtení mělo 452 domů sídliště. Ostatní dostávaly průčelí podle rázu doby, i když ve fotogrammetrii stojí (tři věže u Štěpařské, dům
 s červenými balkony u ateliérů, školy). Tady se jim vyrobí snímky stěn ve stejném tvaru (fas/<dům>.pkl) a přečte je třetí čtení (fasady5.py).

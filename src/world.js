@@ -72,6 +72,6 @@ export class World {
   // výběr úrovní a dotahování podrobností
   update(cam) { this.ringLod(cam); this.pov.update(cam.position); this.stavby.update(cam.position); }
   get loading() { return this.pov.nacita + this.stavby.nacita + (this.stavby.hotovo ? 0 : 1); }
-  cull(fr, P) { this.pov.cull(fr); this.domy.cull(fr); this.balkony.cull(fr, P); this.stavby.cull(fr, P); }
+  cull(fr, P) { this.pov.cull(fr, P); this.domy.cull(fr, P); this.balkony.cull(fr, P); this.stavby.cull(fr, P); }
   get geoB() { return this.domy.b; }
 }

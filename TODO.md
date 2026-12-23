@@ -12,18 +12,19 @@ Připomínky a jejich stav: `docs/ZADANI.md`. Důvody rozhodnutí: `DECISIONS.md
 - [ ] Zebra bez chodníku na druhé straně: v některých ulicích chodník nezná ani mapa, ani technická mapa
 - [ ] Ochranné ostrůvky přechodů jsou zadané ručně (`ostrovy.py RUCNE`, 6 kusů); další hledat podle vyvýšení a barvy
 - [ ] Strmé pěšiny v údolí (nad 22 %) mají hladký povrch; skutečné mají kořeny a dřevěné stupně
-- [ ] Úsporná kvalita kreslí průměrně 1,8 milionu trojúhelníků na snímek, mez standardu je 1,5 (F3): zlevnit dálku
-- [ ] Jízda vlakem zevnitř; provoz aut v Hlubočepích (síť ulic pro auta končí na hranici Barrandova)
+- [ ] Jízda vlakem zevnitř (hráč je vidí, slyší a mohou ho srazit, nastoupit nejde); provoz aut v Hlubočepích (síť ulic pro auta končí na hranici Barrandova)
 - [ ] Průčelí s bílými okny za roletami a s obloukovým parterem (166921, 332732) čtení nepozná
 - [ ] Narovnaný pás (`tools/sondy/pas.py`) projít i pro zbylé ulice; hotová je celá trať, Lamačova, Štěpařská, Voskovcova a Werichova
 
 ## Známé vady a dluhy
+- [ ] Vnitřek vozů viděný zvenku je kreslený v shaderu (ploché profily cestujících), uvnitř vozu je jiný model s jiným rozmístěním lidí
+- [ ] Dveře autobusů a tramvají jsou jen vpravo; obousměrné vozy 15T4 mají ve skutečnosti dveře po obou stranách
+- [ ] Cyklisté ani psi se srážek neúčastní (nejsou v modelu)
 - [ ] Zídka u nástupiště K Barrandovu je lehce zvlněná podle bodů zaměření
 - [ ] Okna rodinných domů a domů za řekou jsou odhad podle druhu domu a počtu pater z RÚIAN (barva omítky je skutečná do x = 1 700 m)
 - [ ] Hala 173788 se světlíky tvaru M, pruhy na střeše ateliérů, čtyři haly u východního kraje (x 2 371–2 419), požární nádrž (1839, 1154) bez vody
 - [ ] Dvory 170325 zelené jen zčásti; štít 167594/5; dům 162359 je celý vínový, skutečný je šedobéžový s vínovými parapety
 - [ ] Měření cyklu vytvoř/ukliď (D2) není
-- [ ] Nastavení má výchozí hodnoty ve `src/start.js` a popisky v `src/ui.js`; sjednotit do jednoho schématu (C1)
 
 ## Nápady na další verzi
 - [ ] Srovnání se starými snímky (třeba 2008): které stromy a domy přibyly a zmizely, jako posuvník času

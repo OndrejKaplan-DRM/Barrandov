@@ -8,8 +8,8 @@ def planes(T):
     groups=[]
     for i in np.argsort(-WA):
         n=WN[i]; d=float((W[i]@n).mean())
-        for g in groups:
-            if n@g["n"]>0.9985 and abs(d-g["d"])<0.12: g["idx"].append(i); break
+        for g in groups:   # vzdálenost měřit normálou skupiny: vlastní normála trojúhelníku dá na konci 80 m stěny o 12 cm víc a stěna se rozpadne
+            if n@g["n"]>0.9985 and abs(float((W[i]@g["n"]).mean())-g["d"])<0.12: g["idx"].append(i); break
         else: groups.append(dict(n=n,d=d,idx=[i]))
     out=[]
     for g in groups:

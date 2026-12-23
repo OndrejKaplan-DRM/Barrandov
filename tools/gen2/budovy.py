@@ -29,6 +29,7 @@ import zastavba  # noqa: E402
 from druh_stavby import Druhy  # noqa: E402
 from opora import chybejici, na_zdi, odlehle, ustupy  # noqa: E402
 from pasy import je_pas  # noqa: E402
+from slouceni import slouc  # noqa: E402
 from sousede import Sousede  # noqa: E402
 from strechy import barva_strechy, kresli, kusy_strech  # noqa: E402
 from rozvrh import Otvory, bez_oken, nad_zemi, novy, obecny, posun_masky, pricky, raz_noveho, zem  # noqa: E402
@@ -82,7 +83,7 @@ def main():
     td = STRtree(dumy)
     B, A = nacti_vse()
     fas, bar = vystup("fasady3.pkl"), vystup("barvy.pkl")
-    barvy_s, omitky = vystup("strechy_barvy.pkl"), vystup("omitky.pkl")      # omítky malých domů ze snímků stěn (fasady_nove.py)
+    barvy_s, omitky = vystup("strechy_barvy.pkl"), vystup("omitky.pkl")      # omítky malých domů ze snímků stěn (fasady_novostavby.py)
     dvere = {}
     for jm in ("dvere.pkl", "vrata.pkl"):                # z předchozího běhu (vchody2.py, drobne.py): kde jsou dveře a vrata, není okno
         if os.path.exists(OUT + jm):
@@ -173,7 +174,7 @@ def main():
         h_, b_ = D[k]["at"].get("DUM"), omitka(*bar[k]) if k in typ_b and k in bar else omitky.get(k)
         if h_ is not None and b_ is not None and D[k]["p"].area > celky.get(h_, (0,))[0]:
             celky[h_] = D[k]["p"].area, b_
-    trnu, obraceno = 0, []
+    trnu, slito, obraceno = 0, 0, []
     ndum, vzhled, druhy_fasad = 0, {}, {}                                 # vzhled domu pro stěny volného přízemí (volne_prizemi.py)
     DR = Druhy()
     roky = {**vystup("ruian_rok.pkl"), **zastavba.domy()[2]}                       # {dům: (rok dokončení, podlaží, bytů)} z RÚIAN
@@ -211,6 +212,7 @@ def main():
                 print("snímky stěn patří jinému tvaru, nepoužity:", k)
             else:
                 zd = zs + chybejici(q, zs, po, p) + odlehle(zs, po)
+        slito += slouc(zd, typ_b[k] if je_a else None)
         if je_a:
             J, pal = bar[k]
             pi = np.array([T.barva(x_) for x_ in pal])
@@ -278,6 +280,8 @@ def main():
         OD_ = {i: typ_b[k][i] for i in range(len(zd)) if i in typ_b[k]} if je_a else {}
         spol = rady.podlaha(OD_, {i: float(T3(zd[i]["tri"])[..., 1].max()) for i in OD_}) if OD_ else None
         for iw, w in enumerate(zd):
+            if w.get("slita"):
+                continue
             n3 = np.array([w["n"][0], 0., -w["n"][1]])
             ex = np.array([w["ex"][0], -w["ex"][1]])
             t = T3(w["tri"])
@@ -465,6 +469,7 @@ def main():
                         uv -= np.floor(uv.min(0))
                         o = np.dot(np.cross(x_[1] - x_[0], x_[2] - x_[0]), nv) < 0
                         si.pridej(x_, uv, nv, DRUH["taska"] if cerv and nv[1] < .97 else DRUH["plech"], ci_, [[0, 2, 1]] if o else [[0, 1, 2]])
+    print("klínů sloučeno se sousední stěnou", slito)
     print("domy", ndum, "panelů", T.npan, "%.0f s" % (time.time() - t0), flush=True)
     # C: nové domy bez 3D modelu
     dmp = np.load(DATA + "vysky_dmp_05m.npy", mmap_mode="r")

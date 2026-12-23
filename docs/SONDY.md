@@ -214,7 +214,7 @@ kde i jarní povrch stojí aspoň metr nad zemí (jinak byl pokácen).
 
 **Odečet stínu nesmí barvit** (`barvy.py bez_nadechu()`): místo, které bylo ve stínu méně modré než zbytek stěny, by po odečtu bylo oranžové. Rozdíl menší než sám odečet je světlo, ne barva.
 
-**Malý dům: barva ano, okna ne** (`fasady_nove.py`): u rodinných domů čtení ze snímku 8 cm vymýšlí lodžie ze stromů. Skutečná je jen barva omítky, okna zůstávají podle typu domu.
+**Malý dům: barva ano, okna ne** (`fasady_novostavby.py`): u rodinných domů čtení ze snímku 8 cm vymýšlí lodžie ze stromů. Skutečná je jen barva omítky, okna zůstávají podle typu domu.
 
 **Kolik lidí jde po chodníku** (`hustota.py`): podle bytů, obchodů, škol a zastávek do 150 m, ne podle toho, kolik jich má být kolem kamery.
 
@@ -301,7 +301,7 @@ je nátěr na hřišti, parkoviště obchodu nebo staveniště; „vchod bez ces
 | 23. 12. 2026 | dron (dvojice) | les je v modelu řídký, země pod ním svítí | průměr korun z jarního laseru | `koruny_leto.py`, kontrola `porost` v sondě chodec |
 | 23. 12. 2026 | dron (dvojice) | 33 domů a 62 menších hmot chybí, 133 dvorů jako beton | mapa je nezná, ve výškách jsou | `domy_mimo.py`, kontrola `navic` |
 | 23. 12. 2026 | dron (dvojice) | tyrkysové a oranžové skvrny na stinných stěnách | odečet stínu bez osluněné stěny na srovnání | `barvy.py nedolozene()`, `bez_nadechu()` |
-| 23. 12. 2026 | dron | průčelí mimo sídliště vymyšlená podle typu, i když je fotogrammetrie vidí | snímky stěn se dělaly jen pro 452 domů z první verze | `fasady_nove.py` |
+| 23. 12. 2026 | dron | průčelí mimo sídliště vymyšlená podle typu, i když je fotogrammetrie vidí | snímky stěn se dělaly jen pro 452 domů z první verze | `fasady_novostavby.py` |
 | 23. 12. 2026 | dron | 841 střešních oken a 55 polí panelů na šikmých střechách chybí | model střech je hladký | `stresni_okna.py` |
 | 23. 12. 2026 | auto | 159 úseků, kde auto jede krajem haly nebo po trávě | osa z mapy vedle cesty, betonový dvůr veden jako stavba | `tools/uzly/jizdni.py`, `site.py okraje()` |
 | 23. 12. 2026 | auto, chodec | záhony a trávníky mezi stáním zalité asfaltem (1,1 ha) | holá hlína v dubnu má barvu asfaltu | `zelen_leto.py` |

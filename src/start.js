@@ -2,15 +2,14 @@
 import * as THREE from 'three';
 import { A as Data } from './spojka.js';
 import { zOdkazu, ramecek } from './vyvoj.js';
-const $ = s => document.querySelector(s), KEY = 'barrandov.v1';
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+import { nacti, uloz, vychozi } from './nastaveni.js';
+const $ = s => document.querySelector(s);
 const mobil = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 1100;
 function kvalita() { // odhad podle názvu grafiky
   let n = ''; try { const g = document.createElement('canvas').getContext('webgl2'), e = g?.getExtension('WEBGL_debug_renderer_info'); n = g ? String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : ''; if (!g) return null; g.getExtension('WEBGL_lose_context')?.loseContext(); } catch { return null; } const s = n.toLowerCase();
   if (/swiftshader|llvmpipe|software|basic render/.test(s)) return 'usporna'; if (mobil) return /apple|adreno.*(7[3-9]\d|8\d\d)|xclipse/.test(s) ? 'stredni' : 'usporna'; if (/rtx\s?[2-9]0|rtx [2-9]\d{3}|radeon rx [6-9]\d{3}|rx 7|rx 9|arc.*(a7|b5)|apple m[1-9].*(pro|max|ultra)/.test(s)) return 'vysoka'; if (/gtx|rtx|radeon rx|geforce mx|quadro|radeon pro|apple m|arc|geforce/.test(s)) return 'stredni'; if (/iris|radeon.*graphics|vega|uhd|xe/.test(s)) return /hd graphics (4|5|6)\d\d\b/.test(s) ? 'usporna' : (/iris.*xe|780m|760m|680m|xe/.test(s) ? 'stredni' : 'usporna'); return /intel|mali|powervr|adreno/.test(s) ? 'usporna' : 'stredni'; }
-const VYCH = { kval: null, rych: 1, pauza: false, zvuk: true, poc: 'polojasno', obd: 'auto', dyn: true, rozl: 100, fov: 62, mys: 100, hlas: 60, lide: 100, auta: 100, nazvy: false, fps: false, srazky: true };
-const st = { ...VYCH, ...load(), pauza: false }; let app, ui, kam;
-const save = place => { try { const o = { ...st }; delete o.misto; if (place && app) { const p = kam.p; o.misto = { p: [p.x, p.y, p.z], y: kam.yaw, i: kam.pitch, m: kam.mode === 'pesky' ? 'pesky' : 'let', ms: app.env.ms, t: Date.now() }; } localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* úložiště nemusí být povolené */ } };
+const st = nacti(); let app, ui, kam;
+const save = place => { const p = kam?.p; uloz(st, place && app ? { p: [p.x, p.y, p.z], y: kam.yaw, i: kam.pitch, m: kam.mode === 'pesky' ? 'pesky' : 'let', ms: app.env.ms, t: Date.now() } : null); };
 const chyba = t => { $('#uvod').classList.add('chyba'); $('#uvod').classList.remove('pryc'); $('#krok').textContent = t; $('#procent').textContent = ''; };
 const KR = [[0, 'Stahuji terén a ulice'], [.18, 'Stavím přes 4\u00a0000 domů'], [.42, 'Rozkládám okolí až k Vltavě'], [.64, 'Sázím 97\u00a0tisíc stromů'], [.78, 'Rozjíždím tramvaje a auta'], [.87, 'Vypouštím lidi do ulic'], [.935, 'Připravuji obraz pro tvoji grafiku']];
 async function go() {
@@ -29,4 +28,4 @@ async function go() {
     if (ac > .8) { fps = n / ac; cisla(fps); const ms = ac / n * 1000; ac = 0; n = 0; if (st.dyn && cd < 0 && !app.world.loading) { const mx = st.rozl / 100, mn = Math.min(mx, .5); let s = app.scale; if (ms > 25 && s > mn) { s = Math.max(mn, s * (ms > 40 ? .78 : .88)); low = 0; } else if (ms < 14.2 && s < mx) s = Math.min(mx, s * 1.08); else if (ms > 42 && s <= mn + .01 && ++low === 6 && app.q.id !== 'usporna') { const D = ['usporna', 'stredni', 'vysoka', 'ultra'], lo = D[D.indexOf(app.q.id) - 1]; ui.msg('Obraz se trhá i v nízkém rozlišení.', `Přepnout na kvalitu ${app.KVALITA[lo].name}`, () => ui.pick('kval', lo), 14000); } if (Math.abs(s - app.scale) > .01) { app.scale = s; app.size(); cd = 1.6; } } } ui.update(dt, fps); ui.mapa.tick(now); app.zvuk.update(dt, st.pauza); }; requestAnimationFrame(loop);
 }
 export const krok = dt => { const v = st.pauza ? 0 : dt * st.rych; app.env.ms += v * 1000; app.autosim = false; app.simulate(dt, v); kam.update(dt); app.frame(dt, v); if (app.chciFoto) { const f = app.chciFoto; app.chciFoto = null; app.r.domElement.toBlob(b => b && f(b), 'image/jpeg', .93); } };
-const wait = () => { if (!window.__B) return setTimeout(wait, 20); window.__B.step = krok; window.__B.stav = st; window.__B.vychozi = VYCH; go().catch(e => { console.error(e); chyba('Načtení se nepovedlo. Zkus stránku obnovit. (' + String(e.message || e).slice(0, 120) + ')'); }); }; wait();
+const wait = () => { if (!window.__B) return setTimeout(wait, 20); window.__B.step = krok; window.__B.stav = st; window.__B.vychozi = vychozi(); go().catch(e => { console.error(e); chyba('Načtení se nepovedlo. Zkus stránku obnovit. (' + String(e.message || e).slice(0, 120) + ')'); }); }; wait();

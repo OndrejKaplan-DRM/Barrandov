@@ -60,7 +60,7 @@ export class Trams {
   odstav(S, L) {
     const n = S.kol.length, ob = S.kol.map(() => []), misto = S.kol.map(k => Math.max(1, Math.floor((this.roz.cista[k][1] - this.roz.cista[k][0]) / KROK)));
     for (const p of L) {
-      const V = ob.map((o, j) => ({ j, o: o.filter(q => q.td > p.ta) })), ok = V.filter(v => v.o.length < misto[v.j] && v.o.every(q => q.td < p.td)), rad = j => (j + p.l) % n;
+      const V = ob.map((o, j) => ({ j, o: o.filter(q => q.td > p.ta) })), ok = V.filter(v => v.o.length < misto[v.j] && v.o.every(q => q.td < p.td)), rad = j => (j + Number(p.l)) % n;
       const c = (ok.length ? ok : V).sort((a, b) => a.o.length - b.o.length || rad(a.j) - rad(b.j))[0];
       ob[c.j] = [...c.o, p]; p.p = S.kol[c.j];
     }

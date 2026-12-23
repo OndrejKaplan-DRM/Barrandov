@@ -32,15 +32,18 @@ Stejný svět jako ve verzi 2 pro prohlížeč (4,5 × 2,8 km, domy jako čisté
 | `Zdroj/site` | povrch se skutečnými obrubníky, domy s vyříznutými otvory oken, mosty, schodiště, podchody, zdi, koleje, vozidla, stromy, lidé (vlastní formát, cm, osy Unrealu) |
 | `Zdroj/tex` | materiály povrchů, okolí za hranicí oblasti, oblečení, kosti postav (`kosti.exr`) |
 | `Zdroj/*.json` | síť ulic a chodníků, trať, jízdní řády, rozmístění, adresy 2 305 vchodů |
-| `Content/Python/barrandov` | `stavba` (import), `materialy` a `shadery` (HLSL), `obloha`, `tramvaje`, `provoz`, `chodci`, `jadro` (běh), `nabidka` |
+| `Content/Python/barrandov` | `stavba` (import), `materialy` a `shadery` (HLSL), `obloha`, `tramvaje` a `rozestupy` (tramvaje drží odstup, smyčky mají tři koleje), `provoz`, `chodci`, `jadro` (běh), `nabidka` |
 
-Tramvaje a autobusy jedou podle jízdního řádu PID, auta podle modelu IDM se skutečnými přednostmi, chodci po skutečných chodnících. Postavy se hýbou přímo ve vertex shaderu z kostí uložených v textuře. V každém rozsvíceném okně je spočítaný pokoj. Semafory řídí v simulaci jednu křižovatku; na ostatních světla jen blikají oranžově a auta si dávají přednost podle značek.
+Tramvaje a autobusy jedou podle jízdního řádu PID, auta podle modelu IDM se skutečnými přednostmi, chodci po skutečných chodnících. Postavy se hýbou přímo ve vertex shaderu z kostí uložených v textuře. V každém rozsvíceném okně je spočítaný pokoj. **Co je jen ve verzi pro prohlížeč a v programu pro Windows:** chůze z pohledu chodce se srážkami, nastupování otevřenými dveřmi, baterka, fotoaparát, dron, vlaky a karty domů. Tady se svět prohlíží kamerou editoru.
+
+Semafory řídí v simulaci jednu křižovatku; na ostatních světla jen blikají oranžově a auta si dávají přednost podle značek.
 
 ## Co je ověřené
 
 - Všechna volání Unrealu proti popisu jeho rozhraní pro Python (existence tříd, funkcí, vlastností a výčtů). Geometry Script v tom popisu není, jeho funkce a parametry jsem porovnala s dokumentací Epicu.
 - Celá stavba a minuta simulace (den, bouřka, sníh, noc, kabina, zrychlení) proti náhradnímu modulu: @@ZKOUSKA@@.
 - Geometrie, orientace stěn, UV a materiály vykreslené mimo Unreal; všechny shadery (@@SHADERY@@) se po převodu do GLSL přeložily.
+- Tramvaje: celý den podle jízdního řádu (947 spojů), nikdy nejsou dvě v sobě, zpoždění 99 % vozů do 41 s, nejvýš 61 km/h.
 - Provoz: 16 běhů po 400 s se 160 auty. V patnácti se nic nezaseklo, v jednom se tvořila pomalá fronta, která se ale hýbala.
 
 Neověřené: skutečný překlad shaderů a import v enginu, vzhled světla, výkon na grafice, doba stavby.

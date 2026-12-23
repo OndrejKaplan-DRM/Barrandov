@@ -25,7 +25,7 @@ if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   k python3 ../uzly/najdi.py       # seznam víceúrovňových míst i s nimi
   k python3 domy_dnes.py           # zastaralé domy z modelu města složené znovu podle měření, zbourané pryč
   k python3 nastavby.py            # ustoupená patra, strojovny a technika, které na jinak platných domech chybějí
-  k python3 fasady_nove.py         # snímky a čtení průčelí domů složených z měření a větších domů mimo sídliště, omítky malých domů
+  k python3 fasady_novostavby.py         # snímky a čtení průčelí domů složených z měření a větších domů mimo sídliště, omítky malých domů
   k python3 fasady_kontrast.py     # průčelí s tmavými okny ve světlé zdi, na která předchozí čtení nestačila
   k python3 barvy.py               # barvy všech přečtených průčelí
   k python3 dvory.py               # dvory a odstavné plochy pod zaparkovanými auty
@@ -78,5 +78,6 @@ k python3 mobiliar.py            # lavičky, koše, stojany, sloupky, tabule… 
 MUZE=1 N=60 k python3 ../uzly/kontrola.py
 k python3 auta_park.py
 k python3 pocty.py
+k node daleko.mjs                      # hrubá úroveň bez drobných trojúhelníků a bloky pro velkou dálku
 (cd /home/claude/barrandov/gen && python3 pack.py | tail -1) || exit 1
 echo KONEC

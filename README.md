@@ -9,7 +9,8 @@ Běží v prohlížeči (Three.js) a jako program pro Windows; stejný svět se 
 
 ## Ovládání
 W A S D chůze, myš rozhlížení, mezerník skok, Shift běh, pravé tlačítko přiblíží, kolečko vybírá nástroj (ruka, dalekohled, fotoaparát, baterka,
-dron), dvojklik skočí na místo, E nastoupí do tramvaje, M mapa, `,` a `.` rychlost času, H skryje ovládání.
+dron), dvojklik skočí na místo, E nastoupí a vystoupí (nebo projdi otevřenými dveřmi), M mapa, `,` a `.` rychlost času, H skryje ovládání, F1 nápověda.
+Pozor na auta a tramvaje: brzdí jako skutečné a můžou tě srazit; jde to vypnout v nastavení (F10).
 
 ## Spuštění ze zdrojů
 ```text

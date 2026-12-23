@@ -1,11 +1,12 @@
-"""Tramvaje podle jízdního řádu PID. Poloha je čistou funkcí času, čas jde libovolně posouvat."""
+"""Tramvaje podle jízdního řádu PID na skutečných kolejích. Poloha je funkce času a zpoždění spoje; zpoždění počítá `rozestupy.py`."""
 import bisect
 import datetime as dt
 import math
 
 from .hodiny import den_jr
+from .rozestupy import ODSTAV, PREDEM, SMYCKY, STANI, Rozestupy, Zpozdeni
 
-STANI = 21  # běžná doba stání v zastávce, s
+VMAX, VYJEZD = 16.4, 30   # kdo by podle řádu musel rychleji, raději se zpozdí [m/s]; kolik sekund předem vůz vyjíždí z odstavné koleje
 
 
 def h01(a, b=0):
@@ -32,43 +33,69 @@ def jizda(D, T, t):
 
 
 class Spoj:
-    __slots__ = ('id', 'linka', 'p', 't0', 't1', 'o', 'cil', 'druh', 'vuz')
+    __slots__ = ('id', 'linka', 'p', 't0', 't1', 'o', 'cil', 'druh', 'vuz', 'obrat')
+
+
+class Obrat:
+    """Vůz, který po příjezdu čeká ve smyčce na svůj odjezd."""
+    __slots__ = ('id', 'z', 'na', 'linka', 'cil', 'od', 'do', 'odjezd', 'p', 'druh', 'vuz')
 
 
 class Vuz:
-    """Tramvaj na trati v daném okamžiku."""
-    __slots__ = ('id', 'linka', 'cil', 'p', 's', 'v', 'stoji', 'dvere', 'i', 'nx', 'stara', 'smycka', 'cislo')
+    """Tramvaj na trati v daném okamžiku. `V` je rychlost podle řádu, `v` skutečná."""
+    __slots__ = ('id', 'linka', 'cil', 'p', 's', 'v', 'V', 'stoji', 'zbyva', 'dvere', 'i', 'nx', 'stara', 'smycka', 'cislo', 'spoj', 'ted', 'us', 'sm')
 
 
 class Tramvaje:
-    DALSI = {'B': 'LS', 'LS': 'A', 'D': 'LB', 'LB': 'C'}
-    PRED = {'A': 'LS', 'LS': 'B', 'C': 'LB', 'LB': 'D'}
+    PRED = {'A': 'LS', 'LS': 'B', 'LS2': 'B', 'LS3': 'B', 'C': 'LB', 'LB': 'D', 'LB2': 'D', 'LB3': 'D'}
+    DALSI = {'B': 'LS', 'LS': 'A', 'LS2': 'A', 'LS3': 'A', 'D': 'LB', 'LB': 'C', 'LB2': 'C', 'LB3': 'C'}
 
     def __init__(self, svet):
         self.P, self.cile = svet.trate, svet.jr['cile']
+        self.seznam, self.smycky, self.zpozdeni, self.ls = [], {}, {}, None
+        self.roz = Rozestupy(self)
         self.dny = {d: self._priprav(j) for d, j in svet.jr['jr'].items()}
-        self.seznam, self.smycky, self.ls = [], {}, None
 
     def _priprav(self, J):
+        """Spáruje příjezdy a odjezdy na konečných a každému vozu přidělí odstavnou kolej."""
         tr = []
         for i, (l, p, t0, o, h) in enumerate(J):
             s = Spoj()
-            s.id, s.linka, s.p, s.t0, s.o, s.t1, s.cil, s.druh, s.vuz = i, l, p, t0, o, t0 + o[-1], h, None, None
+            s.id, s.linka, s.p, s.t0, s.o, s.t1, s.cil, s.druh, s.vuz, s.obrat = i, l, p, t0, o, t0 + o[-1], h, None, None, None
             tr.append(s)
+
+        def vuz(t):
+            if t.druh is None: t.druh, t.vuz = h01(t.id, 5), 9100 + int(h01(t.id, 9) * 250)
         obraty = []
-        for pr, od, sm in (('B', 'A', 'LS'), ('D', 'C', 'LB')):
-            dep, vzato = sorted((t for t in tr if t.p == od), key=lambda t: t.t0), set()
+        for pr, od, kol in SMYCKY:
+            dep, vzato, L = sorted((t for t in tr if t.p == od), key=lambda t: t.t0), set(), []
             for t in sorted((t for t in tr if t.p == pr), key=lambda t: t.t1):
                 d = next((d for d in dep if d.id not in vzato and d.linka == t.linka and d.t0 >= t.t1 + 90), None)
-                if d and d.t0 - t.t1 < 3600:
-                    vzato.add(d.id)
-                    if t.druh is None: t.druh, t.vuz = h01(t.id, 5), 9100 + int(h01(t.id, 9) * 250)
-                    d.druh, d.vuz = t.druh, t.vuz
-                    obraty.append((t.t1 + STANI + 4, d.t0 - 38, 100000 + t.id, sm, t))
-        for t in tr:
-            if t.druh is None: t.druh, t.vuz = h01(t.id, 5), 9100 + int(h01(t.id, 9) * 250)
-        obraty.sort(key=lambda q: q[0])
+                if not d or d.t0 - t.t1 >= 3600: continue
+                vzato.add(d.id)
+                vuz(t)
+                d.druh, d.vuz = t.druh, t.vuz
+                q = Obrat()
+                q.id, q.z, q.na, q.linka, q.cil, q.od, q.do, q.odjezd, q.druh, q.vuz = 100000 + t.id, t.id, d.id, t.linka, d.cil, t.t1 + STANI + 4, d.t0 - PREDEM, od, t.druh, t.vuz
+                t.obrat = d.obrat = q
+                L.append(q)
+            L.sort(key=lambda q: q.od)
+            self._odstav([k for k in kol if k in self.P], L)
+            obraty += L
+        for t in tr: vuz(t)
+        obraty.sort(key=lambda q: q.od)
         return tr, obraty
+
+    def _odstav(self, kol, L):
+        """Vůz patří na kolej, ze které všichni před ním odjedou dřív než on; volné koleje se střídají podle linky."""
+        n, ob = len(kol), [[] for _ in kol]
+        misto = [max(1, int((self.roz.cista[k][1] - self.roz.cista[k][0]) / ODSTAV)) for k in kol]
+        for p in L:
+            V = [(j, [q for q in o if q.do > p.od]) for j, o in enumerate(ob)]
+            ok = [v for v in V if len(v[1]) < misto[v[0]] and all(q.do < p.do for q in v[1])]
+            j, o = min(ok or V, key=lambda v: (len(v[1]), (v[0] + int(p.linka)) % n))
+            ob[j] = o + [p]
+            p.p = kol[j]
 
     def bod(self, k, s):
         """Bod osy koleje ve vzdálenosti s: (x, y, z, značka); přechází přes navazující koleje."""
@@ -89,53 +116,111 @@ class Tramvaje:
         t = (s - S[a]) / max(1e-6, S[a + 1] - S[a])
         return p.x[a] + (p.x[a + 1] - p.x[a]) * t, p.y[a] + (p.y[a + 1] - p.y[a]) * t, p.z[a] + (p.z[a + 1] - p.z[a]) * t, p.t[a]
 
-    def _stav(self, t, now, idp):
-        P = self.P[t.p]
-        st, o, n, rel = P.stops, t.o, len(t.o), now - t.t0
-        w = Vuz()
-        w.id, w.linka, w.cil, w.p, w.stara, w.smycka, w.cislo, w.v, w.stoji, w.dvere = t.id + idp, t.linka, t.cil, t.p, t.druh > .74, False, t.vuz, 0.0, True, 0
+    def usek(self, t, i, drive=None):
+        """Úsek ze zastávky i do další: (začátek, délka, čas do odjezdu z ní, z toho jízda)."""
+        st, o, dr = self.P[t.p].stops, t.o, drive or {}
+        a = st[i] - dr.get(i, 0)
+        D, cas = st[i + 1] - dr.get(i + 1, 0) - a, o[i + 1] - o[i]
+        stani = 0 if i == len(o) - 2 else max(min(8, cas * .3), min(STANI, cas * .42, cas - D / VMAX - VMAX / 1.05))
+        return a, D, cas, cas - stani
+
+    def stav(self, t, now, w=None, drive=None):
+        """Kde je spoj v čase `now` svých hodin; doplní vůz `w`, nebo založí nový."""
+        P, o, n, rel = self.P[t.p], t.o, len(t.o), now - t.t0
+        if w is None: w = Vuz()
+        w.spoj, w.linka, w.cil, w.p, w.stara, w.smycka, w.cislo, w.sm = t, t.linka, t.cil, t.p, t.druh > .74, False, t.vuz, None
+        w.v, w.stoji, w.dvere, w.zbyva = 0.0, True, 0, 0.0
         if rel < 0:
-            w.s, w.i, w.nx, w.dvere = max(st[0], 0), 0, 0, 1 if -30 < rel < -4 else 0
-            return w
-        i = 0
-        while i < n - 1 and o[i + 1] <= rel: i += 1
-        if i >= n - 1:
-            w.s, w.i, w.nx, w.dvere = min(st[n - 1], P.L), n - 1, n - 1, 1 if rel - o[n - 1] < STANI - 6 else 0
-            return w
-        D, usek = st[i + 1] - st[i], o[i + 1] - o[i]
-        dw = 0 if i == n - 2 else min(STANI, usek * .42)
-        T, r = usek - dw, rel - o[i]
-        q, v = jizda(D, T, r)
-        w.s, w.v, w.i, w.nx, w.stoji = min(st[i] + q, P.L), v, i, i + 1, r >= T
-        w.dvere = 1 if w.stoji and r - T > 1.5 and usek - r > 4 else 0
+            w.s, w.i, w.nx, w.dvere, w.zbyva = P.stops[0], 0, 0, 1 if -30 < rel < -4 else 0, -rel
+        else:
+            i = max(0, bisect.bisect_right(o, rel) - 1)
+            if i >= n - 1:
+                w.s, w.i, w.nx, w.dvere = min(P.stops[n - 1] - (drive or {}).get(n - 1, 0), P.L), n - 1, n - 1, 1 if rel - o[n - 1] < STANI - 6 else 0
+            else:
+                a, D, cas, T = self.usek(t, i, drive)
+                r = rel - o[i]
+                q, w.v = jizda(D, T, r)
+                w.s, w.i, w.nx, w.stoji = min(a + q, P.L), i, i + 1, r >= T
+                w.zbyva = cas - r if w.stoji else 0.0
+                w.dvere = 1 if w.stoji and r - T > 1.5 and cas - r > (2 if cas - T < 12 else 4) else 0
+        w.V = w.v
         return w
 
     def krok(self, hodiny, dt_):
         l, sec = hodiny.mistni(), hodiny.sekunda()
         vc = l - dt.timedelta(days=1)
         dnes, vcera = self.dny[den_jr(l.month, l.day, l.weekday())], self.dny[den_jr(vc.month, vc.day, vc.weekday())]
-        L, skok = [], self.ls is None or abs(sec - self.ls) > 30
+        skok = self.ls is None or abs(sec - self.ls) > 30
         self.ls = sec
+        if skok:
+            self.smycky.clear()
+            self.zpozdeni.clear()
+        L = self.seznam = []
         for (tr, obraty), now, off in ((dnes, sec, 0), (vcera, sec + 86400, 500000)):
+            self._smycky(obraty, now, off, dt_, skok)
             for t in tr:
-                if t.t0 - 38 <= now <= t.t1 + STANI + 4: L.append(self._stav(t, now, off))
-            akt = sorted((p for p in obraty if p[0] < now < p[1]), key=lambda p: p[1])
-            for i, (ta, td, pid, sm, t) in enumerate(akt):
-                pid += off
-                delka, jede = self.P[sm].L, td - now < 26
-                cil = delka if jede else max(34, delka * .66 - i * 35)
-                s = self.smycky.get(pid)
-                if s is None or skok: s = 0 if now - ta < 12 else cil
-                d = cil - s
-                v = min(6.5, max(0, d) * .45 + (.25 if d > .05 else 0))
-                s = min(cil, s + v * dt_)
-                self.smycky[pid] = s
-                w = Vuz()
-                w.id, w.linka, w.cil, w.p, w.s, w.v, w.stoji, w.dvere, w.i, w.nx, w.stara, w.smycka, w.cislo = pid, t.linka, t.cil, sm, s, v if d > .05 else 0, d < .1, 0, 0, 0, t.druh > .74, True, t.vuz
+                if now < t.t0 - PREDEM: continue
+                pid = t.id + off
+                z = self.zpozdeni.get(pid)
+                te = now - z.d if z else now
+                if te > t.t1 + STANI + 4:
+                    if z and (t.obrat is None or t.obrat.id + off in self.smycky): del self.zpozdeni[pid]
+                    continue
+                if te < t.t0 - PREDEM or self._ceka(t, off, now): continue
+                w = self.stav(t, te, None, z.drive if z else None)
+                w.id, w.ted = pid, now
+                if z: w.v *= z.r
                 L.append(w)
-        if len(self.smycky) > 80: self.smycky.clear()
-        self.seznam = L
-        return L
+        for w in L: w.us = self.roz.useky(w)
+        if skok: self.roz.rozestav()
+        self.roz.krok(dt_)
+        return self.seznam
+
+    def _ceka(self, t, off, now):
+        """Odjezd z konečné smí začít, až jeho vůz dojel ze smyčky k zastávce."""
+        p = t.obrat
+        if p is None or p.na != t.id: return False
+        s = self.smycky.get(p.id + off)
+        if s: return not s['konec']
+        z = self.zpozdeni.get(p.z + off)
+        return now - (z.d if z else 0) <= p.od
+
+    def _smycky(self, obraty, now, off, dt_, skok):
+        """Vozy ve smyčkách: z příjezdové zastávky na odstavnou kolej, posun ve frontě a přistavení k odjezdu."""
+        A = []
+        for p in obraty:
+            pid = p.id + off
+            if now <= p.od: break
+            if now > p.do + 1800:
+                self.smycky.pop(pid, None)
+                continue
+            q = self.smycky.get(pid)
+            if q and q['konec']: continue
+            if skok and now >= p.do:                     # po skoku v čase: tenhle už odjel
+                self.smycky[pid] = {'konec': True}
+                continue
+            if q is None:
+                z = self.zpozdeni.get(p.z + off)
+                if now <= p.od + (z.d if z else 0): continue
+                q = self.smycky[pid] = {'s': None if skok and now - p.od > 8 else -max((0, *z.drive.values())) if z else 0.0, 'v': 0.0, 'max': 99, 'konec': False}
+            A.append((p, q, pid))
+        for p, q, pid in A:
+            L, (od, do) = self.P[p.p].L, self.roz.cista[p.p]
+            pred = sum(r.p == p.p and r.do < p.do for r, _, _ in A)
+            jede = p.do - now < VYJEZD and not pred
+            cil = L + min(0, self.P[p.odjezd].stops[0]) if jede else max(od + 32, do - pred * ODSTAV)
+            if q['s'] is None: q['s'] = cil
+            d = max(0, cil - q['s'])
+            q['v'] = min(5, math.sqrt(1.6 * d) + (.12 if d > .05 else 0), q['max'], q['v'] + .9 * dt_)
+            q['s'] = min(cil, q['s'] + q['v'] * dt_)
+            if jede and now >= p.do and d < .4:
+                q['konec'] = True
+                if now - p.do > .5: self.zpozdeni[p.na + off] = Zpozdeni(now - p.do)
+                continue
+            w = Vuz()
+            w.id, w.linka, w.cil, w.p, w.s, w.v, w.V, w.stoji, w.zbyva, w.dvere, w.i, w.nx = pid, p.linka, p.cil, p.p, q['s'], q['v'] if d > .05 else 0.0, q['v'], d < .1, 0.0, 0, 0, 0
+            w.stara, w.smycka, w.cislo, w.spoj, w.ted, w.sm = p.druh > .74, True, p.vuz, p, now, q
+            self.seznam.append(w)
 
     @staticmethod
     def dily(w):
@@ -154,11 +239,15 @@ class Tramvaje:
         return o
 
     def blizi_se(self, k, s):
-        """Blíží se k bodu s koleje k tramvaj? Pro přejezdy a přechody."""
+        """Blíží se k bodu s koleje k tramvaj, nebo na něm stojí? Pro přejezdy a přechody."""
+        if k == 'C': k, s = 'A', self.roz.posun_c + s
+        elif k == 'D': k = 'B'
         for t in self.seznam:
-            if t.p != k: continue
-            d = s - t.s
-            if -34 < d < max(22, t.v * 5.5) and (t.v > .4 or (-33 < d < 6 and not t.stoji) or -31 < d < 3): return True
+            for uk, a, b, celo in t.us:
+                if uk != k: continue
+                d = s - b
+                if d < a - b - 3: continue
+                if d < 3 or celo and d < max(22, t.v * 5.5) and (t.v > .4 or d < 6 and not t.stoji): return True
         return False
 
     def dvere(self, w):

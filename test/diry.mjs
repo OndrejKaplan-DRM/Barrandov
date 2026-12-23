@@ -3,7 +3,7 @@
 import { open } from './h.mjs'; import fs from 'fs';
 const M = JSON.parse(fs.readFileSync(process.argv[2])), o = await open({ w: 720, h: 460, q: process.argv[4] || 'usporna' }), T0 = Date.now();
 await o.pg.evaluate(async () => {
-  const B = window.__B, m = B.world.domy.m, a = 'void main(){ vec3 V=uCam-vP;'; if (!m.fragmentShader.includes(a)) throw new Error('shader domů se změnil');
+  const B = window.__B, m = B.world.domy.m, a = 'void main(){ vec3 V=uCam-vP;'; if (!m.fragmentShader.includes(a)) throw new Error('shader domů se změnil'); B.world.domy.dr = -1;
   m.fragmentShader = m.fragmentShader.replace(a, 'void main(){ if(!gl_FrontFacing){ oCol=vec4(vP,-777.); return; } vec3 V=uCam-vP;'); m.side = 2; m.needsUpdate = true; B.veg.cells.clear(); B.veg.kc.clear(); B.env.setLocal(2026, 5, 18, 12); B.env.jump = true;
   const f16 = h => { const s = h & 32768 ? -1 : 1, e = h >> 10 & 31, f = h & 1023; return e === 0 ? s * f * 2 ** -24 : e === 31 ? NaN : s * (1 + f / 1024) * 2 ** (e - 15); };
   window.pohled = async (x, z, h, az) => { const c = B.cam, y = B.world.hAt(x, z) + h; c.position.set(x, y, z); c.fov = 72; c.updateProjectionMatrix(); c.lookAt(x + Math.sin(az) * 30, y - 12, z - Math.cos(az) * 30); B.world.update(c); for (let i = 0; i < 80 && B.world.loading > 0; i++) { await new Promise(r => setTimeout(r, 25)); B.world.update(c); } B.frame(.016, .016);

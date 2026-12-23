@@ -49,6 +49,7 @@ Závěr: dokud Claude nemá spuštěný editor, je prohlížeč místo, kde jde 
 - `test/ue/mock/unreal.py`: náhradní modul. Kontroluje existenci tříd, funkcí, vlastností a výčtů podle veřejného popisu Python API a počítá assety. Zachytil desítky překlepů.
 - `test/ue/shadery.mjs`: HLSL z `shadery.py` přepsat na GLSL a přeložit v prohlížeči (`prevod.py`). Zachytí typy a překlepy, ne rozdíly DXC.
 - `nahled.py`, `nahled.mjs`: tytéž sítě a materiály vykreslené mimo Unreal, ze stejných pohledů jako web.
+- `tramvaje.py`: celý den tramvají v obyčejném Pythonu (simulace nesmí na `unreal` záviset); hlídá vozy v sobě, skoky, rychlost a zpoždění.
 - Co tím ověřit nejde: skutečný překlad shaderů, Lumen a expozice, čas importu, výkon.
 
 ## 7. Pasti

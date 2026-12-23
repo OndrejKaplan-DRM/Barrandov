@@ -1,17 +1,17 @@
 {
  "miry": {
   "domů z mapy v oblasti": {
-   "hodnota": 1845.0,
+   "hodnota": 1841.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "chybějící zastavěná plocha": {
-   "hodnota": 3446.335,
+   "hodnota": 1016.685,
    "jednotka": " m2",
    "pravidlo": "0"
   },
   "chybějící stavby proti měření": {
-   "hodnota": 1675.75,
+   "hodnota": 1678.25,
    "jednotka": " m2",
    "pravidlo": "0"
   },
@@ -21,27 +21,27 @@
    "pravidlo": ""
   },
   "střecha proti měření, medián": {
-   "hodnota": 0.205,
+   "hodnota": 0.202,
    "jednotka": " m",
    "pravidlo": "< 0,3"
   },
   "střech o víc než 1 m jinde": {
-   "hodnota": 2.857,
+   "hodnota": 2.853,
    "jednotka": " %",
    "pravidlo": ""
   },
   "výška domů proti měření do 0,5 m": {
-   "hodnota": 54.167,
+   "hodnota": 54.134,
    "jednotka": " % plochy",
    "pravidlo": "co nejvíc"
   },
   "výška domů proti měření do 1 m": {
-   "hodnota": 89.051,
+   "hodnota": 89.014,
    "jednotka": " % plochy",
    "pravidlo": ""
   },
   "sloupců lodžií": {
-   "hodnota": 1953.0,
+   "hodnota": 1957.0,
    "jednotka": "",
    "pravidlo": ""
   },
@@ -56,17 +56,17 @@
    "pravidlo": "0"
   },
   "domů s různou výškou podlaží": {
-   "hodnota": 8.543,
+   "hodnota": 8.528,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "domů s nenavazujícími řadami oken": {
-   "hodnota": 20.101,
+   "hodnota": 20.067,
    "jednotka": " %",
    "pravidlo": "ústupky a svah ano"
   },
   "oken": {
-   "hodnota": 40329.0,
+   "hodnota": 40316.0,
    "jednotka": "",
    "pravidlo": ""
   },
@@ -86,7 +86,7 @@
    "pravidlo": ""
   },
   "fasád bez oken proti snímku": {
-   "hodnota": 9.01,
+   "hodnota": 9.011,
    "jednotka": " % plochy",
    "pravidlo": ""
   },
@@ -101,7 +101,7 @@
    "pravidlo": ""
   },
   "s okny nad vchodem": {
-   "hodnota": 85.648,
+   "hodnota": 85.185,
    "jednotka": " %",
    "pravidlo": "většina"
   },
@@ -111,14 +111,14 @@
    "pravidlo": "většina"
   },
   "lomů a zubů na km obrysu": {
-   "hodnota": 0.989,
+   "hodnota": 1.02,
    "jednotka": "",
    "pravidlo": "0"
   }
  },
  "nalezy": {
   "dům z mapy v modelu chybí": [
-   16,
+   13,
    0
   ],
   "stavba, kterou model nemá": [
@@ -130,11 +130,11 @@
    0
   ],
   "na domě něco chybí": [
-   1073,
+   1076,
    0
   ],
   "na domě něco přebývá": [
-   179,
+   181,
    0
   ],
   "balkon bez zdi": [
@@ -158,7 +158,7 @@
    0
   ],
   "nad vchodem slepá stěna": [
-   62,
+   64,
    0
   ],
   "nad schodištěm není strojovna ani výlez": [
@@ -166,7 +166,7 @@
    0
   ],
   "zvlněný obrys domu": [
-   94,
+   97,
    0
   ]
  }

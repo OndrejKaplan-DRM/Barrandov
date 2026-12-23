@@ -32,10 +32,13 @@ vec3 pokoj(vec2 q,vec2 wh,vec2 sl,vec3 N,float sd,float lt,vec3 lc,float ao,floa
 #endif
 }`;
 
-const DF = VZOR + WX + OKNO + /* glsl */`in vec3 vP; flat in vec3 vN; in vec2 vF; flat in float vK; flat in float vI; in float vG; uniform float uLit,uBal; uniform highp sampler2D tTP,tTI,tPal; uniform highp usampler2D tBn,tCi;
+const VSTUP = /* glsl */`in vec3 vP; flat in vec3 vN; in vec2 vF; flat in float vK; flat in float vI; in float vG; uniform float uLit,uBal; uniform highp sampler2D tTP,tTI,tPal; uniform highp usampler2D tBn,tCi;
 vec4 tp(int i,int k){ return texelFetch(tTP,ivec2((i&255)*4+k,i>>8),0); }
-vec4 ti(int i,int k){ return texelFetch(tTI,ivec2((i&511)*3+k,i>>9),0); }
 vec3 pal(int i){ return texelFetch(tPal,ivec2(i&63,i>>6),0).rgb; }
+`;
+// rub stěn a atik: spárou mezi střechami dvou sekcí by jinak bylo vidět skrz dům; barva panelu bez oken
+const RF = WX + VSTUP + /* glsl */`void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; Mat m; m.a=(vK>.5?pal(int(vI+.5)):tp(int(vI+.5),3).rgb)*.92; m.n=-vN; m.r=.9; m.f0=.04; m.ao=.62; m.sh=1.; m.em=vec3(0); m.sss=0.; m.so=0.; float rf; wx(m,vP,.8,0.,0.,rf); fin(lit(m,vP,V,vG),vP,0.); }`;
+const DF = VZOR + WX + OKNO + VSTUP + /* glsl */`vec4 ti(int i,int k){ return texelFetch(tTI,ivec2((i&511)*3+k,i>>9),0); }
 int bn(int i){ return int(texelFetch(tBn,ivec2(i&4095,i>>12),0).r); }
 vec3 pole(int o,int nx,int x,int y){ int i=o+y*nx+x; return pal(int(texelFetch(tCi,ivec2(i&2047,i>>11),0).r)); }
 void main(){ vec3 V=uCam-vP; float dist=length(V); V/=dist; vec3 N=vN; Mat m; m.em=vec3(0); m.sh=1.; m.sss=0.; m.so=0.; m.f0=.04; m.r=.88; float rf=0.; vec2 hu=heroUv(vP); float ho=vP.y-vG; vec2 gx=dFdx(vF),gy=dFdy(vF),fw=abs(gx)+abs(gy); float px=max(fw.x,fw.y); float aoG=textureLod(tAO,heroUv(vP+vN*2.2),0.).r; int I=int(vI+.5); float kn=smoothstep(60.,8.,dist);
@@ -104,14 +107,14 @@ export class Domy {
     const tex = (d, w, f, ty, inf, ch) => { const n = d.length / ch, h = Math.max(1, Math.ceil(n / w)), a = new d.constructor(w * h * ch); a.set(d); const x = new THREE.DataTexture(a, w, h, f, ty); if (inf) x.internalFormat = inf; x.unpackAlignment = ty === THREE.UnsignedByteType ? 1 : 4; if (ty === THREE.UnsignedShortType) x.unpackAlignment = 2; x.minFilter = x.magFilter = THREE.NearestFilter; x.needsUpdate = true; return { value: x }; };
     const pal = F('pal', Float32Array), p4 = new Float32Array(pal.length / 3 * 4); for (let i = 0; i < pal.length / 3; i++) { p4[i * 4] = pal[i * 3]; p4[i * 4 + 1] = pal[i * 3 + 1]; p4[i * 4 + 2] = pal[i * 3 + 2]; p4[i * 4 + 3] = 1; } this.pal = p4; this.P = F('P', Float32Array); this.I = F('I', Float32Array); this.L = F('L', Float32Array);
     this.T = { tTP: tex(this.P, 1024, THREE.RGBAFormat, THREE.FloatType, null, 4), tTI: tex(this.I, 1536, THREE.RGBAFormat, THREE.FloatType, null, 4), tPal: tex(p4, 64, THREE.RGBAFormat, THREE.FloatType, null, 4), tBn: tex(F('B', Uint8Array), 4096, THREE.RedIntegerFormat, THREE.UnsignedByteType, 'R8UI', 1), tCi: tex(F('C', Uint16Array), 2048, THREE.RedIntegerFormat, THREE.UnsignedShortType, 'R16UI', 1), uBal: { value: 150 }, uLit: this.U.uLit, tPB: this.W.pov.T.tPB, tPN: this.W.pov.T.tPN };
-    const df = { SHQ: this.q.shq }; if (this.q.id === 'usporna') df.LITE = 1; this.m = mat(this.U, DV, DF, this.T, { defines: df });
+    const df = { SHQ: this.q.shq }; if (this.q.id === 'usporna') df.LITE = 1; this.m = mat(this.U, DV, DF, this.T, { defines: df }); this.mr = mat(this.U, DV, RF, this.T, { defines: df, p: { side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 } });
     for (const [i, jj, o, nv, ni, wide, x0, y0, z0, x1, y1, z1] of j.bunky) {
       const g = new THREE.BufferGeometry(); let p = o; const P = new Uint16Array(buf, p, nv * 4); p += nv * 8; const f = new Uint16Array(buf, p, nv * 2); p += nv * 4; const n = new Int8Array(buf, p, nv * 4); p += nv * 4; const I = wide ? new Uint32Array(buf.slice(p, p + ni * 4)) : new Uint16Array(buf, p, ni);
       const ib = new THREE.InterleavedBuffer(P, 4); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('pid', new THREE.InterleavedBufferAttribute(ib, 1, 3)); g.setAttribute('uf', new THREE.BufferAttribute(f, 2)); g.setAttribute('nk', new THREE.BufferAttribute(n, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); { const c = new THREE.Vector3((x0 + x1) / 2 - i * BUNKA + 100, (y0 + y1) / 2 + 163.84, (z0 + z1) / 2 - jj * BUNKA + 100).multiplyScalar(200); g.boundingSphere = new THREE.Sphere(c, Math.hypot(x1 - x0, y1 - y0, z1 - z0) * 100); }
       const m = new THREE.Mesh(g, this.m); m.matrixAutoUpdate = false; m.matrix.makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(i * BUNKA - 100, -163.84, jj * BUNKA - 100); m.matrixWorld.copy(m.matrix); m.frustumCulled = false; m.renderOrder = 1; this.W.scene.add(m); this.b.push({ i, j: jj, m, g, box: new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)) });
     }
-    this.b = bloky(this.b, 2).map(L => { const o = new THREE.Vector3(L[0].i * BUNKA, 0, L[0].j * BUNKA), box = obal(L), g = slij(L.map(e => ({ g: e.g, M: e.m.matrix })), o); g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.center.sub(o); const m = pevna(g, this.m, o, 1); for (const e of L) { this.W.scene.remove(e.m); e.g.dispose(); } this.W.scene.add(m); return { i: L[0].i, j: L[0].j, m, g, box }; });
+    this.b = bloky(this.b, 2).map(L => { const o = new THREE.Vector3(L[0].i * BUNKA, 0, L[0].j * BUNKA), box = obal(L), g = slij(L.map(e => ({ g: e.g, M: e.m.matrix })), o); g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.center.sub(o); const m = pevna(g, this.m, o, 1); for (const e of L) { this.W.scene.remove(e.m); e.g.dispose(); } this.W.scene.add(m); const r = pevna(g, this.mr, o, 1.5); this.W.scene.add(r); return { i: L[0].i, j: L[0].j, m, r, g, box }; }); this.dr = { usporna: 260, stredni: 500 }[this.q.id] || 900;
     return this;
   }
-  cull(fr) { for (const e of this.b) e.m.visible = fr.intersectsBox(e.box); }
+  cull(fr, P) { for (const e of this.b) { const v = e.m.visible = fr.intersectsBox(e.box); e.r.visible = v && e.box.distanceToPoint(P) < this.dr; } }
 }

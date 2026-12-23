@@ -16,12 +16,12 @@
    "pravidlo": ""
   },
   "docházka na zastávku, medián": {
-   "hodnota": 454.106,
+   "hodnota": 454.802,
    "jednotka": "m",
    "pravidlo": "Praha: do 400 m k autobusu, 600 m k tramvaji"
   },
   "vchodů do 600 m od zastávky": {
-   "hodnota": 57.325,
+   "hodnota": 57.304,
    "jednotka": "%",
    "pravidlo": ""
   },
@@ -56,7 +56,7 @@
    "pravidlo": "0"
   },
   "porost zakrytý korunami": {
-   "hodnota": 93.727,
+   "hodnota": 93.728,
    "jednotka": " %",
    "pravidlo": "> 90"
   },
@@ -132,7 +132,7 @@
    2
   ],
   "svah nad 22 % bez schodů": [
-   49,
+   50,
    0
   ],
   "ulice nad 22 %": [
@@ -152,11 +152,11 @@
    0
   ],
   "vchod bez cesty": [
-   24,
-   14
+   17,
+   15
   ],
   "vchod míří do zdi": [
-   7,
+   9,
    3
   ],
   "vchod daleko od sítě cest": [

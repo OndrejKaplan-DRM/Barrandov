@@ -45,11 +45,14 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Lidí na chodnících je tolik, kolik jich v okolí bydlí; v údolí jde po cestě jen pár.
 - Přechody vedou od obrubníku k obrubníku a leží přesně na nátěru ze snímku.
 - Řady oken a stropy sousedních stěn v jedné rovině; plynulý podélný profil ulic; vozidla se drží mezi skutečnými obrubníky.
-- Vozidla mají čtvrtou úroveň podrobnosti pro dálku.
+- Vozidla mají čtvrtou úroveň podrobnosti pro dálku; za okny a otevřenými dveřmi tramvají, autobusů a vlaků je vidět vnitřek se sedadly a cestujícími.
+- Vzdálená krajina se kreslí ze čtvrtiny trojúhelníků a stahuje o 4 MB méně, obraz se neliší: kvalita Úsporná kreslí při chůzi 0,8–1,35 místo 1,4–2,5 milionu trojúhelníků na snímek.
 - Tramvaj drží odstup od vozu před sebou; když ji něco zdrží, zpoždění cestou dohání a v zastávce s dlouhým nástupištěm otevře i na druhém místě.
 
 ### Opraveno
+- Popisek tlačítka Celá obrazovka ukazoval klávesu baterky; nápověda, nabídka a obsluha kláves mají jeden seznam. Uložené nastavení mimo rozsah se srovná.
 - Tramvaje podle jízdního řádu stály v sobě (839 dvojic za den, teď žádná); auta a chodci na přejezdech nevěděli o linkách 12 a 15.
+- Okna, která na stěně končila šikmým řezem (1 527 klínů stěn sloučených se sousedním), a větve stromů trčící ze zdí (446 stromů stálo uvnitř domů).
 - Díry ve stěnách: mezi sekcemi paneláků chyběly štíty a 2 077 stupňů střech mířilo opačně, takže bylo z výšky vidět skrz dům.
 - Terén u zdí domů bez příkopů, okna v ustoupených patrech a žádné okno přes okno, zem pod vysokými mosty není dlažba, kolejnice v dlažbě nemizí.
 - Záhony a trávníky mezi stáním a u domů (1,1 ha), které byly zalité asfaltem, protože hlína v dubnu vypadá jako starý asfalt; podle letního snímku.

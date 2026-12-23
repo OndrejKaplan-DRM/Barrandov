@@ -62,9 +62,31 @@ def tri_steny_v_rovine():
     assert (4, 0) not in z and (1, 0) not in z and not v_jedne_rovine(info), z
 
 
+def dlouha_stena_zustane_cela():
+    """walls.planes: 80 m stěna, jejíž trojúhelníky mají normály o desetinu stupně jiné, je jedna rovina, ne čtyři stěny s vlastními okny."""
+    import walls
+    b = lambda x, y, z: (x, y, z)
+    A, B, C, D = b(0, 0, 0), b(80, .16, 0), b(80, 0, 6), b(0, .16, 6)      # o 16 cm zkroucený obdélník
+    zd, _, _ = walls.planes(np.array([(A, B, C), (A, C, D)], float) - (40, 0, 0))
+    assert len(zd) == 1, len(zd)
+
+
+def kliny_jsou_jedna_stena():
+    """slouceni.slouc: klíny se šikmou společnou hranou splynou i s odečtem oken, zakřivené průčelí se svislými hranami zůstane po dílech."""
+    from slouceni import slouc
+    st = lambda tri, n: dict(tri=np.array(tri, float), n=np.array([*n, 0.]), ex=np.array([-n[1], n[0], 0.]), area=1.)
+    a = st([[(0, 0, 0), (8, 0, 0), (8, .4, 6)]], (0., -1.))
+    b = st([[(0, 0, 0), (8, .41, 6), (0, 0, 6)]], (0., -1.))
+    ct = {1: dict(okna=[dict(x0=1., x1=2.)], lod=[], yp=.5)}
+    assert slouc([a, b], ct) == 1 and a.get("slita") and len(b["tri"]) == 2 and ct[1]["okna"][0]["x0"] == 1.
+    c = st([[(0, 0, 0), (4, 0, 0), (4, 0, 6)], [(0, 0, 0), (4, 0, 6), (0, 0, 6)]], (0., -1.))
+    d = st([[(4, 0, 0), (8, .3, 0), (8, .3, 6)], [(4, 0, 0), (8, .3, 6), (4, 0, 6)]], (np.sin(.075), -np.cos(.075)))
+    assert slouc([c, d]) == 0
+
+
 def main():
     zle = 0
-    for f in (hmoty_na_milimetr, osa_u_domu, stin_neni_oranzovy, omitka_neni_okno, tri_steny_v_rovine):
+    for f in (hmoty_na_milimetr, osa_u_domu, stin_neni_oranzovy, omitka_neni_okno, tri_steny_v_rovine, dlouha_stena_zustane_cela, kliny_jsou_jedna_stena):
         try:
             f()
             print("✓", f.__name__)

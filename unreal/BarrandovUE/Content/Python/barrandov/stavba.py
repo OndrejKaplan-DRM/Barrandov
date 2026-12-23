@@ -6,7 +6,6 @@ import array
 import glob
 import gzip
 import json
-import math
 import os
 import time
 

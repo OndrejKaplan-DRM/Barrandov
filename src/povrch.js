@@ -3,6 +3,7 @@ import { bloky, obal, pevna, slij } from './slij.js';
 import * as THREE from 'three';
 import * as A from './assets.js';
 import { mat, WX } from './spolecne.js';
+import { rozbalPovrch as rozbal } from './rozbal.js';
 
 export const BUNKA = 128;
 // materiály v pořadí tools/gen2/mat.py: albedo (lineární), drsnost | vrstva, velikost dlaždice m, kontrast, normála | podíl odstínu ze snímku, zpevněné, vozovka, prosvítání | druhá vrstva, její podíl, otočený vzorek, velké skvrny
@@ -76,14 +77,6 @@ void main(){ int id=int(vM+.5); vec4 c0=texelFetch(tMT,ivec2(id,0),0),c1=texelFe
  vec3 nt=svis?vec3(nn.x*normalize(vec2(-N.z,N.x)+1e-5).x,nn.y,nn.x*normalize(vec2(-N.z,N.x)+1e-5).y):vec3(T.x*nn.x+sn*nn.y,0.,T.y*nn.x-cs*nn.y); N=normalize(N+nt*c1.w*k*.9);
  Mat m; m.a=max(a,vec3(.004)); m.n=N; m.r=r; m.f0=.04; m.ao=(ao*.94+.06)*mix(1.,clamp(dot(b,vec3(.33))*.5+.55,.6,1.),k); m.em=vec3(0); m.sh=1.; m.sss=c2.w; m.so=0.; float rf; wx(m,vP,pv,road,smoothstep(.985,.9995,normalize(vN).y),rf); vec3 c=lit(m,vP,V,vP.y); fin(c,vP,rf); }`;
 
-// rozbalení úseku: rozdílově uložené vrcholy a indexy
-export function rozbal(u8, o = 0) {
-  const v = new DataView(u8.buffer, u8.byteOffset + o), n = v.getUint32(0, true), t = v.getUint32(4, true); let p = o + 8; const P = new Uint16Array(n * 4), N = new Int8Array(n * 4);
-  for (let k = 0; k < 3; k++) { let a = 0; for (let i = 0; i < n; i++) { const d = u8[p + i] | u8[p + n + i] << 8; a = (a + ((d >> 1) ^ -(d & 1))) & 65535; P[i * 4 + k] = a; } p += 2 * n; }
-  for (let k = 0; k < 4; k++) { let a = 0; for (let i = 0; i < n; i++) { a = (a + u8[p + i]) & 255; N[i * 4 + k] = a << 24 >> 24; } p += n; }
-  const I = n > 65535 ? new Uint32Array(t * 3) : new Uint16Array(t * 3); let hw = 0; for (let i = 0; i < t * 3; i++) { const d = u8[p + i] | u8[p + t * 3 + i] << 8, x = hw - d; I[i] = x; if (d === 0) hw++; } p += 6 * t;
-  return { P, N, I, n, t, end: p };
-}
 const S3 = new THREE.Vector3(1 / 500, 1 / 200, 1 / 500);
 export function geom(g) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.P, 4)); b.setAttribute('nr', new THREE.BufferAttribute(g.N, 4, true)); b.setIndex(new THREE.BufferAttribute(g.I, 1)); b.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9); return b; }
 
@@ -100,7 +93,14 @@ export class Povrch {
       const c = { i, j: jj, x, z, m, g: [null, null, m.geometry], l: 2, box: new THREE.Box3(new THREE.Vector3(x, y0 - 1.5, z), new THREE.Vector3(x + BUNKA, y1 + .5, z + BUNKA)), cx: x + 64, cz: z + 64, cy: (y0 + y1) / 2, d: 1e9 }; this.cells.set(i + ',' + jj, c); }
     // vzdálená krajina: bloky 4 × 4 buněk v jedné dávce, dokud je celý blok v hrubé úrovni
     this.dalka = bloky([...this.cells.values()], 4).map(L => { const box = obal(L), o = new THREE.Vector3(L[0].x, 0, L[0].z), m = pevna(slij(L.map(c => ({ g: c.g[2], M: c.m.matrix })), o), this.m, o, 5); m.visible = false; this.W.scene.add(m); return { L, box, m }; });
-    return this;
+    this.nejdal().catch(e => console.warn('dálka povrchu', e)); return this;
+  }
+  // ještě hrubší bloky pro velkou vzdálenost (tools/gen2/daleko.mjs, odchylka do 1 m)
+  async nejdal() {
+    const s = await A.sklad('p_dalka'); for (const b of this.dalka) {
+      const a = Math.floor(b.L[0].i / 4), c = Math.floor(b.L[0].j / 4), e = await A.zeSkladu(s, a + '_' + c); if (!e) continue; const m = b.f = new THREE.Mesh(geom(rozbal(e)), this.m);
+      m.matrixAutoUpdate = false; m.matrix.makeScale(1 / 100, 1 / 200, 1 / 100).setPosition(a * 4 * BUNKA, -32768 / 200, c * 4 * BUNKA); m.matrixWorld.copy(m.matrix); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; this.W.scene.add(m);
+    }
   }
   // blok 2×2 buněk: podrobnější úrovně se stahují podle vzdálenosti
   async blok(k) { const [a, b] = k.split(',').map(Number); this.nacita++; try { const s = await A.sklad(`p_${a}_${b}`); const o = { s, h: 0 }; this.bl.set(k, o); for (const c of this.cells.values()) if (c.i >> 1 === a && c.j >> 1 === b) { const e = await A.zeSkladu(s, `t1_${c.i}_${c.j}`); if (e) c.g[1] = geom(rozbal(e)); c.b = o; } } catch (e) { console.warn('povrch', k, e); this.bl.set(k, null); } finally { this.nacita--; } }
@@ -111,7 +111,7 @@ export class Povrch {
       if (c.b && d < D0 + 25 && !c.r) this.jemna(c); if (c.r && d > D0 * 1.6 + 60) { c.g[0]?.dispose(); c.g[0] = null; c.tin = c.gr = null; c.r = 0; this.onJemna?.(c, false); } const l = d < D0 && c.g[0] ? 0 : d < D1 && c.g[1] ? 1 : 2; if (l !== c.l) { c.l = l; c.m.geometry = c.g[l]; } }
     chce.sort((a, b) => a[0] - b[0]); for (const [, k] of chce) { if (n >= q.par + 1) break; if (this.bl.has(k)) continue; this.bl.set(k, undefined); n++; this.blok(k); }
   }
-  cull(fr) { for (const b of this.dalka) { const v = fr.intersectsBox(b.box), celek = v && b.L.every(c => c.l === 2); b.m.visible = celek; for (const c of b.L) c.m.visible = v && !celek && fr.intersectsBox(c.box); } }
+  cull(fr, P) { for (const b of this.dalka) { const v = fr.intersectsBox(b.box), celek = v && b.L.every(c => c.l === 2), dal = celek && !!b.f && b.box.distanceToPoint(P) > this.q.dalka; if (b.f) b.f.visible = dal; b.m.visible = celek && !dal; for (const c of b.L) c.m.visible = v && !celek && fr.intersectsBox(c.box); } }
   // přesná výška na síti; bez podrobné úrovně null
   presne(x, z) {
     const c = this.cells.get(Math.floor(x / BUNKA) + ',' + Math.floor(z / BUNKA)); if (!c?.tin) return null; const g = c.tin, P = g.P, I = g.I, K = 32, u = (x - c.x) * 500, v = (z - c.z) * 500, s = BUNKA * 500 / K;
