@@ -12,6 +12,7 @@ import numpy as np
 import shapely
 from scipy.spatial import cKDTree
 
+import kulisy_film
 from spolecne import DATA, OUT, T, X0, X1, Z0, Z1, nacti, scena, uloz_json, vystup
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
@@ -88,6 +89,8 @@ def koruny(pl="plochy0.pkl"):
         q = np.zeros((h, w), np.uint8)
         cv2.fillPoly(q, [f(d["g"].buffer(.8, join_style="mitre").exterior.coords)], 1, 8, 4)
         C[q > 0] = P[q > 0] - 300 - d["y"]
+    for g in shapely.get_parts(kulisy_film.pudorysy()):   # filmové kulisy: střechy a zdi, ne koruny
+        cv2.fillPoly(m, [f(g.exterior.coords)], 1, 8, 4)
     for x, z, r in LANA:
         cv2.circle(m, (int((x - X0) * 2), int((z - Z0) * 2)), int(r * 2), 1, -1)
     m = cv2.dilate(m, np.ones((5, 5), np.uint8))

@@ -108,13 +108,14 @@ class Zdroje:
     @cached_property
     def plochy(self):
         """Mozaika ploch pohledu shora: [(třída, kód, polygon)] a strom."""
+        import areal
         import dopravni_hriste
         import dvory
         import ostrovy
         import potoky
         import rucne_plochy
         S = potoky.pridej(ostrovy.pridej(dvory.pridej(vystup("plochy0.pkl"))))     # dvory doložené auty, trávníky ve vozovce, nádrže a mokřady
-        S = dopravni_hriste.pridej(rucne_plochy.pridej(S))                         # místa překreslená podle snímku
+        S = areal.pridej(dopravni_hriste.pridej(rucne_plochy.pridej(S)))           # místa překreslená podle snímku
         return S, STRtree(np.array([s[2] for s in S], object))
 
     # --- 3D model mostů ---
