@@ -27,8 +27,9 @@ from barvy import omitka  # noqa: E402
 import vlny  # noqa: E402
 import zastavba  # noqa: E402
 from druh_stavby import Druhy  # noqa: E402
-from opora import chybejici, na_zdi, ustupy  # noqa: E402
+from opora import chybejici, na_zdi, odlehle, ustupy  # noqa: E402
 from pasy import je_pas  # noqa: E402
+from sousede import Sousede  # noqa: E402
 from strechy import barva_strechy, kresli, kusy_strech  # noqa: E402
 from rozvrh import Otvory, bez_oken, nad_zemi, novy, obecny, posun_masky, pricky, raz_noveho, zem  # noqa: E402
 from volne_prizemi import steny_uzlu  # noqa: E402
@@ -101,7 +102,7 @@ def main():
         if p.is_empty or p.area < 3 or c[:, 0].min() < X0 + 2 or c[:, 0].max() > X1 - 2 or c[:, 2].min() < Z0 + 2 or c[:, 2].max() > Z1 - 2:
             continue
         a = A.get(k)
-        D[k] = dict(p=p, ymax=float(c[:, 1].max()), ymin=float(c[:, 1].min()), at=(a[0][0] if a else {}))
+        D[k] = dict(p=p, ymax=float(c[:, 1].max()), ymin=float(c[:, 1].min()), at=(a[0][0] if a else {}), t=t)
     print("3D domů", len(D), "%.0f s" % (time.time() - t0), flush=True)
     ids = list(D)
     P3 = np.array([D[k]["p"] for k in ids], object)
@@ -134,24 +135,15 @@ def main():
     print("zbourané nebo změněné", len(pryc), "ruční fasády", len(rucni), flush=True)
     Y, Yd = np.array([D[k]["ymax"] for k in ids]), np.array([D[k]["ymin"] for k in ids])
 
-    def soused(x, z, y, k0):
-        """Stojí v bodě jiný dům aspoň tak vysoký?"""
-        j = t3.query(shapely.Point(x, z), predicate="within")
-        return any(ids[q] != k0 and ids[q] not in pryc and Y[q] > y for q in j)
-
-    def dvojita(m, n3, ex, sir, y0, y1, k0):
-        """Stěna uvnitř vyšší hmoty, která sahá stejně nízko, nebo v jedné rovině s ní: kreslí ji ta vyšší, dvě přes sebe by problikávaly."""
-        for s in (-.45, -.22, 0, .22, .45):
-            j = t3.query(shapely.Point(m[0] - n3[0] * .3 + ex[0] * s * sir, m[1] - n3[2] * .3 + ex[1] * s * sir), predicate="within")
-            if not any(ids[q] != k0 and ids[q] not in pryc and Y[q] > y1 + .05 and Yd[q] < y0 + 1. for q in j):
-                return False
-        return True
+    SO = Sousede(ids, P3, [D[k].pop("t") for k in ids], Y)
+    SO.pryc = pryc
+    soused = SO.soused
 
     def do_souseda(O_, yp, P, y1, m, ex, n3, sir, k0):
         """Vyřadí po patrech okna a lodžie, před kterými stojí nižší sousední hmota (podnož u věže)."""
         for o in O_:
             c = m + ex * ((o[0] + o[1] - sir) / 2) + np.array([n3[0], n3[2]]) * .7
-            v = [Y[q] for q in t3.query(shapely.Point(c), predicate="within") if ids[q] != k0 and ids[q] not in pryc]
+            v = [h for _, h in SO.vysky(c[0], c[1], k0)]
             for kk in range(31) if v else ():
                 if o[8] >> kk & 1 and y1 - (yp + o[7] + kk * P - o[2]) < max(v) + (.1 if o[4] != 1 else -.3):
                     o[8] &= ~(1 << kk)
@@ -181,6 +173,7 @@ def main():
         h_, b_ = D[k]["at"].get("DUM"), omitka(*bar[k]) if k in typ_b and k in bar else omitky.get(k)
         if h_ is not None and b_ is not None and D[k]["p"].area > celky.get(h_, (0,))[0]:
             celky[h_] = D[k]["p"].area, b_
+    trnu, obraceno = 0, []
     ndum, vzhled, druhy_fasad = 0, {}, {}                                 # vzhled domu pro stěny volného přízemí (volne_prizemi.py)
     DR = Druhy()
     roky = {**vystup("ruian_rok.pkl"), **zastavba.domy()[2]}                       # {dům: (rok dokončení, podlaží, bytů)} z RÚIAN
@@ -217,7 +210,7 @@ def main():
             if (c_.min(0) < q.reshape(-1, 3).min(0) - 1.5).any() or (c_.max(0) > q.reshape(-1, 3).max(0) + 1.5).any():
                 print("snímky stěn patří jinému tvaru, nepoužity:", k)
             else:
-                zd = zs + chybejici(q, zs, po, p)
+                zd = zs + chybejici(q, zs, po, p) + odlehle(zs, po)
         if je_a:
             J, pal = bar[k]
             pi = np.array([T.barva(x_) for x_ in pal])
@@ -286,8 +279,18 @@ def main():
         spol = rady.podlaha(OD_, {i: float(T3(zd[i]["tri"])[..., 1].max()) for i in OD_}) if OD_ else None
         for iw, w in enumerate(zd):
             n3 = np.array([w["n"][0], 0., -w["n"][1]])
-            t = T3(w["tri"]) - n3 * zpet.get((k, iw), 0)
             ex = np.array([w["ex"][0], -w["ex"][1]])
+            t = T3(w["tri"])
+            f = typ_b[k].get(iw) if je_a else None
+            if f is None and 800000 <= k < 880000 and SO.trn(n, t, n3, ex, p):
+                trnu += 1
+                continue
+            if not (f and f.get("rucni")) and SO.natoceni(n, t, n3, ex) < 0:
+                n3, ex, f = -n3, -ex, None               # snímek obrácené stěny je pořízený zevnitř domu, čtení neplatí
+                obraceno.append((k, iw, float(w["area"])))
+            elif w.get("odlehla"):
+                continue
+            t = t - n3 * zpet.get((k, iw), 0)
             u = t[..., 0] * ex[0] + t[..., 2] * ex[1]
             u0, u1 = float(u.min()), float(u.max())
             y0, y1 = float(t[..., 1].min()), float(t[..., 1].max())
@@ -297,19 +300,21 @@ def main():
             m = ex * (u0 + u1) / 2 + np.array([n3[0], n3[2]]) * float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
             if k == vlny.DUM and vlny.na_vlne(m, ex, sir):
                 continue                                # kraj vlnitých balkonů: desky a zábradlí kreslí stavby.py, stěnu za nimi pásy
-            f = typ_b[k].get(iw) if je_a else None
             if f is not None and spol and not f.get("rucni"):
                 f = rady.srovnej(f, y1, spol)           # řady oken a stropy sousedních stěn v jedné rovině
-            if f is None and not nas and all(soused(m[0] + n3[0] * .7 + ex[0] * s, m[1] + n3[2] * .7 + ex[1] * s, y1 - .8, k) for s in (-sir * .3, 0, sir * .3)):
+            if f is None and not nas and (SO.spolecna(m, n3, ex, sir, y1, k) or SO.dvojita(m, n3, ex, sir, y0, y1, k, Yd)):
                 continue                                # společná zeď se sousedem
-            if f is None and not nas and dvojita(m, n3, ex, sir, y0, y1, k):
-                continue
             # spodek protáhnout pod terén
             g = y0 if nas else float(np.min(zem(m[0] + ex[0] * np.linspace(-.5, .5, 5) * sir, m[1] + ex[1] * np.linspace(-.5, .5, 5) * sir)))
             if not nas and y0 > g - .6 and y0 < g + 3 and sir > .4:
                 t = t.copy()
                 t[..., 1] = np.where(t[..., 1] < y0 + .05, g - .8, t[..., 1])
                 y0 = g - .8
+            elif sir > .4 and (nas or y0 > g + .6):
+                dolu = SO.pata(n, t, n3, ex, y0, k)
+                t = t.copy()
+                t[..., 1] = np.where(t[..., 1] < y0 + .05, y0 - dolu, t[..., 1])
+                y0 -= dolu
             dd = float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
             dvr = dvere.get((k, round(u0, 1), round(dd, 1)), ())
             if je_novy and not (f is not None and f.get("rucni")):      # průčelí odečtené okem má přednost před rázem nových domů
@@ -548,6 +553,7 @@ def main():
     nad = lz[:, 1] > zem(lz[:, 0] + np.sin(lz[:, 3]) * 1.2, lz[:, 2] + np.cos(lz[:, 3]) * 1.2) - .3
     lodz = [l for l, q in zip(lodz, nad) if q and not OT.v_otvoru(l[0], l[2], l[1])]
     print("lodžií v otvorech a pod zemí", pred - len(lodz))
+    print("trnů v obrysu", trnu, "stěn otočených k nižší střeše", len(obraceno), "%.0f m2" % sum(a for _, _, a in obraceno))
     print("nové domy", nov, "panelů", T.npan, flush=True)
     # ploché střechy: atika jen po obvodu celku, ne mezi sekcemi
     natik = kresli(strechy, cell, T, DRUH, zem)

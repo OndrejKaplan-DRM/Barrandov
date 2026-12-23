@@ -91,15 +91,13 @@ def ustupy(info, krok=.04):
 def kryta(z, zd, po):
     """Leží stěna v rovině jiné, už známé stěny? Přečtené průčelí by jinak zakryla prázdná kopie z tvaru domu o decimetry vyššího nebo nižšího."""
     m = np.asarray(z["n"][:2], float)
-    e, t = np.array([-m[1], m[0]]), z["tri"].reshape(-1, 3) - po
-    u, d, s = t[:, :2] @ e, float((t[:, :2] @ m).mean()), 0.
-    for w in zd:
-        if abs(np.asarray(w["n"][:2], float) @ m) > .9995:
-            r = w["tri"].reshape(-1, 3) - po
-            if abs(float((r[:, :2] @ m).mean()) - d) < .15:
-                v = r[:, :2] @ e
-                s += max(0., min(u.max(), v.max()) - max(u.min(), v.min())) * max(0., min(t[:, 2].max(), r[:, 2].max()) - max(t[:, 2].min(), r[:, 2].min()))
-    return s > .6 * max(np.ptp(u), .01) * max(np.ptp(t[:, 2]), .01)
+    e, t = np.array([-m[1], m[0]]), z["tri"] - po
+    d = float((t[..., :2] @ m).mean())
+    f = lambda r: shapely.union_all(shapely.set_precision(shapely.polygons(np.stack([r[..., :2] @ e, r[..., 2]], -1)), .005), grid_size=.005)
+    a = f(t)
+    # počítá se skutečný průnik: obálka stěny s ustoupeným patrem by zakryla i díl, který v ní chybí
+    b = [f(w["tri"] - po) for w in zd if abs(np.asarray(w["n"][:2], float) @ m) > .9995 and abs(float(((w["tri"] - po)[..., :2] @ m).mean()) - d) < .15]
+    return bool(b) and shapely.intersection(a, shapely.union_all(b, grid_size=.005), grid_size=.005).area > .6 * a.area
 
 
 def chybejici(q, zd, po, p):
@@ -122,3 +120,20 @@ def chybejici(q, zd, po, p):
         if shapely.contains_xy(p, *(c + n)) and not shapely.contains_xy(p, *(c - n)):
             z["n"], z["ex"] = -z["n"], -z["ex"]
     return [z for z in W if not kryta(z, zd, po)]
+
+
+def odlehle(zd, po):
+    """Díly předpočítané stěny, které leží v jiné rovnoběžné rovině (starší rozklad je sléval): samostatně, aby šly otočit k nižší střeše."""
+    out = []
+    for w in zd:
+        t = w["tri"] - po
+        d = (t[..., :2] @ np.asarray(w["n"][:2], float)).mean(1)
+        if np.ptp(d) < .3:
+            continue
+        o = np.argsort(d)
+        g = np.empty(len(d), int)
+        g[o] = np.r_[0, np.cumsum(np.diff(d[o]) > .25)]
+        a = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) / 2
+        A = np.bincount(g, weights=a)
+        out += [dict(w, tri=w["tri"][g == i], area=float(A[i]), odlehla=True) for i in range(len(A)) if i != A.argmax() and A[i] > .4]
+    return out
