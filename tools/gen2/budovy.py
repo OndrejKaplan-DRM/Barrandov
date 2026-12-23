@@ -34,7 +34,7 @@ STYL = {"omitka": 0, "panel": 1, "cihla": 2, "plech": 3, "drevo": 4, "dvere": 5,
 DRUH = {"stena": 0, "plocha": 1, "taska": 2, "plech": 3, "atika": 4, "hladka": 5}
 
 
-RUCNI = dict(pasy=(.30, .30, .285), zebra=(.20, .13, .10))   # základní barva (lineární) staveb s ruční fasádou
+RUCNI = dict(pasy=(.30, .30, .285), zebra=(.20, .13, .10), ramy=(.58, .575, .55))   # základní barva (lineární) staveb s ruční fasádou
 NASTAVBY = dict(technika=(.40, .42, .43), sklo=(.15, .20, .22), solar=(.030, .036, .060))      # barvy stěn na střeše (nastavby.py)
 TMAVE = {332675}                                         # novostavby, které jsou tmavé doopravdy (ověřeno na uličních snímcích)
 

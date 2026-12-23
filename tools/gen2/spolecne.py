@@ -61,4 +61,12 @@ def rucni_fasady():
     zde = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly", "posudky.json")
     J = {k: v["fasada"] for k, v in json.load(open(zde, encoding="utf-8")).items() if v.get("fasada")}
     U = json.load(open(OUT + "uzly/uzly.json", encoding="utf-8"))
-    return [(u["id"], J[u["id"]], shapely.from_wkt(u["obrys"])) for u in U if u["id"] in J]
+    o = [(u["id"], J[u["id"]], shapely.from_wkt(u["obrys"])) for u in U if u["id"] in J]
+    domy = {int(k[4:]): v for k, v in J.items() if k.startswith("dum:")}         # domy z modelu města podle čísla
+    if domy:
+        from budovy0 import pudorys
+        B, _ = nacti("bud3d.pkl")
+        for k, v in domy.items():
+            q = B[k]
+            o.append(("dum:%d" % k, v, pudorys(np.stack([q[..., 0] - O[0], q[..., 2] - 300, O[1] - q[..., 1]], -1))))
+    return o

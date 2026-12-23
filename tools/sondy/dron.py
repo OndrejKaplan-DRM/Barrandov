@@ -264,6 +264,33 @@ def okna():
     Z.mira("oken přes roh na 1000", 1000 * mi / n, "", "0")
 
 
+def fasady():
+    """Stěny domů sídliště, na kterých je na snímku hodně hran, ale v modelu skoro žádná okna: špatně přečtená fasáda."""
+    import pickle
+
+    import fasady4
+    R, D = vystup("fasady3.pkl"), defaultdict(list)
+    for w in vystup("budovy.pkl")["info"]:
+        if w["A"] and w["sir"] * (w["y1"] - w["g"]) > 110:
+            D[w["b"]].append(w)
+    cele = zle = 0.
+    for b, L in D.items():
+        f = os.path.join(DATA, "fas", "%d.pkl" % b)
+        if not os.path.exists(f):
+            continue
+        with open(f, "rb") as q:
+            S_ = pickle.load(q)["walls"]
+        for w in L:
+            pl = w["sir"] * (w["y1"] - w["g"])
+            cele += pl
+            q = R.get((b, w["w"]))
+            if (fasady4.podil(q) if q else 0.) < .08 and fasady4.struktura(S_[w["w"]]) > .2:
+                zle += pl
+                c = np.array(w["ex"]) * (w["u0"] + w["sir"] / 2) + np.array(w["n"]) * w["d"]
+                Z.nalez("fasáda bez oken, která na snímku okna má", *c, pl, "%.0f m2, dům %d" % (pl, b), w["n"])
+    Z.mira("fasád bez oken proti snímku", 100 * zle / max(cele, 1), " % plochy")
+
+
 def schodiste():
     """Panelák nad čtyři podlaží: nad vchodem je schodiště s okny po podestách a na střeše strojovna výtahu nebo výlez."""
     D = _steny()
@@ -329,7 +356,7 @@ def pudorys():
 
 
 def main():
-    vse = dict(chybi=chybi, mosty=mosty, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, schodiste=schodiste, pudorys=pudorys)
+    vse = dict(chybi=chybi, mosty=mosty, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, fasady=fasady, schodiste=schodiste, pudorys=pudorys)
     for k in sys.argv[1:] or vse:
         vse[k]()
     Z.uloz(8)

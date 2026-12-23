@@ -152,6 +152,28 @@ class Velke:
             c = p + ex * L / 2
             self.G.b((104, 96, 90), "beton").kvadr([c[0], y1 - .02, c[1]], ex, L + .1, .09, .3)
 
+    def ramy(self, g):
+        """Parkovací dům Barrandov: bílý betonový skelet, v každém podlaží (2,55 m) modrý parapet a nad ním tmavý otvor se sloupky."""
+        for A, L, y1, gr, p, ex, n in self.steny(g, 4.5):
+            pole = max(1, int(round(L / 4.8)))
+            B = L / pole
+            for j in range(int((y1 - gr - .2) // 2.55) + 1):
+                hor = y1 - .42 - j * 2.55                # horní hrana otvoru
+                if hor - 1.5 < gr + .15:
+                    break
+                for i in range(pole):
+                    a, b = i * B + .17, (i + 1) * B - .17
+                    self.D.deska(A, a, b, hor - 1.42, hor, .012, (36, 42, 48))
+                    self.D.deska(A, a, b, hor - 1.98, hor - 1.42, .06, (92, 140, 178), "kov")
+                    with self.S.zblizka():
+                        for u in np.arange(a + .9, b - .3, .92):
+                            self.D.deska(A, u, u + .05, hor - 1.42, hor, .03, (176, 180, 182), "kov")
+                c = p + ex * L / 2 + n * .06
+                self.G.b((206, 205, 198), "beton").kvadr([c[0], hor, c[1]], ex, L, .22, .16)
+            for i in range(pole + 1):                    # sloupy skeletu
+                c = p + ex * min(max(i * B, .17), L - .17) + n * .05
+                self.G.b((206, 205, 198), "beton").kvadr([c[0], gr - .3, c[1]], ex, .34, y1 - gr + .2, .14)
+
     def strecha(self, g, y):
         """Garáž s parkovištěm na střeše: červené stěny, římsa, tyčové zábradlí mimo vjezd, vrata v čele, čáry stání."""
         S, G = self.S, self.G

@@ -13,5 +13,7 @@
  "garaz:60611510": {"fasada": "strecha", "zdroj": "ortofoto a snímky 2025-10: parkoviště na střeše, cihlově červené stěny, tyčové zábradlí"},
  "garaz:60611412": {"fasada": "strecha", "zdroj": "totéž"},
  "pristresek:1157170473": {"fasada": "membrana", "zdroj": "ortofoto a snímky ze zastávky K Barrandovu 2025-10: bílá textilní plachta na stožárech"},
- "pristresek:1157170474": {"fasada": "membrana", "zdroj": "totéž"}
+ "pristresek:1157170474": {"fasada": "membrana", "zdroj": "totéž"},
+ "dum:163508": {"fasada": "ramy", "zdroj": "snímky stěn v 3D modelu města a ortofoto: parkovací dům Barrandov, bílý skelet, modré parapety"},
+ "dum:163922": {"fasada": "ramy", "zdroj": "totéž"}
 }
