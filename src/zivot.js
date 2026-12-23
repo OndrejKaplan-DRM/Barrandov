@@ -1,6 +1,7 @@
 // Stopy života na domech: květiny, prádlo, paraboly, klimatizace a markýzy na balkonech; komínky, výlezy a antény na střechách
 import * as THREE from 'three';
-import { Geo, Inst } from './props.js';
+import { Geo } from './geo.js';
+import { Inst } from './props.js';
 import * as A from './assets.js';
 const ZEL = [.050, .105, .026], hash = i => { const x = Math.sin(i * 12.9898 + 4.1414) * 43758.5453; return x - Math.floor(x); };
 

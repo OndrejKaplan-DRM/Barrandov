@@ -3,5 +3,15 @@
     "reason": "Aplikace má jediný životní cyklus = stránka: posluchače vznikají jednou při startu, scéna se nikdy neruší a nezakládá znovu (změna kvality načte stránku znovu)",
     "until": "2027-06-30",
     "date": "2026-12-22"
+  },
+  "I2": {
+    "reason": "AGPL má jen nástroj YOLO použitý při výrobě dat (poloha zaparkovaných aut), v programu ani v datech není; zdroje CC BY jsou v aplikaci v okně O aplikaci",
+    "until": "2027-12-31",
+    "date": "2026-12-23"
+  },
+  "G4": {
+    "reason": "kontrola WebGL 2 s českou hláškou je ve src/start.js kvalita(), nástroj ji nepozná (chybí klíčové slovo boot)",
+    "until": "2027-06-30",
+    "date": "2026-12-23"
   }
 }

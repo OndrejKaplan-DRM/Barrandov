@@ -1,7 +1,7 @@
 // Semafory: řízená křižovatka podle fází provozu, ostatní návěstidla z mapy blikají oranžově (provoz tam řídí přednost)
 import * as THREE from 'three';
 import { mat } from './world.js';
-import { Geo } from './props.js';
+import { Geo } from './geo.js';
 export function stav(T, n, l) { // bity: 1 červená, 2 oranžová, 4 zelená
   const t = (T.t + n * 7) % 64, k = T.sigN[n][l]; if (k === 0) return t < 32 ? 4 : t < 35 ? 2 : t > 62 ? 3 : 1; return t > 36 && t < 60 ? 4 : t >= 60 && t < 63 ? 2 : t > 34.5 && t <= 36 ? 3 : 1;
 }

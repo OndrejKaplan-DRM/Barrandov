@@ -1,6 +1,6 @@
 // Vozidla vlastního návrhu: osobní auta (5 karoserií), dodávka, autobus, tramvaje (článková nízkopodlažní a klasická dvojice)
 import * as THREE from 'three';
-import { Geo } from './props.js';
+import { Geo } from './geo.js';
 import { mat, HGLSL, WX } from './world.js';
 const lerp = (a, b, t) => a + (b - a) * t, cl = (x, a, b) => Math.max(a, Math.min(b, x)), sm = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // interpolace v tabulce [x,y]

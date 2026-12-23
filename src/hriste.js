@@ -1,6 +1,6 @@
 // Dětská hřiště, cvičiště a sportoviště: prvky odečtené ze snímku a branky, koše a sítě podle druhu hřiště (tools/gen2/hriste.py)
 import * as THREE from 'three';
-import { Geo, propMat } from './props.js';
+import { Geo, propMat } from './geo.js';
 const DR = [0x8a6238, [.78, .04]], TM = [0x4c3524, [.8, .03]], KOV = [0x9aa0a3, [.42, .6]], SED = [0x222426, [.7, .05]], CE = [0xb5332a, [.5, .06]], MO = [0x2a5f9e, [.5, .06]], ZL = [0xd8a31e, [.5, .06]], ZE = [0x3b7d48, [.55, .05]], LA = [0x2f3a4c, [.85, .02]], PI = [0xc9ad7c, [.97, .02]], BI = [0xe9e9e4, [.5, .06]];
 const tyc = (g, a, b, r = .035, s = 7) => g.tube([a, b], r, s), acko = (g, x, h, z = .95) => { for (const s of [1, -1]) tyc(g, [x, 0, s * z], [x, h, s * .04], .05); };
 const kruhT = (g, r, y, t, n = 14, f = 1) => g.tube([...Array(n + 1)].map((_, i) => { const a = i / n * Math.PI * 2 * f; return [Math.cos(a) * r, y, Math.sin(a) * r]; }), t, 5);

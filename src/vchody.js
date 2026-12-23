@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as A from './assets.js';
 import { mat } from './world.js';
-import { Geo } from './props.js';
+import { Geo } from './geo.js';
 const GL = [.052, .046, .036], gm = [.07, .07, .055], F = [0xb9bdbf, 0x34503f, 0x5d3b2b], H = [0x6b4428, 0x8f9498, 0x2f4439];
 const V1 = .165;                                                 // výška stupně
 // panelový dům: podesta se schody a zábradlím a stříška na boční stěně; vzad = hloubka výklenku za stěnou (dveře pak stojí až vzadu); počátek na prahu, +z ven

@@ -1,7 +1,7 @@
 // Vnitřek vozů: tramvaj 15T a T3, kabina řidiče a osobní auto; světlo dovnitř jde jen okny, na obrazovkách je skutečná linka a příští zastávka
 import * as THREE from 'three';
 import { mat } from './spolecne.js';
-import { Geo } from './props.js';
+import { Geo } from './geo.js';
 import { zrcadli } from './vehicles.js';
 import { KLIP } from './people.js';
 

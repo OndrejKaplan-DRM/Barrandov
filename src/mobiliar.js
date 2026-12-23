@@ -1,5 +1,5 @@
 // Drobný mobiliář z mapy a ze zaměření (tools/gen2/mobiliar.py): stojany na kola, sloupky, tabule, schránky, závory, pikniková místa
-import { Geo } from './props.js';
+import { Geo } from './geo.js';
 const KOV = [0x8f9496, [.45, .6]], TM = [0x2b2f31, [.55, .35]], DR = [0x6d4a2c, [.78, .04]], BET = [0xa7a59d, [.85, .03]];
 /** Tvary jednotlivých druhů; čelo je +z, počátek na zemi. Bez značek a nápisů skutečných firem. */
 const TVARY = {

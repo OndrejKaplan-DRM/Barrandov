@@ -1,7 +1,7 @@
 // Lidé: 24 postav (Microsoft Rocketbox, MIT) se společnými klipy; kosti v textuře, vše v instancích
 import * as THREE from 'three';
 import { mat, HGLSL, WX } from './world.js';
-import { Geo } from './props.js';
+import { Geo } from './geo.js';
 import * as A from './assets.js';
 export const KLIP = { chuze: 0, prochazka: 1, svizne: 2, beh: 3, klid: 4, rozhlizi: 5, telefon: 6, hovor: 7, sedi: 8, destnik: 9, telefonchuze: 10 };
 const mul = (a, b, o) => { for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + (c === 3 ? a[12 + r] : 0); o[3] = o[7] = o[11] = 0; o[15] = 1; return o; };

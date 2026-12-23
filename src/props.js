@@ -3,40 +3,8 @@ import { svetla } from './uzly.js';
 import { mobiliar } from './mobiliar.js';
 import { hriste } from './hriste.js';
 import * as THREE from 'three';
-import { mat, like, HGLSL, WX } from './world.js';
+import { Geo, propMat, depthMat } from './geo.js';
 import * as A from './assets.js';
-// --- stavebnice geometrie: pozice, normála, barva (lineární), materiál [drsnost, kov/f0, záře, druh]
-export class Geo {
-  constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.i = []; this.col = [.5, .5, .5]; this.mt = [.8, .04, 0, 0]; this.M = new THREE.Matrix4(); }
-  set(c, m) { if (c !== undefined) this.col = Array.isArray(c) ? c : new THREE.Color(c).toArray(); if (m) this.mt = [m[0] ?? .8, m[1] ?? .04, m[2] ?? 0, m[3] ?? 0]; return this; }
-  at(x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) { this.M.makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z); return this; }
-  v(x, y, z, nx, ny, nz) { const a = new THREE.Vector3(x, y, z).applyMatrix4(this.M), b = new THREE.Vector3(nx, ny, nz).transformDirection(this.M); this.p.push(a.x, a.y, a.z); this.n.push(b.x, b.y, b.z); this.c.push(...this.col); this.m.push(...this.mt); return this.p.length / 3 - 1; }
-  quad(a, b, c, d) { const u = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)), w = new THREE.Vector3(...d).sub(new THREE.Vector3(...a)), n = u.cross(w).normalize(), k = [a, b, c, d].map(q => this.v(...q, n.x, n.y, n.z)); this.i.push(k[0], k[1], k[2], k[0], k[2], k[3]); return this; }
-  box(w, h, d, x = 0, y = 0, z = 0) { const a = x - w / 2, b = x + w / 2, c = y, e = y + h, f = z - d / 2, g = z + d / 2; this.quad([a, c, g], [b, c, g], [b, e, g], [a, e, g]).quad([b, c, f], [a, c, f], [a, e, f], [b, e, f]).quad([b, c, g], [b, c, f], [b, e, f], [b, e, g]).quad([a, c, f], [a, c, g], [a, e, g], [a, e, f]).quad([a, e, g], [b, e, g], [b, e, f], [a, e, f]); return this; }
-  cyl(r0, r1, h, s = 8, x = 0, y = 0, z = 0, cap = true) { const b = this.p.length / 3, sl = (r0 - r1) / h; for (let k = 0; k <= s; k++) { const t = k / s * Math.PI * 2, c = Math.cos(t), q = Math.sin(t); this.v(x + c * r0, y, z + q * r0, c, sl, q); this.v(x + c * r1, y + h, z + q * r1, c, sl, q); } for (let k = 0; k < s; k++) { const a = b + k * 2; this.i.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } if (cap) { const c0 = this.v(x, y + h, z, 0, 1, 0), q = []; for (let k = 0; k <= s; k++) { const t = k / s * Math.PI * 2; q.push(this.v(x + Math.cos(t) * r1, y + h, z + Math.sin(t) * r1, 0, 1, 0)); } for (let k = 0; k < s; k++) this.i.push(c0, q[k + 1], q[k]); } return this; }
-  tube(P, r, s = 6) { const b = this.p.length / 3, n = P.length; for (let i = 0; i < n; i++) { const a = new THREE.Vector3(...P[Math.max(0, i - 1)]), c = new THREE.Vector3(...P[Math.min(n - 1, i + 1)]), t = c.sub(a).normalize(), u = Math.abs(t.y) > .9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), x = new THREE.Vector3().crossVectors(t, u).normalize(), y = new THREE.Vector3().crossVectors(x, t); for (let k = 0; k <= s; k++) { const q = k / s * Math.PI * 2, d = x.clone().multiplyScalar(Math.cos(q)).addScaledVector(y, Math.sin(q)); this.v(P[i][0] + d.x * r, P[i][1] + d.y * r, P[i][2] + d.z * r, d.x, d.y, d.z); } } for (let i = 0; i < n - 1; i++) for (let k = 0; k < s; k++) { const a = b + i * (s + 1) + k, c = a + s + 1; this.i.push(a, a + 1, c, c, a + 1, c + 1); } return this; }
-  build(inst) { const g = inst ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.n), 3)); g.setAttribute('col', new THREE.BufferAttribute(new Float32Array(this.c), 3)); g.setAttribute('mt', new THREE.BufferAttribute(new Float32Array(this.m), 4)); g.setIndex(this.p.length / 3 > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.i), 1) : new THREE.BufferAttribute(new Uint16Array(this.i), 1)); g.computeBoundingSphere(); return g; }
-}
-// univerzální materiál předmětů; instance: iP (x,y,z,natočení), iC (barva rgb, záře)
-export const PV = HGLSL + /* glsl */`in vec3 col; in vec4 mt;
-#ifdef INST
-in vec4 iP; in vec4 iC;
-#endif
-out vec3 vP; out vec3 vN; out vec3 vC; out vec4 vM; out float vG; out vec3 vL; void main(){ vec3 p=position,n=normal; vec3 c=col; vec4 m=mt;
-#ifdef INST
- float a=cos(iP.w),b=sin(iP.w); p=vec3(a*p.x+b*p.z,p.y,-b*p.x+a*p.z)+iP.xyz; n=vec3(a*n.x+b*n.z,n.y,-b*n.x+a*n.z); if(mt.w>.5&&mt.w<1.5)c*=iC.rgb; m.z*=iC.a; vG=iP.y;
-#else
- vG=hAt(p.xz);
-#endif
- vP=p; vN=n; vC=c; vM=m; vL=position; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
-export const PF = WX + /* glsl */`in vec3 vP; in vec3 vN; in vec3 vC; in vec4 vM; in float vG; in vec3 vL; void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec3 N=normalize(vN); N=faceN(N,vP,V); Mat m; m.a=vC; m.n=N; m.r=vM.x; m.f0=vM.y; float ho=vP.y-vG; vec2 u=heroUv(vP); vec3 dPx=dFdx(vP),dPy=dFdy(vP); float dCx=fwidth(vC.x); m.ao=(inHero(u)?mix(textureLod(tAO,u,0.).r*.9+.1,1.,clamp(ho/14.,0.,1.)):1.)*mix(.65,1.,clamp(ho*1.2+.2,0.,1.)); m.em=vC*vM.z*uExp; m.sh=1.; m.sss=0.; m.so=0.; float k=vM.w;
- if(k>1.5&&k<2.5){ /* protihluková stěna: lamely */ float s=abs(fract(vP.y/.5)-.5)*2.; m.a*=mix(.72,1.,smoothstep(.0,.12,s)); float q=abs(fract((vP.x+vP.z)*.25)-.5)*2.; m.a*=mix(.8,1.,smoothstep(.0,.03,q)); }
- if(k>2.5&&k<3.5){ /* sklo, plexisklo */ vec3 R=reflect(-V,N); float F=.05+.95*pow(clamp(1.-dot(V,N),0.,1.),5.); vec3 e=skyLut(normalize(vec3(R.x,abs(R.y)+.02,R.z))); e=mix(e,vec3(dot(e,vec3(.25,.6,.15))),.5); float tu=uTuN>.5?tunel(vP):1.; vec3 c=e*F*.9*tu+amb(N)/PI*vC*.14*tu; oCol=vec4(min(c,vec3(60.)),clamp(F+.16+.3*(1.-dot(vC,vec3(.33))),0.,.9)); return; }
- if(k>4.5&&k<5.5){ /* štěrkové lože s pražci */ float s=vC.x,l=vC.y,dd=smoothstep(70.,20.,d); vec2 q=vP.xz*17.; vec2 i=floor(q); float h1=h21(i),h2=vn(vP.xz*31.); vec3 st=mix(vec3(.21,.195,.175),vec3(.115,.105,.095),mix(.5,h1*.6+h2*.4,dd))*(.85+.3*fbm(vP.xz*.6)); st=mix(st,vec3(.16,.115,.08),.30*(1.-smoothstep(.1,.5,abs(abs(l)-.72)))); float f=abs(fract(s/.62)-.5)*.62,e=max(dCx,.004); float sl=smoothstep(.13+e,.13-e,f)*step(abs(l),1.22)*smoothstep(.5,.2,e); m.a=mix(st,vec3(.36,.35,.33)*(.86+.2*h2),sl*.9); m.ao*=mix(.75+.25*h2,1.,sl); if(e>.25)m.a=mix(m.a,vec3(.22,.21,.195),.5); m.n=normalize(vec3((h1-.5)*.5*dd*(1.-sl),1.,(h2-.5)*.5*dd*(1.-sl))); }
- if(k>3.5&&k<4.5){ /* plot z tyčí */ vec2 td=normalize(vec2(-vN.z,vN.x)+1e-5); float t=dot(vP.xz,td),e=max(abs(dot(dPx.xz,td))+abs(dot(dPy.xz,td)),.002); float g=abs(fract(t/.13)-.5)*.13; float a=smoothstep(.052-e,.052+e,g)*1.,c=smoothstep(.0,e*1.2,.022-abs(ho-.14))+smoothstep(.0,e*1.2,.022-abs(fract(ho/1.45)*1.45-1.38)); a=max(a,min(c,1.)); if(e>.05)a=.24; if(a<ign(gl_FragCoord.xy)*.9+.05)discard; }
- float rf; wx(m,vP,.6,0.,0.,rf); fin(lit(m,vP,V,vG),vP,0.); }`;
-export const propMat = (U, q, inst) => mat(U, PV, PF, {}, { defines: { SHQ: q.shq, ...(inst ? { INST: 1 } : {}) }, p: { side: THREE.DoubleSide } });
-export const depthMat = inst => new THREE.ShaderMaterial({ vertexShader: inst ? 'attribute vec4 iP;void main(){float a=cos(iP.w),b=sin(iP.w);vec3 p=vec3(a*position.x+b*position.z,position.y,-b*position.x+a*position.z)+iP.xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}' : 'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', side: THREE.DoubleSide });
 // skupina instancí s výběrem podle vzdálenosti
 export class Inst {
   constructor(B, geo, items, dist, shadow = true) { this.B = B; this.items = items; this.dist = dist; const g = this.g = geo.build(true), n = Math.max(1, items.length); this.a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.c = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage); this.c.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.a); g.setAttribute('iC', this.c); g.instanceCount = 0; this.m = new THREE.Mesh(g, B.pmI); this.m.frustumCulled = false; this.m.renderOrder = 3; B.world.scene.add(this.m); if (shadow) { this.s = new THREE.Mesh(g, B.dmI); this.s.frustumCulled = false; B.sh.scene.add(this.s); } }

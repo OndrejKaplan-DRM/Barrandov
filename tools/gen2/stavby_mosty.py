@@ -1,0 +1,146 @@
+"""Mostovky, spodky a zábradlí mostů a lávek z 3D modelu města a z mosty_navic.py."""
+from collections import defaultdict
+
+import numpy as np
+import shapely
+from shapely.geometry import LineString, Polygon
+from shapely import STRtree
+
+from spolecne import X0, X1, Z0, Z1, mosty3d, vystup
+from stavby_zaklad import G, plot, pochozi, useky, zblizka, zed, zem
+
+# --- mosty ---------------------------------------------------------------------------
+MOSTY_PESI = {1000163, 1000172, 1000175, 1000170, 1000131}
+
+
+
+def mosty():
+    B = defaultdict(list)
+    kolej = set()
+    for i, a, p, q in mosty3d():
+        B[a["ID_BUD"]].append((p, q))
+        if a.get("DRUH") == "rail":
+            kolej.add(a["ID_BUD"])
+    tr = [s for s in vystup("plochy.pkl") if s[0] in ("trat",)]
+    pocet = 0
+    for k, F in B.items():
+        c = np.concatenate([p for p, _ in F])
+        if not (X0 + 3 < c[:, 0].min() and c[:, 0].max() < X1 - 3 and Z0 + 3 < c[:, 2].min() and c[:, 2].max() < Z1 - 3):
+            continue
+        pocet += 1
+        pesi = k in MOSTY_PESI or 1200000 <= k < 1300000 or np.ptp(c[:, 0]) * np.ptp(c[:, 2]) < 900 and np.ptp(c[:, 1]) > .5 and False
+        for p, q in F:
+            for a, b in zip(q, q[1:] + [len(p)]):
+                r = p[a:b]
+                if len(r) > 1 and np.allclose(r[0], r[-1], atol=.002):
+                    r = r[:-1]
+                if len(r) < 3:
+                    continue
+                n = np.zeros(3)
+                for i in range(len(r)):                  # Newellova normála
+                    u, v = r[i], r[(i + 1) % len(r)]
+                    n += [(u[1] - v[1]) * (u[2] + v[2]), (u[2] - v[2]) * (u[0] + v[0]), (u[0] - v[0]) * (u[1] + v[1])]
+                l = np.linalg.norm(n)
+                if l < .02:
+                    continue
+                n /= l
+                if abs(n[1]) > .35:                      # mostovka nebo spodek
+                    pl = Polygon(r[:, [0, 2]]).buffer(0)
+                    if pl.is_empty:
+                        continue
+                    M = np.linalg.lstsq(np.c_[r[:, 0], r[:, 2], np.ones(len(r))], r[:, 1], rcond=None)[0]
+                    f = lambda x, z, M=M: M[0] * x + M[1] * z + M[2]
+                    # vršek: je v okolí jiná plocha níž?
+                    ys = r[:, 1].mean()
+                    m = pl.representative_point()
+                    vrch = not any(abs(u[1]) > .35 and w_.contains(m) and h_ > ys + .15 for u, w_, h_ in STR.get(k, []))
+                    STR.setdefault(k, []).append((n, pl, ys))
+                    if vrch:
+                        MOSTOVKA.append((k, pl, f))
+                        pochozi(pl, f)
+                        G.b((150, 146, 138) if pesi else (118, 116, 112), "dlazba" if pesi else "sterk" if k in kolej else "asfalt").deska(pl, lambda x, z, f=f: f(x, z) + .02)
+                    G.b((158, 155, 148), "beton")
+                    a_ = shapely.get_parts(shapely.constrained_delaunay_triangles(pl))
+                    t_ = shapely.get_coordinates(a_).reshape(-1, 4, 2)[:, :3]
+                    ar = (t_[:, 1, 0] - t_[:, 0, 0]) * (t_[:, 2, 1] - t_[:, 0, 1]) - (t_[:, 2, 0] - t_[:, 0, 0]) * (t_[:, 1, 1] - t_[:, 0, 1])
+                    t_[ar < 0] = t_[ar < 0][:, ::-1]
+                    V = t_.reshape(-1, 2)
+                    G.pridej(np.c_[V[:, 0], f(V[:, 0], V[:, 1]) - (.03 if vrch else 0), V[:, 1]], V, [0, -1, 0], np.arange(len(V)).reshape(-1, 3))
+                else:                                    # svislá stěna: oboustranně
+                    e = r[1] - r[0]
+                    G.b((172, 169, 162), "beton")
+                    ex = np.array([-n[2], 0, n[0]]) if np.hypot(n[0], n[2]) > 1e-6 else np.array([1., 0, 0])
+                    ex /= np.linalg.norm(ex)
+                    U = np.c_[r @ ex, r[:, 1]]
+                    pl = Polygon(U)
+                    if not pl.is_valid or pl.area < .01:
+                        continue
+                    t_ = shapely.get_coordinates(shapely.get_parts(shapely.constrained_delaunay_triangles(pl))).reshape(-1, 4, 2)[:, :3].reshape(-1, 2)
+                    c0 = float((r @ np.array([n[0], 0, n[2]])).mean() / (n[0] ** 2 + n[2] ** 2))
+                    V = np.c_[ex[0] * t_[:, 0] + n[0] * c0, t_[:, 1], ex[2] * t_[:, 0] + n[2] * c0]
+                    I = np.arange(len(V)).reshape(-1, 3)
+                    o = (np.cross(V[1] - V[0], V[2] - V[0]) @ n) > 0
+                    G.pridej(V, np.c_[t_[:, 0], -t_[:, 1]], n, I if o else I[:, ::-1])
+        vrsky = [q for q in MOSTOVKA if q[0] == k]
+        if vrsky:
+            zabradli_mostu(k, vrsky)
+    print("mosty", pocet)
+STR = {}
+MOSTOVKA = []
+
+
+def zabradli_mostu(k, V):
+    """Zábradlí po volných okrajích mostovky; kde navazuje chodník nebo silnice, okraj zůstane volný."""
+    U = shapely.union_all([p.buffer(.03) for _, p, _ in V]).buffer(-.03)
+    st = STRtree([p for _, p, _ in V])
+
+    def vy(x, z):
+        j = st.nearest(shapely.points(x, z))
+        return np.array([V[a][2](u, w) for a, u, w in zip(np.atleast_1d(j), np.atleast_1d(x), np.atleast_1d(z))])
+    pesi = k in MOSTY_PESI
+    for g in shapely.get_parts(U):
+        if g.geom_type != "Polygon" or g.area < 6:
+            continue
+        for h in [g.exterior, *g.interiors]:
+            c = shapely.get_coordinates(shapely.segmentize(h, 1.))
+            m = (c[:-1] + c[1:]) / 2
+            d = np.diff(c, axis=0)
+            n = np.c_[d[:, 1], -d[:, 0]] / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+            n *= -np.where(shapely.contains_xy(g, *(m + n * .1).T), 1, -1)[:, None]
+            volno = vy(*m.T) - zem(*(m + n * .9).T) > .55
+            for a, b, v in useky(volno):
+                if not v or b - a < 2:
+                    continue
+                Q = c[a:b + 1] - np.r_[n[a:b], n[b - 1:b]] * (.10 if pesi else .16)
+                if k == 1000198:                         # hlubočepský most: betonový parapet s červeným madlem
+                    Y = vy(*Q.T)
+                    zed(Q, Y - .1, Y + .92, .22, (196, 192, 182), "beton", rimsa=True)
+                    G.b((168, 40, 34), "kov").trubka(np.c_[Q[:, 0], Y + 1.18, Q[:, 1]], .035, 7)
+                    continue
+                with zblizka():
+                    if k == 1000170:                     # zakřivená lávka: bílé ohnuté sloupky a vodorovné trubky
+                        l = LineString(Q)
+                        s = np.linspace(0, l.length, max(2, int(l.length / 1.9) + 1))
+                        R = shapely.get_coordinates(shapely.line_interpolate_point(l, s))
+                        Y = vy(*R.T)
+                        for q, y in zip(R, Y):
+                            G.b((226, 228, 228), "kov").trubka([[q[0], y - .25, q[1]], [q[0], y + .6, q[1]], [q[0], y + 1.15, q[1]]], .04, 7)
+                        for hh, rr in ((1.16, .035), (.95, .014), (.74, .014), (.53, .014), (.32, .014), (.12, .014)):
+                            G.trubka(np.c_[R[:, 0], Y + hh, R[:, 1]], rr, 6)
+                    else:
+                        plot(Q, 1.1, "tyce", (128, 140, 148) if pesi else (112, 124, 134), y=lambda x, z: vy(x, z))
+                        Y = vy(*Q.T)
+                        G.b((136, 146, 152), "kov").trubka(np.c_[Q[:, 0], Y + 1.12, Q[:, 1]], .035, 7)
+
+
+def lavka(osy, sirka, y, zabr=(150, 154, 156), sloupy=()):
+    """Zábradlí lávky po obou stranách: osa [(x, z)…], y(x, z) výška mostovky."""
+    P = shapely.get_coordinates(shapely.segmentize(LineString(osy), 2.))
+    d = np.gradient(P, axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    n = np.c_[-d[:, 1], d[:, 0]]
+    for s in (-1, 1):
+        Q = P + n * s * (sirka / 2 - .06)
+        plot(Q, 1.1, "tyce", zabr, y=y, sloupky=True)
+        Y = y(Q[:, 0], Q[:, 1])
+        G.b(zabr, "kov").trubka(np.c_[Q[:, 0], Y + 1.12, Q[:, 1]], .032, 7)
