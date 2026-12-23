@@ -12,6 +12,7 @@ import shapely
 from scipy.ndimage import gaussian_filter1d
 from shapely import STRtree
 
+import smycky
 from plochy import cary
 from spolecne import DATA, OUT, X0, Z0, uloz, vystup
 
@@ -78,11 +79,14 @@ def main():
     L = shapely.get_parts(shapely.line_merge(shapely.union_all(L, grid_size=.01)))
     t = STRtree(L)
     print("os", len(L), round(shapely.length(L).sum()), "m")
+    smycky.doplnit(T, list(L))
     osy = {}
     for k, p in T["paths"].items():
         x, z = np.array(p["x"]), -np.array(p["n"])
         Q, ok = prichyt(x, z, L, t)
         Q[:, 0], Q[:, 1] = gaussian_filter1d(Q[:, 0], 1.2, mode="nearest"), gaussian_filter1d(Q[:, 1], 1.2, mode="nearest")
+        if k in smycky.DALSI:                                # odstavné koleje smyček už na zaměřených osách leží
+            Q, ok = np.c_[x, z], np.ones(len(x), bool)
         d = np.hypot(Q[:, 0] - x, Q[:, 1] - z)
         print(k, len(x), "na ose %.2f" % ok.mean(), "posun medián %.2f 95%% %.2f max %.2f" % (np.median(d), np.percentile(d, 95), d.max()))
         s = np.r_[0, np.cumsum(np.hypot(np.diff(Q[:, 0]), np.diff(Q[:, 1])))]
@@ -132,7 +136,7 @@ def na_teren(osy):
         o["y"] = np.interp(s, u, np.interp(u, s, y) + d * w)
         if (np.abs(d * w) > .5).any():
             print("niveleta", k, "podle dnešního terénu na", int((np.abs(d * w) > .5).sum()), "m, nejvíc %.1f m" % np.abs(d * w).max())
-    for k, (a, b) in {"LS": ("B", "A"), "LB": ("D", "C")}.items():       # smyčka navazuje na příjezd a odjezd
+    for k, (a, b) in {**smycky.SMYCKY, **smycky.DALSI}.items():          # smyčka navazuje na příjezd a odjezd
         if k in osy:
             o, q = osy[k], np.linspace(0, 1, len(osy[k]["y"]))
             u, v = osy[a]["y"][-1] - o["y"][0], osy[b]["y"][0] - o["y"][-1]
@@ -343,7 +347,7 @@ def vysky(osy):
     A = osy["A"]
     ta = cKDTree(A["P"])
     Q, Y, D, TT = [], [], [], []
-    for k in ("A", "B", "LS", "LB"):
+    for k in smycky.KOLEJE:
         o = osy[k]
         s = np.arange(0, o["s"][-1], .5)
         p = np.c_[np.interp(s, o["s"], o["P"][:, 0]), np.interp(s, o["s"], o["P"][:, 1])]

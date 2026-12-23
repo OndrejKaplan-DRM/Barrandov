@@ -167,6 +167,12 @@ def main():
         for u, w, _ in krizeni(o):
             m = (np.abs(s - u) < w) & np.isin(d, ["sterk", "travnata_trat"]) & (tun == ".")
             d[m] = "koleje_panel"
+        if k[0] == "L":                                  # smyčky jsou vydlážděné celé; pražce jen na konci, kde kolej vjíždí do zastávky
+            i = int(np.flatnonzero(d != "sterk").max(initial=-1)) + 1
+            hl = d[(d == "koleje_panel") | (d == "trat_asfalt")]
+            d[:i][np.isin(d[:i], ["sterk", "travnata_trat"])] = "trat_asfalt" if (hl == "trat_asfalt").sum() > len(hl) / 2 else "koleje_panel"
+            if (len(d) - i) * .5 > 75:
+                d[i:] = d[i - 1]
         out[k] = (s, d)
         z = np.r_[0, np.flatnonzero(d[1:] != d[:-1]) + 1, len(d)]
         print(k, "úseků", len(z) - 1, {t: round(float((d == t).sum() * .5)) for t in np.unique(d.astype(str))}, "změna proti tabulce %.0f m" % (.5 * (d != tab).sum()))

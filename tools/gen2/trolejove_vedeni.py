@@ -5,6 +5,8 @@ drží přídavná závěsná lana tak, aby se od osy koleje neodchýlil o víc 
 """
 import numpy as np
 
+from smycky import KOLEJE
+
 VYSKA, TUNEL, LANO = 5.5, 4.85, 6.2
 
 
@@ -84,7 +86,7 @@ def postav(G, T, podpory, kov=(40, 38, 36)):
     out = {}
     G.blizko = True
     G.b(kov, "drat")
-    for k in ("A", "B", "LS", "LB"):
+    for k in KOLEJE:
         d = out[k] = jedna_kolej(T.o[k], podpory)
         G.trubka(d["W"], .011, 4)
         for l in d["N"]:

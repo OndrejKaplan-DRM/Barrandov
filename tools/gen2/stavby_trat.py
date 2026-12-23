@@ -8,9 +8,11 @@ from scipy.ndimage import gaussian_filter1d
 
 from plochy import cary
 from povrch_tin import PovrchTin
+from smycky import KOLEJE
 from spolecne import X0, X1, Z0, Z1, nacti, scena, uloz
 from stavby_mosty import MOSTOVKA
 from stavby_zaklad import G, prekazka, useky, zabradli_trubky, zblizka, zem
+import smycky
 import trolejove_vedeni
 
 # --- trať ----------------------------------------------------------------------------
@@ -156,9 +158,9 @@ def koleje(T):
         ta = cKDTree(A["P"])
         spojky(T)
         tin = PovrchTin()
-        hot = None
+        hot = hotove = None
         PR = []
-        for k in ("A", "B", "LS", "LB"):
+        for k in KOLEJE:
             o = T.o[k]
             s = np.arange(0, o["s"][-1], 1.)
             P = np.c_[np.interp(s, o["s"], o["P"][:, 0]), np.interp(s, o["s"], o["P"][:, 1])]
@@ -171,15 +173,19 @@ def koleje(T):
             pov = np.array(["sterk" if tt != "." else typ_v(v, k) for tt, v in zip(typ, s)])
             S = np.c_[P[:, 0], y, P[:, 1]]
             ote = np.isin(pov, ["sterk"])
-            for od, do, st in useky(ote):
-                do = min(do + 1, len(s))
-                if do - od > 1:
-                    kolejnice(S[od:do] if st else nad_dlazbu(tin, S[od:do], n[od:do]), n[od:do], st)
+            # společný kus u výhybky nakreslila už kolej, ze které tahle odbočuje
+            nova = np.ones(len(s), bool) if hotove is None else shapely.distance(shapely.points(P), hotove) > .06
+            hotove = LineString(P) if hotove is None else shapely.union(hotove, LineString(P))
+            druh = np.where(nova, np.where(ote, 1, 2), 0)
+            for od, do, _ in useky(druh):
+                do, st = min(do + 1, len(s)), druh[od]
+                if st and do - od > 1:
+                    kolejnice(S[od:do] if st == 1 else nad_dlazbu(tin, S[od:do], n[od:do]), n[od:do], st == 1)
             # pražce
             ss = np.arange(.3, o["s"][-1] - .3, .61)
             i = np.clip(np.round(ss).astype(int), 0, len(s) - 1)
             ok = ote[i]
-            if hot is not None and k in ("LS", "LB"):
+            if hot is not None and k[0] == "L":
                 ok &= hot.query(P[i])[0] > 1.6
             hot = cKDTree(P) if hot is None else cKDTree(np.vstack([hot.data, P]))
             X = np.c_[np.interp(ss, s, P[:, 0]), np.interp(ss, s, y), np.interp(ss, s, P[:, 1]), np.arctan2(n[i, 0], n[i, 1])]
@@ -290,8 +296,9 @@ def troleje(T, Tn):
             G.trubka([[x, y + 6.7, z], q], .03, 6)
             G.trubka([[x, y + v - .1, z], (np.array([x, y + 6.7, z]) + q * 2) / 3 + [0, .02, 0]], .012, 4)
     podpory = [(a[2:4] + b[2:4]) / 2 for i, (a, b) in enumerate(obl) if not i or abs(a[0] - obl[i - 1][0][0]) > 1.2] + [q[2:4] for q in stoz]
-    draty = trolejove_vedeni.postav(G, T, np.array(podpory, float))
-    uloz("troleje.pkl", dict(draty=draty, stozary=[tuple(map(float, u[2:4])) for a, b in obl for u in (a, b)] + [tuple(map(float, q[2:4])) for q in stoz]))
+    drzaky, ve_smycce = smycky.zavesy(G, T)
+    draty = trolejove_vedeni.postav(G, T, np.array(podpory + drzaky, float))
+    uloz("troleje.pkl", dict(draty=draty, stozary=[tuple(map(float, u[2:4])) for a, b in obl for u in (a, b)] + [tuple(map(float, q[2:4])) for q in stoz] + ve_smycce))
     print("oblouků", len(obl), "stožárů", len(stoz))
     return obl
 

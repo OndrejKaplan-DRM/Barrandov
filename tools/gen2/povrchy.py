@@ -38,9 +38,10 @@ def trat_materialy(out):
     """Tramvajové těleso: rozdělit napříč tam, kde se mění svršek (svrsek.py), na štěrk, trávník, panely, dlažbu a kostky."""
     from scipy.spatial import cKDTree
     from koleje import typ_v
+    from smycky import KOLEJE
     O = vystup("osy.pkl")
     body, druh, rezy, osa = [], [], [], []
-    for k in ("A", "B", "LS", "LB"):
+    for k in KOLEJE:
         o = O[k]
         s = np.arange(0, o["s"][-1], .5)
         P = np.c_[np.interp(s, o["s"], o["P"][:, 0]), np.interp(s, o["s"], o["P"][:, 1])]

@@ -10,15 +10,17 @@ const inv = m => { const o = [m[0], m[4], m[8], 0, m[1], m[5], m[9], 0, m[2], m[
 const SK = /* glsl */`in vec4 pos4; in vec4 jo; in vec4 we; in vec4 iP; in vec4 iQ; uniform sampler2D tB; uniform float uW;
 ivec2 cell(float row,int j){ int r=int(row); return ivec2((r%8)*69+j*3,r/8); }
 mat4x3 bone(float row,int j){ ivec2 c=cell(row,j); vec4 a=texelFetch(tB,c,0),b=texelFetch(tB,c+ivec2(1,0),0),d=texelFetch(tB,c+ivec2(2,0),0); return mat4x3(a.x,b.x,d.x,a.y,b.y,d.y,a.z,b.z,d.z,a.w,b.w,d.w); }
-mat4x3 skin(){ float s=0.; mat4x3 m=mat4x3(0.); for(int i=0;i<NB;i++){ if(we[i]<.01)continue; int j=int(jo[i]+.5); m+=
+mat4x3 skin(){ float fz=iQ.z-2.*floor(iQ.z*.5),s=0.; mat4x3 m=mat4x3(0.); for(int i=0;i<NB;i++){ if(we[i]<.01)continue; int j=int(jo[i]+.5); m+=
 #ifdef LERP
- (bone(iQ.x,j)*(1.-iQ.z)+bone(iQ.y,j)*iQ.z)
+ (bone(iQ.x,j)*(1.-fz)+bone(iQ.y,j)*fz)
 #else
- bone(iQ.z<.5?iQ.x:iQ.y,j)
+ bone(fz<.5?iQ.x:iQ.y,j)
 #endif
  *we[i]; s+=we[i]; } return m*(1./max(s,.01)); }
-vec3 place(vec3 p){ p*=iQ.w; float a=cos(iP.w),b=sin(iP.w); return vec3(a*p.x+b*p.z,p.y,-b*p.x+a*p.z)+iP.xyz; }\n`;
-const PV = HGLSL + SK + /* glsl */`in vec3 nor; in vec2 uv2; out vec3 vP; out vec3 vN; out vec3 vU; out float vH; flat out float vS; uniform float uL; void main(){ mat4x3 m=skin(); vec3 p=m*vec4(pos4.xyz*2.18446,1.); vec3 n=mat3(m)*nor; vH=p.y; vP=place(p); float a=cos(iP.w),b=sin(iP.w); vN=vec3(a*n.x+b*n.z,n.y,-b*n.x+a*n.z); vU=vec3(uv2,uL+step(.5,pos4.w*32767.)); vS=fract(iQ.w*1371.3+uL*.377); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+/* náklon celé postavy kolem chodidel: 1–63 dopředu, 65–127 dozadu; je v celé části iQ.z */
+vec3 nakl(vec3 p){ float k=floor(iQ.z*.5); if(k<.5)return p; float t=(k>63.5?64.-k:k)*.024933,c=cos(t),s=sin(t); return vec3(p.x*c+p.y*s,p.y*c-p.x*s,p.z); }
+vec3 place(vec3 p){ p=nakl(p*iQ.w); p.y+=step(.5,iQ.z*.5)*.15*abs(sin((iQ.z>127.?64.-floor(iQ.z*.5):floor(iQ.z*.5))*.024933)); float a=cos(iP.w),b=sin(iP.w); return vec3(a*p.x+b*p.z,p.y,-b*p.x+a*p.z)+iP.xyz; }\n`;
+const PV = HGLSL + SK + /* glsl */`in vec3 nor; in vec2 uv2; out vec3 vP; out vec3 vN; out vec3 vU; out float vH; flat out float vS; uniform float uL; void main(){ mat4x3 m=skin(); vec3 p=m*vec4(pos4.xyz*2.18446,1.); vec3 n=nakl(mat3(m)*nor); vH=p.y; vP=place(p); float a=cos(iP.w),b=sin(iP.w); vN=vec3(a*n.x+b*n.z,n.y,-b*n.x+a*n.z); vU=vec3(uv2,uL+step(.5,pos4.w*32767.)); vS=fract(iQ.w*1371.3+uL*.377); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const PF = WX + /* glsl */`in vec3 vP; in vec3 vN; in vec3 vU; in float vH; flat in float vS; uniform sampler2DArray tP; void main(){ vec2 q0=dFdx(vU.xy)*512.,q1=dFdy(vU.xy)*512.; /* nejhrubší úrovně textury míchají oblečení s černým okolím: postavy v dálce by byly černé */ vec4 t=textureLod(tP,vU,clamp(.5*log2(max(max(dot(q0,q0),dot(q1,q1)),1e-6)),0.,2.6)); bool hair=mod(vU.z,2.)>.5&&vU.x>.5; if(hair&&t.a<.5)discard; vec3 V=normalize(uCam-vP); vec3 N=normalize(vN); N=faceN(N,vP,V); vec3 c=pow(t.rgb,vec3(.8)); /* látky: černá v textuře je tmavší než skutečná tkanina; každý chodec má trochu jiný odstín oblečení */
  if(!hair&&mod(vU.z,2.)<.5){ float rg=t.r/max(t.g,.01),gb=t.g/max(t.b,.01),sk=smoothstep(.36,.46,t.r)*smoothstep(1.1,1.18,rg)*(1.-smoothstep(1.9,2.3,rg))*smoothstep(1.,1.08,gb);
   float q=fract(vS*7.31),h=(fract(vS*3.17)-.5)*1.5*smoothstep(.25,.55,abs(q-.5)*2.); vec3 k=vec3(.57735); vec3 e=c*cos(h)+cross(k,c)*sin(h)+k*dot(k,c)*(1.-cos(h));
@@ -45,8 +47,8 @@ export class People {
   clip(k, c) { return this.M.klipy[this.M.lide[k].g][c]; }
   speed(k, c) { const p = this.M.lide[k], q = this.M.klipy[p.g][c]; return q.v * p.leg / q.leg; }
   begin(cam) { this.cam = cam.position; for (const p of this.P) { for (const l of p.L) l.n = 0; p.S.n = 0; } this.um.n = 0; const q = this.B.q.veg; this.d = [11 * q, 42 * q, 300 * Math.max(.6, q)]; }
-  // k postava, c klip, t čas klipu (s), umb barva deštníku nebo null
-  add(k, x, y, z, a, c, t, s = 1, vis = true, umb = null) { const d = Math.hypot(x - this.cam.x, y - this.cam.y, z - this.cam.z); if (d > this.d[2]) return; const cl = this.clip(k, c), f = (t / cl.d % 1 + 1) % 1 * cl.N, i = Math.floor(f) % cl.N, r = this.M.lide[k].row[c], r0 = r + i, r1 = r + (i + 1) % cl.N, fr = f - Math.floor(f), P = this.P[k]; const put = e => { if (e.n >= e.cap) return false; const o = e.n++ * 4, p = e.a.iP.array, q = e.a.iQ.array; p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = a; q[o] = r0; q[o + 1] = r1; q[o + 2] = fr; q[o + 3] = s; return true; }; if (d < 90) put(P.S); if (vis) { let l = d < this.d[0] ? 0 : d < this.d[1] ? 1 : 2; while (l < 3 && !put(P.L[l])) l++; }
+  // k postava, c klip, t čas klipu (s), umb barva deštníku nebo null, nk náklon při pádu (−1 na záda … 1 na břicho)
+  add(k, x, y, z, a, c, t, s = 1, vis = true, umb = null, nk = 0) { const d = Math.hypot(x - this.cam.x, y - this.cam.y, z - this.cam.z); if (d > this.d[2]) return; const cl = this.clip(k, c), f = (t / cl.d % 1 + 1) % 1 * cl.N, i = Math.floor(f) % cl.N, r = this.M.lide[k].row[c], r0 = r + i, r1 = r + (i + 1) % cl.N, fr = f - Math.floor(f), P = this.P[k], nz = nk ? 2 * (Math.round(Math.abs(nk) * 63) + (nk < 0 ? 64 : 0)) : 0; const put = e => { if (e.n >= e.cap) return false; const o = e.n++ * 4, p = e.a.iP.array, q = e.a.iQ.array; p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = a; q[o] = r0; q[o + 1] = r1; q[o + 2] = fr + nz; q[o + 3] = s; return true; }; if (d < 90) put(P.S); if (vis) { let l = d < this.d[0] ? 0 : d < this.d[1] ? 1 : 2; while (l < 3 && !put(P.L[l])) l++; }
     if (umb && d < 160 && this.um.n < this.um.cap) { const e = this.um, o = e.n++ * 4, h = this.hand, hx = (h[r0 * 3] * (1 - fr) + h[r1 * 3] * fr) * s, hy = (h[r0 * 3 + 1] * (1 - fr) + h[r1 * 3 + 1] * fr) * s, hz = (h[r0 * 3 + 2] * (1 - fr) + h[r1 * 3 + 2] * fr) * s, ca = Math.cos(a), sa = Math.sin(a); const p = e.a.iP.array, q = e.a.iC.array; p[o] = x + ca * hx + sa * hz; p[o + 1] = y + hy + .06; p[o + 2] = z - sa * hx + ca * hz; p[o + 3] = a; q[o] = umb[0]; q[o + 1] = umb[1]; q[o + 2] = umb[2]; q[o + 3] = 1; } }
   end() { const fl = e => { const G = e.G; G.instanceCount = e.n; e.m.visible = e.n > 0; if (e.s) e.s.visible = e.n > 0; if (e.n) for (const k in e.a) { const a = e.a[k]; a.clearUpdateRanges(); a.addUpdateRange(0, e.n * 4); a.needsUpdate = true; } }; for (const p of this.P) { p.L.forEach(fl); fl(p.S); } fl(this.um); }
 }

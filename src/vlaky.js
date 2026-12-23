@@ -147,5 +147,7 @@ export class Vlaky {
     for (const p of this.prej) { if ((p.x - P.x) ** 2 + (p.z - P.z) ** 2 > 700 ** 2) continue; const c = Math.cos(p.celo), s = Math.sin(p.celo); F.add('vystr', p.x, p.y, p.z, p.celo, [1, 1, 1], 0); if (p.brevno) F.add(p.brevno, p.x - c * .3, p.y + .95, p.z + s * .3, p.rameno, [1, 1, 1], 0, p.uhel);
       for (const u of [0, 1]) { const o = u ? .27 : -.27; F.add('cocka', p.x + c * .09 + s * o, p.y + 2.21, p.z - s * .09 + c * o, p.celo, [1, 1, 1], p.zavreno && u === blik ? 2 : 0); } }
   }
+  /** Díly soupravy: [druh, střed od čela, půl rozteče podvozků]. */
+  dily(v) { return SESTAVY[v.sp.typ]; }
   najdi(id) { return this.list.find(w => w.id === id) || null; }
 }

@@ -13,9 +13,10 @@ from shapely.geometry import LineString
 
 from zaklad import DATA, HRANICE, O, OUT, Svet, Zprava, vystup
 
+from smycky import KOLEJE  # noqa: E402  (tools/gen2 přidává do cesty zaklad)
+
 S = Svet()
 Z = Zprava("tram")
-KOLEJE = ("A", "B", "LS", "LB")
 PRUREZ = 1.60                                            # půl šířky vozu 1,25 m + 0,35 m vůle
 
 
