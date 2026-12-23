@@ -3,14 +3,16 @@
 Barva sloupce je medián přes patra (stíny stromů a domů tak vypadnou); odchylka patra se uzná jen u souvislého
 obdélníku s jiným odstínem. Výstup barvy.pkl: {dům: ({stěna: index polí}, paleta lineárních barev)}.
 """
+import math
+import pickle
 import sys
 from collections import defaultdict
 from multiprocessing import Pool
 
 import numpy as np
 
-from fasada import LW
-from spolecne import uloz, vystup
+from fasada import LW, okna
+from spolecne import DATA, uloz, vystup
 
 
 def rozdil(a, b, jas=.34, odst=.085):
@@ -441,7 +443,27 @@ def omitka(I, P):
     return P[int(c.argmax())]
 
 
+SLUNCE = 108.                                            # azimut slunce při leteckém snímkování
+
+
+def osluneni(b, S):
+    """Tmavě červená stěna na slunci má stejný jas jako bílá ve stínu a odečet ji sedmkrát zesvětlil. Prozradí se dvakrát: je natočená ke slunci
+    a ve stínu by musela odrážet přes 80 % světla, což omítka neumí. Takové stěně se odečet stínu vrátí."""
+    K = [i for i, r in S.items() if r["slunce"] < .6 and np.isfinite(r["pole"]).any() and np.nanpercentile(r["pole"].max(-1), 70) > .8]
+    if not K:
+        return S
+    with open(DATA + "fas/%d.pkl" % b, "rb") as f:
+        W = pickle.load(f)["walls"]
+    S = dict(S)
+    for i in K:
+        n, r = W[i % 10000]["n"], S[i]
+        if math.cos(math.atan2(n[0], n[1]) - math.radians(SLUNCE)) > .15:
+            S[i] = dict(r, slunce=1., pole=(r["pole"] * (np.asarray(okna.GS) / np.asarray(okna.GL)) ** (1 - r["slunce"]) / .92).astype(np.float32))
+    return S
+
+
 def jeden(a):
+    a = (a[0], osluneni(a[0], a[1]), *a[2:])
     V = dum(a[1], a[2], a[0] in MODRE, len(a) > 3 and a[3])
     if V:                                                # žádná omítka neodráží víc než 76 %
         P = np.asarray(V[1], float)
@@ -459,7 +481,7 @@ def main():
     for (b, i), q in vystup("foto_barvy.pkl").items():
         foto[b][i] = q
     with Pool(2) as p:
-        for b, q in p.imap_unordered(jeden, [(b, d, foto.get(b)) for b, d in D.items()], chunksize=4):
+        for b, q in p.imap_unordered(jeden, [(b, d, foto.get(b), any(r.get("nove") for r in d.values())) for b, d in D.items()], chunksize=4):
             if q:
                 V[b] = q
                 n.append(len(q[1]))
