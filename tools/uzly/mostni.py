@@ -16,6 +16,7 @@ from shapely import STRtree
 from zdroje import MOSTNI, PRUCHOD, uroven
 
 SVETLOST = .9                                                # níž než tolik metrů pod mostem se povrch neřeší
+VYSOKO = 6.5                                             # od takové světlé výšky je mostovka estakáda a zem pod ní přirozená
 SKRYTE_HRANY = (71810, 81810, 21910, 71430, 60409, PRUCHOD, 91852)
 VAHA = {"stavba": .05, "dum": .05, "trat": 1.3, "zeleznice": 1.3, "vozovka": 1.15, "voda": 1.1, "chodnik": 1., "trava": .6, "les": .5, "zpevnena": .8}
 TVRDE = ("vozovka", "chodnik", "trat", "zeleznice", "voda", "zpevnena", "parkoviste")
@@ -292,12 +293,19 @@ def res(Z, m, ramena=(), ladeni=False):
         vysl.append((dr, p))
     vysl = proved_logiku(Z, m, D, V, O, vysl)
     out["prubeh"] = [z for z in (prubeh(Z, *k) for k in ust if k[0] in ("vozovka", "chodnik")) if z]
-    # pod širším mostem tráva neroste: svahy jsou vydlážděné, u úzkých lávek zůstává holá zem
+    # pod širším nízkým mostem tráva neroste: svahy jsou vydlážděné; pod vysokou estakádou a u úzkých lávek zůstává, co je kolem
     r = shapely.minimum_rotated_rectangle(R)
     a = min(np.hypot(*np.diff(np.array(r.exterior.coords)[:3], axis=0).T))
+    vysoko = volno(Z, m, D, VYSOKO, V)[0].buffer(1.5)
+    zem = collections.Counter()
+    for t, g in O:
+        if t in ("trava", "les", "pole"):
+            zem[t] += g.area
     for dr, p in vysl:
+        if dr == "zpevnena" and zem and p.intersection(vysoko).area > .5 * p.area and not any(shapely.intersection(p, g).area > .6 * p.area for _, g in pas):
+            dr = zem.most_common(1)[0][0]                    # bez cesty a bez dokladu je pod estakádou táž zem jako vedle ní
         if dr in ("trava", "les", "pole") and a > 4.5:
-            j = jen_plochy(p.intersection(R.buffer(-.9)))
+            j = jen_plochy(shapely.difference(p.intersection(R.buffer(-.9)), vysoko))
             if not j.is_empty and j.area > .8:
                 out["plochy"] += [("zpevnena", q) for q in shapely.get_parts(j)]
                 p = jen_plochy(shapely.difference(p, j))

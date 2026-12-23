@@ -63,4 +63,5 @@ def main():
     cv2.imwrite(sys.argv[1], np.vstack([np.hstack(V[i:i + s]) for i in range(0, len(V), s)]), [1, 86])
 
 
-main()
+if __name__ == "__main__":
+    main()

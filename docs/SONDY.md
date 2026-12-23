@@ -132,13 +132,19 @@ odrazivosti: kdyby byla ve stínu, musela by odrážet přes 80 % světla, a to 
 **Průčelí podle kontrastu** (`fasady_kontrast.py`): novostavba s bílou omítkou nemá panelový modul, který hledají první tři čtení. Okno je obdélník tmavší než 52 % místního jasu zdi,
 otvory leží nad sebou s krokem 2,5–4,2 m a sloupce musí být úplné. Díra ve snímku uprostřed zdi je hluboká řada lodžií; pás, kde je ve všech patrech něco jiného než zeď, jsou balkony.
 U paneláků se kontrastem nahrazuje jen zjevně špatné čtení, bledé závěsy by ubraly polovinu oken.
+Stěna o jediném patře (ustoupené patro, přístavek) nemá opakování, podle kterého by se dala ověřit: platí, když aspoň dvě okna mají stejnou horní hranu,
+nezačínají pod střechou a nekončí u země. Bez těch podmínek byla polovina nálezů stín u chodníku (43 stěn, po podmínkách 14).
+
+**Okno přes okno** (`rozvrh.py bez_prekryvu()`): dvě čtení téže stěny se nesmí jen sečíst. Větší okno zůstane, menší zmizí v patrech, kde se kryjí; dotyk do čtvrt metru se rozdělí.
+
+**Stěna jen z lodžií** nemá omítku k odečtení a kreslila se slepá (162 stěn, 12 600 m²). Dostane barvu zbytku domu (`barvy.py jeden()`).
 
 **Dvě stěny v jedné rovině** (`opora.py kryta()`): stěna doplněná z tvaru domu nesmí ležet přes přečtené průčelí. Čísla vad nedosahovala (okna v datech byla), ukázala ji až dvojice pohledů.
 
 **Zem pod holým stromem** (`hriste_povrch.py`): šedé větve a hlína mají v březnu barvu asfaltu. Co je na letním snímku zelené, není zpevněná plocha.
 
 **Příkop u zdi domu** (`teren_zdi.py`): výškopis se pod domem dopočítává mezi oběma stranami, a kde je jedna o patro výš, klesá trávník před zdí do jámy. Pás 6 m od zdi se zvedne
-na naměřený povrch (1 km zdí, 5 300 m², nejvíc o 5,5 m).
+na naměřený povrch. Když u zdi roste keř nebo stojí násep, rozhoduje povrch těsně u zdi a zem venku ve stejné výšce do 0,6 m (celkem 2,2 km zdí, 1,3 ha).
 
 **Kraj zpevněné plochy** (`ulice_vyska.py okraje()`): metrový rastr u zdi míchá ulici se zahradou a obrubník se vlní. Krajní dva metry a metr za obrubníkem proto pokračují
 v rovině vnitřku plochy; sonda auto hlídá odchylku nad 0,25 m.
@@ -199,6 +205,9 @@ dopravní hřiště, křižovatka u nové trati. Tam nepomůže pravidlo, plochy
 **Schodiště na rovině** v mapě znamená, že nahoře je lávka nebo dvůr na garáži, ne chybu mapy: převýšení se bere z naměřeného povrchu, dolní konec musí sedět na terénu.
 
 **Svislé značky** technická mapa nemá. `svisle.py` je umisťuje podle sítě ulic a zásad TP 65 (vpravo, půl metru od kraje, 2,25 m nad zemí). Je to odhad podle pravidel, ne zaměření.
+
+**Falešné poplachy, které zůstávají** (prohlédnuté na snímku, neopravovat): „chybějící schodiště“ u domů jsou většinou dva až čtyři stupně přímo u vchodu; „přechod bez zebry“
+je nátěr na hřišti, parkoviště obchodu nebo staveniště; „vchod bez cesty“ mimo sídliště je zahrada za plotem.
 
 ## Nálezy, které změnily generátor
 | Datum | Sonda | Nález | Příčina | Oprava |
@@ -278,3 +287,10 @@ dopravní hřiště, křižovatka u nové trati. Tam nepomůže pravidlo, plochy
 | 23. 12. 2026 | auto | 159 úseků, kde auto jede krajem haly nebo po trávě | osa z mapy vedle cesty, betonový dvůr veden jako stavba | `tools/uzly/jizdni.py`, `site.py okraje()` |
 | 23. 12. 2026 | auto, chodec | záhony a trávníky mezi stáním zalité asfaltem (1,1 ha) | holá hlína v dubnu má barvu asfaltu | `zelen_leto.py` |
 | 23. 12. 2026 | chodec | lesní cesty jako dva pásy vedle sebe, jeden z asfaltu | parcela z technické mapy a pěšina z OSM | `lesni_cesty.py` |
+| 23. 12. 2026 | dron | novostavby s bílou omítkou a černými okny jsou slepé | tři čtení hledají panelový modul | `fasady_kontrast.py` |
+| 23. 12. 2026 | dron | vínové domy svítí oranžově | tmavá stěna na slunci má stejný jas jako bílá ve stínu | `barvy.py osluneni()` |
+| 23. 12. 2026 | dron | domy na hlavním náměstí a 13 dalších s prázdným průčelím | přes přečtenou stěnu ležela prázdná kopie doplněná z tvaru domu | `opora.py kryta()` |
+| 23. 12. 2026 | dron | 162 stěn celých z lodžií bez jediného otvoru | neměly vlastní barvu a kreslení je přeskočilo | `barvy.py jeden()` |
+| 23. 12. 2026 | chodec | vchody pod zemí, trávník u zdi klesá do jámy | výškopis se pod domem dopočítává mezi oběma stranami | `teren_zdi.py` |
+| 23. 12. 2026 | chodec | dětské hřiště a louka pod stromy jako asfalt | šedé větve na jarním snímku | `hriste_povrch.py` podle léta |
+| 23. 12. 2026 | chodec | tři schodiště na svazích u domů chybějí | nezná je mapa, jen snímek | `schody_osm.py RUCNE` |

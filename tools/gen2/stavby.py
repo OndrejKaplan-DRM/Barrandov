@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from exp_povrch import sklad  # noqa: E402
 from plochy import cary  # noqa: E402
 from spolecne import OUT, X0, X1, Z0, Z1, uloz, vystup  # noqa: E402
-from stavby_mosty import MOSTOVKA, mosty  # noqa: E402
+from stavby_mosty import MOSTOVKA, estakady, mosty  # noqa: E402
 from stavby_stanice import konecna, lavka_pylon, mezikolejni, nastupiste, schody, stanice_kridla, stanice_nova, stanice_oblouk  # noqa: E402
 from stavby_trat import clony, koleje, troleje, tunel_osa, tunely, vlakove_koleje  # noqa: E402
 from stavby_zaklad import CEDULE, G, KOL, POCH, Trat, UZ, W, koruna, plot, prekazka, rovna_koruna, zabradli_trubky, zed, zem  # noqa: E402
@@ -278,6 +278,7 @@ def main():
     A, B = T.stops, T.stopsB
     print({k: (round(v), round(B.get(k, 0))) for k, v in A.items()})
     mosty()
+    estakady(T)
     # lávka přes Štěpařskou, lávka u stanice Chaplinovo náměstí, lávka přes K Barrandovu u Lidlu
     pr = np.concatenate([koleje(T), vlakove_koleje()])
     Tn = tunely(T)

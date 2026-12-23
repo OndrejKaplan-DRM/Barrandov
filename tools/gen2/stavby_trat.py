@@ -108,12 +108,44 @@ def vlakove_koleje():
     return pr
 
 
+SPOJKY = ((558.5, 582.),)                                # dvojitá kolejová spojka před zastávkou Holyně (snímek 5 cm)
+
+
+def kolejnice(S, n, volna=True):
+    """Dvě kolejnice podél osy S (temeno); volna = ve štěrku s viditelnou stojinou, jinak zapuštěná se žlábkem."""
+    for e in (.7535, -.7535):
+        G.b((150, 150, 150), "kov")
+        G.tazeni(S, n, [(e - .036, -.012), (e - .030, 0), (e + .030, 0), (e + .036, -.012)])
+        G.b((92, 70, 56), "hladka")
+        G.tazeni(S, n, [(e - .075, -.17), (e - .070, -.155), (e - .010, -.13), (e - .010, -.045), (e - .036, -.035), (e - .036, -.012)])
+        G.tazeni(S, n, [(e + .036, -.012), (e + .036, -.035), (e + .010, -.045), (e + .010, -.13), (e + .070, -.155), (e + .075, -.17)])
+        if not volna:
+            G.b((38, 36, 34), "hladka")
+            g = -1 if e > 0 else 1
+            a, b = sorted((e + g * .036, e + g * .085))
+            G.tazeni(S, n, [(a, -.004), (b, -.004)])
+
+
+def spojky(T):
+    """Kolejové spojky mezi oběma kolejemi: dvě křížící se S-křivky."""
+    for s0, s1 in SPOJKY:
+        s = np.arange(s0, s1 + .1, .75)
+        u = (s - s0) / (s1 - s0)
+        f = u * u * (3 - 2 * u)
+        for g in (f, 1 - f):
+            S = T.bod(s, np.interp(s, T.s, T.eb) * g, -.004)
+            t = np.gradient(S[:, [0, 2]], axis=0)
+            t /= np.linalg.norm(t, axis=1, keepdims=True)
+            kolejnice(S, np.c_[-t[:, 1], t[:, 0]])
+
+
 def koleje(T):
     """Kolejnice a pražce pro všechny koleje; pražce jen ve štěrku a na mostech."""
     with zblizka():
         from koleje import typ_v
         A = T.o["A"]
         ta = cKDTree(A["P"])
+        spojky(T)
         hot = None
         PR = []
         for k in ("A", "B", "LS", "LB"):
@@ -129,21 +161,10 @@ def koleje(T):
             pov = np.array(["sterk" if tt != "." else typ_v(v, k) for tt, v in zip(typ, s)])
             S = np.c_[P[:, 0], y, P[:, 1]]
             ote = np.isin(pov, ["sterk"])
-            for e in (.7535, -.7535):
-                for od, do, st in useky(ote):
-                    do = min(do + 1, len(s))
-                    if do - od < 2:
-                        continue
-                    G.b((150, 150, 150), "kov")
-                    G.tazeni(S[od:do], n[od:do], [(e - .036, -.012), (e - .030, 0), (e + .030, 0), (e + .036, -.012)])
-                    G.b((92, 70, 56), "hladka")
-                    G.tazeni(S[od:do], n[od:do], [(e - .075, -.17), (e - .070, -.155), (e - .010, -.13), (e - .010, -.045), (e - .036, -.035), (e - .036, -.012)])
-                    G.tazeni(S[od:do], n[od:do], [(e + .036, -.012), (e + .036, -.035), (e + .010, -.045), (e + .010, -.13), (e + .070, -.155), (e + .075, -.17)])
-                    if not st:                               # žlábek v zapuštěné koleji
-                        G.b((38, 36, 34), "hladka")
-                        g = -1 if e > 0 else 1
-                        a, b = sorted((e + g * .036, e + g * .085))
-                        G.tazeni(S[od:do], n[od:do], [(a, -.004), (b, -.004)])
+            for od, do, st in useky(ote):
+                do = min(do + 1, len(s))
+                if do - od > 1:
+                    kolejnice(S[od:do], n[od:do], st)
             # pražce
             ss = np.arange(.3, o["s"][-1] - .3, .61)
             i = np.clip(np.round(ss).astype(int), 0, len(s) - 1)
@@ -154,6 +175,18 @@ def koleje(T):
             X = np.c_[np.interp(ss, s, P[:, 0]), np.interp(ss, s, y), np.interp(ss, s, P[:, 1]), np.arctan2(n[i, 0], n[i, 1])]
             PR.append(X[ok])
         return np.concatenate(PR)
+
+
+# Oblouky na estakádách do Hlubočep, které zaměření nemá: staničení odečtené z narovnaného snímku 10 cm (jaro i léto), záporné = dvojitý příhradový
+OBLOUKY = (3758.8, 3807.7, 3851.6, 3895.3, 3941.8, -3986.5, 4032.6, -4076.8, 4164.9, 4208.9, 4257., 4305.7, 4354.3, 4403.1, 4450.3, 4499.4, 4542.9, 4585.1, 4626., -4669.5, 4709.3)
+
+
+# Stožáry na trati z roku 2025 (Sídliště Barrandov – Slivenec), odečtené z narovnaného snímku 5 cm: staničení, vzdálenost od středu mezi kolejemi (vpravo kladná)
+STOZARY = ((128.7, 4.4), (160.1, 4.6), (192.9, 4.6), (226.1, 4.5), (259., 4.6), (291.9, 4.8), (319.7, 4.8), (347.3, 4.4), (374.2, 6.2), (404., 6.2), (425.2, 6.2), (452.3, 5.3),
+           (486.8, 5.), (520.8, 4.5), (550., 6.3), (550., -4.3), (579.8, 6.3), (606.5, -6.2), (636.5, -5.9), (636.5, 6.3), (661.4, -4.7), (685.1, -4.8), (716.5, -4.8), (743.9, -4.8),
+           (743.9, 4.3), (774.4, -4.8), (774.4, 4.3), (802.4, -4.8), (832., -4.8), (861.5, -4.8), (891., -4.7), (920.6, -4.7), (949.9, -4.9), (949.9, 4.4), (979.8, -4.8), (979.8, 4.6),
+           (1006.2, -5.2), (1006.2, 5.8), (1035.3, -6.5), (1062.3, -6.7), (1091.8, 3.8), (1111., -5.7), (1131.6, -5.7), (1152.1, -5.7), (1175.3, -5.2), (1174.8, 5.), (1198.2, -5.2),
+           (1227.8, -5.), (1257.8, -5.2), (1287.9, -5.2), (1318.1, -5.3), (1349., -5.3), (1349., 3.9), (1378.6, -5.3), (1378.6, 4.3), (1411.4, -5.3), (1411.4, 4.), (1443.9, -5.5), (1443.9, 4.1), (1461.4, 4.5))
 
 
 def troleje(T, Tn):
@@ -169,6 +202,18 @@ def troleje(T, Tn):
                 eb = float(np.interp(s, T.s, T.eb))
                 if d < 11 and eb - 8.5 < e < 8.5:
                     S.append((s, e, p[0], p[1], k == 26015))
+    S = [q for q in S if min(abs(abs(v) - q[0]) for v in OBLOUKY) > 5]
+    for v in OBLOUKY:
+        for ds in (-.42, .42) if v < 0 else (0.,):
+            for e in (-6.35, 6.35):
+                e += float(np.interp(abs(v), T.s, T.eb)) / 2
+                p = T.bod(abs(v) + ds, e)
+                S.append((abs(v) + ds, e, p[0], p[2], True))
+    S = [q for q in S if min(np.hypot(v - q[0], e + np.interp(v, T.s, T.eb) / 2 - q[1]) for v, e in STOZARY) > 3]
+    for v, e in STOZARY:
+        e += float(np.interp(v, T.s, T.eb)) / 2
+        p = T.bod(v, e)
+        S.append((v, e, p[0], p[2], True))
     S = np.array(sorted(S))
     print("trakčních stožárů u trati", len(S))
     pouz = np.zeros(len(S), bool)
@@ -182,7 +227,7 @@ def troleje(T, Tn):
             pouz[i] = True
             continue
         j = [j for j in range(len(S)) if j != i and not pouz[j] and abs(S[j, 0] - S[i, 0]) < 3.2 and (S[j, 1] - eb / 2) * (S[i, 1] - eb / 2) < 0 and 6 < abs(S[j, 1] - S[i, 1]) < 17] if ven else []
-        if j and S[i, 0] > 1430:
+        if j and S[i, 0] > 1500:
             j = j[0]
             pouz[i] = pouz[j] = True
             obl.append((S[i], S[j]))
@@ -191,6 +236,7 @@ def troleje(T, Tn):
             if S[i, 4]:
                 stoz.append(S[i])
     sed = (134, 138, 142)
+    par = None
     for a, b in obl:
         a, b = (a, b) if a[1] < b[1] else (b, a)
         p, q = np.array([a[2], a[3]]), np.array([b[2], b[3]])
@@ -208,6 +254,10 @@ def troleje(T, Tn):
         if dy > 0:
             P = np.vstack([[P[0, 0], y - .5, P[0, 2]], P, [P[-1, 0], y - .5, P[-1, 2]]])
         G.b(sed, "kov").trubka(P, .115, 10)
+        if par is not None and abs(a[0] - par[0]) < 1.2 and len(P) == len(par[1]):       # příčky dvojitého oblouku
+            for u in range(1, len(P) - 1, 3):
+                G.trubka([par[1][u], P[u]], .05, 6)
+        par = a[0], P
         for u in (p, q):
             G.b((150, 147, 140), "beton").kvadr([u[0], y - .4, u[1]], ex, .5, .55, .5)
         # svítidlo ve vrcholu a příčné lano
@@ -220,6 +270,8 @@ def troleje(T, Tn):
         v = 7.6
         G.b((112, 116, 118) if s > 1430 else (84, 90, 96), "kov").trubka([[x, y - .4, z], [x, y + v * .5, z], [x, y + v, z]], .11, 9)
         cile = [0., eb] if eb - 1 < e < 1 else ([0., eb] if e > 0 else [eb, 0.])
+        if any(abs(q[0] - s) < 1.5 and (q[1] - eb / 2) * (e - eb / 2) < 0 for q in stoz):      # stožár na každé straně: každý drží svou kolej
+            cile = cile[:1]
         G.b((96, 100, 104), "kov")
         for c in cile[:2]:
             if abs(c - e) > 9.5:
@@ -227,7 +279,7 @@ def troleje(T, Tn):
             q = T.bod(s, c + np.sign(e - c) * .0, 6.15)
             G.trubka([[x, y + 6.7, z], q], .03, 6)
             G.trubka([[x, y + v - .1, z], (np.array([x, y + 6.7, z]) + q * 2) / 3 + [0, .02, 0]], .012, 4)
-    podpory = [(a[2:4] + b[2:4]) / 2 for a, b in obl] + [q[2:4] for q in stoz]
+    podpory = [(a[2:4] + b[2:4]) / 2 for i, (a, b) in enumerate(obl) if not i or abs(a[0] - obl[i - 1][0][0]) > 1.2] + [q[2:4] for q in stoz]
     draty = trolejove_vedeni.postav(G, T, np.array(podpory, float))
     uloz("troleje.pkl", dict(draty=draty, stozary=[tuple(map(float, u[2:4])) for a, b in obl for u in (a, b)] + [tuple(map(float, q[2:4])) for q in stoz]))
     print("oblouků", len(obl), "stožárů", len(stoz))

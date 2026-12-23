@@ -5,6 +5,7 @@ from collections import defaultdict
 import numpy as np
 import shapely
 import shapely.ops
+from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Polygon
 from shapely import STRtree
 
@@ -13,6 +14,9 @@ from stavby_zaklad import G, plot, pochozi, useky, zblizka, zed, zem
 
 # --- mosty ---------------------------------------------------------------------------
 MOSTY_PESI = {1000163, 1000172, 1000175, 1000170, 1000131}
+LAVKY = {1000163: ((166, 188, 178), (208, 206, 198)), 1000175: ((178, 86, 64), (188, 112, 90))}      # barva zábradlí a římsy podle snímku 5 cm
+TRAMVAJ = (1000174, 1000198)                             # estakády tramvaje do Hlubočep
+ZLAB, SLUZEBNI = 3.7, -.42                               # zídka žlabu od osy trati, služební chodník proti temeni kolejnice
 
 
 
@@ -60,7 +64,7 @@ def mosty():
                     if vrch:
                         MOSTOVKA.append((k, pl, f))
                         pochozi(pl, f)
-                        G.b((150, 146, 138) if pesi else (118, 116, 112), "dlazba" if pesi else "sterk" if k in kolej else "asfalt").deska(pl, lambda x, z, f=f: f(x, z) + .02)
+                        G.b((150, 146, 138) if pesi else (118, 116, 112), "sterk" if k in kolej else "asfalt").deska(pl, lambda x, z, f=f: f(x, z) + .02)
                     G.b((158, 155, 148), "beton")
                     a_ = shapely.get_parts(shapely.constrained_delaunay_triangles(pl))
                     t_ = shapely.get_coordinates(a_).reshape(-1, 4, 2)[:, :3]
@@ -100,6 +104,8 @@ def zabradli_mostu(k, V):
         j = st.nearest(shapely.points(x, z))
         return np.array([V[a][2](u, w) for a, u, w in zip(np.atleast_1d(j), np.atleast_1d(x), np.atleast_1d(z))])
     pesi = k in MOSTY_PESI
+    if k in TRAMVAJ:
+        return                                           # kraj má podle skutečnosti (estakady)
     if not pesi:
         silnice_na_moste(V, vy)
     for g in shapely.get_parts(U):
@@ -115,12 +121,10 @@ def zabradli_mostu(k, V):
             for a, b, v in useky(volno):
                 if not v or b - a < 2:
                     continue
-                Q = c[a:b + 1] - np.r_[n[a:b], n[b - 1:b]] * (.10 if pesi else .16)
-                if k == 1000198:                         # hlubočepský most: betonový parapet s červeným madlem
+                Q = c[a:b + 1] - np.r_[n[a:b], n[b - 1:b]] * (.2 if k in LAVKY else .10 if pesi else .16)
+                if k in LAVKY:                           # široká betonová římsa, zábradlí stojí na ní
                     Y = vy(*Q.T)
-                    zed(Q, Y - .1, Y + .92, .22, (196, 192, 182), "beton", rimsa=True)
-                    G.b((168, 40, 34), "kov").trubka(np.c_[Q[:, 0], Y + 1.18, Q[:, 1]], .035, 7)
-                    continue
+                    zed(Q, Y - .3, Y + .1, .36, LAVKY[k][1], "beton", rimsa=False)
                 with zblizka():
                     if k == 1000170:                     # zakřivená lávka: bílé ohnuté sloupky a vodorovné trubky
                         l = LineString(Q)
@@ -132,9 +136,43 @@ def zabradli_mostu(k, V):
                         for hh, rr in ((1.16, .035), (.95, .014), (.74, .014), (.53, .014), (.32, .014), (.12, .014)):
                             G.trubka(np.c_[R[:, 0], Y + hh, R[:, 1]], rr, 6)
                     else:
-                        plot(Q, 1.1, "tyce", (128, 140, 148) if pesi else (112, 124, 134), y=lambda x, z: vy(x, z))
+                        ba = LAVKY[k][0] if k in LAVKY else (128, 140, 148) if pesi else (112, 124, 134)
+                        plot(Q, 1.1, "tyce", ba, y=lambda x, z: vy(x, z))
                         Y = vy(*Q.T)
-                        G.b((136, 146, 152), "kov").trubka(np.c_[Q[:, 0], Y + 1.12, Q[:, 1]], .035, 7)
+                        G.b(ba if k in LAVKY else (136, 146, 152), "kov").trubka(np.c_[Q[:, 0], Y + 1.12, Q[:, 1]], .035, 7)
+
+
+def estakady(T):
+    """Vršek tramvajových estakád podle narovnaného snímku 10 cm a naměřeného povrchu: štěrkové lože ve žlabu mezi zídkami,
+    po stranách služební chodníky z betonu, na krajích nízká římsa a červené zábradlí. Mostovka 3D modelu je jen spodní deska."""
+    strom = cKDTree(T.P)
+    osa = T.bod(T.s, T.eb / 2)
+    for k in TRAMVAJ:
+        V = [q for q in MOSTOVKA if q[0] == k]
+        U = shapely.union_all([p.buffer(.03) for _, p, _ in V]).buffer(-.03)
+        for a, b, je in useky(shapely.contains_xy(U, osa[:, 0], osa[:, 2])):
+            if not je or b - a < 20:
+                continue
+            i = np.unique(np.r_[np.arange(a, b, 4), b - 1])
+            S, N = osa[i], T.n[i]
+            G.b((110, 103, 95), "sterk").tazeni(S, N, [(-ZLAB, -.2), (ZLAB, -.2)])
+            f = lambda x, z, h=SLUZEBNI: T.y[strom.query(np.c_[x, z])[1]] + h
+            for st in (-1, 1):
+                p = S[:, [0, 2]]
+                w = np.array([shapely.intersection(LineString([q, q + n * st * 11]), U).length for q, n in zip(p, N)])
+                w = np.median(np.stack([np.r_[w[0], w[:-1]], w, np.r_[w[1:], w[-1]]]), 0).clip(5.2, 7.6)
+                bod = lambda e, h: np.c_[p[:, 0] + N[:, 0] * e, S[:, 1] + h, p[:, 1] + N[:, 1] * e]
+                u, v = bod(np.full(len(p), st * (ZLAB + .08)), SLUZEBNI), bod(st * (w - .1), SLUZEBNI)
+                l, r = (u, v) if st > 0 else (v, u)
+                G.b((184, 178, 166), "beton").ctyrky(l[:-1], r[:-1], r[1:], l[1:])
+                pochozi(Polygon(np.r_[u, v[::-1]][:, [0, 2]]).buffer(0), f)
+                z = bod(np.full(len(p), st * ZLAB), 0)[:, [0, 2]]
+                zed(z, S[:, 1] - .8, S[:, 1] + .12, .2, (214, 211, 203), "beton", rimsa=False)
+                kr = bod(st * (w - .14), 0)[:, [0, 2]]
+                zed(kr, S[:, 1] - 1., S[:, 1] + SLUZEBNI + .13, .28, (190, 186, 176), "beton", rimsa=False)
+                plot(kr, 1.12, "tyce", (178, 62, 54), y=lambda x, z: f(x, z, SLUZEBNI + .12))
+                G.b((172, 50, 44), "kov").trubka(np.c_[kr[:, 0], S[:, 1] + SLUZEBNI + 1.25, kr[:, 1]], .035, 7)
+            print("estakáda", k, "délka %.0f m" % (b - a), "šířka %.1f m" % (2 * w.mean()))
 
 
 def pasy_na_moste(U):
