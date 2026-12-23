@@ -5,6 +5,7 @@ nebo hnědá plocha ve výšce země (aspoň 8 m² a metr široká); koruny stro
 dvěma ostrůvky je dlážděný průchod pro chodce.
 Když je hnědá celá cesta, není to ostrůvek, ale cesta bez asfaltu.
 """
+import os
 import sys
 
 import cv2
@@ -14,7 +15,7 @@ from shapely import STRtree
 from shapely.geometry import Polygon
 
 import znaceni5 as Z5
-from spolecne import DATA, X0, Z0, Z1, uloz, vystup
+from spolecne import DATA, OUT, X0, Z0, Z1, uloz, vystup
 
 K, D = .2, 1024
 SILNICE = ("vozovka", "parkoviste")
@@ -143,14 +144,58 @@ RUCNE = [("zpevnena", (-769, 413), [(-1.4, -4.4), (1.1, -4.4), (1.1, -1.9), (-1.
          ("zpevnena", (-725, 664), [(.4, 1.5), (2.3, 1.7), (2.5, 2.7), (.6, 3.)])]
 
 
+# Ostrůvky a záhony, které technická mapa zná, ale třídění podle barvy je zalilo asfaltem (hlína v dubnu je šedohnědá jako vozovka).
+# Trávníky do 90 m2 obklopené parkovištěm nebo ulicí jsou podle snímku skutečné (47 z 53), takže se vracejí všechny kromě vyjmenovaných.
+NEVRACET = ((294, -370), (296, -368), (303, -376), (191, -458))           # stojí na nich kontejnery, asfaltový dvůr
+VRATIT = (("zpevnena", 401, -89), ("zpevnena", 419, -66), ("zpevnena", -1595, 938), ("zpevnena", -1578, 955), ("zpevnena", -1570, 948), ("zpevnena", -1586, 930),
+          ("zpevnena", -690, 670), ("zpevnena", -708, 672), ("trava", 975, 254), ("trava", 685, 153), ("trava", 1178, -525))    # stojí na nich semafor nebo lampa, je vidět obrubník
+
+
+def zpet(S):
+    """Prvky technické mapy, které se mají do vozovky vrátit: [(druh, Polygon)]."""
+    T = [t for t in vystup("plochy_tm.pkl") if t[2].area < 420]
+    G = np.array([t[2] for t in T], object)
+    P = np.array([s[2] for s in S if s[0] in SILNICE], object)
+    t = STRtree(P)
+    o = []
+    for (d, _, g, *_), a in zip(T, shapely.area(G)):
+        c = g.representative_point()
+        jm = next((k for k, x, z in VRATIT if np.hypot(g.centroid.x - x, g.centroid.y - z) < 4), None)
+        if jm is None and (d != "trava" or not 1.2 < a < 90 or any(abs(c.x - x) < 2 and abs(c.y - z) < 2 for x, z in NEVRACET)):
+            continue
+        i = t.query(g, predicate="intersects")
+        if len(i) and shapely.area(shapely.intersection(P[i], g)).sum() > .6 * a:
+            o.append((jm or "trava", g))
+    return o
+
+
 def rucne():
     return [(d, shapely.Polygon(np.array(c, float) + s).buffer(-.3).buffer(.3, quad_segs=4)) for d, s, c in RUCNE]
 
 
+def dorovnej(S):
+    """Kraj vozovky aspoň za bílou čáru (bile_kraje.py): proužky trávy, které na ní leží, jsou asfalt."""
+    K = np.array(vystup("kraje.pkl") if os.path.exists(OUT + "kraje.pkl") else [], object)
+    if not len(K):
+        return S
+    t, o = STRtree(K), []
+    for d, k, p in S:
+        j = t.query(p, predicate="intersects") if d in ("trava", "pole") else ()
+        if not len(j):
+            o.append((d, k, p))
+            continue
+        X = shapely.union_all(K[j])
+        o += [(d, k, x) for x in shapely.get_parts(shapely.difference(p, X, grid_size=.005)) if x.geom_type == "Polygon" and x.area > .3]
+        o += [("vozovka", 701, x) for x in shapely.get_parts(shapely.intersection(p, X, grid_size=.005)) if x.geom_type == "Polygon" and x.area > .02]
+    return o
+
+
 def pridej(S):
     """Vloží ostrůvky a průchody do vozovky v pohledu shora; cesty bez asfaltu dostanou kód hliněné pěšiny."""
+    S = dorovnej(S)
     O = vystup("ostrovy.pkl")
-    R = rucne()
+    R = rucne() + zpet(S)
+    print("ostrůvků a záhonů z technické mapy vráceno", len(R) - len(RUCNE), "%.0f m2" % sum(g.area for _, g in R))
     volne = shapely.union_all([g for _, g in R]).buffer(.3)
     vse = [(k, g) for k, g in O["ostrovy"] if not g.intersects(volne)] + R
     P = np.array([g for _, g in vse], object)

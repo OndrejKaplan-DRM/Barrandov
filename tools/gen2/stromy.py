@@ -20,9 +20,33 @@ AX, AZ = -2304., -1792.
 LANA = [(449., -112., 14.)]                              # pylon a závěsy lávky: ve výškovém modelu vypadají jako koruna
 
 
+# mladé stromy v dlážděných kruzích, mřížích a záhonech parkovišť: korunu bez listí výškový model nevidí, na snímku 5 cm je i se stínem
+MLADE = ((-1051, 269), (-1062.7, 278.5), (-1073.3, 289.3), (-1090.7, 321.5), (-1088.5, 339), (-1022.6, 332.9), (-1015.5, 338.4), (-1021.8, 339.2), (-1020.8, 345.3),
+         (-1013.7, 350.7), (-1020, 351.5), (-871.9, 586.6), (-676.5, 270.7), (-671, 302.3), (-653.1, 329.5), (-647.6, 277.9), (-628.7, 287.2), (-634.5, 287.9),
+         (-640.3, 288.7), (-612.4, 310.6), (-621.6, 316.6), (-627.4, 317.4), (-633.4, 318.1), (-639.3, 318.9), (-645.3, 319.7), (-610.6, 323.8), (-616.8, 324.6),
+         (-622.8, 325.5), (-107.4, 2.8), (410.9, 26.5), (433.2, 37.2), (404.1, 41), (433.7, 54.9), (397.1, 55.8), (426.1, 57.6), (417, 60.8), (409.4, 63.5), (439.4, 70.8),
+         (431.8, 73.5), (422.7, 76.7), (417.6, 78.5), (410, 81.2), (481.6, 19.8), (472.6, 23.1), (465, 25.9), (456, 29))
+# záhony osázené nízkými keři: body, ve kterých leží
+ZAHONY = ((-1193, 345.8), (-1167.5, 365.8), (-1171.6, 615), (-871.9, 586.6), (-797.4, 613.2), (-807.4, 614.4), (-817.3, 615.7), (-827.2, 617), (-803.5, 625), (-815.9, 626.6),
+          (-828.3, 628.3), (-332.8, -486.2), (-237.6, -4.9), (-179.4, 97.4), (-114.1, 365.1), (-107.6, 377.5), (195.3, 86.2), (410.9, 26.5), (404.1, 41), (397.1, 55.8),
+          (423.5, 25), (453, 12), (1168.6, 987.5))
 KERE_RUCNE = ((-1033.2, 492.8, 2.2), (-1033, 495.6, 1.1), (-1040, 497.8, 1.9), (-1039.7, 500.4, 1.), (-1030.4, 497.4, 1.3), (-1031.9, 501.8, 1.2), (-1037.2, 507.6, 1.),
               (-1040, 509.6, 1.4), (-1027.9, 509, 1.2), (-1036, 510.8, 1.5), (-1033.5, 514.4, 1.1), (-1030, 512.4, 1.6), (-1030.6, 516, 1.), (-1035.8, 513.2, 1.3),
               (-1029.6, 493.8, 1.), (-1038.6, 494.6, 1.2))
+
+
+def zahony(rng):
+    """Keře v osázených záhonech po 0,9 m: [(x, z, výška)]."""
+    P = np.array([q for d, _, q in vystup("plochy.pkl") if d == "trava" and q.area < 60], object)
+    t, o = shapely.STRtree(P), []
+    for b in ZAHONY:
+        for i in t.query(shapely.Point(b), predicate="intersects"):
+            q = P[i].buffer(-.35)
+            x0, z0, x1, z1 = P[i].bounds
+            X = np.stack(np.meshgrid(np.arange(x0, x1, .9), np.arange(z0, z1, .9)), -1).reshape(-1, 2)
+            X += rng.uniform(-.2, .2, X.shape)
+            o += [(x, z, rng.uniform(.45, .85)) for x, z in X[shapely.contains_xy(q, X[:, 0], X[:, 1])]]
+    return o
 
 
 def dal(maska):
@@ -171,7 +195,11 @@ def main():
     x, z, v, r, les_, i, j = (q[~ny] for q in (x, z, v, r, les[j, i], i, j))
     del kdo, ok
     x, z, v, r, pevny, st = kmeny(x, z, v, r, C)
-    print("kmeny ze zaměření:", st)
+    t, g = cKDTree(np.c_[x, z]), np.random.default_rng(8)
+    mlade = np.array([q for q in MLADE if t.query(q)[0] > 1.6])
+    k = len(mlade)
+    x, z, v, r, pevny = (np.r_[a, b] for a, b in ((x, mlade[:, 0]), (z, mlade[:, 1]), (v, 4.3 + g.random(k)), (r, 1.35 + .3 * g.random(k)), (pevny, np.ones(k, bool))))
+    print("kmeny ze zaměření:", st, "mladých v záhonech", k)
     uloz_json("stromy_rok.json", st)
     i, j = np.clip(((x - X0) * 2).astype(int), 0, w - 1), np.clip(((z - Z0) * 2).astype(int), 0, h - 1)
     # kmen nestojí na vozovce, v domě ani uprostřed cesty: posunout do nejbližší zeleně (do 3,5 m); zaměřené kmeny zůstávají
@@ -207,6 +235,9 @@ def main():
             jas = q.mean(1)
             con[s] = (G_ > R_c * 1.03) & (jas < 88) & (jas > 22) & (G_ > B_ * 1.02) & (v[s] / np.maximum(r[s], .5) > 2.1)
             zel[s] = np.clip((G_ - R_c) / (jas + 8) * 3 + .4, 0, 1)
+    # jehličnan má větve až k zemi: u cesty a u zdi je koruna jen tak široká, kolik je místa
+    dc = dal(np.isin(tr, [T[k] for k in ("vozovka", "chodnik", "parkoviste", "trat", "dum")]) | osy_cest(h, w))[j, i] / 2
+    r = np.where(con, np.minimum(r, np.maximum(dc + .25, .8)), r)
     print("stromů", len(x), "v lese", int(les_.sum()), "jehličnanů", int(con.sum()), "výška med %.1f, koruna %.1f m" % (np.median(v), np.median(r)))
     # rozdělení: v obci a kolem cest jednotlivě, hluboký les a krajina do dávek
     cesty = np.isin(tr, [T["vozovka"], T["chodnik"], T["parkoviste"], T["trat"], T["dum"]])
@@ -259,8 +290,9 @@ def main():
     s = (dcc < 26) & (dcc > np.maximum(.25, .4 * kv)) & (rng.random(len(kx)) < np.where(dcc < 9, .75, .35))    # koruna keře nesahá přes chodník
     b = np.zeros(int(s.sum()), dtype=[("x", "<i2"), ("n", "<i2"), ("h", "u1"), ("t", "u1")])
     b["x"], b["n"], b["h"], b["t"] = np.round(kx[s] * 10), np.round(-kz[s] * 10), np.clip(np.round(kv[s] * 100), 50, 255), rng.integers(0, 256, int(s.sum()))
-    r = np.zeros(len(KERE_RUCNE), b.dtype)               # keře, které měření nevidí: skalka s jezírky ve vnitrobloku
-    for q, (x_, z_, v_) in zip(r, KERE_RUCNE):
+    rk = [*KERE_RUCNE, *zahony(rng)]                       # keře, které měření nevidí: skalka s jezírky ve vnitrobloku a osázené záhony
+    r = np.zeros(len(rk), b.dtype)
+    for q, (x_, z_, v_) in zip(r, rk):
         q["x"], q["n"], q["h"], q["t"] = round(x_ * 10), round(-z_ * 10), min(255, round(v_ * 100)), rng.integers(0, 256)
     b = np.concatenate([b, r])
     b.tofile(W + "kere.bin")

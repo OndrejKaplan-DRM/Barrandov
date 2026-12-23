@@ -61,7 +61,7 @@
    "pravidlo": "nejbližší značka v mapě 4 m, zaměřený označník 6 m"
   },
   "kolej mimo těleso": {
-   "hodnota": 0.028,
+   "hodnota": 0.042,
    "jednotka": " %",
    "pravidlo": "0"
   },
@@ -91,7 +91,7 @@
    "pravidlo": "12 podpor; obvykle do 60 m"
   },
   "kolej víc než 1 m od měřeného povrchu": {
-   "hodnota": 568.0,
+   "hodnota": 234.0,
    "jednotka": "m",
    "pravidlo": ""
   }
@@ -101,12 +101,16 @@
    2,
    1
   ],
+  "strom v průjezdném průřezu": [
+   1,
+   0
+  ],
   "křížení bez pevného povrchu": [
    1,
    0
   ],
   "kolej mimo dnešní terén": [
-   8,
+   3,
    1
   ]
  }

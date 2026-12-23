@@ -16,7 +16,6 @@ from spolecne import DATA, OUT, X0, Z0, Z1, uloz, vystup
 
 DRUHY = ("chodnik", "zpevnena", "parkoviste")
 DL = ("asfalt", "svetla", "ruzova", "cervena")               # pořadí tříd; 0 v rastru = bez dokladu
-MATERIAL = {"svetla": "svetla", "ruzova": "ruzova", "cervena": "cervena"}
 K = .2                                                       # m na bod
 D = 1024                                                     # bodů na dílek (4096 bodů snímku)
 
@@ -56,8 +55,23 @@ def rastr():
     return R, (Z5.X05 + i0 * 204.8, Z5.Z05 + j0 * 204.8)
 
 
-def plochy(R, roh, p):
-    """Rozdělí jednu zpevněnou plochu na kusy dlažby; asfalt a místa bez dokladu se nevrací."""
+def bez_aut(R, roh):
+    """Střechy zaparkovaných aut a jejich stíny jsou hladké a šedé jako asfalt: pod nimi doklad není."""
+    from auta0 import TYP
+    A = np.fromfile(OUT + "auta0.bin", TYP)
+    x, z, a, q = A["x"] / 10., -A["n"] / 10., A["a"] / 255 * 2 * np.pi, A["l"] / 40. + .25
+    u = np.array([[1, 1], [1, -1], [-1, -1], [-1, 1]])
+    R = np.array(R)
+    for sx, sz in ((0, 0), (-.1, -.6), (-.2, -1.2)):         # stín na snímku padá k severu
+        P = np.stack([x[:, None] + np.cos(a)[:, None] * q[:, None] * u[:, 0] + np.sin(a)[:, None] * 1.15 * u[:, 1] + sx,
+                      z[:, None] - np.sin(a)[:, None] * q[:, None] * u[:, 0] + np.cos(a)[:, None] * 1.15 * u[:, 1] + sz], -1)
+        for p in np.round((P - roh) / K * 16 - 8).astype(np.int32):
+            cv2.fillConvexPoly(R, p, 0, 8, 4)
+    return R
+
+
+def plochy(R, roh, p, druh="chodnik"):
+    """Rozdělí jednu zpevněnou plochu na kusy dlažby; vrací i jednotný asfalt, místa bez dokladu ne."""
     b = p.bounds
     u0, v0 = max(int((b[0] - roh[0]) / K) - 2, 0), max(int((b[1] - roh[1]) / K) - 2, 0)
     u1, v1 = min(int((b[2] - roh[0]) / K) + 3, R.shape[1]), min(int((b[3] - roh[1]) / K) + 3, R.shape[0])
@@ -72,8 +86,14 @@ def plochy(R, roh, p):
     if n < 12:
         return []
     k = int(h.argmax())
+    if druh == "parkoviste":                                 # řada stání je celá z jednoho materiálu; asfalt navyšují neodečtená auta
+        c, s_ = (h[2] + h[3]) / n, h[1] / n
+        if c > (.25 if s_ < .1 else .42) and c > s_:
+            return [("cervena" if h[3] > h[2] else "ruzova", p)]
+        if p.area < 900:
+            return [("svetla", p)] if s_ > .5 else []
     if h[k] > .70 * n or p.area < 30:                        # jednotná plocha: hranice je hrana z mapy
-        return [(DL[k], p)] if k else []
+        return [(DL[k], p)] if k or n > .35 * (m > 0).sum() else []
     # smíšená: neznámé body převezmou nejbližší známou třídu, pak vyhladit a rozdělit
     d, l = cv2.distanceTransformWithLabels((r == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
     t = np.zeros(l.max() + 1, np.uint8)
@@ -103,19 +123,29 @@ def main():
     else:
         R, roh = rastr()
         np.save(OUT + "dlazba_rastr.npy", R)
+    R = bez_aut(R, roh)
     S = [s for s in vystup("plochy.pkl") if s[0] in DRUHY and s[2].bounds[0] < 1240 and s[2].area > 2.5]
     out, c = [], {}
     for d, kod, p in S:
-        for k, q in plochy(R, roh, p):
-            out.append((MATERIAL[k], q))
+        for k, q in plochy(R, roh, p, d):
+            out.append((k, q))
             c[d, k] = c.get((d, k), 0) + q.area
     uloz("dlazba.pkl", out)
     print("zpevněných ploch", len(S), "%.1f ha" % (sum(s[2].area for s in S) / 1e4), "dlažba", {"%s/%s" % k: round(v) for k, v in sorted(c.items(), key=lambda q: -q[1])})
 
 
+def asfaltove():
+    """Zpevněné plochy, které jsou na snímku skoro celé šedé jako vozovka: středy, podle kterých je pozná povrchy.py."""
+    return {klic(p) for k, p in vystup("dlazba.pkl") if k == "asfalt"}
+
+
+def klic(p):
+    return round(p.centroid.x, 1), round(p.centroid.y, 1), round(p.area)
+
+
 def pouzij(tri, M):
     """Trojice (druh, materiál, plocha) z povrchy.py: zpevněné plochy dostanou dlažbu ze snímku; mlatové cesty a kostky zůstávají."""
-    B = vystup("dlazba.pkl")
+    B = [b for b in vystup("dlazba.pkl") if b[0] != "asfalt"]
     P, C = np.array([p for _, p in B], object), [M[k] for k, _ in B]
     t = STRtree(P)
     o = []

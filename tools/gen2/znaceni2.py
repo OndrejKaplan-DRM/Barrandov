@@ -3,6 +3,7 @@
 Vstup znaceni5_surove.pkl (snímek 5 cm z března 2025, potvrzení ze snímku 10 cm z června 2024), v kulisách mimo jeho dosah znaceni_surove.pkl.
 Výstup znaceni.pkl [(barva, polygon)], prechody.pkl, cary.pkl [(křivka, šířka, barva, vzor)].
 """
+import collections
 import sys
 
 import numpy as np
@@ -13,6 +14,7 @@ from shapely.geometry import LineString, Polygon, box
 sys.path.insert(0, "/home/claude/barrandov/gen")
 import geo  # noqa: E402
 
+import overeni as OV  # noqa: E402
 import retezy as RZ  # noqa: E402
 import v11  # noqa: E402
 import sipky as SP  # noqa: E402
@@ -340,6 +342,21 @@ def uznat(druh, d, s, k, j, kraj, barva, pricna):
     return k > .20 and s < .46
 
 
+def jednou(C):
+    """Tutéž čárku mohly najít dva řetězy: ze dvou, které leží přes sebe, zůstane delší."""
+    M = np.array([c[0].mean(0) for c in C])
+    L = np.array([np.hypot(*(c[0][-1] - c[0][0])) for c in C])
+    D = np.array([smer(c[0]) for c in C])
+    i, j = STRtree(shapely.points(M)).query(shapely.points(M), predicate="dwithin", distance=4.5)
+    v = M[j] - M[i]
+    pod, pri = np.abs((v * D[i]).sum(1)), np.abs(v[:, 0] * -D[i][:, 1] + v[:, 1] * D[i][:, 0])
+    pres = (L[i] + L[j]) / 2 - pod                           # překryv podél čáry
+    m = (np.abs((D[i] * D[j]).sum(1)) > .99) & (pri < .22) & (pres > .5 * np.minimum(L[i], L[j])) & ((L[i] > L[j]) | (L[i] == L[j]) & (i < j))
+    pryc = set(j[m].tolist())
+    print("  dvojích čárek", len(pryc))
+    return [c for k, c in enumerate(C) if k not in pryc]
+
+
 def cary(A, R, S):
     """Ostatní čáry: řetězy s pravidelným vzorem. Vrátí [(křivka, šířka, barva, druh)]."""
     kr, kraj = Krizeni(), Kraj(R)
@@ -356,7 +373,7 @@ def cary(A, R, S):
     print("  se slabými", len(B), "řetězů", len(C), flush=True)
     tp = STRtree(np.array([s[2] for s in S if s[0] == "parkoviste"], object))
     out, zahozeno = [], dict(nejiste=0, barva=0, osamele=0, parkoviste=0)
-    osam = []
+    osam, overeno = [], collections.Counter()
     for c in C:
         if c.w < .8 or c.w < 1.2 and c.j < .6 * c.w:
             zahozeno["osamele"] += 1
@@ -368,7 +385,9 @@ def cary(A, R, S):
         I = sorted(q for q in I if q[1] - q[0] > .3)
         if not I:
             continue
-        V = RZ.vzor([q[:2] for q in I])
+        V = OV.oprav(K, s, RZ.vzor([q[:2] for q in I]), overeno)
+        if not V:
+            continue
         I = np.array(I)
         prav = sum(1 for v in V if v[2] not in ("P", "?"))
         cel = sum(v[1] - v[0] for v in V)
@@ -439,8 +458,8 @@ def cary(A, R, S):
                 out.append((u, w, b, "?"))
             else:
                 zahozeno["osamele"] += 1
-    print("  zahozeno", zahozeno)
-    return out
+    print("  zahozeno", zahozeno, "přerušované čáry proti snímku:", dict(overeno))
+    return jednou(out)
 
 
 def main():

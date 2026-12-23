@@ -1,7 +1,7 @@
 {
  "miry": {
   "cest bez povrchu na zemi": {
-   "hodnota": 1.204,
+   "hodnota": 1.14,
    "jednotka": "%",
    "pravidlo": "cíl do 3 %"
   },
@@ -16,14 +16,14 @@
    "pravidlo": "Praha: do 400 m k autobusu, 600 m k tramvaji"
   },
   "vchodů do 600 m od zastávky": {
-   "hodnota": 57.553,
+   "hodnota": 57.358,
    "jednotka": "%",
    "pravidlo": ""
   },
   "přechodů v mapě × v modelu": {
    "hodnota": 279.0,
    "jednotka": "",
-   "pravidlo": "v modelu 353"
+   "pravidlo": "v modelu 252"
   },
   "bran a branek v technické mapě": {
    "hodnota": 684.0,
@@ -36,14 +36,19 @@
    "pravidlo": ""
   },
   "zaměřený strom má v modelu protějšek do 2,5 m": {
-   "hodnota": 74.06,
+   "hodnota": 74.59,
    "jednotka": "%",
    "pravidlo": ""
   },
   "zaměřených stromů, které už nestojí": {
-   "hodnota": 24.722,
+   "hodnota": 24.934,
    "jednotka": "%",
    "pravidlo": "výškový model povrchu"
+  },
+  "potoků bez hladiny": {
+   "hodnota": 0.0,
+   "jednotka": " %",
+   "pravidlo": "0"
   },
   "trasa [M] Velká Chuchle - Holyně": {
    "hodnota": 2.075,
@@ -108,7 +113,7 @@
  },
  "nalezy": {
   "cesta není na zemi vidět": [
-   39,
+   38,
    2
   ],
   "svah nad 22 % bez schodů": [
@@ -116,11 +121,11 @@
    0
   ],
   "ulice nad 22 %": [
-   7,
+   6,
    0
   ],
   "schodiště z mapy v modelu chybí": [
-   22,
+   16,
    0
   ],
   "překážka na ose cesty: strom": [
@@ -128,43 +133,39 @@
    0
   ],
   "překážka na ose cesty: lampa": [
-   6,
-   0
-  ],
-  "překážka na ose cesty: skrin": [
-   1,
+   4,
    0
   ],
   "vchod bez cesty": [
-   30,
-   20
+   21,
+   14
   ],
   "vchod míří do zdi": [
-   8,
+   10,
    2
   ],
   "vchod daleko od sítě cest": [
-   49,
+   51,
    649
   ],
   "dům bez vchodu": [
-   28,
-   119
+   30,
+   120
   ],
   "přechod z mapy bez zebry": [
-   13,
-   4
+   22,
+   3
   ],
   "zebra nekončí na chodníku": [
-   166,
-   77
+   55,
+   9
   ],
   "cesta přes plot bez branky": [
-   99,
+   60,
    0
   ],
   "zaměřený strom v modelu chybí": [
-   158,
+   159,
    40
   ],
   "trasa mimo síť cest": [

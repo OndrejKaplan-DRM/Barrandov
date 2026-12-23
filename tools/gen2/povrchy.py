@@ -137,6 +137,8 @@ def hriste(tri):
 
 
 def main():
+    import dlazba
+    sede = dlazba.asfaltove()
     S = vystup("plochy.pkl")
     L, A = osm_cesty()
     pesi = np.array([a["highway"] in ("footway", "path", "pedestrian", "steps", "cycleway", "platform", "living_street") for a in A])
@@ -158,6 +160,8 @@ def main():
                     h[s] = h.get(s, 0) + L[q].intersection(p).length
             if h:
                 m = max(h, key=h.get)
+            elif dlazba.klic(p) in sede:
+                m = "asfalt"                             # mapa povrch neuvádí a na snímku je šedý jako vozovka: u chodníků se značkou je to ze tří čtvrtin asfalt
         if t == "vozovka" and len(w):
             h = {}
             for q in w[vuz[w]]:
@@ -173,7 +177,6 @@ def main():
                 m = "mlat"
         m = {797: "hlina", 799: "hlina", 798: "mlat", 794: "sterk"}.get(kod, m)          # pěšiny a mlatové cesty (druhy.py, zastavba.py)
         out.append((M[m], p))
-    import dlazba
     tri = dlazba.pouzij(hriste([(s[0], *q) for s, q in zip(S, out)]), M)           # povrch hřišť a barva dlažby ze snímku
     out = zalivy(pred_portaly(trat_materialy([q[1:] for q in tri])))
     uloz("povrchy.pkl", out)

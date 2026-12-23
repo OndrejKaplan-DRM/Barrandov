@@ -26,6 +26,7 @@ if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   k python3 nastavby.py            # ustoupená patra, strojovny a technika, které na jinak platných domech chybějí
   k python3 dvory.py               # dvory a odstavné plochy pod zaparkovanými auty
   k python3 ostrovy.py             # trávníky a ostrůvky uvnitř vozovky, cesty bez asfaltu
+  [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/cary.pkl" ] && k python3 bile_kraje.py    # vozovka sahá aspoň za bílou čáru
   N=12 k python3 ../uzly/resic.py       # plochy0.pkl → plochy.pkl (povrch na zemi) a uzly/reseni.pkl
   N=6 k python3 pristupy.py        # chodníčky od vchodů k ulici, brány a branky v plotech
   if [ "$OD" != pesi ]; then
