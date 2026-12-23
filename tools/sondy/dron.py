@@ -264,6 +264,26 @@ def okna():
     Z.mira("oken přes roh na 1000", 1000 * mi / n, "", "0")
 
 
+def dominanty():
+    """Komíny, věže, stožáry a tobogány z mapy: má je model? Vidí se přes půl čtvrti a 3D model města je nezná."""
+    import dominanty as D
+    N, W, _ = geo.osm()
+    V = [(geo.pts(N, W[i])[:, :2].mean(0) * (1, -1), t) for i, (u, t) in W.items()] + [(np.array([q[0], -q[1]]), q[2]) for q in N.values() if len(q) > 2 and q[2]]
+    M = [q[:2] for q in D.CTVERICE + D.STOZARY + D.SLOUPY] + [(-1015.3, 344.), (656, 78), (541, -50), (774, -176), (594.8, -443.2)]
+    n, H = 0, None
+    for c, t in V:
+        if t.get("man_made") not in ("chimney", "tower", "mast", "silo") and t.get("attraction") != "water_slide" or not (X0 < c[0] < HRANICE and Z0 < c[1] < Z1):
+            continue
+        n += 1
+        if min(np.hypot(*(np.array(m) - c)) for m in M) < 9:
+            continue
+        H = _model() if H is None else H                 # věž nebo silo může být i část domu
+        i, j = int((c[0] - X0) * 2), int((c[1] - Z0) * 2)
+        if H[j - 8:j + 9, i - 8:i + 9].max() < S.vyska(*c) + .75 * float(str(t.get("height", 8)).split()[0]):
+            Z.nalez("komín, věž nebo stožár z mapy chybí", *c, 0, "%s %s m" % (t.get("man_made", t.get("attraction")), t.get("height", "?")))
+    Z.mira("komínů, věží a stožárů v mapě", n)
+
+
 def fasady():
     """Stěny domů sídliště, na kterých je na snímku hodně hran, ale v modelu skoro žádná okna: špatně přečtená fasáda."""
     import pickle
@@ -356,7 +376,7 @@ def pudorys():
 
 
 def main():
-    vse = dict(chybi=chybi, mosty=mosty, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, fasady=fasady, schodiste=schodiste, pudorys=pudorys)
+    vse = dict(chybi=chybi, mosty=mosty, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, dominanty=dominanty, fasady=fasady, schodiste=schodiste, pudorys=pudorys)
     for k in sys.argv[1:] or vse:
         vse[k]()
     Z.uloz(8)
