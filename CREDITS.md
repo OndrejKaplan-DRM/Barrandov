@@ -14,4 +14,5 @@ Strojově v `credits.json`. Vozidla, výdejní boxy a čerpací stanice jsou vla
 | Materiály povrchů | Poly Haven | CC0 | https://polyhaven.com | asfalt, dlažba, omítka, tráva |
 | Three.js r188 | autoři three.js | MIT | https://threejs.org | vykreslování |
 | Barlow Semi Condensed | Jeremy Tribby | OFL 1.1 | https://github.com/jpt/barlow | písmo |
+| Ultralytics YOLO11s-OBB | Ultralytics | AGPL-3.0 | https://github.com/ultralytics/ultralytics | jen při výrobě dat: poloha zaparkovaných aut ze snímku; v programu není |
 | Electron | OpenJS Foundation | MIT | https://www.electronjs.org | obal pro Windows |

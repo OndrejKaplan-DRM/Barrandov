@@ -141,12 +141,13 @@ def vchody():
     tr = S.json("tram")
     zast = [np.array([np.interp(s, q["s"], q["x"]), np.interp(s, q["s"], q["z"] if "z" in q else -np.array(q["n"]))]) for q in (tr["paths"][k] for k in "AB") for s in q["stops"]] if "s" in tr["paths"]["A"] else []
     zast += [np.array([b[0], -b[1]]) for b in S.objekty["busstop"]]
-    k = cKDTree(N)
-    zd = np.unique([k.query(q)[1] for q in zast])
+    ma = np.flatnonzero(np.bincount(np.r_[[h["a"] for h in HRANY], [h["b"] for h in HRANY]], minlength=n) > 0)
+    k = cKDTree(N[ma])                                   # uzly bez cesty (nástupiště v tunelu apod.) by hledání zmátly
+    zd = np.unique([ma[k.query(q)[1]] for q in zast])
     if len(zd):
         D = dijkstra(A, indices=zd, min_only=True)
         _, i = k.query(pred)
-        D = D[i]
+        D = D[ma[i]]
         Z.mira("docházka na zastávku, medián", float(np.median(D[np.isfinite(D)])), "m", "Praha: do 400 m k autobusu, 600 m k tramvaji")
         Z.mira("vchodů do 600 m od zastávky", 100 * float((D < 600).mean()), "%")
         for q in np.flatnonzero(~np.isfinite(D)):

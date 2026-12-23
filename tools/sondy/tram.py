@@ -118,6 +118,8 @@ def prurez():
                 continue
             d = shapely.distance(shapely.points(P), l)
             for i in np.flatnonzero(d < PRUREZ):
+                if c["tun"][int(np.argmin(np.hypot(*(c["P"] - P[i]).T)))]:
+                    continue                             # nad tunelem roste a stojí cokoli
                 Z.nalez("%s v průjezdném průřezu" % jm, *P[i], d[i], "%.2f m od osy koleje %s" % (d[i], k))
         volno = ~(c["tun"] | c["most"])
         for i in td.query(l, predicate="dwithin", distance=PRUREZ - .1):

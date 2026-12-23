@@ -11,6 +11,7 @@
     {"path": "data/povB_*, data/povN.webp", "what": "Materiály povrchů", "author": "Poly Haven", "license": "CC0-1.0", "source": "https://polyhaven.com", "modified": "zmenšeno, složeno do pole"},
     {"path": "lib/three.module.min.js", "what": "Three.js r188", "author": "three.js authors", "license": "MIT", "source": "https://threejs.org", "modified": "sestaveno do jednoho souboru"},
     {"path": "font/bsc-*.woff2", "what": "Barlow Semi Condensed", "author": "Jeremy Tribby", "license": "OFL-1.1", "source": "https://github.com/jpt/barlow", "modified": "beze změny"},
-    {"path": "node:electron", "what": "Electron", "author": "OpenJS Foundation", "license": "MIT", "source": "https://www.electronjs.org", "modified": "obal programu pro Windows"}
+    {"path": "node:electron", "what": "Electron", "author": "OpenJS Foundation", "license": "MIT", "source": "https://www.electronjs.org", "modified": "obal programu pro Windows"},
+    {"path": "tool:ultralytics", "what": "Ultralytics YOLO11s-OBB", "author": "Ultralytics", "license": "AGPL-3.0-only", "source": "https://github.com/ultralytics/ultralytics", "modified": "jen při výrobě dat (poloha zaparkovaných aut ze snímku); model ani kód nejsou součástí programu"}
   ]
 }
