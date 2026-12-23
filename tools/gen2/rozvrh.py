@@ -196,14 +196,33 @@ class Otvory:
         return np.stack([c[..., 0] * ex[0] + nv[0] * d, c[..., 1], c[..., 0] * ex[1] + nv[1] * d], -1)
 
 
+def bez_prekryvu(O_):
+    """Dvě čtení téže stěny občas dají okno přes okno: větší zůstane, menší zmizí v patrech, kde se kryjí. Dotyk do čtvrt metru se jen rozdělí."""
+    R = sorted((o for o in O_ if o[8] and o[4] != 1), key=lambda o: -(o[1] - o[0]) * o[3] * bin(int(o[8])).count("1"))
+    for i, a in enumerate(R):
+        for b in R[i + 1:]:
+            sp = int(a[8]) & int(b[8])
+            px, py = min(a[1], b[1]) - max(a[0], b[0]), min(a[2] - a[7] + a[3], b[2] - b[7] + b[3]) - max(a[2] - a[7], b[2] - b[7])
+            if not sp or px <= .02 or py <= .04:
+                continue
+            if px < .25 and b[1] - b[0] > px + .6:
+                if b[0] < a[0]:
+                    b[1] = a[0] - .1
+                else:
+                    b[0] = a[1] + .1
+            else:
+                b[8] = int(b[8]) & ~sp
+
+
 def bez_oken(O_, dvr, yp, P):
-    """Vyřadí okna, která by byla v místě dveří."""
+    """Vyřadí okna, která by byla v místě dveří nebo přes jiné okno."""
     for u, h, y in dvr:
         for o in O_:
             if o[0] < u + h and o[1] > u - h:
                 for kk in range(31):
                     if o[8] >> kk & 1 and yp + o[7] + kk * P - o[2] > y:
                         o[8] &= ~(1 << kk)
+    bez_prekryvu(O_)
 
 
 def nad_zemi(O_, yp, P, y1, m, ex, sir):

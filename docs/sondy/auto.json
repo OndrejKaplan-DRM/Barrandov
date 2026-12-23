@@ -1,23 +1,23 @@
 {
  "miry": {
   "zaparkovaných aut": {
-   "hodnota": 7016.0,
+   "hodnota": 7024.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "cikcak kraje na 10 km": {
-   "hodnota": 2.716,
+   "hodnota": 1.862,
    "jednotka": "",
    "pravidlo": "obrubník je rovný nebo v oblouku"
   },
   "ostrůvků do 60 m2 ve vozovce": {
-   "hodnota": 405.0,
+   "hodnota": 387.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "strom ve vozovce": {
-   "hodnota": 3.0,
-   "jednotka": " z 54904",
+   "hodnota": 2.0,
+   "jednotka": " z 54880",
    "pravidlo": ""
   },
   "lampy ve vozovce": {
@@ -46,12 +46,12 @@
    "pravidlo": ""
   },
   "jízdní dráhy s kolem mimo vozovku": {
-   "hodnota": 1.538,
+   "hodnota": 1.453,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "jízdní dráhy celým vozidlem mimo vozovku": {
-   "hodnota": 0.379,
+   "hodnota": 0.365,
    "jednotka": " %",
    "pravidlo": "0"
   },
@@ -61,22 +61,22 @@
    "pravidlo": ""
   },
   "kraj vozovky mimo rovinu o víc než 0,25 m": {
-   "hodnota": 0.117,
+   "hodnota": 0.124,
    "jednotka": "%",
    "pravidlo": "0"
   },
   "čáry široké 0.125 m": {
-   "hodnota": 28.113,
+   "hodnota": 28.109,
    "jednotka": " km",
    "pravidlo": ""
   },
   "čáry široké 0.250 m": {
-   "hodnota": 29.319,
+   "hodnota": 29.315,
    "jednotka": " km",
    "pravidlo": ""
   },
   "čáry široké 0.500 m": {
-   "hodnota": 1.489,
+   "hodnota": 1.491,
    "jednotka": " km",
    "pravidlo": ""
   },
@@ -88,11 +88,11 @@
  },
  "nalezy": {
   "cikcak kraje vozovky": [
-   72,
-   7
+   49,
+   5
   ],
   "ostrůvek bez opory ve snímku": [
-   7,
+   6,
    1
   ],
   "proužek uvnitř vozovky": [
@@ -100,7 +100,7 @@
    0
   ],
   "strom ve vozovce": [
-   2,
+   1,
    1
   ],
   "lampy ve vozovce": [
@@ -116,11 +116,11 @@
    2
   ],
   "kola mimo vozovku (pruh)": [
-   154,
+   145,
    18
   ],
   "kola mimo vozovku (oblouk křižovatky)": [
-   29,
+   26,
    0
   ],
   "zlom výšky vozovky": [
@@ -132,8 +132,8 @@
    12
   ],
   "kraj vozovky v jiné výšce": [
-   29,
-   27
+   28,
+   28
   ],
   "čára šikmo k ulici": [
    84,

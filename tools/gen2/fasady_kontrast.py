@@ -32,7 +32,7 @@ LEPSI, LEPSI_NOVE, ASPON = .25, .18, .30                 # o kolik musí být sh
 
 def obdelniky(im, d):
     """Tmavé obdélníky ve zdi: [x0, x1, y0, y1, hloubka, jas spodku proti vršku] v metrech, maska platných bodů a jas."""
-    ok = (d > -2.5) & (im.max(2) > 5)
+    ok = d > -2.5
     L = okna.lin(im) @ LW
     zed = okna.pct(L, ok, 3.2 / RES)
     ok_ = cv2.erode(ok.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
@@ -47,6 +47,28 @@ def obdelniky(im, d):
             q, r = L[y:y + h, x:x + w], int(h * .58)
             o.append((x * RES, (x + w) * RES, y * RES, (y + h) * RES, float(np.median(d[y:y + h, x:x + w][m])), float(np.median(q[r:-1] if h - r > 3 else q) / max(np.median(q[1:r]), 1e-3))))
     return np.array(o).reshape(-1, 6), ok, L
+
+
+def patro(s):
+    """Stěna o jediném patře (ustoupené patro, přístavek): aspoň dvě okna se stejnou horní hranou. Zatažené bílé rolety mezi nimi jsou také okna."""
+    im, d = okna.load(s)
+    o, ok, L = obdelniky(im, d)
+    vys, sir = ok.shape[0] * RES, ok.shape[1] * RES
+    o = o[(o[:, 3] - o[:, 2] > .7) & (o[:, 1] - o[:, 0] < 4.6) & (o[:, 3] < vys + .1)] if len(o) else o
+    if len(o) < 2 or ok.mean() < .75 or vys < 2.4:
+        return None
+    n = np.abs(o[:, None, 2] - o[None, :, 2]) < .35
+    r = o[n[np.argmax((n * (o[:, 1] - o[:, 0])).sum(1))]]
+    t, u = float(np.median(r[:, 2])), float(np.median(r[:, 3]))
+    if len(r) < 2 or not .8 < u - t < 3. or (r[:, 1] - r[:, 0]).sum() < max(1.2, .07 * sir) or not .25 < t < .6 * vys or vys - u < .5 and u - t < 1.7:
+        return None                                      # tmavý pruh u země nebo pod střechou není řada oken
+    sv = cv2.morphologyEx((ok & (L > 1.7 * okna.med(L, ok))).astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    m, _, st, _ = cv2.connectedComponentsWithStats(sv, connectivity=4)
+    B = [(x * RES, (x + w) * RES) for x, y, w, h, a in st[1:] if .5 < w * RES < 3.2 and abs(y * RES - t) < .4 and abs((y + h) * RES - u) < .5 and a > .75 * w * h]
+    X = sorted([(q[0], q[1]) for q in r] + [b for b in B if all(b[1] < q[0] + .1 or b[0] > q[1] - .1 for q in r)])
+    P = max(2.8, min(vys, 3.4))
+    yp = min(max(t + HLAVA, u + .05), vys + .3)
+    return dict(P=round(P, 2), yp=round(yp, 2), okna=[(round(a, 2), round(b, 2), round(t, 2), round(u, 2)) for a, b in X], lod=[], barvy=None, zed=np.full(3, .6), ram=0)
 
 
 def sloupce(o, mez=.45):
@@ -216,7 +238,7 @@ def sokl(a, ok, pata):
 def kryti(s, q):
     """Podíl průniku a sjednocení otvorů v zápise s tmavými místy stěny nad soklem."""
     im, d = okna.load(s)
-    ok = (d > -2.5) & (im.max(2) > 5)
+    ok = d > -2.5
     L = okna.lin(im) @ LW
     T, M = ok & (L < TMA * okna.pct(L, ok, 3.2 / RES)), np.zeros(ok.shape, np.uint8)
     vsechna = 0
@@ -265,14 +287,15 @@ def dum(a):
         if s.get("zadni") or s["area"] < 20 or D.get(i, {}).get("rucni") and not D[i].get("kontrast"):
             continue
         s = fasady5.srovnej(s)[0]
-        r = cti(s, D.get(i))
-        if r is None:
+        nizka = s["z1"] - s["z0"] < 5.8
+        r = patro(s) if nizka else cti(s, D.get(i))
+        if r is None or nizka and i in D and otvoru(D[i]):
             continue
         q = fasady5.rucni(b, i, r)[0][1]
         I, nove = Snimek(s), any(p.get("nove") for p in D.values())
         if I.dat.mean() < .35 and not r["lod"]:          # z vedlejší stěny je vidět jen proužek
             continue
-        h1 = I.shoda(q)
+        h1 = I.shoda(q) if not nizka else ASPON + .01       # na jediném patře se shoda měřit nedá, stačí stejná horní hrana oken
         h0 = I.shoda(D[i]) if i in D and otvoru(D[i]) else 0.
         if nove and h0 < .12 and I.dat.mean() < .6 and r["lod"]:         # skoro celá stěna je díra: obě shody jsou náhoda, platí pole hlubokých lodžií
             h0, h1 = 0., max(h1, ASPON + .01)

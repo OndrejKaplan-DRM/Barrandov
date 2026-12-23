@@ -58,6 +58,13 @@ def srovnej(d, p, dumy, prekazky=()):
     mezi = np.arange(len(VZD))[None] < ven[:, None]
     # povrch až ke zdi pokračuje ve výšce okolí (keř ani auto to není) a terén pod ním chybí
     ok = (ven > 0) & np.where(mezi, V & (np.abs(D - y[:, None]) < .5), True).all(1) & (np.where(mezi, D - T, 0).max(1) > .45)
+    # keř nebo násep mezi zdí a okolím: rozhoduje povrch těsně u zdi a venku, leží-li ve stejné výšce a terén mezi nimi pod oběma
+    u = np.where(V[:, :2], D[:, :2], np.inf).min(1)
+    zd = np.isfinite(u) & (ven > 1) & (np.abs(u - y) < .6) & (np.where(mezi & V, np.minimum(u, y)[:, None] - T, -9).max(1) > .45)
+    zd &= np.where(mezi & V, D > np.minimum(u, y)[:, None] - .3, True).all(1) & ~ok
+    s = np.clip(VZD[None] / np.maximum(VZD[ven], .1)[:, None], 0, 1)
+    D = np.where(zd[:, None], (y + np.clip(u - y, -.6, .25))[:, None] * (1 - s) + y[:, None] * s, D)
+    ok |= zd
     ok &= np.convolve(ok, np.ones(3), "same") >= 2
     # mezi doloženými místy stojí před zdí keř nebo schod: příkop v terénu tam pokračuje, výška podle sousedů
     m, l, r = dopln(ok, G)

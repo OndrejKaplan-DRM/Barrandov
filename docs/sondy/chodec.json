@@ -1,12 +1,12 @@
 {
  "miry": {
   "cest bez povrchu na zemi": {
-   "hodnota": 1.636,
+   "hodnota": 1.575,
    "jednotka": "%",
    "pravidlo": "cíl do 3 %"
   },
   "strmých pěšin nad 22 %": {
-   "hodnota": 247.0,
+   "hodnota": 248.0,
    "jednotka": "",
    "pravidlo": "jen ve skalách a rezervacích"
   },
@@ -16,12 +16,12 @@
    "pravidlo": ""
   },
   "docházka na zastávku, medián": {
-   "hodnota": 452.183,
+   "hodnota": 454.106,
    "jednotka": "m",
    "pravidlo": "Praha: do 400 m k autobusu, 600 m k tramvaji"
   },
   "vchodů do 600 m od zastávky": {
-   "hodnota": 57.368,
+   "hodnota": 57.32,
    "jednotka": "%",
    "pravidlo": ""
   },
@@ -56,7 +56,7 @@
    "pravidlo": "0"
   },
   "porost zakrytý korunami": {
-   "hodnota": 93.731,
+   "hodnota": 93.727,
    "jednotka": " %",
    "pravidlo": "> 90"
   },
@@ -128,11 +128,11 @@
  },
  "nalezy": {
   "cesta není na zemi vidět": [
-   51,
+   50,
    2
   ],
   "svah nad 22 % bez schodů": [
-   54,
+   51,
    0
   ],
   "ulice nad 22 %": [
@@ -152,19 +152,19 @@
    0
   ],
   "vchod bez cesty": [
-   27,
-   16
+   17,
+   14
   ],
   "vchod míří do zdi": [
-   6,
+   9,
    3
   ],
   "vchod daleko od sítě cest": [
-   52,
+   51,
    653
   ],
   "dům bez vchodu": [
-   26,
+   25,
    117
   ],
   "přechod z mapy bez zebry": [
@@ -184,7 +184,7 @@
    39
   ],
   "porost bez stromu": [
-   285,
+   287,
    173
   ],
   "trasa mimo síť cest": [
