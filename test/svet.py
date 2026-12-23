@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+SONDY = ("auto", "tram", "chodec", "dron", "architekt")
 # (sonda, míra nebo druh nálezu, největší povolená hodnota, chyba, kterou hlídá)
 MEZE = [
     ("auto", "jízdní dráhy s kolem mimo vozovku", 3., "ulice vedly po chodníku a po trávě"),
@@ -21,14 +22,15 @@ MEZE = [
 
 def main():
     zle = subprocess.run([sys.executable, os.path.join(R, "tools", "uzly", "kontrola.py")]).returncode != 0
-    for s in ("auto", "dron"):
+    for s in SONDY:
         subprocess.run([sys.executable, s + ".py"], cwd=os.path.join(R, "tools", "sondy"), check=True, stdout=subprocess.DEVNULL)
     for s, co, mez, proc in MEZE:
-        J = json.load(open(os.path.join(R, "docs", "sondy", s + ".json"), encoding="utf-8"))
+        with open(os.path.join(R, "docs", "sondy", s + ".json"), encoding="utf-8") as f:
+            J = json.load(f)
         v = J["miry"][co]["hodnota"] if co in J["miry"] else J["nalezy"].get(co, [0])[0]
-        ok = v <= mez
+        ok = v <= mez if mez >= 0 else v >= -mez         # záporná mez: hodnota musí být aspoň taková
         zle |= not ok
-        print("%s %-44s %9.2f (mez %g) · %s" % ("✓" if ok else "✗", co, v, mez, proc))
+        print("%s %-9s %-48s %9.2f (%s %g) · %s" % ("✓" if ok else "✗", s, co, v, "nejvýš" if mez >= 0 else "aspoň", abs(mez), proc))
     return 1 if zle else 0
 
 

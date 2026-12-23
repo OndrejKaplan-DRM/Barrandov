@@ -59,6 +59,24 @@ Hrbolatý povrch je les jen tam, kde dům není ani v OSM.
 
 **Řady oken**: podlaha je v domě společná (podlaha lodžie, nadpraží běžného okna 2,35 m nad ní). Odečet stěny s odchylkou do 0,62 m se dorovná, okna o půl podlaží jinde jsou schodiště.
 
+**Hřiště a sportoviště** (`hriste_povrch.py`, `hriste.py`): mapa zná jen druh „hřiště“ bez povrchu. Povrch se čte z barvy (Lab: písek 4/16, kačírek 1/8, tartan 24/15, antuka 17/28,
+umělý trávník −20/14, modrá guma −3/−14); stín, větve a drobné prvky o povrchu nevypovídají, tam rozhoduje osvětlené okolí. Houpačky, skluzavky a pískoviště jsou odečtené okem z mřížky po metru.
+Atletická dráha je šest čísel (střed, směr, rovinka, poloměr, šířka), ne obrys.
+
+**Zaparkované auto dokládá zpevněnou plochu** (`dvory.py`): kde by auto ze snímku stálo v modelu na trávě, chybí v mapě dvůr nebo parkoviště. Kolem stavenišť to neplatí, tam auta stojí na hlíně.
+
+**Trávník ve vozovce** (`ostrovy.py`): barva se porovnává s asfaltem do 10 m (b* o víc než 5 žlutší), ne s pevnou hodnotou; povrch vyšší než 0,55 m nad zemí je koruna nebo auto. Pás, který je zelený celý,
+je trávník, a jen když jím vede cesta z mapy, je to polní cesta.
+
+**Dlažba** (`dlazba.py`): červená a* nad 8,5, růžová 3,8–8,5, světlá jas nad 74. Druh povrchu se mění na hraně plochy nebo napříč cestou; skvrna uprostřed je stín nebo oprava.
+
+**Druh stavby** (`druh_stavby.py`): RÚIAN + OSM + výška na podlaží + plocha. Jediné podlaží vyšší než 6 m na velké ploše je hala bez oken, supermarket má slepé stěny a prosklený vchod.
+
+**Terén pod naměřeným povrchem**: zem nikdy není nad povrchem z laseru (stromy a domy ho jen zvedají); platí i tam, kde plocha neprojde sítem hladkosti. Dopočet neprochází domy: dvůr nad garáží
+a ulice pod domem mají každý svou výšku. Koleje se berou ze stejného terénu.
+
+**Přechod, který není v mapě**, musí mít na snímku pruhy světlejší než mezery; jinak je to rytmus stínů holých stromů.
+
 **Svislé značky** technická mapa nemá. `svisle.py` je umisťuje podle sítě ulic a zásad TP 65 (vpravo, půl metru od kraje, 2,25 m nad zemí). Je to odhad podle pravidel, ne zaměření.
 
 ## Nálezy, které změnily generátor
@@ -76,3 +94,10 @@ Hrbolatý povrch je les jen tam, kde dům není ani v OSM.
 | 23. 12. 2026 | auto | schody ve vozovce až půl metru | výškový model z doby před stavbou, zdi u silnice | `teren_dnes.py`, `ulice_vyska.py` |
 | 23. 12. 2026 | dron | 41 domů má jiný tvar, 52 zbouraných, hala mimo mapu | 3D model města je starší | `domy_dnes.py` |
 | 23. 12. 2026 | dron | řady oken a stropy sousedních stěn nenavazují | podlaží se počítalo pro každou stěnu zvlášť | `rady.py`, `radky()` v `budovy.py` |
+| 23. 12. 2026 | architekt | všechna hřiště mají stejný zelený koberec, žádné houpačky ani branky | druh „hřiště“ v mapě nemá povrch | `hriste_povrch.py`, `hriste.py` |
+| 23. 12. 2026 | auto | 890 aut ze snímku by stálo na trávě | dvory a odstavné plochy v mapě chybí | `dvory.py` |
+| 23. 12. 2026 | auto | 123 trávníků vedených jako vozovka, 0,56 ha | mapa neodděluje trávník u vjezdů | `ostrovy.py` |
+| 23. 12. 2026 | tramvaj | smyčka Slivenec na náspu 4,6 m nad zemí | niveleta ze staršího výškového modelu | `koleje.py na_teren()`, kontrola `teren` v sondě |
+| 23. 12. 2026 | architekt | Kaufland a ateliéry s okny kanceláří | druh stavby jen z RÚIAN | `druh_stavby.py`, `drobne.py haly()` |
+| 23. 12. 2026 | chodec | přechody v lese | rytmus stínů kmenů | `znaceni2.py je_na_snimku()` |
+| 23. 12. 2026 | dron | dvůr nad garáží klesá ke stěnám o 2 m | dopočet terénu procházel domy | `teren_dnes.py pruchod()` |

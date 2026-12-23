@@ -2,6 +2,27 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [2.1.0] – 2026-12-23
+
+Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti snímkům, technické mapě a laserovému měření; opravy jsou v generátoru, ne ve výsledku.
+
+### Přidáno
+- 65 domů postavených po vydání podkladů, 41 domů v dnešním tvaru, 52 zbouraných pryč; terén opravený na 33 ha (navážky, zářezy, dvory nad garážemi).
+- 7 281 zaparkovaných aut rozpoznaných na snímku 5 cm, dvory a odstavné plochy pod nimi.
+- Vodorovné značení ze snímku 5 cm: čáry se skutečným vzorem a šířkou, šipky, přechody, stíny, čáry stání; svislé značky podle sítě ulic.
+- 40 dětských hřišť s houpačkami, skluzavkami a pískovišti, sportoviště s čárami, brankami a koši, dvě atletické dráhy, minigolf.
+- Druh a barva dlažby, povrch hřišť, povrch trati a zálivy autobusů ze snímku.
+- Druh každé stavby, byty na patře, dispozice a odhad podzemních garáží v kartě domu.
+- Haly se sekčními vraty, obchody s proskleným vchodem, výlezy na střechu nad schodišti, hlavice odvětrání na skutečných místech.
+- Chodci i na značených trasách do Prokopského, Dalejského a Chuchelského háje (síť 203 km), 72 schodišť z mapy, brány a branky v plotech.
+
+### Změněno
+- Řady oken a stropy sousedních stěn v jedné rovině; plynulý podélný profil ulic; vozidla se drží mezi skutečnými obrubníky.
+- Vozidla mají čtvrtou úroveň podrobnosti pro dálku.
+
+### Opraveno
+- Smyčka Slivenec jezdila na náspu nad zemí; ulice vedly po chodnících a po trávě; trávníky u vjezdů byly asfalt; přechody v lese; supermarket s okny kanceláře.
+
 ## [2.0.0] – 2026-12-22
 
 ### Přidáno
