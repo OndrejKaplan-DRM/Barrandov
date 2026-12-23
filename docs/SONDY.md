@@ -126,6 +126,20 @@ Z několika čtení téže stěny vyhraje to, jehož mapa oken nejlíp souhlasí
 **Barva domu** (`barvy.py`): odstín určuje osluněná strana ve fotogrammetrii. Uliční snímek ho smí posunout nejvýš o 0,24 v log RGB, jinak trefil strom, auto nebo souseda.
 Stinná stěna, která se od osluněné liší jen tmavostí a modrým nádechem oblohy, má tutéž omítku.
 
+**Tmavá stěna na slunci** (`barvy.py osluneni()`): cihlově červená stěna má na slunci stejný jas jako bílá ve stínu. Rozhodne natočení ke Slunci (azimut 108°) a mez
+odrazivosti: kdyby byla ve stínu, musela by odrážet přes 80 % světla, a to omítka neumí. Bez toho svítily vínové domy oranžově.
+
+**Průčelí podle kontrastu** (`fasady_kontrast.py`): novostavba s bílou omítkou nemá panelový modul, který hledají první tři čtení. Okno je obdélník tmavší než 52 % místního jasu zdi,
+otvory leží nad sebou s krokem 2,5–4,2 m a sloupce musí být úplné. Díra ve snímku uprostřed zdi je hluboká řada lodžií; pás, kde je ve všech patrech něco jiného než zeď, jsou balkony.
+U paneláků se kontrastem nahrazuje jen zjevně špatné čtení, bledé závěsy by ubraly polovinu oken.
+
+**Dvě stěny v jedné rovině** (`opora.py kryta()`): stěna doplněná z tvaru domu nesmí ležet přes přečtené průčelí. Čísla vad nedosahovala (okna v datech byla), ukázala ji až dvojice pohledů.
+
+**Zem pod holým stromem** (`hriste_povrch.py`): šedé větve a hlína mají v březnu barvu asfaltu. Co je na letním snímku zelené, není zpevněná plocha.
+
+**Příkop u zdi domu** (`teren_zdi.py`): výškopis se pod domem dopočítává mezi oběma stranami, a kde je jedna o patro výš, klesá trávník před zdí do jámy. Pás 6 m od zdi se zvedne
+na naměřený povrch (1 km zdí, 5 300 m², nejvíc o 5,5 m).
+
 **Kraj zpevněné plochy** (`ulice_vyska.py okraje()`): metrový rastr u zdi míchá ulici se zahradou a obrubník se vlní. Krajní dva metry a metr za obrubníkem proto pokračují
 v rovině vnitřku plochy; sonda auto hlídá odchylku nad 0,25 m.
 

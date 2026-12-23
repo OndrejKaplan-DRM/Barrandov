@@ -302,6 +302,7 @@ def dum(S, foto=None, modry=False, hladit=False):
     I = {i: rozdil(o[:, :, None], P[None, None]).argmin(-1).astype(np.uint8) for i, o in O.items()}
     if not modry:
         P = nedolozene(P, I, {i for i, r in S.items() if r["slunce"] > .6})
+    P = cervene(P, I, {i for i, r in S.items() if r["slunce"] > .6})
     return I, np.exp(skutecne(P, I, foto or {}))
 
 
@@ -322,6 +323,20 @@ def nedolozene(P, I, slunne):
         else:
             o = zakl - zakl.mean() if zakl is not None else np.array([.02, 0., -.02])
             P[j] = P[j].mean() + o * min(1., .12 / max(np.abs(o).max(), 1e-6))
+    return P
+
+
+def cervene(P, I, slunne):
+    """Cihlová ze stínu vychází světlejší, sytější a dofialova; má-li dům tutéž barvu doloženou na slunci, platí ta."""
+    P = P.copy()
+    cr, b = P[:, 0] - P[:, 1] > .45, P[:, 2] - P[:, 1]
+    n = np.array([[sum(int((x == j).sum()) for i, x in I.items() if (i in slunne) == s) for j in range(len(P))] for s in (False, True)], float)
+    d = n[1] / np.maximum(n.sum(0), 1)
+    vzor = [j for j in np.flatnonzero(cr & (d > .3) & (b < .12)) if n[1][j] > 12]
+    for j in np.flatnonzero(cr) if vzor else ():
+        k = min(vzor, key=lambda v: abs(P[v].mean() - P[j].mean()) + abs(P[v, 0] - P[v, 1] - P[j, 0] + P[j, 1]))
+        if j not in vzor and (d[j] < .2 or b[j] > .2) and abs(P[k].mean() - P[j].mean()) < 1.1 and abs(P[k, 0] - P[k, 1] - P[j, 0] + P[j, 1]) < .7:
+            P[j] = P[k]
     return P
 
 
@@ -443,6 +458,7 @@ def omitka(I, P):
     return P[int(c.argmax())]
 
 
+OMITKA = (.66, .65, .62)                                 # světlá omítka, když o barvě domu nic nevíme
 SLUNCE = 108.                                            # azimut slunce při leteckém snímkování
 
 
@@ -468,6 +484,12 @@ def jeden(a):
     if V:                                                # žádná omítka neodráží víc než 76 %
         P = np.asarray(V[1], float)
         V = (V[0], P * np.minimum(1, .76 / np.maximum(P.max(1, keepdims=True), 1e-6)))
+    # stěna celá z lodžií nemá volnou zeď, ze které by se dala přečíst barva; bez barvy by se nakreslila slepá
+    bez = {i: r["pole"].shape[:2] for i, r in a[1].items() if (r["okna"] or r["lod"]) and not (V and i in V[0])}
+    if bez:
+        I, P = V or ({}, np.array([OMITKA]))
+        h = int(np.bincount(np.concatenate([x.ravel() for x in I.values()])).argmax()) if I else 0
+        V = {**I, **{i: np.full(t, h, np.uint8) for i, t in bez.items()}}, P
     return a[0], predepsane(V, a[1]) if any(r.get("barvy") is not None for r in a[1].values()) else V
 
 

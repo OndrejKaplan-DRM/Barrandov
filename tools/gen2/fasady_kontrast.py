@@ -8,6 +8,7 @@ Výsledek má tvar ručního zápisu (fasady_rucne.py), takže ho kreslí tatá�
 python3 fasady_kontrast.py            všechny domy se snímky stěn → fasady3.pkl
 python3 fasady_kontrast.py dům …      náhled do /tmp/kontrast.jpg
 """
+import math
 import os
 import pickle
 import sys
@@ -21,6 +22,7 @@ import numpy as np
 sys.path.insert(0, "/home/claude/barrandov/gen")
 import okna  # noqa: E402
 from fasada import LW, RES, useky  # noqa: E402
+from barvy import SLUNCE  # noqa: E402
 from spolecne import DATA, uloz, vystup  # noqa: E402
 
 TMA = .52                                                # okno je aspoň o polovinu tmavší než zeď kolem
@@ -144,6 +146,9 @@ def cti(s, drive=None):
         return None
     H, W = ok.shape
     ok_, lod_ = [], []
+    # podlaha neleží nad spodkem otvorů: francouzské okno jinak přesahuje do patra pod sebou a kreslí se o patro níž
+    e = [np.median(o[q][:, 3] - np.round((o[q][:, 2] + HLAVA - yp) / P) * P) - yp for q in sk if len(q) >= 3 and np.median(o[q][:, 3] - o[q][:, 2]) > 1.1]
+    yp += float(np.clip(max(e, default=0.) + .02, 0, .7))
     n = int((H * RES - yp) / P + 1.6)
     pata = max(yp + P * round((v[:, 2].max() + HLAVA - yp) / P), 0)          # podlaha nejnižšího čteného patra
     nej = int(round((pata - yp) / P))
@@ -166,6 +171,7 @@ def cti(s, drive=None):
             continue
         k = np.round((a[:, 2] + HLAVA - yp) / P).astype(int)
         t, u = np.median(a[:, 2] - k * P), np.median(a[:, 3] - k * P)
+        t = max(t, yp - P + .12)
         K = set(int(j) for j in k if 0 <= j < n)
         for j in range(min(K, default=0), max(K, default=0)):
             K.add(j)                                     # vynechané patro mezi okny je záclona nebo odraz
@@ -187,12 +193,14 @@ def cti(s, drive=None):
     for x0, x1 in balkony(L, ok, P, yp, vsude, [q[:2] for q in ok_ + lod_]):
         m = max(1, int(round((x1 - x0) / 5.)))
         lod_ += [(round(x0 + (x1 - x0) * j / m + .06, 2), round(x0 + (x1 - x0) * (j + 1) / m - .06, 2), vsude[0], vsude[-1]) for j in range(m)]
-    return dict(P=round(P, 3), yp=round(float(yp), 2), okna=ok_, lod=lod_, barvy=sokl(im, d, s["n"], ok, pata))
+    a = okna.delight(im, d, s["n"])[0]
+    zed = np.percentile(a[:int(pata / RES)][ok[:int(pata / RES)]], 74, 0)
+    r = [float((L[int(y0 / RES) + 3:int(y1 / RES) - 3, int(x0 / RES) + 3:int(x1 / RES) - 3] > .3 * np.percentile(L[ok], 80)).mean()) for x0, x1, y0, y1 in ok_ if y0 > 0 and x1 - x0 > .8 and y1 - y0 > .9]
+    return dict(P=round(P, 3), yp=round(float(yp), 2), okna=ok_, lod=lod_, barvy=sokl(a, ok, pata), zed=zed, ram=2 if r and np.median(r) < .10 else 0)
 
 
-def sokl(im, d, n, ok, pata):
+def sokl(a, ok, pata):
     """Tmavý obklad přízemí pod posledním čteným patrem jako barevný pás, nebo None."""
-    a = okna.delight(im, d, n)[0]
     y = int((pata + .1) / RES)
     dole, nahore = ok[y:].copy(), ok[:y]
     if dole.sum() * RES * RES < 8 or not nahore.any():
@@ -272,7 +280,8 @@ def dum(a):
             h1 = max(h1, h0 + LEPSI_NOVE + .01)
         # panelák s bledými závěsy v oknech čte kontrast jen zčásti: i při lepší shodě nesmí otvorů ubýt a sloupce musí být úplné
         if h1 > (ASPON if not h0 else max(ASPON, h0 + (LEPSI_NOVE if nove else LEPSI))) and (not h0 or otvoru(q) > (.5 if nove else .8) * otvoru(D[i])) and uplnost(q) > (.7 if nove or not h0 else .9):
-            out[i] = dict(q, treti=1, kontrast=1, shoda=(round(float(h0), 2), round(float(h1), 2)), **({"nove": 1} if nove else {}))
+            sl = math.cos(math.atan2(s["n"][0], s["n"][1]) - math.radians(SLUNCE)) > .15
+            out[i] = dict(q, treti=1, kontrast=1, ram=r["ram"], zed=(sl, r["zed"]), shoda=(round(float(h0), 2), round(float(h1), 2)), **({"nove": 1} if nove else {}))
     return b, out
 
 
@@ -290,6 +299,32 @@ def srovnej_sokly(D):
         q["barvy"] = [(*q["barvy"][0][:4], tuple(round(float(v), 3) for v in c))]
 
 
+def svetla_omitka(o):
+    """Bílá nebo skoro bílá omítka novostavby podle osluněných stěn; None u barevného domu a u sídliště."""
+    if not o or not all(q.get("nove") for q in o.values()) or len(o) < 2:
+        return None
+    Z = [q["zed"][1] for q in o.values() if q["zed"][0]] or [q["zed"][1] for q in o.values()]
+    c = np.median(Z, 0)
+    if c @ LW < .46 or c.max() - c.min() > .16:
+        return None
+    c = .5 * c + .5 * (c @ LW)
+    return tuple(round(float(v), 3) for v in np.minimum(c * max(1., .68 / c.max()), .74))
+
+
+def jednotny_dum(b, o, D, c):
+    """Všechny přečtené stěny světlého domu dostanou stejnou omítku, rámy a tmavý obklad přízemí ve stejné výšce."""
+    with open(DATA + "fas/%d.pkl" % b, "rb") as f:
+        z1 = [s["z1"] for s in pickle.load(f)["walls"]]
+    vaha = [(q["sir"] * q["vys"], q["ram"]) for q in o.values()]
+    ram = 2 if sum(p for p, r in vaha if r) > .4 * sum(p for p, _ in vaha) else 0
+    s = [(z1[i] - q["barvy"][0][2], q["barvy"][0][4]) for i, q in o.items() if q.get("barvy")]
+    o.update({i: dict(r, kontrast=1, puvodni=r) for i, r in D.items() if i not in o and i < 10000 and (r["okna"] or r["lod"]) and r.get("barvy") is None})
+    for i, q in o.items():
+        y = z1[i] - float(np.median([v[0] for v in s])) if s else 1e3
+        q["barvy"] = [(0, 99, -9, 99, c)] + ([(0, 99, round(y, 2), 99, s[0][1])] if 3 < y < q["vys"] - .8 else [])
+        q["ram"] = ram
+
+
 def main():
     t0 = time.time()
     F = bez_kontrastu(vystup("fasady3.pkl"))
@@ -305,6 +340,9 @@ def main():
         for b, o in p.imap_unordered(dum, [(b, D[b]) for b in ids], chunksize=6):
             if s := [q for q in o.values() if q.get("barvy")]:
                 srovnej_sokly(s)
+            c = svetla_omitka(o)
+            if c is not None:                            # světlý dům má všechny stěny ze stejné omítky, i ty přečtené dřív
+                jednotny_dum(b, o, D[b], c)
             for i, q in o.items():
                 no += not (i in D[b] and (D[b][i]["okna"] or D[b][i]["lod"]))
                 F[b, i] = dict(q, puvodni=F.get((b, i)))

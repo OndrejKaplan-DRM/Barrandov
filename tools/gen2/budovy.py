@@ -360,7 +360,7 @@ def main():
                                 continue
                             mk |= 1 << kk
                         if mk:
-                            O_.append([max(.05, o["x0"]), min(sir - .05, o["x1"]), par - o["r"], o["h"], 3 if abs(o["r"]) > .5 and not f.get("rucni") else 0, .16, pricky(o["x1"] - o["x0"], o["h"]), 0., mk, 0, 0])
+                            O_.append([max(.05, o["x0"]), min(sir - .05, o["x1"]), par - o["r"], o["h"], 3 if abs(o["r"]) > .5 and not f.get("rucni") else 0, .16, pricky(o["x1"] - o["x0"], o["h"]), 0., mk, f.get("ram", 0), 0])
                             if O_[-1][2] < 0 or O_[-1][2] + o["h"] > P:     # okno přes hranici patra: posunout počítání pater
                                 s = O_[-1][2]
                                 O_[-1][7] = -s + .9 if s < 0 else -(s - .9)
@@ -379,7 +379,7 @@ def main():
                             vic = np.ndim(zb) == 2       # každé patro má jinou barvu zábradlí (Kaskády)
                             zi = T.barva(np.clip(np.mean(zb, 0) if vic else zb, .05, .8)) if zb is not None else 5
                             pr = float(np.clip(l["hi"], 0, .9)) if l["hi"] > .2 else 0.
-                            O_.append([max(.02, l["x0"]), min(sir - .02, l["x1"]), 0., 2.52, 1, 1.25, 0, 0., mk, 0, zi])
+                            O_.append([max(.02, l["x0"]), min(sir - .02, l["x1"]), 0., 2.52, 1, 1.25, 0, 0., mk, f.get("ram", 0), zi])
                             for kk in range(nk):
                                 if mk >> kk & 1:
                                     xl = (l["x0"] + l["x1"]) / 2

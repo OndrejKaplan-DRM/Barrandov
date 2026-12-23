@@ -22,7 +22,10 @@ const PV = HGLSL + SK + /* glsl */`in vec3 nor; in vec2 uv2; out vec3 vP; out ve
 const PF = WX + /* glsl */`in vec3 vP; in vec3 vN; in vec3 vU; in float vH; flat in float vS; uniform sampler2DArray tP; void main(){ vec2 q0=dFdx(vU.xy)*512.,q1=dFdy(vU.xy)*512.; /* nejhrubší úrovně textury míchají oblečení s černým okolím: postavy v dálce by byly černé */ vec4 t=textureLod(tP,vU,clamp(.5*log2(max(max(dot(q0,q0),dot(q1,q1)),1e-6)),0.,2.6)); bool hair=mod(vU.z,2.)>.5&&vU.x>.5; if(hair&&t.a<.5)discard; vec3 V=normalize(uCam-vP); vec3 N=normalize(vN); N=faceN(N,vP,V); vec3 c=pow(t.rgb,vec3(.8)); /* látky: černá v textuře je tmavší než skutečná tkanina; každý chodec má trochu jiný odstín oblečení */
  if(!hair&&mod(vU.z,2.)<.5){ float rg=t.r/max(t.g,.01),gb=t.g/max(t.b,.01),sk=smoothstep(.36,.46,t.r)*smoothstep(1.1,1.18,rg)*(1.-smoothstep(1.9,2.3,rg))*smoothstep(1.,1.08,gb);
   float q=fract(vS*7.31),h=(fract(vS*3.17)-.5)*1.5*smoothstep(.25,.55,abs(q-.5)*2.); vec3 k=vec3(.57735); vec3 e=c*cos(h)+cross(k,c)*sin(h)+k*dot(k,c)*(1.-cos(h));
-  e=max(e,0.)*mix(.9,1.3,fract(vS*11.7))+.05; c=mix(e,c,sk); }
+  e=max(e,0.)*mix(.9,1.3,fract(vS*11.7))+.05; c=mix(e,c,sk);
+  /* polovina postav má v předloze skoro černé oblečení, zdálky z nich byly siluety: vršek i kalhoty dostanou zvlášť vlastní barvu */
+  float lu=dot(c,vec3(.3,.6,.1)),hor=step(.98,vH),r1=fract(vS*5.77+hor*.37),r2=fract(vS*41.3+hor*.61),tm=smoothstep(.36,.18,lu)*(1.-sk)*step(fract(vS*23.1+hor*.43),uSeason>2.6?.35:.68)*smoothstep(.09,.15,vH)*(1.-smoothstep(1.40,1.48,vH));
+  vec3 pl=.5+.5*cos(6.2832*(r1+vec3(0.,.33,.67))); pl=mix(vec3(dot(pl,vec3(.333))),pl,hor>.5?.25+.55*r2:.10+.25*r2); c=mix(c,pl*(.50+1.7*lu)*mix(hor>.5?.6:.45,hor>.5?1.2:.85,fract(vS*17.3+hor*.29)),tm); }
  Mat m; m.a=toLin(min(c,1.))*.72; m.a=mix(vec3(dot(m.a,vec3(.3,.6,.1))),m.a,.8); m.n=N; m.r=.82; m.f0=.035; vec2 u=heroUv(vP); m.ao=(inHero(u)?textureLod(tAO,u,0.).r*.8+.2:1.)*mix(.55,1.,clamp(vH*1.1,0.,1.)); m.em=vec3(0); m.sh=1.; m.sss=hair?.3:.12; m.so=.05; m.a*=1.-.18*uWet; fin(lit(m,vP,V,vP.y-vH),vP,0.); }`;
 export class People {
   constructor(B) { this.B = B; }
