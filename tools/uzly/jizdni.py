@@ -8,12 +8,15 @@ pridej(S) → mozaika s doplněnými pásy; srovnej(S) → {číslo hrany v site
 posunuté osy do sítě (site.py).
 """
 import json
+import os
+import sys
 
 import numpy as np
 import shapely
 from shapely import LineString, STRtree
 
-from spolecne import OUT, X0, X1, Z0, Z1
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gen2"))
+from spolecne import OUT, X0, X1, Z0, Z1  # noqa: E402
 
 ZPEVNENE = ("vozovka", "parkoviste", "zpevnena", "trat", "zeleznice")
 CENA = dict(chodnik=.35, stavba=.3, mlat=.4, hlina=.5, dum=4., voda=4., schody=3., hriste=2.)      # ostatní (tráva, les, pole) 1

@@ -215,6 +215,14 @@ def main(co="obojí"):
     H, T = povrch()
     _M["m"] = slozeny(H)[0]
     D, cele = vyber(_M["m"], T)
+    # číslo hmoty z měření může po přepočtu patřit jinému domu: jeho staré snímky by mu daly cizí stěny o stovky metrů vedle
+    for f in os.listdir(DATA + "fas"):
+        k = int(f[:-4])
+        if k not in D:
+            with open(DATA + "fas/" + f, "rb") as g:
+                stare = "otisk" in pickle.load(g)
+            if stare:
+                os.remove(DATA + "fas/" + f)
     puvodni = {int(f[:-4]) for f in os.listdir(DATA + "fas2")}      # snímky z prvního kola, čtení na nich nic nenašlo
     ukol = []
     for k, q in D.items():

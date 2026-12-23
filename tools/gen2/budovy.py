@@ -106,7 +106,8 @@ def main():
     typ_b = defaultdict(dict)
     for (b, i), r in fas.items():
         typ_b[b][i] = r
-    ids_a = {int(f.split("/")[-1][:-4]) for f in glob.glob(DATA + "fas/*.pkl")}
+    # domy, jejichž stěny určují snímky; malý dům, ze kterého se čte jen barva omítky, má čistší stěny z půdorysu
+    ids_a = {int(f.split("/")[-1][:-4]) for f in glob.glob(DATA + "fas/*.pkl")} - {k for k in omitky if k not in typ_b}
     # půdorysy všech 3D domů
     D = {}
     for k, q in B.items():
@@ -225,8 +226,12 @@ def main():
         vyska_d = d["at"].get("VYSKA_DOMU") or float(q[..., 2].max() - q[..., 2].min())
         je_a = k in typ_b and k in bar
         if k in ids_a:
-            zd = pickle.load(open(DATA + "fas/%d.pkl" % k, "rb"))["walls"]
-            zd = zd + chybejici(q, zd, po)
+            zs = pickle.load(open(DATA + "fas/%d.pkl" % k, "rb"))["walls"]
+            c_ = np.concatenate([w["tri"].reshape(-1, 3) for w in zs] or [q.reshape(-1, 3)])
+            if (c_.min(0) < q.reshape(-1, 3).min(0) - 1.5).any() or (c_.max(0) > q.reshape(-1, 3).max(0) + 1.5).any():
+                print("snímky stěn patří jinému tvaru, nepoužity:", k)
+            else:
+                zd = zs + chybejici(q, zs, po)
         if je_a:
             J, pal = bar[k]
             pi = np.array([T.barva(x_) for x_ in pal])

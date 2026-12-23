@@ -19,8 +19,7 @@ Připomínky a jejich stav: `docs/ZADANI.md`. Důvody rozhodnutí: `DECISIONS.md
 - [ ] Zídka u nástupiště K Barrandovu je lehce zvlněná podle bodů zaměření
 - [ ] Okna rodinných domů a domů za řekou jsou odhad podle druhu domu a počtu pater z RÚIAN (barva omítky je skutečná do x = 1 700 m)
 - [ ] Hala 173788 se světlíky tvaru M, pruhy na střeše ateliérů, červené průčelí 800115 bez oken, čtyři haly u východního kraje (x 2 371–2 419)
-- [ ] Domy jen z OSM bez modelu: (−1600, 362), (1125, −416), (−1538, 488)
-- [ ] Střešní zahrada u (1064, 343) kreslená jako asfalt s auty; dvory 170325 zelené jen zčásti; štít 167594/5
+- [ ] Dvory 170325 zelené jen zčásti; štít 167594/5
 - [ ] Chodci zdálky působí tmavě (jeden průměrný odstín na postavu)
 - [ ] `tools/gen2/stavby.py` a `budovy.py` mají přes 600 řádků (standard A3); rozdělit při příští větší změně
 - [ ] Měření cyklu vytvoř/ukliď (D2) není
