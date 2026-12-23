@@ -27,7 +27,7 @@ W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 JADRO = (-1280, -448, 960, 896)                          # x0, z0, x1, z1
 RODINA = {}
 for r, m in dict(trava="trava louka travnata_trat umela", les="les pole hlina dno", asfalt="asfalt chodnik trat_asfalt bila zluta modra",
-                 dlazba="ikona parketa dlazdice kostky hmat tvarnice koleje_kostky", beton="beton obrubnik lem tartan antuka koleje_panel", sterk="mlat sterk pisek").items():
+                 dlazba="ikona parketa dlazdice kostky hmat tvarnice koleje_kostky", beton="beton obrubnik lem tartan antuka koleje_panel guma_modra guma_okr guma_zelena", sterk="mlat sterk pisek").items():
     for q in m.split():
         RODINA[MAT.index(q)] = r
 

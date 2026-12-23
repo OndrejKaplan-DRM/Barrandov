@@ -343,7 +343,7 @@ def main():
     for n, k in enumerate(ids):
         j = td.query(P3[n], predicate="intersects")
         s = shapely.area(shapely.intersection(dumy[j], P3[n])).sum() if len(j) else 0
-        if s < .35 * P3[n].area and k not in typ_b:
+        if s < .35 * P3[n].area and k not in typ_b and not 800000 <= k < 900000:   # díly z měření mapa ještě nemusí znát
             pryc.add(k)
     # velké stavby podle uličních snímků: barva bez oken, zbytek dodá velke.py; garáže s parkovištěm na střeše jsou součást terénu
     rucni, strecha_g = {}, []

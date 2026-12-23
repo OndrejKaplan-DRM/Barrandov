@@ -94,7 +94,7 @@ def snizeni(x, z):
 
 
 VOZ = np.array([M["asfalt"], M["bila"], M["zluta"], M["modra"], M["trat_asfalt"]])
-MEKKE = {M[k] for k in ("trava", "louka", "les", "pole", "hlina", "tartan", "umela", "antuka", "pisek", "travnata_trat", "sterk", "mlat")}
+MEKKE = {M[k] for k in ("trava", "louka", "les", "pole", "hlina", "tartan", "umela", "antuka", "pisek", "travnata_trat", "sterk", "mlat", "guma_modra", "guma_okr", "guma_zelena")}
 CEST = {M[k] for k in ("chodnik", "ikona", "parketa", "dlazdice", "beton", "kostky")}
 
 

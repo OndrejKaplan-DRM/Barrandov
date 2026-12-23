@@ -112,6 +112,27 @@ def zalivy(out):
     return o
 
 
+def hriste(S, out):
+    """Hřiště a sportoviště: povrch ze snímku (hriste_povrch.py) místo jednotného koberce; písek a guma se vykrojí i z trávníku kolem prvků."""
+    H = vystup("hriste_povrch.pkl")
+    P, K = np.array([p for _, p in H], object), np.array([k for k, _ in H])
+    t = STRtree(P)
+    o = []
+    for (d, _, _), (m, p) in zip(S, out):
+        if d not in ("hriste", "trava", "pole", "les", "zpevnena", "piskoviste"):
+            o.append((m, p))
+            continue
+        j = t.query(p, predicate="intersects")
+        j = j[shapely.area(P[j]) > 0] if d == "hriste" else j[K[j] != "trava"]
+        if len(j):
+            for i in j:
+                o += [(M[K[i]], q) for q in shapely.get_parts(shapely.intersection(p, P[i], grid_size=.002)) if q.geom_type == "Polygon" and q.area > .01]
+            p = shapely.difference(p, shapely.union_all(P[j]), grid_size=.002)
+        m = M["trava"] if d == "hriste" else m
+        o += [(m, q) for q in shapely.get_parts(p) if q.geom_type == "Polygon" and q.area > .01]
+    return o
+
+
 def main():
     S = vystup("plochy.pkl")
     L, A = osm_cesty()
@@ -145,7 +166,7 @@ def main():
                 m = {"chodnik": "asfalt"}.get(x, x)
         m = {797: "hlina", 799: "hlina", 798: "mlat"}.get(kod, m)          # pěšiny a mlatové cesty (druhy.py, zastavba.py)
         out.append((M[m], p))
-    out = zalivy(pred_portaly(trat_materialy(out)))
+    out = zalivy(pred_portaly(trat_materialy(hriste(S, out))))
     uloz("povrchy.pkl", out)
     R = shapely.union_all(P[[s[0] in ("vozovka", "parkoviste") for s in S]], grid_size=.01)
     hr = shapely.boundary(R)

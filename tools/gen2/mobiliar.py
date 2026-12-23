@@ -217,8 +217,14 @@ def main():
         o.append([round(float(q[0]), 1), round(float(-q[1]), 1), uhel(d)])
     M["zavory"] = o
     J["mob"] = M
-    json.dump(J, open(f, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    with open(f, "w", encoding="utf-8") as h:
+        json.dump(J, h, ensure_ascii=False, separators=(",", ":"))
     print("doplněno", pocty, "nové", {k: len(v) for k, v in M.items()})
+    # dopravní značky a vybavení hřišť píšou do téhož souboru, proto běží hned po mobiliáři (jinak by je další přepočet smazal)
+    import hriste
+    import svisle
+    svisle.main()
+    hriste.main()
 
 
 if __name__ == "__main__":

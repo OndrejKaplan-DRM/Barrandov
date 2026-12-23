@@ -84,8 +84,11 @@ def ostruvky():
             asf = np.percentile(ref.mean(1), 30)
             sed = np.ptp(f) / max(f.mean(), 1)
             ost += 1
-            if v < .25 or sed < .10 and abs(f.mean() - asf) < 14:
-                Z.nalez("ostrůvek bez opory ve snímku", x, z, a, "%s, šířka %.1f m, na snímku asfalt" % (S.trida(x, z), v))
+            d = S.trida(x, z)
+            if v < .25:
+                Z.nalez("proužek uvnitř vozovky", x, z, a, "%s, šířka %.2f m" % (d, v))
+            elif d in ("trava", "les", "pole") and sed < .10 and abs(f.mean() - asf) < 14:     # dlážděný ostrůvek je šedý právem, zelený ne
+                Z.nalez("ostrůvek bez opory ve snímku", x, z, a, "%s, šířka %.1f m, na snímku asfalt" % (d, v))
     Z.mira("ostrůvků do 60 m2 ve vozovce", ost)
 
 

@@ -1,6 +1,7 @@
 // Vybavení ulic: lampy, zdi, ploty, koleje, troleje, zastávky, lavičky, kanály; světelná mapa lamp
 import { svetla } from './uzly.js';
 import { mobiliar } from './mobiliar.js';
+import { hriste } from './hriste.js';
 import * as THREE from 'three';
 import { mat, like, HGLSL, WX } from './world.js';
 import * as A from './assets.js';
@@ -54,7 +55,7 @@ export class Props {
   constructor(B) { this.B = B; this.I = []; }
   async load() {
     const { B } = this, W = B.world, U = B.U, O = this.O = await A.json('objekty.json'), T = this.T = await A.json('tram.json'); B.pm = propMat(U, B.q, false); B.pmI = propMat(U, B.q, true); B.dm = depthMat(false); B.dmI = depthMat(true); const at = (p, f = 0) => ({ x: p[0], z: -p[1], y: W.hAt(p[0], -p[1]) + f });
-    this.cesty(T); this.lamps(O, at); this.lampMap(O); this.street(O, at); mobiliar(this, O, at); this.oznacniky(O); this.t = 0; return this;
+    this.cesty(T); this.lamps(O, at); this.lampMap(O); this.street(O, at); mobiliar(this, O, at); B.kolize?.kruhy(hriste(this, O, at)); this.oznacniky(O); this.t = 0; return this;
   }
   add(geo, items, dist, sh) { const i = new Inst(this.B, geo, items, dist, sh); this.I.push(i); return i; }
   lamps(O, at) { // 0 sadová, 1 uliční 7,5 m, 2 hlavní 9,5 m, 3 rychlostní 10,5 m

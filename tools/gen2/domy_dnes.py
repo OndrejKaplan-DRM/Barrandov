@@ -531,7 +531,14 @@ def main():
         k = (len(Q), "šikmé" if any(q["druh"] != "plocha" for q in Q) else "")
         kolik[k] = kolik.get(k, 0) + 1
     C = shapely.union_all(np.array([q["p"] for q in casti], object), grid_size=.01)
-    vrat = [k for k, p in zip(zmen_id, zmen) if shapely.area(shapely.intersection(p, C)) < .6 * p.area]
+    vrat = []
+    for k, p in zip(zmen_id, zmen):
+        q = shapely.difference(p, C.buffer(.5))
+        if q.area > .4 * p.area:
+            a, b, c, d = okno(p)
+            m = maska(q, a, b, c, d) > 0
+            if m.any() and np.median((H - T)[b:d, a:c][m]) > 1.8:   # nepokrytý zbytek opravdu stojí
+                vrat.append(k)
     pryc = [k for k in pryc if k not in vrat]
     print("ponecháno z modelu města", len(vrat))
     # rovné střechy, které mapa jako dům nemá (teren_dnes.py): haly, sklady, filmové kulisy
