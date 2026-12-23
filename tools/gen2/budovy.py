@@ -21,7 +21,7 @@ import walls  # noqa: E402
 import rady  # noqa: E402
 from budovy_data import Sit, Tab, vyvoz  # noqa: E402
 from budovy0 import dle_pudorysu, nacti_vse, orientuj, pudorys  # noqa: E402
-import domy_dnes  # noqa: E402
+import hmoty  # noqa: E402
 import strechy_barvy  # noqa: E402
 from barvy import omitka  # noqa: E402
 import vlny  # noqa: E402
@@ -123,12 +123,12 @@ def main():
     t3 = STRtree(P3)
     # zbourané: na půdorysu, který technická mapa nezná, dnes nic nestojí (sama mapa nestačí: chybí v ní 180 stojících hal, kůlen a novostaveb)
     pryc, mimo = set(), 0
-    Hp, Tp = domy_dnes.povrch()
+    Hp, Tp = hmoty.povrch()
     for n, k in enumerate(ids):
         j = td.query(P3[n], predicate="intersects")
         s = shapely.area(shapely.intersection(dumy[j], P3[n])).sum() if len(j) else 0
         if s < .35 * P3[n].area and k not in typ_b and not 800000 <= k < 900000:   # díly z měření už ověřené jsou
-            if domy_dnes.vyska_nad_zemi(P3[n], Hp, Tp) < 1.8:
+            if hmoty.vyska_nad_zemi(P3[n], Hp, Tp) < 1.8:
                 pryc.add(k)
             else:
                 mimo += 1

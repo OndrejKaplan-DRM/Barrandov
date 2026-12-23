@@ -15,7 +15,7 @@ from shapely import STRtree
 from shapely.geometry import Polygon
 
 from budovy0 import nacti, pudorys
-from hmoty import K, _plny, hmoty, maska, obrys, okno, povrch, rasterizuj, sklon, smer, srovnej, teleso  # noqa: F401 (výšku odtud bere budovy.py)
+from hmoty import K, _plny, hmoty, maska, obrys, okno, povrch, rasterizuj, sklon, smer, srovnej, teleso  # noqa: F401
 from spolecne import O, OUT, X0, Z0, Z1, uloz, vystup
 
 HRANICE = 1240
