@@ -13,8 +13,9 @@ from shapely import STRtree
 
 import podchody
 import schodiste
+from opora import v_jedne_rovine
 from spolecne import vystup
-from zdroje import OUT, UZLY, X0, X1, Z0, Z1, Zdroje, uroven
+from zdroje import OUT, UZLY, X0, X1, Z0, Z1, Zdroje
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 JEZDI = ("vozovka", "parkoviste", "zpevnena", "chodnik", "trat", "zeleznice", "stavba")
@@ -166,7 +167,7 @@ class Kontrola:
         U = {}
         for s in B["strechy"]:
             U.setdefault(s[2], []).append(s[0])
-        ven, dov, W_ = {}, {}, {}
+        W_ = {}
         for w in B["info"]:
             W_.setdefault(w["b"], []).append(w)
         vady = []
@@ -184,21 +185,10 @@ class Kontrola:
 
     def dvojite(self):
         """Dvě stěny různých hmot v téže rovině přes sebe na obrazovce problikávají."""
-        G = {}
-        for w in vystup("budovy.pkl")["info"]:
-            G.setdefault(round(np.degrees(np.arctan2(*w["n"])) / 1.5), []).append(w)
-        vady, n = [], 0
-        for L in G.values():
-            L.sort(key=lambda w: w["d"])
-            n += len(L)
-            for i, a in enumerate(L):
-                for b in L[i + 1:]:
-                    if b["d"] - a["d"] > .03:
-                        break
-                    if a["b"] != b["b"] and np.abs(np.subtract(a["n"], b["n"])).sum() < .01 and min(a["u0"] + a["sir"], b["u0"] + b["sir"]) - max(a["u0"], b["u0"]) > 1.5:
-                        q = np.array(a["ex"]) * (a["u0"] + a["sir"] / 2) + np.array(a["n"]) * a["d"]
-                        vady.append("stěny domů %s a %s přes sebe [%.0f, %.0f]" % (a["b"], b["b"], *q))
-        self.zapis("stěny dvou hmot v jedné rovině", n, vady, 5)
+        info = vystup("budovy.pkl")["info"]
+        vady = ["stěny domů %s a %s přes sebe [%.0f, %.0f]" % (a["b"], b["b"], *(np.array(a["ex"]) * (a["u0"] + a["sir"] / 2) + np.array(a["n"]) * a["d"]))
+                for a, b in v_jedne_rovine(info)]
+        self.zapis("stěny dvou hmot v jedné rovině", len(info), vady, 5)
 
     def koruny(self):
         """Na mostovkách nerostou stromy."""

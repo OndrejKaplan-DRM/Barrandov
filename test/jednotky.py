@@ -50,9 +50,20 @@ def omitka_neni_okno():
     assert np.allclose(omitka(I, [[.05, .06, .07], [.6, .5, .4]]), [.6, .5, .4])
 
 
+def tri_steny_v_rovine():
+    """opora.ustupy: tři stěny přes sebe v téže rovině dostanou tři různé hloubky (jen „menší ustoupí“ nechalo dvě ustoupené zase v jedné)."""
+    from opora import ustupy, v_jedne_rovine
+    w = lambda b, u0, sir, y1: dict(b=b, w=0, n=[0., 1.], ex=[1., 0.], d=5., u0=u0, sir=sir, y1=y1, g=0.)
+    info = [w(1, 0., 20., 9.), w(2, 5., 10., 9.), w(3, 8., 6., 9.), w(4, 40., 6., 9.)]
+    z = ustupy(info)
+    for q in info:
+        q["d"] -= z.get((q["b"], q["w"]), 0)
+    assert (4, 0) not in z and (1, 0) not in z and not v_jedne_rovine(info), z
+
+
 def main():
     zle = 0
-    for f in (hmoty_na_milimetr, osa_u_domu, stin_neni_oranzovy, omitka_neni_okno):
+    for f in (hmoty_na_milimetr, osa_u_domu, stin_neni_oranzovy, omitka_neni_okno, tri_steny_v_rovine):
         try:
             f()
             print("✓", f.__name__)

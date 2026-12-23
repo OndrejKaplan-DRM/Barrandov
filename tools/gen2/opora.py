@@ -51,3 +51,35 @@ class Opora:
             e = np.array([np.cos(l[3]), -np.sin(l[3])]) * l[4] * .36
             ven[i] = all(self.zed(l[0] + e[0] * s, l[2] + e[1] * s, l[1] + 1.3, l[3]) for s in (0, -1, 1))
         return ven
+
+
+def v_jedne_rovine(info, d="d"):
+    """Dvojice stěn různých domů, které leží v téže rovině přes sebe a na obrazovce by problikávaly: [(menší, větší)] ze seznamu info."""
+    G = {}
+    for w in info:
+        G.setdefault(round(np.degrees(np.arctan2(*w["n"])) / 1.5), []).append(w)
+    out = []
+    for L in G.values():
+        L.sort(key=lambda w: w.get(d, w["d"]))
+        for i, a in enumerate(L):
+            for b in L[i + 1:]:
+                if b.get(d, b["d"]) - a.get(d, a["d"]) > .03:
+                    break
+                if a["b"] != b["b"] and np.abs(np.subtract(a["n"], b["n"])).sum() < .01 and min(a["u0"] + a["sir"], b["u0"] + b["sir"]) - max(a["u0"], b["u0"]) > 1.5:
+                    out.append(tuple(sorted((a, b), key=lambda w: (w["sir"] * (w["y1"] - w["g"]), w["b"]))))
+    return out
+
+
+def ustupy(info, krok=.04):
+    """O kolik má která stěna ustoupit, aby se žádné dvě přes sebe nekreslily v téže rovině: {(dům, stěna): metry}. Největší stěna stojí."""
+    S, V = {}, {}
+    for a, b in v_jedne_rovine(info, "d0"):
+        for x, y in ((a, b), (b, a)):
+            k = x["b"], x["w"]
+            S.setdefault(k, set()).add((y["b"], y["w"]))
+            V[k] = x["sir"] * (x["y1"] - x["g"])
+    out = {}
+    for k in sorted(S, key=lambda k: (-V[k], k)):
+        jine = {out[s] for s in S[k] if s in out}
+        out[k] = next(n for n in range(99) if n not in jine)
+    return {k: n * krok for k, n in out.items() if n}

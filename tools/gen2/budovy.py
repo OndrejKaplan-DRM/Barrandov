@@ -27,7 +27,7 @@ from barvy import omitka  # noqa: E402
 import vlny  # noqa: E402
 import zastavba  # noqa: E402
 from druh_stavby import Druhy  # noqa: E402
-from opora import na_zdi  # noqa: E402
+from opora import na_zdi, ustupy  # noqa: E402
 from pasy import je_pas  # noqa: E402
 from strechy import barva_strechy, kresli, kusy_strech  # noqa: E402
 from rozvrh import Otvory, bez_oken, nad_zemi, novy, obecny, posun_masky, pricky, raz_noveho, zem  # noqa: E402
@@ -70,8 +70,9 @@ def rez_vodorovne(t, y):
 STENY = []                                               # stěny v souřadnicích fasády pro vývoz do Unrealu (tools/unreal/export_svet2.py)
 
 
-def chybejici(q, zd, po):
-    """Úzké díly zaoblených zdí (do 30 cm), které předpočítané stěny vynechaly; bez nich je škvírami vidět skrz dům."""
+def chybejici(q, zd, po, p):
+    """Úzké díly zaoblených zdí (do 30 cm) a stěny mezi hmotami, které předpočítané stěny vynechaly; bez nich je škvírami vidět skrz dům.
+    Normála míří ven z půdorysu p: v modelu města míří dovnitř a stěna by splynula se stěnou sousední hmoty."""
     N = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
     a = np.linalg.norm(N, axis=1)
     zn = lambda t: [tuple(v) for v in np.round(t.mean(-2) * 100).astype(np.int64)]
@@ -83,6 +84,10 @@ def chybejici(q, zd, po):
     W = [z for w in walls.planes(t - po)[0] for z in walls.split_runs(w) if z["area"] > .4]
     for z in W:
         z["tri"] = z["tri"] + po
+        c, n = z["tri"].reshape(-1, 3).mean(0), .2 * np.array([z["n"][0], -z["n"][1]])
+        c = np.array([c[0] - O[0], O[1] - c[1]])
+        if shapely.contains_xy(p, *(c + n)) and not shapely.contains_xy(p, *(c - n)):
+            z["n"], z["ex"] = -z["n"], -z["ex"]
     return W
 
 
@@ -190,6 +195,8 @@ def main():
         si.pridej(u[:, :3], u[:, 3:5], n3, DRUH["stena"], pid, inv.reshape(-1)[I])
         STENY.append((pid, int(b), np.float32(ex), np.float32([n3[0], n3[2]]), float(u0), float(sv), float(np.mean(q[:, 0] * n3[0] + q[:, 2] * n3[2])), np.float32(uv).reshape(-1, 3, 2)))
 
+    # stěny, které v předchozím běhu ležely v téže rovině s větší stěnou jiného domu: po 4 cm zpátky, jinak spolu problikávají
+    zpet = ustupy(vystup("budovy.pkl")["info"]) if os.path.exists(OUT + "budovy.pkl") else {}
     celky = {}                                           # barva domu složeného z hmot podle jeho největší přečtené části: {dům: (plocha, barva)}
     for k in ids:
         h_, b_ = D[k]["at"].get("DUM"), omitka(*bar[k]) if k in typ_b and k in bar else omitky.get(k)
@@ -231,7 +238,7 @@ def main():
             if (c_.min(0) < q.reshape(-1, 3).min(0) - 1.5).any() or (c_.max(0) > q.reshape(-1, 3).max(0) + 1.5).any():
                 print("snímky stěn patří jinému tvaru, nepoužity:", k)
             else:
-                zd = zs + chybejici(q, zs, po)
+                zd = zs + chybejici(q, zs, po, p)
         if je_a:
             J, pal = bar[k]
             pi = np.array([T.barva(x_) for x_ in pal])
@@ -298,8 +305,8 @@ def main():
         OD_ = {i: typ_b[k][i] for i in range(len(zd)) if i in typ_b[k]} if je_a else {}
         spol = rady.podlaha(OD_, {i: float(T3(zd[i]["tri"])[..., 1].max()) for i in OD_}) if OD_ else None
         for iw, w in enumerate(zd):
-            t = T3(w["tri"])
             n3 = np.array([w["n"][0], 0., -w["n"][1]])
+            t = T3(w["tri"]) - n3 * zpet.get((k, iw), 0)
             ex = np.array([w["ex"][0], -w["ex"][1]])
             u = t[..., 0] * ex[0] + t[..., 2] * ex[1]
             u0, u1 = float(u.min()), float(u.max())
@@ -574,6 +581,8 @@ def main():
             ven.append((s.get("U", s["p"]), s["y"], s["b"], s["a"]))
         if kus is not None:
             sikme.setdefault(poradi[kus], []).append((s["p"], s["f"]))
+    for w in info:
+        w["d0"] = w["d"] + zpet.get((w["b"], w["w"]), 0)
     uloz("budovy.pkl", dict(info=info, nastavby=info_n, lodz=np.array(lodz, np.float32), pal=np.array(T.pal), strechy=ven, sikme=sikme))
     vyvoz(T, cell, lodz, STENY)
     print("hotovo %.0f s" % (time.time() - t0))
