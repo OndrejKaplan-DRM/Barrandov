@@ -123,7 +123,7 @@ def cti(s, P0, lod=()):
         if np.median(np.concatenate([f, f])[i0:i0 + k]) > .22:            # vzorovaná zeď (dlaždice, kabřinec) nemá klidný pás
             continue
         O = [q for q in okna(f, i0, k, n, W) if vid[int(q[2] / RES) + n:int(q[3] / RES) + n, int(q[0] / RES):int(q[1] / RES)].mean() > .66]
-        if not O or len(O) < (2 if W * RES > 7 or r["K"] < 3 else 1):
+        if not O or sum(max(1, (q[1] - q[0]) / 3) for q in O) < (2 if W * RES > 7 or r["K"] < 3 else 1):      # jeden pás přes celou stěnu stačí
             continue
         # správná výška patra dá ostrý vzor a čisté obdélníky; patra jednoho domu bývají stejná
         v = ostrost(f) * sum(q[5] * np.sqrt((q[1] - q[0]) * (q[3] - q[2])) for q in O) * (1.05 if P0 and abs(P - P0) < .02 else 1.)
@@ -155,7 +155,7 @@ def struktura(s):
     """Kolik je na stěně hran vůči jejímu jasu (hladký štít má pod 0,12)."""
     im, d = F.okna.load(s)
     ok = d > -2.4
-    if ok.mean() < .35:
+    if ok.mean() < .35 or min(im.shape[:2]) < 12:
         return 0.
     g = cv2.resize(np.where(ok[..., None], im, 0).astype(np.uint8), None, fx=RES / .25, fy=RES / .25, interpolation=cv2.INTER_AREA).astype(np.float32).mean(2)
     return float((np.abs(np.diff(g, axis=0)).mean() + np.abs(np.diff(g, axis=1)).mean()) / max(g[g > 8].mean() if (g > 8).any() else 1, 14))
