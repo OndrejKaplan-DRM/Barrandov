@@ -126,6 +126,16 @@ Z několika čtení téže stěny vyhraje to, jehož mapa oken nejlíp souhlasí
 **Barva domu** (`barvy.py`): odstín určuje osluněná strana ve fotogrammetrii. Uliční snímek ho smí posunout nejvýš o 0,24 v log RGB, jinak trefil strom, auto nebo souseda.
 Stinná stěna, která se od osluněné liší jen tmavostí a modrým nádechem oblohy, má tutéž omítku.
 
+**Kraj zpevněné plochy** (`ulice_vyska.py okraje()`): metrový rastr u zdi míchá ulici se zahradou a obrubník se vlní. Krajní dva metry a metr za obrubníkem proto pokračují
+v rovině vnitřku plochy; sonda auto hlídá odchylku nad 0,25 m.
+
+**Lesní zem** (`lesni_zem.py`): pod souvislými korunami (nad 55 % v okruhu 7 m) je les tam, kde je země na jarním snímku hnědá (a* nad −1,2). Mapa tam vede trávník nebo pole i na desítkách hektarů.
+
+**Malovaná průčelí** (`fasady_rucne.py`): rohy věží, schodovité plochy a boxy kolem oken automat nerozezná od stínu, který k zemi plynule tmavne a modrá. Pomůže seřadit stěny podle neshody
+barevného vzoru, prohlédnout je vedle snímku a zapsat do tabulky (24 stěn za čtvrt hodiny).
+
+**Tenký drát** se nekreslí trubkou podle skutečné tloušťky: pod bod obrazu se rozpadne na tečky. Drží se na šířce bodu a o to je průhlednější (`src/stavby.js`, druh 22).
+
 **Železnice** (`zeleznice.py`, `vlaky.py`, `nadrazi.py`): kolej leží na mostovce jen tam, kde v mapě vede po mostě, jinak pod mostem projíždí. Na mostovku najede plynule (do 3,6 %).
 V úrovňovém přejezdu je vozovka ve výšce kolejnic, výstražník stojí vpravo 4,6 m před osou koleje a zavře se aspoň 26 s před vlakem. Hrana nástupiště 1,67 m od osy.
 
@@ -191,3 +201,10 @@ dopravní hřiště, křižovatka u nové trati. Tam nepomůže pravidlo, plochy
 | 23. 12. 2026 | dron | bílé domy šedé | převod jasu z leteckého modelu tmavil světlé omítky o třetinu | `barvy.py globalne()` |
 | 23. 12. 2026 | architekt | lodžie tam, kde má dům okna | průměr skupiny podobných sekcí, do které stěna nepatří | `fasady_shoda.py` |
 | 23. 12. 2026 | chodec | kruhové náměstí s vodním kanálem jako šikmá plocha | výškopis po metru stupně rozmaže | `namesti.py` |
+| 23. 12. 2026 | auto | obrubníky u zdí a zahrad se vlní až o metr (0,8 % plochy vozovek) | metrový rastr míchá výšku ulice a zahrady | `ulice_vyska.py okraje()`, kontrola `hrboly` v sondě |
+| 23. 12. 2026 | auto | dvě ulice mezi vilami jako příkop hluboký 2,8 m | laserový terén z doby výkopu, mezi stromy zbyl jen úzký pruh ulice | `teren_dnes.py` |
+| 23. 12. 2026 | auto | zalesněný břeh potoka jako 3 800 m² asfaltu | mapa ho vede v jedné ploše s ulicí | `rucne_plochy.py brehy()` |
+| 23. 12. 2026 | auto | proužky trávy podél kraje vozovky | zbytky po posunu kraje | `ostrovy.py prouzky()` |
+| 23. 12. 2026 | chodec | v lese stojí místo stromů rozmazané snímky, pod nimi trávník | lesní stromy se kreslily jen jako vzdálené, mapa vede nálet jako trávu | `src/veg.js`, `lesni_zem.py` |
+| 23. 12. 2026 | dron | 24 průčelí s rozházenými barvami a okny | malovaný vzor vypadá jako stín | `fasady_rucne.py` |
+| 23. 12. 2026 | tramvaj | dráty a táhla přístřešku proti obloze jako bílé tečky | trubka tenčí než bod obrazu | `src/stavby.js` druh drát |

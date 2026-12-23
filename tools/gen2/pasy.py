@@ -130,13 +130,13 @@ def pasy(b, L, volno):
 
 
 def odsad(L):
-    """Dva pásy, které se v téže rovině překrývají, by problikávaly: menší ustoupí o 20 cm."""
+    """Dva pásy, které se v téže rovině překrývají, by problikávaly: menší ustoupí o 45 cm (menší rozdíl budovy.py zase srovná do jedné roviny)."""
     for i, q in enumerate(L):
         for r in L[:i]:
-            if np.dot(q["n"], r["n"]) > .999 and abs(q["D"] - r["D"]) < .12 and min(q["c"], r["c"]) - max(q["a"], r["a"]) > .5:
+            if np.dot(q["n"], r["n"]) > .999 and abs(q["D"] - r["D"]) < .4 and min(q["c"], r["c"]) - max(q["a"], r["a"]) > .5:
                 n, ex = np.array(q["n"]), np.array([-q["n"][1], q["n"][0]])
                 d0 = float(min(np.asarray(q["p"].exterior.coords) @ n))
-                q["D"] -= .2
+                q["D"] = r["D"] - .45
                 q["p"] = shapely.geometry.polygon.orient(Polygon([ex * q["a"] + n * d0, ex * q["c"] + n * d0, ex * q["c"] + n * q["D"], ex * q["a"] + n * q["D"]]))
     return L
 
@@ -147,6 +147,8 @@ def teleso(q, zem):
     p, n = q["p"], np.array(q["n"])
     ex = np.array([-n[1], n[0]])
     dno = float(np.min(zem(*np.asarray(p.exterior.coords).T))) - 1.2
+    if q["atika"] - q["y"] < .05:                        # bez terasy nahoře (vlny.py)
+        return hranol(p, dno, q["y"])
     s, D = .16, q["D"]
     d0 = float(min(np.asarray(p.exterior.coords) @ n))
     v = Polygon([ex * (q["a"] + s) + n * (d0 - 1), ex * (q["c"] - s) + n * (d0 - 1), ex * (q["c"] - s) + n * (D - s), ex * (q["a"] + s) + n * (D - s)])
@@ -226,6 +228,8 @@ def main():
         Q = pasy(b, L, volno)
         print(b, "stěn", len(L), "pásů", len(Q), ["%.0f × %.0f m, před %.1f" % (q["c"] - q["a"], q["atika"] - float(zem(q["p"].centroid.x, q["p"].centroid.y)), np.ptp(np.asarray(q["p"].exterior.coords) @ np.array(q["n"])) - .3) for q in Q])
         out += Q
+    import vlny
+    out += vlny.pasy()
     uloz("pasy.pkl", out)
     B, _ = tela()
     for (k, T), q in zip(B.items(), out):

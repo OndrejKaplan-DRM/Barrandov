@@ -65,6 +65,8 @@ def svahy():
     """Podélný sklon: do 12 % běžná cesta, do 22 % strmá pěšina, víc jen schody (ČSN 73 6110: chodník nejvýš 8,33 %, výjimečně 12 %)."""
     N, W, _ = osm()
     schody = STRtree([LineString([(N[i][0], -N[i][1]) for i in w[0] if i in N]) for w in W.values() if w[1].get("highway") == "steps" and sum(i in N for i in w[0]) > 1])
+    hlina = STRtree(np.array([p for _, k, p in S.plochy if k in (797, 798, 799)], object))          # pěšina ve skále smí být strmá
+    pesin = 0
     for h in HRANY:
         if h["druh"] in (1, 3) or h["y"] is not None:
             continue
@@ -76,8 +78,11 @@ def svahy():
         i = int(np.argmax(np.abs(g)))
         if abs(g[i]) > .22:
             p = q[i + 3]
-            if not len(schody.query(Point(p), predicate="dwithin", distance=3)):
+            if h["druh"] == 0 and len(hlina.query(Point(p), predicate="dwithin", distance=.6)):
+                pesin += 1
+            elif not len(schody.query(Point(p), predicate="dwithin", distance=3)):
                 Z.nalez("svah nad 22 % bez schodů" if h["druh"] == 0 else "ulice nad 22 %", *p, abs(g[i]) * 100, "sklon %.0f %%" % (100 * abs(g[i])), q[i + 6] - q[i])
+    Z.mira("strmých pěšin nad 22 %", pesin, "", "jen ve skalách a rezervacích")
 
 
 def schody():

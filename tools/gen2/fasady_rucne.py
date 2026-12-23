@@ -7,6 +7,8 @@ V jednom místě podél stěny smí být v jednom dílu jen jedno okno nebo lod�
 Barvy jsou obdélníky (x od, x do, y od, y do, barva) přes sebe, "hlavni" = barva domu.
 """
 
+import vlny
+
 
 def viladum_konec(vlevo, obchod=False, W=10.5):
     """Užší čelo viladomu: světlá omítka, řada oken a vedle ní (vlevo, nebo vpravo) lodžie ve čtyřech patrech; u ulice cihlový parter."""
@@ -236,3 +238,4 @@ for i_, a_, svetly in ((16, 3.9, (3.3, 99)), (15, 2.9, (0, 5.1))):
 RUCNI[170483, 86] = dict(P=2.965, yp=3., barvy=[(0, 99, -9, 99, CERVENA)], okna=[])
 RUCNI[170325, 0] = RUCNI[170325, 1]      # protější průčelí téhož domu je stejné
 VILADOMY, USTOUPENE = (170498, 170499, 170500, 170506), 40.9      # čtyři stejné domy: písková omítka, nad touto výškou světlé ustoupené patro
+RUCNI.update(vlny.pruceli())                             # dům s vlnitými balkony

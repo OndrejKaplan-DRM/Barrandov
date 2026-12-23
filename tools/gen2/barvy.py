@@ -8,7 +8,6 @@ from collections import defaultdict
 from multiprocessing import Pool
 
 import numpy as np
-from scipy import ndimage
 
 from spolecne import uloz, vystup
 
@@ -191,6 +190,23 @@ def dum(S, foto=None):
         if np.abs(cv - k * t - cil).max() < .15 or rc is None and np.abs(cv).max() < .3:
             O[i] = O[i] - k * t
             hl[i] = (m - k * t, su, v, q)
+    # růžový nádech stinné stěny je přehnaně odečtený stín (u stinných stěn 12 % plochy, u osluněných 3 %), ne omítka
+    ruz = lambda a, c: .08 < a < .35 and c > -.5 * a
+    osl = max((h for h in hl.values() if h[1] > .6 and h[2] > 300), key=lambda h: h[2], default=None)
+    for i in O:
+        m, su, v, q = hl[i]
+        a, c = m[0] - m[1], m[2] - m[1]
+        if su > .3 or not ruz(a, c):
+            continue
+        if osl is not None:
+            a1, c1 = osl[0][0] - osl[0][1], osl[0][2] - osl[0][1]
+            if ruz(a1, c1):
+                continue                                 # dům je růžový i na slunci
+        else:
+            a1, c1 = .4 * a, c - .06
+        d = np.array([a1 - a, 0., c1 - c])
+        O[i] = O[i] + d - d.mean()
+        hl[i] = (m + d - d.mean(), su, v, q)
     ref = max(hl.values(), key=lambda t: (.2 + t[1]) * t[2])[0].copy()
     # jas podle většiny stěn (jedna přesvětlená stěna nesmí dům vybělit)
     js = np.array([[h[0].mean(), (.3 + h[1]) * h[2]] for h in hl.values()])
@@ -305,6 +321,10 @@ def skutecne(P, I, foto):
         return G
     zle = (ods > ODSTIN) | (jas > JAS)
     out[zle] = G[zle]
+    # vyvážení bílé uličního snímku i leteckého modelu kolísá, chyby mají opačná znaménka: odstín je průměr obou odečtů
+    c, g = (v - v.mean(1, keepdims=True) for v in (out, G))
+    ruzne = np.abs(c - g).max(1) > .05
+    out[ruzne] += ((g - c) / 2)[ruzne]
     return out - np.maximum(0, out.max(1, keepdims=True) - np.log(.76))
 
 

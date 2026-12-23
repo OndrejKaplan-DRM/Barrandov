@@ -318,6 +318,7 @@ def main():
     from kulisy_film import Kulisy
     from pamatky import Pamatky
     from velke import Velke
+    from vlny import Vlny
     dr = Drobne(stavby_zaklad)
     dr.vse()
     Velke(stavby_zaklad, dr).vse()
@@ -326,6 +327,7 @@ def main():
     dopravni_hriste.Stavby(stavby_zaklad).vse()
     namesti.Namesti(stavby_zaklad).vse()
     Kulisy(stavby_zaklad).vse()
+    print("vlnitý dům", *Vlny(stavby_zaklad).vse())
     uloz_vse(pr, [tunel_osa(T, *t) for t in Tn], osy)
 
 

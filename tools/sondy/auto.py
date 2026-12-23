@@ -11,7 +11,7 @@ import shapely
 from shapely import STRtree
 from shapely.geometry import LineString
 
-from zaklad import OUT, WEB, Svet, Zprava, uhel
+from zaklad import OUT, WEB, X0, Z0, Svet, Zprava, uhel
 
 S = Svet()
 Z = Zprava("auto")
@@ -247,8 +247,28 @@ def auta():
     Z.mira("zaparkovaných aut", len(A))
 
 
+def hrboly():
+    """Kraj vozovky výš nebo níž, než kam ukazuje její vnitřek: obrubník se pak vlní, u zdí a zahrad i o metr."""
+    import cv2
+    import ulice_vyska as U
+    H = S.H.astype(float)
+    M = U.maska("vozovka", "parkoviste")
+    with open(OUT + "uzly/reseni.pkl", "rb") as f:
+        R = pickle.load(f)
+    for g in [z["g"] for z in R["zaplaty"]] + [m["mostovka"] for m in R["mosty"]]:       # rampy, schody a mosty mají vlastní výšky
+        for p in shapely.get_parts(g.buffer(3)):
+            cv2.fillPoly(M, [np.round(np.asarray(p.exterior.coords) - (X0 + .5, Z0 + .5)).astype(np.int32)], 0)
+    d = np.where(M > 0, np.abs(U.okraje(H, np.full(H.shape, 9.)) - H), 0)
+    n, L, st, ce = cv2.connectedComponentsWithStats((d > .25).astype(np.uint8))
+    for i in range(1, n):
+        if st[i, 4] >= 6:
+            v = float(d[L == i].max())
+            Z.nalez("kraj vozovky v jiné výšce", X0 + ce[i][0] + .5, Z0 + ce[i][1] + .5, v * st[i, 4], "%d m2, až %.1f m" % (st[i, 4], v))
+    Z.mira("kraj vozovky mimo rovinu o víc než 0,25 m", 100 * (d > .25).sum() / M.sum(), "%", "0")
+
+
 def main():
-    vse = dict(auta=auta, hrany=hrany, ostruvky=ostruvky, prekazky=prekazky, drahy=drahy, vysky=vysky, cary=cary)
+    vse = dict(auta=auta, hrany=hrany, ostruvky=ostruvky, prekazky=prekazky, drahy=drahy, vysky=vysky, hrboly=hrboly, cary=cary)
     for k in sys.argv[1:] or vse:
         vse[k]()
     Z.uloz(int(8))

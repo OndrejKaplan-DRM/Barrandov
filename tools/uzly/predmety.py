@@ -29,7 +29,7 @@ def main():
         kol += [shapely.LineString(o["P"][a:b]).buffer(1.65) for a, b in zip(z[:-1], z[1:]) if t[a] and b - a > 2]
     Z = shapely.union_all([Z, *kol])
     shapely.prepare(Z)
-    # vozovka: co je zaměřené do 1,6 m od kraje, stojí na chodníku (mapa a zaměření se o kus liší); uprostřed pruhu nestojí nic
+    # vozovka: co je zaměřené do 2,6 m od kraje, stojí na chodníku (mapa a zaměření se o kus liší); uprostřed pruhu nestojí nic
     P = [q for q in pickle.load(open(OUT + "plochy.pkl", "rb"))]
     V = shapely.union_all(np.array([p for d, _, p in P if d == "vozovka"], object), grid_size=.01)
     vk = STRtree(shapely.get_parts(V))
@@ -47,7 +47,7 @@ def main():
                 q = shapely.get_coordinates(shapely.shortest_line(p, h))
                 d = q[1] - q[0]
                 l = np.hypot(*d)
-                if l < 1.6:
+                if l < 2.6:
                     q = q[1] + (d / l if l > .02 else np.array([0., 0.])) * .35
                     o = [round(float(q[0]), 1), round(float(-q[1]), 1), *o[2:]]
                     p = shapely.Point(o[0], -o[1])

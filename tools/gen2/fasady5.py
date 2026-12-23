@@ -218,7 +218,8 @@ def rucne(R):
     for k, r in T.RUCNI.items():
         b, i = k[0], k[1]
         if i == "pás":
-            j = min((j for j, q in enumerate(pasu) if q["dum"] == b), key=lambda j: abs(pasu[j]["c"] - pasu[j]["a"] - k[2]), default=None)
+            j = min((j for j, q in enumerate(pasu) if q["dum"] == b and (q.get("jm") == k[2] or not isinstance(k[2], str))),
+                    key=lambda j: isinstance(k[2], str) or abs(pasu[j]["c"] - pasu[j]["a"] - k[2]), default=None)
             if j is None:
                 continue
             b, i = PRVNI + j, None

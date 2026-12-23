@@ -100,7 +100,8 @@ def barva(x, z):
 
 
 def main():
-    S = [q for q in vystup("budovy.pkl")["strechy"] if not je_pas(q[2])]      # terasy předsazených průčelí (pasy.py) střechou nejsou
+    B = vystup("budovy.pkl")
+    S = [(*q, B["sikme"].get(i, ())) for i, q in enumerate(B["strechy"]) if not je_pas(q[2])]      # terasy předsazených průčelí (pasy.py) střechou nejsou
     P = np.array([s[0] for s in S], object)
     Y = np.array([s[1] for s in S])
     t = STRtree(P)
@@ -111,9 +112,13 @@ def main():
         for v in json.load(f)["v"]:
             if v[5]:                                     # jen vchody s číslem popisným, ne vedlejší dveře
                 vch.setdefault(v[8], []).append((v[0], v[1], v[3]))
-    for i, (p, y, b, a) in enumerate(S):
+    for i, (p, y, b, a, roviny) in enumerate(S):
         if p.area < 95:
             continue
+
+        def vys(x, z, y=y, roviny=roviny):
+            """Výška střechy v bodě; šikmá střecha se skládá z rovin."""
+            return next((float(x * f[0] + z * f[1] + f[2]) for g, f in roviny if g.distance(shapely.Point(x, z)) < .05), float(y))
         c = p.representative_point()
         h = y - float(zem(c.x, c.y))
         if h < 7 and p.area < 500:
@@ -140,14 +145,14 @@ def main():
         def dej(druh, s, w, uh=None, rr=.5):
             x, z = m + u * s + v * w
             if volno(x, z, rr):
-                O[druh] += [round(float(x), 2), round(float(y), 2), round(float(z), 2), round(uhel if uh is None else uh, 2)]
+                O[druh] += [round(float(x), 2), round(vys(x, z), 2), round(float(z), 2), round(uhel if uh is None else uh, 2)]
                 return True
             return False
         vyssi = [(P[j], min(Y[j] - y, 30.)) for j in t.query(p.buffer(9), predicate="intersects") if Y[j] > y + .5]
         hr = hlavice(p, y, vyssi, u) if p.area > 60 else []
         for x, z, uh, k in hr:
             if vn.contains(shapely.Point(x, z)):
-                O[{1: "hlavice1", 2: "hlavice2", 3: "vzt"}[k] + ("h" if k < 3 and barva(x, z) else "")] += [round(float(x), 2), round(float(y), 2), round(float(z), 2), round(uh, 2)]
+                O[{1: "hlavice1", 2: "hlavice2", 3: "vzt"}[k] + ("h" if k < 3 and barva(x, z) else "")] += [round(float(x), 2), round(vys(x, z), 2), round(float(z), 2), round(uh, 2)]
         videno += bool(hr)
         for vx, vz, va in vch.get(b, ()) if h > 12 else ():         # výlez na střechu je nad schodištěm, pokud tam není strojovna výtahu
             for hl in (4.6, 6., 3.4, 7.6):
@@ -155,7 +160,7 @@ def main():
                 if any(q_.distance(shapely.Point(x, z)) < 3. for q_, _ in vyssi if q_.area < 90):
                     break                                # nad schodištěm stojí strojovna, výlez je v ní
                 if volno(x, z, .9):
-                    O["vylez"] += [round(float(x), 2), round(float(y), 2), round(float(z), 2), round(float(-np.arctan2(u[1], u[0])), 2)]
+                    O["vylez"] += [round(float(x), 2), round(vys(x, z), 2), round(float(z), 2), round(float(-np.arctan2(u[1], u[0])), 2)]
                     break
         if h > 7 and a:
             s = -L / 2 + r.uniform(1.8, 3.2)

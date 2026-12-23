@@ -1,6 +1,6 @@
 {
   "name": "barrandov-shell",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Barrandov – živý model pražského sídliště, program pro Windows bez instalace",
   "main": "main.cjs",

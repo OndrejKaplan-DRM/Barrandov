@@ -138,6 +138,7 @@ def hriste(tri):
 
 def main():
     import dlazba
+    import lesni_zem
     sede = dlazba.asfaltove()
     S = vystup("plochy.pkl")
     L, A = osm_cesty()
@@ -179,6 +180,7 @@ def main():
         out.append((M[m], p))
     tri = dlazba.pouzij(hriste([(s[0], *q) for s, q in zip(S, out)]), M)           # povrch hřišť a barva dlažby ze snímku
     out = zalivy(pred_portaly(trat_materialy([q[1:] for q in tri])))
+    out = lesni_zem.pouzij(out, M)
     diry = [s[2] for s in S if s[1] == 1999]
     if diry:
         diry = shapely.union_all(diry).buffer(.001)

@@ -205,17 +205,18 @@ def main():
     print("kmeny ze zaměření:", st, "mladých v záhonech", k)
     uloz_json("stromy_rok.json", st)
     i, j = np.clip(((x - X0) * 2).astype(int), 0, w - 1), np.clip(((z - Z0) * 2).astype(int), 0, h - 1)
-    # kmen nestojí na vozovce, v domě ani uprostřed cesty: posunout do nejbližší zeleně (do 3,5 m); zaměřené kmeny zůstávají
+    # kmen nestojí na vozovce, na jejím obrubníku, v domě ani uprostřed cesty: posunout do nejbližší zeleně (do 3,5 m); zaměřené kmeny zůstávají
     tvrde = voz | (m > 0)
     zak = tvrde | np.isin(tr, [T[k] for k in ("chodnik", "zpevnena", "mlat", "hriste") if k in T]) | osy_cest(h, w)
-    d2, l, k = nejblizsi(~zak)
+    kraj = cv2.distanceTransform((~voz).astype(np.uint8), cv2.DIST_L2, 5) / 2
+    d2, l, k = nejblizsi(~zak & (kraj > .8))
     dz = d2[j, i] / 2
     ix = k[l[j, i]]
-    pos = zak[j, i] & (~pevny & (dz < 3.5) | pevny & tvrde[j, i] & (dz < 1.2))
+    pos = zak[j, i] & (~pevny & (dz < 3.5) | pevny & tvrde[j, i] & (dz < 1.6)) | ~zak[j, i] & ~pevny & (kraj[j, i] < .7) & (dz < 1.6)
     x = np.where(pos, X0 + (ix % w + .5) / 2, x)
     z = np.where(pos, Z0 + (ix // w + .5) / 2, z)
     je = pos | ~tvrde[j, i]
-    del l, d2
+    del l, d2, kraj
     x, z, v, r = (q[je] for q in (x, z, v, r))
     i, j = np.clip(((x - X0) * 2).astype(int), 0, w - 1), np.clip(((z - Z0) * 2).astype(int), 0, h - 1)
     les_ = les[j, i]
