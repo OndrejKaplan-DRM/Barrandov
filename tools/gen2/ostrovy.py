@@ -21,6 +21,15 @@ K, D = .2, 1024
 SILNICE = ("vozovka", "parkoviste")
 
 
+def klic(p):
+    return round(p.centroid.x, 1), round(p.centroid.y, 1), round(p.area)
+
+
+def dvur(s):
+    """Velký zpevněný dvůr: uvnitř bývají trávníky, které mapa nerozlišuje."""
+    return s[0] == "zpevnena" and s[1] in (1001, 1003) and s[2].area > 350
+
+
 def dilek(a, m):
     """Zelená bez pochyb, slabá zelená a asfalt; barva se porovnává s asfaltem v okolí 10 m (snímek má každý den jiný odstín). m = maska vozovky."""
     f = cv2.resize(a, (D, D), interpolation=cv2.INTER_AREA)
@@ -41,7 +50,8 @@ def dilek(a, m):
 
 def main():
     S = vystup("plochy0.pkl")
-    P = np.array([s[2] for s in S if s[0] in SILNICE and s[1] not in (797, 798, 799) and s[2].area > 60], object)
+    P = np.array([s[2] for s in S if s[0] in SILNICE and s[1] not in (797, 798, 799) and s[2].area > 60 or dvur(s)], object)
+    dvory_ = {klic(s[2]) for s in S if dvur(s)}
     t = STRtree(P)
     from domy_dnes import povrch
     V = np.subtract(*povrch())                           # výška povrchu nad zemí po půl metru
@@ -101,7 +111,7 @@ def main():
         q = to.query(p, predicate="intersects")
         if len(q):
             a = shapely.area(shapely.intersection(o[q], p)).sum()
-            if a > .42 * max(p.buffer(-.45).area, 1):
+            if a > (.42 if klic(p) not in dvory_ else .8) * max(p.buffer(-.45).area, 1):
                 pryc |= set(q.tolist())
                 r = np.asarray(p.minimum_rotated_rectangle.exterior.coords)
                 delka = max(np.hypot(*(r[1] - r[0])), np.hypot(*(r[2] - r[1])))
@@ -201,15 +211,14 @@ def pridej(S):
     P = np.array([g for _, g in vse], object)
     d = [k for k, _ in vse]
     t = STRtree(P)
-    klic = lambda p: (round(p.centroid.x, 1), round(p.centroid.y, 1), round(p.area))
     hl, ze = {klic(p) for p in O["hlina"]}, {klic(p) for p in O["zelene"]}
     o = []
     for q in S:
         k, kod, p = q
-        if k in SILNICE and kod not in (797, 798, 799) and klic(p) in hl | ze:
+        if (k in SILNICE and kod not in (797, 798, 799) or dvur(q)) and klic(p) in hl | ze:
             o.append((k, KOD_HLINA, p) if klic(p) in hl else ("trava", KOD, p))
             continue
-        j = t.query(p, predicate="intersects") if k in SILNICE else ()
+        j = t.query(p, predicate="intersects") if k in SILNICE or dvur(q) else ()
         if not len(j):
             o.append(q)
             continue

@@ -95,6 +95,20 @@ Kde výškopis prohlubeň nemá (propustek), most se nestaví.
 
 **Trať železnice** nestoupá víc než 28 promile: obálka sklonu nad výškopisem ukáže přesně místa, kde trati chybí most (sedí na všech 48 mostů v modelu).
 
+**Přerušovaná čára** (`overeni.py`): jas podél čáry se porovná s ideálním střídáním čárky a mezery. Skutečná řada má korelaci 0,5–0,98, vymyšlená z náhodných úlomků
+kolem nuly; když jiný vzor sedí nad 0,75, čára se přepíše (z 19 falešných řad po půl metru jich 9 byly obyčejné 3/6 a 1,5/1,5).
+
+**Bílá čára u kraje opravuje mapu** (`bile_kraje.py`): nátěr je o 50–90 stupňů jasu světlejší než asfalt, obrubník jen o 30. Čára se dá sledovat po metru i tam, kde ji mapa
+zakryla trávou; asfalt sahá aspoň 0,42 m za její osu. Esíčka na kraji K Barrandovu byly metrové chyby zaměření, ne tvar silnice.
+
+**Malý trávník v mapě je skutečný, i když je na snímku šedý**: hlína v dubnu má barvu asfaltu. Ze 53 trávníků do 90 m² uvnitř parkovišť jich na snímku obstálo 47.
+Ochranný ostrůvek přechodu prozradí semafor nebo lampa, která by jinak stála ve vozovce.
+
+**Barva stání** (`dlazba.py`): střechy aut a jejich stíny jsou hladké a šedé jako asfalt, před čtením barvy se musí odečíst.
+
+**Porovnání tříd povrchu se snímkem po celé ploše** (zeleň na tvrdém, šeď na měkkém, souvislé kusy nad 18 m²) najde místa, kde je mapa zastaralá celá: filmové městečko,
+dopravní hřiště, křižovatka u nové trati. Tam nepomůže pravidlo, plochy se kreslí podle snímku (`rucne_plochy.py`, `areal.py`, `dopravni_hriste.py`, `kulisy_film.py`).
+
 **Schodiště na rovině** v mapě znamená, že nahoře je lávka nebo dvůr na garáži, ne chybu mapy: převýšení se bere z naměřeného povrchu, dolní konec musí sedět na terénu.
 
 **Svislé značky** technická mapa nemá. `svisle.py` je umisťuje podle sítě ulic a zásad TP 65 (vpravo, půl metru od kraje, 2,25 m nad zemí). Je to odhad podle pravidel, ne zaměření.
@@ -136,3 +150,11 @@ Kde výškopis prohlubeň nemá (propustek), most se nestaví.
 | 23. 12. 2026 | auto | 71 vozidel uvázlo v zúženích mezi zaparkovanými auty | dvě protijedoucí čekala každé ve svém | `src/traffic.js` |
 | 23. 12. 2026 | chodec | 9 km potoků bez hladiny, skalka ve dvoře jako rybniční dno | voda jen z ploch OSM, kód 502 brán jako voda | `potoky.py` |
 | 23. 12. 2026 | chodec | nový park s retenční nádrží v modelu není | nezná ho žádná mapa, jen snímek | `potoky.py PARK` (odečet ze snímku) |
+| 23. 12. 2026 | auto | 78 ostrůvků, záhonů a jamek stromů zalitých asfaltem | třídění podle průměrné barvy | `ostrovy.py zpet()` |
+| 23. 12. 2026 | auto | kraj K Barrandovu dělá esíčka, tráva na bílé čáře | metrové chyby technické mapy | `bile_kraje.py` |
+| 23. 12. 2026 | auto | vymyšlené řady krátkých čárek uprostřed pruhů | pět úlomků stačilo na „vzor“ | `overeni.py` |
+| 23. 12. 2026 | chodec | dětské dopravní hřiště je jedna zpevněná plocha | technická mapa ho nezná, OSM ano | `dopravni_hriste.py` |
+| 23. 12. 2026 | chodec | křižovatka K Holyni u zastávky Holyně ze stavu před stavbou trati | mapa starší než trať | `rucne_plochy.py` |
+| 23. 12. 2026 | tramvaj | nástupiště konečné Slivenec napříč výhybkou, odjezdové chybí | příjezd i odjezd na staničení 0 | `stavby_stanice.py konecna()` |
+| 23. 12. 2026 | dron | filmové městečko v ateliérech jako 160 stromů na hlíně | domy bez půdorysu v mapě vypadají ve výškách jako koruny | `kulisy_film.py`, `areal.py` |
+| 23. 12. 2026 | chodec | 46 mladých stromů v dlážděných kruzích a mřížích chybí | korunu bez listí laser nevidí, na snímku má stín | `stromy.py MLADE` |

@@ -18,7 +18,7 @@ TEMENO = .34                                             # temeno kolejnice nad 
 
 def spojite(L):
     """Navazující kusy tratě spojené do dlouhých čar (výhybky zůstanou jako konce)."""
-    m = shapely.line_merge(shapely.union_all(np.array(L, object), grid_size=.05))
+    m = shapely.line_merge(shapely.multilinestrings(list(shapely.set_precision(np.array(L, object), .05))))     # bez uzlů v křížení nad sebou
     return [g for g in shapely.get_parts(m) if g.geom_type == "LineString" and g.length > 12]
 
 
@@ -57,30 +57,54 @@ def sklon_trati(h):
     return _obalka(_obalka(y, -1), 1)                    # srazit hrboly
 
 
-def osy(zem, mostovka):
-    """zem(x, z) výška terénu; mostovka(x, z) výška mostovky, nebo nan. Vrátí [(osa, temeno, normály, kde je pod tratí prázdno bez mostu)]."""
+def mostovky_trati(mosty_osm, mostovky):
+    """Ke každému mostu, po kterém v mapě vede kolej, díly mostovky toho mostu, ve kterém leží největší část osy; silniční most nad tratí se tak nesplete."""
+    t = STRtree([p for _, p, _ in mostovky])
+    out = []
+    for m in mosty_osm:
+        d = {}
+        for j in t.query(m, predicate="intersects"):
+            d.setdefault(mostovky[j][0], []).append((shapely.length(shapely.intersection(m, mostovky[j][1])), j))
+        k = max(d.values(), key=lambda q: sum(v for v, _ in q), default=[])
+        out.append((m, [mostovky[j][1:] for _, j in k] if sum(v for v, _ in k) > .5 * m.length else []))
+    return out
+
+
+def osy(zem, mostovky=()):
+    """zem(x, z) výška terénu; mostovky [(most, půdorys, funkce výšky)]. Vrátí [(osa, temeno, normály, kde je pod tratí prázdno bez mostu)]."""
     sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"), "/home/claude/barrandov/gen"]
     from zdroje import Zdroje
     Z = Zdroje()
     B = shapely.box(X0 + 4, Z0 + 4, X1 - 4, Z1 - 4)
-    L = [shapely.intersection(l, B) for l, t in zip(Z.osm["cesty"], Z.osm["c_vl"]) if t.get("railway") == "rail" and t.get("tunnel") in (None, "no")]
+    V = [(l, t) for l, t in zip(Z.osm["cesty"], Z.osm["c_vl"]) if t.get("railway") == "rail" and t.get("tunnel") in (None, "no")]
+    L = [shapely.intersection(l, B) for l, _ in V]
+    M = mostovky_trati([l for l, t in V if t.get("bridge") not in (None, "no") and l.intersects(B)], mostovky) if len(mostovky) else []
     T = STRtree(np.array(Z.linie[51100], object))
     out = []
     for l in spojite([g for q in L for g in shapely.get_parts(q) if g.geom_type == "LineString" and g.length > .1]):
         s = np.linspace(0, l.length, max(4, int(l.length / KROK) + 1))
-        P = srovnej(shapely.get_coordinates(shapely.line_interpolate_point(l, s)), T)
+        body = shapely.line_interpolate_point(l, s)
+        P = srovnej(shapely.get_coordinates(body), T)
         P = np.c_[gaussian_filter1d(P[:, 0], 3, mode="nearest"), gaussian_filter1d(P[:, 1], 3, mode="nearest")]
         t = np.gradient(P, axis=0)
         t /= np.maximum(np.hypot(*t.T), 1e-9)[:, None]
         n = np.c_[-t[:, 1], t[:, 0]]
         h = np.median([zem(*(P + n * v).T) for v in (-.9, 0., .9)], 0)
-        m = mostovka(*P.T)
+        m = np.full(len(P), np.nan)
+        for most, dily in M:
+            i = np.flatnonzero(shapely.distance(body, most) < .12) if dily else ()
+            if len(i) > 3:                                # kolej, která mostovku jen podchází, má na mostě jediný bod
+                for p, f in dily:
+                    j = i[shapely.contains_xy(p, *P[i].T)]
+                    m[j] = [f(*q) for q in P[j]]
         h0 = np.where(np.isfinite(m), 1e3, h)            # na mostovce nic nechybí
         h = np.where(np.isfinite(m), m, h)
         r = np.pad(h, 8, mode="edge")                    # drobné hrboly a díry výškopisu pryč, pak plynulý sklon
         h = np.median(np.stack([r[i:len(h) + i] for i in range(17)]), 0)
         y = gaussian_filter1d(sklon_trati(h), 9, mode="nearest")
-        y = np.maximum(y, gaussian_filter1d(np.maximum(np.where(np.isfinite(m), m, -1e3), y), 2, mode="nearest"))
+        e = np.maximum(np.where(np.isfinite(m), m, -1e3) - y, 0)                            # mostovka v modelu o kus výš: trať na ni najede zvolna
+        r = np.pad(e, 45, mode="edge")
+        y = gaussian_filter1d(y + np.max([r[45 + k:len(e) + 45 + k] * np.exp(-(k / 18.) ** 2) for k in range(-45, 46)], 0), 3, mode="nearest")
         out.append((P, y + TEMENO, n, y - h0 > .8))
     return out
 

@@ -214,8 +214,49 @@ def teren():
     Z.mira("kolej víc než 1 m od měřeného povrchu", n, "m")
 
 
+def zeleznice():
+    """Trať vlaků: na terénu nebo na mostě, po kterém v mapě vede kolej, plynulý sklon, volný průřez, zastavení u nástupiště."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
+    from zdroje import Zdroje
+    q = Zdroje().osm
+    mosty = shapely.union_all([g for g, t in zip(q["cesty"], q["c_vl"]) if t.get("railway") == "rail" and t.get("bridge") not in (None, "no")])
+    stromy, dum = np.c_[S.stromy["x"], S.stromy["z"]], S.druh("dum")
+    td = STRtree(dum)
+    mimo = strmo = 0
+    for k, (P, y) in enumerate(vystup("vlakove_osy.pkl")):
+        d = y - .34 - S.vyska(*P.T)
+        i = np.flatnonzero((np.abs(d) > 1.2) & (shapely.distance(shapely.points(P), mosty) > 14))
+        mimo += len(i)
+        for u in shluk(i, 4):
+            if len(u) >= 5:
+                Z.nalez("železnice mimo terén", *P[u[len(u) // 2]], abs(np.median(d[u])), "osa %d, %d m, %+.1f m" % (k, len(u), np.median(d[u])))
+        g = np.abs(y[10:] - y[:-10]) / 10 if len(y) > 10 else np.zeros(1)
+        strmo += int((g > .036).sum())
+        for u in shluk(np.flatnonzero(g > .036), 8):
+            Z.nalez("železnice má skok ve sklonu", *P[u[len(u) // 2]], g[u].max(), "osa %d, %.1f %%" % (k, 100 * g[u].max()))
+        l = LineString(P)
+        for i in np.flatnonzero(shapely.distance(shapely.points(stromy), l) < 1.9):
+            Z.nalez("strom v průřezu železnice", *stromy[i], 1, "osa %d" % k)
+        for i in td.query(l, predicate="dwithin", distance=1.7):
+            Z.nalez("dům v průřezu železnice", *shapely.get_coordinates(dum[i].centroid)[0], 1, "osa %d" % k)
+    V = S.json("vlaky")
+    st = [(n["t"], n["p"][0], n["p"][2]) for n in S.json("stavby")["cedule"] if n["d"] == "vlak"]
+    zast = {(c, o[j]) for v in V["spoje"]["prac"] for c, o in [(v[1], v[4])] for j in range(2, len(o), 3)}
+    for c, s in sorted(zast):
+        C = V["cesty"][c]
+        x, z = np.array(C["x"]), -np.array(C["n"])
+        u = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(z)))]
+        if 0 < s < u[-1]:
+            a = np.array([np.interp(s, u, x), np.interp(s, u, z)])
+            r = min((np.hypot(a[0] - p, a[1] - w), t) for t, p, w in st)
+            if r[0] > 45:
+                Z.nalez("vlak staví mimo nástupiště", *a, r[0], "nejbližší je %s, %.0f m" % (r[1], r[0]))
+    Z.mira("železnice víc než 1,2 m od terénu mimo mosty", mimo, "m")
+    Z.mira("železnice ve sklonu přes 3,6 %", strmo, "m")
+
+
 def main():
-    vse = dict(geometrie=geometrie, zastavky=zastavky, prurez=prurez, povrch=povrch, trolej=trolej, teren=teren)
+    vse = dict(geometrie=geometrie, zastavky=zastavky, prurez=prurez, povrch=povrch, trolej=trolej, teren=teren, zeleznice=zeleznice)
     for k in sys.argv[1:] or vse:
         vse[k]()
     Z.uloz(6)

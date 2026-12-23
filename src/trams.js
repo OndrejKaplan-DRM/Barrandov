@@ -1,8 +1,8 @@
 // Tramvaje podle jízdního řádu PID: poloha je čistou funkcí času, takže jde čas libovolně posouvat
 import * as THREE from 'three';
-const SM = t => t * t * (3 - 2 * t), hsh = (a, b = 0) => { let x = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 77, 0xc2b2ae35); x ^= x >>> 15; x = Math.imul(x, 0x2c1b3c6d); return ((x ^ x >>> 13) >>> 0) / 4294967296; };
+const SM = t => t * t * (3 - 2 * t); export const hsh = (a, b = 0) => { let x = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 77, 0xc2b2ae35); x ^= x >>> 15; x = Math.imul(x, 0x2c1b3c6d); return ((x ^ x >>> 13) >>> 0) / 4294967296; };
 // jízda mezi zastávkami: rozjezd, výběh, brzda; vrací [dráha, rychlost]
-function run(D, T, t) { if (t <= 0) return [0, 0]; if (t >= T) return [D, 0]; const a = 1.05, q = T * T - 4 * D / a; if (q <= 0) { const u = t / T; return [D * SM(u), D / T * 6 * u * (1 - u)]; } const v = a / 2 * (T - Math.sqrt(q)), ta = v / a; if (t < ta) return [a * t * t / 2, a * t]; if (t > T - ta) { const r = T - t; return [D - a * r * r / 2, a * r]; } return [v * (t - ta / 2), v]; }
+export function run(D, T, t, a = 1.05) { if (t <= 0) return [0, 0]; if (t >= T) return [D, 0]; const q = T * T - 4 * D / a; if (q <= 0) { const u = t / T; return [D * SM(u), D / T * 6 * u * (1 - u)]; } const v = a / 2 * (T - Math.sqrt(q)), ta = v / a; if (t < ta) return [a * t * t / 2, a * t]; if (t > T - ta) { const r = T - t; return [D - a * r * r / 2, a * r]; } return [v * (t - ta / 2), v]; }
 export const DEN = d => { const m = d.m + 1, x = m * 100 + d.d; if ([101, 501, 508, 705, 706, 928, 1028, 1117, 1224, 1225, 1226].includes(x)) return 'ne'; return d.dow === 0 ? 'ne' : d.dow === 6 ? 'so' : 'prac'; };
 const DW = 21;
 export class Trams {
@@ -24,6 +24,6 @@ export class Trams {
   jmena(v) { const p = this.P[v.k], N = p.names, i = v.dwell && v.open > .1 ? v.i : (v.nx ?? v.i + 1), n = Math.min(N.length, v.trip.o.length); return [N[Math.min(i, n - 1)] || '', i + 1 < n ? N[i + 1] : '', N[n - 1] || '']; }
   load() { const h = this.B.env.local().h; const f = (c, w) => Math.exp(-(((h - c) / w) ** 2)); return .12 + .75 * f(7.4, 1.3) + .62 * f(16.2, 2.3) + .30 * f(12, 3); }
   // blíží se k bodu dráhy některá tramvaj? (úrovňové přejezdy a přechody)
-  near(k, s, v = 0) { for (const t of this.list) { if (t.k !== k && !(this.alias?.[t.k] === k)) continue; const d = s - this.toA(t.k, t.s); if (d > -34 && d < Math.max(22, t.v * 5.5) && (t.v > .4 || d < 6 && d > -33 && !t.dwell || (d < 3 && d > -31))) return true; } return false; }
+  near(k, s) { if (k[0] === 'V') return this.B.vlaky.near(k, s); for (const t of this.list) { if (t.k !== k && !(this.alias?.[t.k] === k)) continue; const d = s - this.toA(t.k, t.s); if (d > -34 && d < Math.max(22, t.v * 5.5) && (t.v > .4 || d < 6 && d > -33 && !t.dwell || (d < 3 && d > -31))) return true; } return false; }
   toA(k, s) { return s; }
 }

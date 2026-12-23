@@ -98,17 +98,12 @@ def tunel_osa(T, s0, s1, s, ep, el):
 def vlakove_koleje():
     """Kolejnice a pražce železnice; na mostech leží na mostovce."""
     import zeleznice
-    st = STRtree([p for _, p, _ in MOSTOVKA])
-
-    def mostovka(x, z):
-        v = np.full(len(x), np.nan)
-        i, j = st.query(shapely.points(x, z), predicate="within")
-        for a, b in zip(i, j):
-            v[a] = MOSTOVKA[b][2](x[a], z[a])
-        return v
     with zblizka():
-        O = zeleznice.osy(zem, mostovka)
+        O = zeleznice.osy(zem, MOSTOVKA)
+        uloz("vlakove_osy.pkl", [(P, y) for P, y, _, _ in O])            # po nich jezdí vlaky (vlaky.py)
         pr = zeleznice.poloz(G, O)
+    import nadrazi
+    nadrazi.postav(O)
     print("železnice: kolejí", len(O), "%.1f km" % (sum(len(o[0]) for o in O) * zeleznice.KROK / 1000), "pražců", len(pr))
     return pr
 

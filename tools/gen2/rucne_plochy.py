@@ -35,7 +35,7 @@ MISTA = {
     "Slivenec": [("zpevnena", 1003, NASTUP_P), ("zpevnena", 1003, NASTUP_O)],
 }
 BOURA = ((-1536, 856, "trava", 400), (-1558, 854.7, "vozovka", 701))      # stavby z mapy, které už nestojí
-PREVED = ((-1822, 1066, "vozovka", 701), (-1882, 1031, "vozovka", 701))
+PREVED = ((-1822, 1066, "vozovka", 701), (-1882, 1031, "vozovka", 701), (-1135, 299, "trava", 401))
 PRSTENCE = ((-1629, 892, 3.7),)
 
 

@@ -23,6 +23,10 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Značka zastávky autobusu s nápisem BUS na 13 místech, ochranné ostrůvky přechodů, místa pro přecházení.
 - Zahrady šesti mateřských škol, 22 zahradních bazénů.
 - Komíny kotelen (sedm čtveřic rour, 15 až 31 m), stožáry operátorů, zvonička, tobogány AquaDreamu, kříže, boží muka, pomníky, hodiny, vedení 22 kV.
+- Filmové městečko v areálu ateliérů: hradby s cimbuřím, hrad, brána s mostkem, 77 domků, městská ulice z průčelí a lešení; skutečné cesty, štěrk a louky kolem.
+- Dětské dopravní hřiště s uličkami, kruhovým objezdem, zebrami, semafory a značkami v dětské velikosti.
+- Příjezdové a odjezdové nástupiště konečné Slivenec s přístřešky; nová křižovatka K Holyni u zastávky Holyně.
+- 46 mladých stromů v dlážděných kruzích a mřížích, osázené záhony, skalka s jezírky a balvany.
 - Ustoupená patra, strojovny, světlíky a vzduchotechnika na 50 střechách, měděná věžička obchodního centra.
 
 ### Změněno
@@ -34,6 +38,7 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Osmina fasád sídliště byla bez oken nebo s jedním sloupcem: 400 stěn (68 tisíc m²) přečtených ze snímku znovu; parkovací dům má svou fasádu.
 - Domy složené z několika hmot problikávaly (stěny přes sebe) a každá hmota měla jinou omítku a okna; zahnuté domy na svahu mají skutečných
   dvanáct úrovní střech místo tří; rodinné domy s dostavěným patrem.
+- Kraj vozovky vede aspoň za bílou čáru (67 míst, kde dělal esíčko); přerušované čáry se skutečným vzorem; 78 ostrůvků, záhonů a jamek stromů zpět; růžová dlažba stání.
 - Zaparkovaná auta v sobě, keře v trávníku dvorů nad garážemi, černé postavy v dálce.
 - Smyčka Slivenec jezdila na náspu nad zemí; ulice vedly po chodnících a po trávě; trávníky u vjezdů byly asfalt; přechody v lese, na střechách a ve šrafách; supermarket s okny kanceláře; označník Štěpařská otočený napříč ulicí.
 - Vozidla uvázlá v zúženích mezi zaparkovanými auty.
