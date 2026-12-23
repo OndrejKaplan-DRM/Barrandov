@@ -153,6 +153,30 @@ Přehnaně odečtený stín dělá opak: růžový až hnědý nádech u stinný
 **Železnice** (`zeleznice.py`, `vlaky.py`, `nadrazi.py`): kolej leží na mostovce jen tam, kde v mapě vede po mostě, jinak pod mostem projíždí. Na mostovku najede plynule (do 3,6 %).
 V úrovňovém přejezdu je vozovka ve výšce kolejnic, výstražník stojí vpravo 4,6 m před osou koleje a zavře se aspoň 26 s před vlakem. Hrana nástupiště 1,67 m od osy.
 
+**Záhon prozradí léto** (`zelen_leto.py`): zpevněná plocha, která je na letním snímku zelená (2G−R−B nad 5,5 % jasu), na jarním není šedá a nemá nad sebou korunu, je záhon
+nebo trávník. Modrý nádech vyřadí bazény, sytost nad 0,30 zelená auta a střechy. Ze 48 náhodných kusů jich sedělo přes 90 %.
+
+**Cesta v lese má jednu osu** (`lesni_cesty.py`): technická mapa vede polní cestu jako parcelu vozovky, často dvě půlky vedle sebe a pár metrů vedle cesty. Osa z OSM na snímku sedí,
+rozhoduje proto ona i její povrch (surface, tracktype). Pás užší než 3,9 m se zpevněným povrchem je změřená vozovka a zůstává.
+
+**Jízdní osa patří na povrch** (`tools/uzly/jizdni.py`): osa účelové cesty z mapy bývá až 4 m vedle. Posun do strany po půlmetrech hledá dynamické programování, konce v křižovatkách drží.
+Kde se jezdí a povrch chybí, chybí kus cesty v plánu, ne auto v provozu. Mosty a tunely se do míry nepočítají (kola proti terénu nad 1,6 m).
+
+**Lodžie musí mít za sebou zeď** (`opora.py`): nad ustoupeným patrem zeď není; kontrola `balkon bez zdi` našla 619 balkonů ve vzduchu.
+
+**Čára stání potřebuje důkaz** (`nater.py`): buď je na snímku vidět, nebo ji zakrývá auto; jinak se nekreslí (z 1 699 čar zbylo 741). Šipka se pozná shodou s šablonou (průnik/sjednocení aspoň 0,60),
+hrot musí být širší než dřík.
+
+**Koruna se měří v létě** (`koruny_leto.py`): jarní laser vidí jen větve. Průměr koruny a stromy, které v jarním modelu splynuly, dává letní fotogrammetrie; strom se přidá jen tam,
+kde i jarní povrch stojí aspoň metr nad zemí (jinak byl pokácen).
+
+**Stavba, kterou model nemá** (`dron.py navic`, `domy_mimo.py`): povrch nad 2,2 m, na snímku bez zeleně, mimo všechny domy. Porovnává se s půdorysy těles, ne se střechami:
+šikmé střechy v seznamu rovných chybí.
+
+**Odečet stínu nesmí barvit** (`barvy.py bez_nadechu()`): místo, které bylo ve stínu méně modré než zbytek stěny, by po odečtu bylo oranžové. Rozdíl menší než sám odečet je světlo, ne barva.
+
+**Malý dům: barva ano, okna ne** (`fasady_nove.py`): u rodinných domů čtení ze snímku 8 cm vymýšlí lodžie ze stromů. Skutečná je jen barva omítky, okna zůstávají podle typu domu.
+
 **Kolik lidí jde po chodníku** (`hustota.py`): podle bytů, obchodů, škol a zastávek do 150 m, ne podle toho, kolik jich má být kolem kamery.
 
 **Porovnání tříd povrchu se snímkem po celé ploše** (zeleň na tvrdém, šeď na měkkém, souvislé kusy nad 18 m²) najde místa, kde je mapa zastaralá celá: filmové městečko,
@@ -230,3 +254,13 @@ dopravní hřiště, křižovatka u nové trati. Tam nepomůže pravidlo, plochy
 | 23. 12. 2026 | dron (dvojice) | červené střechy školy hnědé, jehlany věží šedé, dvory na garážích jako asfalt | náklon leteckého snímku, půlení barvy k šedé | `strechy.py`, `strechy_barvy.py` |
 | 23. 12. 2026 | architekt (dvojice) | hlavní budova ateliérů bez pravidelných oken a bez portiků, obchodní dům bez solárních panelů | stromy před průčelím, v mapě nejsou | `pruceli_dalsi.py`, `pamatky.py`, `dominanty.py` |
 | 23. 12. 2026 | auto | osamělé modré čáry na silnici a v zahradách | bílý nátěr a zídky ve stínu | `overeni.py modre()` |
+| 23. 12. 2026 | dron | 619 balkonů visí ve vzduchu nad ustoupenými patry | lodžie se kreslila podle průčelí, ne podle zdi za ní | `opora.py`, kontrola `balkon bez zdi` |
+| 23. 12. 2026 | auto | šipky rozpadlé na čáry, čáry stání tam, kde žádné nejsou | řetěz čar nahradil tvar, řada aut stačila jako doklad | `nater.py`, `stani.py` |
+| 23. 12. 2026 | dron (dvojice) | les je v modelu řídký, země pod ním svítí | průměr korun z jarního laseru | `koruny_leto.py`, kontrola `porost` v sondě chodec |
+| 23. 12. 2026 | dron (dvojice) | 33 domů a 62 menších hmot chybí, 133 dvorů jako beton | mapa je nezná, ve výškách jsou | `domy_mimo.py`, kontrola `navic` |
+| 23. 12. 2026 | dron (dvojice) | tyrkysové a oranžové skvrny na stinných stěnách | odečet stínu bez osluněné stěny na srovnání | `barvy.py nedolozene()`, `bez_nadechu()` |
+| 23. 12. 2026 | dron | průčelí mimo sídliště vymyšlená podle typu, i když je fotogrammetrie vidí | snímky stěn se dělaly jen pro 452 domů z první verze | `fasady_nove.py` |
+| 23. 12. 2026 | dron | 841 střešních oken a 55 polí panelů na šikmých střechách chybí | model střech je hladký | `stresni_okna.py` |
+| 23. 12. 2026 | auto | 159 úseků, kde auto jede krajem haly nebo po trávě | osa z mapy vedle cesty, betonový dvůr veden jako stavba | `tools/uzly/jizdni.py`, `site.py okraje()` |
+| 23. 12. 2026 | auto, chodec | záhony a trávníky mezi stáním zalité asfaltem (1,1 ha) | holá hlína v dubnu má barvu asfaltu | `zelen_leto.py` |
+| 23. 12. 2026 | chodec | lesní cesty jako dva pásy vedle sebe, jeden z asfaltu | parcela z technické mapy a pěšina z OSM | `lesni_cesty.py` |

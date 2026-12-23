@@ -30,6 +30,10 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Ustoupená patra, strojovny, světlíky a vzduchotechnika na 50 střechách, měděná věžička obchodního centra.
 - 39 průčelí, která 3D model města nemá (lodžie a nižší patra před ustoupeným posledním patrem): dům u Tilleho náměstí, terasové domy, čtyři viladomy.
 - Tilleho náměstí: kruhové stupně, vodní kanál s mostky, kašna, terasa s hvězdou, lavičky kolem stromů.
+- Skutečná průčelí i mimo jádro sídliště: 407 větších domů má okna, lodžie a barvy ze snímků stěn, 1 552 rodinných domů a garáží skutečnou barvu omítky.
+- 33 domů a 62 menších hmot, které mapa nezná, ale ve výškách a na snímku stojí; 133 dvorů s trávou a dlažbou místo betonu.
+- 841 střešních oken a 55 polí slunečních panelů na šikmých střechách, dalších 46 zahradních bazénů.
+- Hustší lesy a skutečně široké koruny podle letní fotogrammetrie, keře v záhonech.
 - Symboly vozíčku na vyhrazených stáních, šrafy a další nátěr, který nezapadá do žádného vzoru.
 
 ### Změněno
@@ -39,6 +43,11 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Vozidla mají čtvrtou úroveň podrobnosti pro dálku.
 
 ### Opraveno
+- Záhony a trávníky mezi stáním a u domů (1,1 ha), které byly zalité asfaltem, protože hlína v dubnu vypadá jako starý asfalt; podle letního snímku.
+- Lesní a polní cesty jsou jeden pás štěrku nebo hlíny po skutečné ose, ne parcela asfaltu a vedle ní pěšina.
+- Auta ve dvorech a na účelových cestách nejezdí krajem haly ani po trávě; osa cesty se srovná s povrchem.
+- 619 balkonů viselo ve vzduchu nad ustoupenými patry; tyrkysové a oranžové skvrny na stinných stěnách.
+- Směrové šipky podle šablon místo úlomků čar (157), čáry stání jen tam, kde je vidět nebo je zakrývá auto.
 - Osmina fasád sídliště byla bez oken nebo s jedním sloupcem: 400 stěn (68 tisíc m²) přečtených ze snímku znovu; parkovací dům má svou fasádu.
 - Domy složené z několika hmot problikávaly (stěny přes sebe) a každá hmota měla jinou omítku a okna; zahnuté domy na svahu mají skutečných
   dvanáct úrovní střech místo tří; rodinné domy s dostavěným patrem.

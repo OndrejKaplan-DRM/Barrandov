@@ -100,7 +100,8 @@ def rozdelene(casti):
         for q in sorted(L, key=lambda q: -q["y"]):
             p = q["p"] if nad is None else shapely.difference(q["p"], nad, grid_size=.001)
             out += [dict(q, p=g) for g in shapely.get_parts(p) if g.geom_type == "Polygon" and g.area > 3 and not g.buffer(-.35).is_empty]
-            nad = q["p"] if nad is None else shapely.union(nad, q["p"], grid_size=.001)
+            # hrany splývající na mřížce nechávají ve sjednocení čáry; rozdíl umí jen plochy
+            nad = shapely.union_all([g for g in shapely.get_parts(q["p"] if nad is None else shapely.union(nad, q["p"], grid_size=.001)) if g.geom_type == "Polygon"])
     return out
 
 
