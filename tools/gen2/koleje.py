@@ -94,12 +94,17 @@ def main():
     profil(osy)
     for k in osy:
         T["paths"][k]["y"] = osy[k]["y"].round(3).tolist()
+    for p in (T["paths"]["A"], osy["A"]):                 # odjezd ze Slivence: čelo u označníku je ještě ve smyčce, 9,5 m před začátkem osy A
+        p["stops"][0] = ODJEZD_SLIVENEC
     json.dump(T, open(W + "tram.json", "w"), ensure_ascii=False, separators=(",", ":"))
     uloz("osy.pkl", osy)
     import svrsek
     svrsek.main()                                        # povrch trati ze snímku podle nových os
     _SVRSEK.clear()
     vysky(osy)
+
+
+ODJEZD_SLIVENEC = -9.5
 
 
 # niveleta kolem tunelů (staničení A, výška): změřeno z výškového modelu v otevřených úsecích, v tunelech plynulý spád

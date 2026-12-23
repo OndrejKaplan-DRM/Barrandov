@@ -19,7 +19,7 @@ from exp_povrch import sklad  # noqa: E402
 from plochy import cary  # noqa: E402
 from spolecne import OUT, X0, X1, Z0, Z1, uloz, vystup  # noqa: E402
 from stavby_mosty import MOSTOVKA, mosty  # noqa: E402
-from stavby_stanice import lavka_pylon, mezikolejni, nastupiste, schody, stanice_kridla, stanice_nova, stanice_oblouk  # noqa: E402
+from stavby_stanice import konecna, lavka_pylon, mezikolejni, nastupiste, schody, stanice_kridla, stanice_nova, stanice_oblouk  # noqa: E402
 from stavby_trat import clony, koleje, troleje, tunel_osa, tunely, vlakove_koleje  # noqa: E402
 from stavby_zaklad import CEDULE, G, KOL, POCH, Trat, UZ, W, koruna, plot, prekazka, rovna_koruna, zabradli_trubky, zed, zem  # noqa: E402
 from stavitel import zabal  # noqa: E402
@@ -293,10 +293,11 @@ def main():
     for n, b_ in (("Sídliště Barrandov", bila), ("Chaplinovo náměstí", cerv), ("K Barrandovu", modr), ("Poliklinika Barrandov", (92, 160, 70)), ("Geologická", oranz)):
         a_, b2 = sorted((A[n] - 32, B[n] + 32)) if False else (min(A[n] - 32, B[n] - 1), max(A[n] + 1, B[n] + 32))
         mezikolejni(T, a_, b2, b_)
-    for n in ("Slivenec", "Holyně", "Náměstí Olgy Scheinpflugové", "Hlubočepy"):
+    konecna(T)
+    for n in ("Holyně", "Náměstí Olgy Scheinpflugové", "Hlubočepy"):
         stanice_nova(T, *st(n), n)
     for n in A:
-        if n in B and n != "Zlíchov":
+        if n in B and n not in ("Zlíchov", "Slivenec"):
             l = 64 if n in ("Sídliště Barrandov", "Chaplinovo náměstí", "K Barrandovu", "Poliklinika Barrandov", "Geologická") else 66
             nastupiste(T, A[n], 1, 5.4, l if A[n] > 62 else A[n], 2 if A[n] > 5 else 0)
             nastupiste(T, B[n], -1, 5.4, l, 2 if B[n] > 5 else 0)

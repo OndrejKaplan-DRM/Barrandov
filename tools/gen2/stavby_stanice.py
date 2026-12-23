@@ -6,7 +6,7 @@ from shapely import STRtree
 from plochy import cary
 from spolecne import vystup
 from stavby_mosty import MOSTOVKA
-from stavby_zaklad import CEDULE, G, POCH, UZ, zblizka, zem
+from stavby_zaklad import CEDULE, G, POCH, UZ, Trat, zabradli_trubky, zblizka, zem
 
 
 def prihrada(P, N, w=.55, r=.022, barva=(224, 226, 226)):
@@ -243,6 +243,58 @@ def stanice_kridla(T, sa, sb, sloup, trm, strecha, jmeno=""):
             CEDULE.append(dict(t=jmeno, p=T.bod(v, E(v, 3.0), 2.75).round(2).tolist(), a=round(float(np.arctan2(-tt[0], -tt[1])), 3), d="zastavka"))
 
 
+def pristresek(T, c, E, hor, l=12., sirka=2.3):
+    """Přístřešek zastávky: tři sloupky, plochá střecha, skleněná zadní stěna a lavice; E(e) = stranová poloha."""
+    tt = np.array([np.interp(c, T.s, T.t[:, 0]), np.interp(c, T.s, T.t[:, 1])])
+    for u in (-l / 2 + 1, 0, l / 2 - 1):
+        G.b((70, 74, 80), "kov").kvadr(T.bod(c + u, E(4.4), hor), tt, .12, 2.6, .12)
+    G.b((78, 82, 88), "kov").kvadr(T.bod(c, E(3.7), hor + 2.6), tt, l, .16, sirka, dno=True)
+    P = [T.bod(c + u, E(4.5), hor + .15) for u in (-l / 2 + 1, l / 2 - 1)]
+    G.b((196, 210, 212), "sklo").ctyr(P[0], P[1], P[1] + [0, 2.2, 0], P[0] + [0, 2.2, 0])
+    G.b((128, 90, 56), "drevo").kvadr(T.bod(c, E(4.05), hor + .42), tt, l * .38, .06, .42, dno=True)
+
+
+class Kolej:
+    """Jedna kolej složená z úseků os, třeba příjezd na konečnou; stejné souřadnice jako Trat: e = metry doprava ve směru jízdy."""
+
+    def __init__(self, useky):
+        P, y = [], []
+        for o, a, b in useky:
+            s = np.arange(a, b, 1.)
+            P.append(np.c_[np.interp(s, o["s"], o["P"][:, 0]), np.interp(s, o["s"], o["P"][:, 1])])
+            y.append(np.interp(s, o["s"], o["y"]))
+        self.P = np.concatenate(P)
+        self.s = np.r_[0, np.cumsum(np.hypot(*np.diff(self.P, axis=0).T))]
+        t = np.gradient(self.P, axis=0)
+        self.t = t / np.linalg.norm(t, axis=1, keepdims=True)
+        self.n = np.c_[-self.t[:, 1], self.t[:, 0]]
+        self.y, self.eb = np.concatenate(y) + .10, np.zeros(len(self.P))
+
+    bod = Trat.bod
+
+    def stan(self, p):
+        return float(self.s[np.argmin(np.hypot(*(self.P - np.asarray(p)).T))])
+
+
+def konecna(T, jmeno="Slivenec", hor=.24):
+    """Smyčka Slivenec: příjezdové nástupiště na západní větvi a odjezdové s přístřešky na východní (podle snímku 5 cm)."""
+    A, B, L = (T.o[k] for k in ("A", "B", "LS"))
+    prij, odj = Kolej([(B, B["s"][-1] - 90, B["s"][-1]), (L, 0, 12)]), Kolej([(L, L["s"][-1] - 80, L["s"][-1]), (A, 0, 40)])
+    p, o = prij.stan(B["P"][-1]) + 3, odj.stan(A["P"][0]) + T.stops[jmeno]
+    nastupiste(prij, p, 1, 7., 56, 0)
+    nastupiste(odj, o, 1, 7., 38, .5)
+    for c in (o - 17.5, o - 23.3):
+        pristresek(odj, c, lambda e: e + 2., hor, 5.4, 1.7)
+    for K, s in ((prij, p - 2), (odj, o)):
+        t = -K.t[int(np.argmin(np.abs(K.s - s)))]
+        q = K.bod(s, 2.5, hor)
+        G.b((196, 200, 204), "kov").trubka([q, q + [0, 3.1, 0]], .035, 7)
+        CEDULE.append(dict(t=jmeno, p=K.bod(s - 1, 3.1, hor + 2.42).round(2).tolist(), a=round(float(np.arctan2(t[0], t[1])), 3), d="zastavka"))
+    s = np.arange(o - 37, o - 1, 2.)
+    R = odj.bod(s, 6.9, hor)
+    zabradli_trubky(R[:, [0, 2]], y=lambda x, z: np.interp(z, R[::-1, 2] if R[0, 2] > R[-1, 2] else R[:, 2], R[::-1, 1] if R[0, 2] > R[-1, 2] else R[:, 1]))
+
+
 def stanice_nova(T, sa, sb, jmeno, hor=.3):
     """Jednoduché nové zastávky (prodloužení do Slivence, most v Hlubočepích)."""
     for strana, sx in ((1, sa), (-1, sb)):
@@ -250,13 +302,7 @@ def stanice_nova(T, sa, sb, jmeno, hor=.3):
         E = lambda v, e: e if strana > 0 else float(np.interp(v, T.s, T.eb)) - e
         c = (s0 + s1) / 2
         tt = np.array([np.interp(c, T.s, T.t[:, 0]), np.interp(c, T.s, T.t[:, 1])])
-        for u in (-5, 0, 5):
-            q = T.bod(c + u, E(c, 4.4), hor)
-            G.b((70, 74, 80), "kov").kvadr(q, tt, .12, 2.6, .12)
-        G.b((78, 82, 88), "kov").kvadr(T.bod(c, E(c, 3.7), hor + 2.6), tt, 12, .16, 2.3, dno=True)
-        P = [T.bod(c + u, E(c, 4.5), hor + .15) for u in (-5, 5)]
-        G.b((196, 210, 212), "sklo").ctyr(P[0], P[1], P[1] + [0, 2.2, 0], P[0] + [0, 2.2, 0])
-        G.b((128, 90, 56), "drevo").kvadr(T.bod(c, E(c, 4.05), hor + .42), tt, 4.6, .06, .42, dno=True)
+        pristresek(T, c, lambda e: E(c, e), hor)
         q = T.bod(sx - 2 if strana > 0 else sx + 2, E(sx, 2.6), hor)
         G.b((196, 200, 204), "kov").trubka([q, q + [0, 3.1, 0]], .035, 7)
         t2 = tt * strana
