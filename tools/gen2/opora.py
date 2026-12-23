@@ -3,6 +3,8 @@ import numpy as np
 import shapely
 from shapely.strtree import STRtree
 
+from spolecne import O
+
 
 def v_troj(t, u, v):
     """Leží bod (u, v) v některém z trojúhelníků t (n, 3, 2)?"""
@@ -84,3 +86,39 @@ def ustupy(info, krok=.04):
         vetsi = [novy[s] - krok for s in S[k] if s in novy]
         novy[k] = min([D[k], *vetsi])
     return {k: D[k] - d for k, d in novy.items() if D[k] - d > 1e-6}
+
+
+def kryta(z, zd, po):
+    """Leží stěna v rovině jiné, už známé stěny? Přečtené průčelí by jinak zakryla prázdná kopie z tvaru domu o decimetry vyššího nebo nižšího."""
+    m = np.asarray(z["n"][:2], float)
+    e, t = np.array([-m[1], m[0]]), z["tri"].reshape(-1, 3) - po
+    u, d, s = t[:, :2] @ e, float((t[:, :2] @ m).mean()), 0.
+    for w in zd:
+        if abs(np.asarray(w["n"][:2], float) @ m) > .9995:
+            r = w["tri"].reshape(-1, 3) - po
+            if abs(float((r[:, :2] @ m).mean()) - d) < .15:
+                v = r[:, :2] @ e
+                s += max(0., min(u.max(), v.max()) - max(u.min(), v.min())) * max(0., min(t[:, 2].max(), r[:, 2].max()) - max(t[:, 2].min(), r[:, 2].min()))
+    return s > .6 * max(np.ptp(u), .01) * max(np.ptp(t[:, 2]), .01)
+
+
+def chybejici(q, zd, po, p):
+    """Úzké díly zaoblených zdí (do 30 cm) a stěny mezi hmotami, které předpočítané stěny vynechaly; bez nich je škvírami vidět skrz dům.
+    Normála míří ven z půdorysu p: v modelu města míří dovnitř a stěna by splynula se stěnou sousední hmoty."""
+    import walls                                         # rozklad na roviny je ve složce prvního zpracování, zkoušky ho nepotřebují
+    N = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
+    a = np.linalg.norm(N, axis=1)
+    zn = lambda t: [tuple(v) for v in np.round(t.mean(-2) * 100).astype(np.int64)]
+    mam = {v for w in zd for v in zn(w["tri"])}
+    t = q[(a > 1e-4) & (np.abs(N[:, 2]) < .12 * a)]
+    t = t[[v not in mam for v in zn(t)]] if len(t) else t
+    if not len(t):
+        return []
+    W = [z for w in walls.planes(t - po)[0] for z in walls.split_runs(w) if z["area"] > .4]
+    for z in W:
+        z["tri"] = z["tri"] + po
+        c, n = z["tri"].reshape(-1, 3).mean(0), .2 * np.array([z["n"][0], -z["n"][1]])
+        c = np.array([c[0] - O[0], O[1] - c[1]])
+        if shapely.contains_xy(p, *(c + n)) and not shapely.contains_xy(p, *(c - n)):
+            z["n"], z["ex"] = -z["n"], -z["ex"]
+    return [z for z in W if not kryta(z, zd, po)]

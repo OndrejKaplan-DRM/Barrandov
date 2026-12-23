@@ -27,7 +27,7 @@ from barvy import omitka  # noqa: E402
 import vlny  # noqa: E402
 import zastavba  # noqa: E402
 from druh_stavby import Druhy  # noqa: E402
-from opora import na_zdi, ustupy  # noqa: E402
+from opora import chybejici, na_zdi, ustupy  # noqa: E402
 from pasy import je_pas  # noqa: E402
 from strechy import barva_strechy, kresli, kusy_strech  # noqa: E402
 from rozvrh import Otvory, bez_oken, nad_zemi, novy, obecny, posun_masky, pricky, raz_noveho, zem  # noqa: E402
@@ -68,27 +68,6 @@ def rez_vodorovne(t, y):
 
 
 STENY = []                                               # stěny v souřadnicích fasády pro vývoz do Unrealu (tools/unreal/export_svet2.py)
-
-
-def chybejici(q, zd, po, p):
-    """Úzké díly zaoblených zdí (do 30 cm) a stěny mezi hmotami, které předpočítané stěny vynechaly; bez nich je škvírami vidět skrz dům.
-    Normála míří ven z půdorysu p: v modelu města míří dovnitř a stěna by splynula se stěnou sousední hmoty."""
-    N = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
-    a = np.linalg.norm(N, axis=1)
-    zn = lambda t: [tuple(v) for v in np.round(t.mean(-2) * 100).astype(np.int64)]
-    mam = {v for w in zd for v in zn(w["tri"])}
-    t = q[(a > 1e-4) & (np.abs(N[:, 2]) < .12 * a)]
-    t = t[[v not in mam for v in zn(t)]] if len(t) else t
-    if not len(t):
-        return []
-    W = [z for w in walls.planes(t - po)[0] for z in walls.split_runs(w) if z["area"] > .4]
-    for z in W:
-        z["tri"] = z["tri"] + po
-        c, n = z["tri"].reshape(-1, 3).mean(0), .2 * np.array([z["n"][0], -z["n"][1]])
-        c = np.array([c[0] - O[0], O[1] - c[1]])
-        if shapely.contains_xy(p, *(c + n)) and not shapely.contains_xy(p, *(c - n)):
-            z["n"], z["ex"] = -z["n"], -z["ex"]
-    return W
 
 
 def main():

@@ -4,7 +4,7 @@ import { open } from './h.mjs';
 const M = [-263.4, 0, 61.2, 75, -6], q = process.argv[2] || 'usporna', naz = [], zk = (jm, ok, d = '') => { naz.push(ok); console.log(ok ? '✓' : '✗ CHYBA', jm, d); };
 const o = await open({ w: 900, h: 560, page: 'index.html', q, iarg: M, init: M => { history.replaceState(null, '', location.pathname + location.search + '#dev&m=' + M.join(',')); window.requestAnimationFrame = f => { window.__dal = f; return 1; }; }, cekej: () => window.__B?.ready && window.__dal });
 const krok = n => o.pg.evaluate(n => { const B = window.__B, R = B.r, r = R.render; R.render = () => {}; let t = performance.now(); for (let i = 0; i < n; i++) { t += 16; const f = window.__dal; window.__dal = null; f && f(t); } R.render = r; }, n);
-await krok(4);
+await krok(70);                                         // rámeček s čísly se obnovuje po 0,8 s
 const a = await o.pg.evaluate(() => { const K = window.__B.kam; return [K.p.x, K.p.y, K.p.z, K.yaw * 57.2958, K.pitch * 57.2958]; });
 zk('odkaz postaví chodce na místo', Math.hypot(a[0] - M[0], a[2] - M[2]) < 1.5, a.map(v => v.toFixed(1)).join(' '));
 zk('směr a sklon pohledu', Math.abs(((a[3] - M[3]) % 360 + 540) % 360 - 180) < 1 && Math.abs(a[4] - M[4]) < 1);

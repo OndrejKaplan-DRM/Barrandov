@@ -28,6 +28,7 @@ import fasady3  # noqa: E402
 import fasady5  # noqa: E402
 from budovy0 import nacti_vse, pudorys  # noqa: E402
 from fasada import LW, RES  # noqa: E402
+from fasady_kontrast import bez_kontrastu  # noqa: E402
 from hmoty import K, maska, okno, povrch  # noqa: E402
 from spolecne import DATA, O, X0, X1, Z0, Z1, uloz, vystup  # noqa: E402
 
@@ -202,7 +203,7 @@ def cteni(ids, cele):
     C = {b: q for b, q in C.items() if b in cele}
     R = {k: r for k, r in R.items() if k[0] in C}
     print("sloupců doplněných z barev", tmave_sloupce(R, C))
-    F, B = vystup("fasady3.pkl"), vystup("barvy.pkl")
+    F, B = bez_kontrastu(vystup("fasady3.pkl")), vystup("barvy.pkl")
     s = set(ids)
     for r in R.values():
         r["nove"] = 1
