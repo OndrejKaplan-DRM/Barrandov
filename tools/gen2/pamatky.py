@@ -7,7 +7,10 @@ import sys
 
 import numpy as np
 import shapely
+from scipy.spatial import ConvexHull
 from shapely.geometry import Point
+
+from spolecne import vystup
 
 KAMEN, PISKOVEC, TMAVY, OCEL, BILA = (150, 146, 138), (188, 172, 142), (52, 53, 55), (178, 182, 186), (226, 225, 220)
 KRIZE = ((-1494.6, 386.9, 4.2, .5), (-1769.2, 3.8, 3.9, -.6))
@@ -174,7 +177,46 @@ class Pamatky:
                     self.G.trubka(np.c_[a[0] + (b[0] - a[0]) * s, ya + (yb - ya) * s - 4 * s * (1 - s) * l * .017, a[1] + (b[1] - a[1]) * s], .02, 4)
         return n
 
+    def skalky(self):
+        """Balvany kolem jezírek ve vnitroblocích: mlat, ve kterém leží malá nádrž, je skalka."""
+        P = vystup("plochy.pkl")
+        nadrze = [q for _, c, q in P if c == 500 and q.area < 60]
+        rng, n = np.random.default_rng(11), 0
+        for Q in (q for _, c, q in P if c == 798):
+            J = [q for q in nadrze if q.distance(Q) < .1]
+            if not J:
+                continue
+            voda, uvnitr = shapely.union_all(J), Q.buffer(-.7)
+            x0, z0, x1, z1 = Q.bounds
+            K = [np.array(b.interpolate(t).coords[0]) for q in J for b in [q.buffer(.28).exterior] for t in np.arange(0, b.length, .62)]
+            K = [(p, rng.uniform(.4, .95)) for p in K]
+            V = rng.uniform((x0, z0), (x1, z1), (int(Q.area * 2.2), 2))
+            d = shapely.distance(voda, shapely.points(V))
+            K += [(p, rng.uniform(.25, .6) if u > 2 else rng.uniform(.35, .8)) for p, u in zip(V, d) if .6 < u and rng.random() < (.42 if u < 2 else .16)]
+            for p, r in K:
+                if not uvnitr.contains(Point(p)) or voda.contains(Point(p)):
+                    continue
+                self.balvan(rng, p, r)
+                n += 1
+        return n
+
+    def balvan(self, rng, p, r):
+        """Zploštělý hranatý kámen se seříznutým vrškem, zapuštěný do země."""
+        a = rng.normal(size=(13, 3))
+        a *= (np.array([.5, .34, .5]) * r * rng.uniform(.75, 1.2, 3)) / np.linalg.norm(a, axis=1)[:, None]
+        a[:, 1] = np.minimum(a[:, 1], .24 * r)
+        g = float(self.S.zem(*p)) + .06 * r
+        t = rng.uniform(.86, 1.06)
+        self.G.b(tuple(int(c * t) for c in (196, 182, 152)), "beton")
+        a += [p[0], g, p[1]]
+        s = a.mean(0)
+        for f in ConvexHull(a).simplices:
+            A, B, C = a[f]
+            if np.dot(np.cross(B - A, C - A), A - s) < 0:
+                B, C = C, B
+            self.G.ctyr(A, B, C, C)
+
     def vse(self):
         for f in (self.krize, self.muka, self.kaplicka, self.pomniky, self.hodiny, self.vlajky, self.plastiky):
             f()
-        print("drobné památky: křížů a muk", len(KRIZE) + len(MUKA), "pomníků", len(POMNIKY), "plastik", len(PLASTIKY), "sloupů vedení 22 kV", self.vedeni())
+        print("drobné památky: křížů a muk", len(KRIZE) + len(MUKA), "pomníků", len(POMNIKY), "plastik", len(PLASTIKY), "sloupů vedení 22 kV", self.vedeni(), "balvanů", self.skalky())

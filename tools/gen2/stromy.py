@@ -20,6 +20,11 @@ AX, AZ = -2304., -1792.
 LANA = [(449., -112., 14.)]                              # pylon a závěsy lávky: ve výškovém modelu vypadají jako koruna
 
 
+KERE_RUCNE = ((-1033.2, 492.8, 2.2), (-1033, 495.6, 1.1), (-1040, 497.8, 1.9), (-1039.7, 500.4, 1.), (-1030.4, 497.4, 1.3), (-1031.9, 501.8, 1.2), (-1037.2, 507.6, 1.),
+              (-1040, 509.6, 1.4), (-1027.9, 509, 1.2), (-1036, 510.8, 1.5), (-1033.5, 514.4, 1.1), (-1030, 512.4, 1.6), (-1030.6, 516, 1.), (-1035.8, 513.2, 1.3),
+              (-1029.6, 493.8, 1.), (-1038.6, 494.6, 1.2))
+
+
 def dal(maska):
     """Vzdálenost (body) k nejbližšímu místu, kde maska platí."""
     return cv2.distanceTransform((~maska).astype(np.uint8), cv2.DIST_L2, 5)
@@ -254,6 +259,10 @@ def main():
     s = (dcc < 26) & (dcc > np.maximum(.25, .4 * kv)) & (rng.random(len(kx)) < np.where(dcc < 9, .75, .35))    # koruna keře nesahá přes chodník
     b = np.zeros(int(s.sum()), dtype=[("x", "<i2"), ("n", "<i2"), ("h", "u1"), ("t", "u1")])
     b["x"], b["n"], b["h"], b["t"] = np.round(kx[s] * 10), np.round(-kz[s] * 10), np.clip(np.round(kv[s] * 100), 50, 255), rng.integers(0, 256, int(s.sum()))
+    r = np.zeros(len(KERE_RUCNE), b.dtype)               # keře, které měření nevidí: skalka s jezírky ve vnitrobloku
+    for q, (x_, z_, v_) in zip(r, KERE_RUCNE):
+        q["x"], q["n"], q["h"], q["t"] = round(x_ * 10), round(-z_ * 10), min(255, round(v_ * 100)), rng.integers(0, 256)
+    b = np.concatenate([b, r])
     b.tofile(W + "kere.bin")
     uloz_json("pocty_stromy.json", dict(stromy=int(bl.sum()) + len(o), kere=len(b)))
     print("jednotlivě", int(bl.sum()), "v dávkách", len(o), "keřů", len(b))
