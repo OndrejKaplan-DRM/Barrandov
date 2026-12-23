@@ -77,6 +77,21 @@ a ulice pod domem mají každý svou výšku. Koleje se berou ze stejného teré
 
 **Přechod, který není v mapě**, musí mít na snímku pruhy světlejší než mezery; jinak je to rytmus stínů holých stromů.
 
+**Zebra vede od obrubníku k obrubníku** (`zebry.py`): kousky mezi stínem, autem a sjetým nátěrem se spojí po společné ose, chybějící konec se dotáhne ke kraji, za kterým je chodník.
+Zebra odnikud nikam není zebra (plechová střecha, šrafy, kmeny). Poloha z mapy se srovná se snímkem posunem po 0,4 × 0,1 m; na čistém asfaltu bez nátěru se nekreslí.
+
+**Značka V 11a** (`v11.py`): klikatá čára a dva rámečky BUS 1,9 m; na 13 místech podle snímku, zuby po 6 až 15 m.
+
+**Dům, který mapa nezná, není zbouraný dům.** Rozhoduje výška povrchu nad terénem (medián na půdorysu aspoň 1,8 m); samotná technická mapa vyřadila 409 stojících staveb.
+Naopak dům jen v OSM bez výšky bývá bazén, terasa nebo zbouraný dům.
+
+**Most z mapy** (`mosty_navic.py`): když je pod osou víc než 0,45 m (pěší) nebo 0,9 m (ostatní) volno, musí tam být mostovka. Šířka z čar 71425, výška z terénu za konci nebo z povrchu.
+Kde výškopis prohlubeň nemá (propustek), most se nestaví.
+
+**Trať železnice** nestoupá víc než 28 promile: obálka sklonu nad výškopisem ukáže přesně místa, kde trati chybí most (sedí na všech 48 mostů v modelu).
+
+**Schodiště na rovině** v mapě znamená, že nahoře je lávka nebo dvůr na garáži, ne chybu mapy: převýšení se bere z naměřeného povrchu, dolní konec musí sedět na terénu.
+
 **Svislé značky** technická mapa nemá. `svisle.py` je umisťuje podle sítě ulic a zásad TP 65 (vpravo, půl metru od kraje, 2,25 m nad zemí). Je to odhad podle pravidel, ne zaměření.
 
 ## Nálezy, které změnily generátor
@@ -101,3 +116,10 @@ a ulice pod domem mají každý svou výšku. Koleje se berou ze stejného teré
 | 23. 12. 2026 | architekt | Kaufland a ateliéry s okny kanceláří | druh stavby jen z RÚIAN | `druh_stavby.py`, `drobne.py haly()` |
 | 23. 12. 2026 | chodec | přechody v lese | rytmus stínů kmenů | `znaceni2.py je_na_snimku()` |
 | 23. 12. 2026 | dron | dvůr nad garáží klesá ke stěnám o 2 m | dopočet terénu procházel domy | `teren_dnes.py pruchod()` |
+| 23. 12. 2026 | dron | 409 stojících staveb v modelu chybí (haly, kůlny, nové domy) | za zbouraný se bral dům bez půdorysu v technické mapě | `budovy.py`, `domy_dnes.py vyska_nad_zemi()` |
+| 23. 12. 2026 | chodec | lávka přes parkoviště u obchodního centra a dalších 22 mostů chybí | 3D model města drobné mosty nemá | `mosty_navic.py`, kontrola `mosty` v sondě dron |
+| 23. 12. 2026 | chodec | schody na lávku a na dva dvory chybějí | výškopis je pod nimi rovný | `schody_osm.py podle_povrchu()`, `resic.py dvory()` |
+| 23. 12. 2026 | chodec | zebra na střeše, ve šrafách, přetržená stínem | posuzoval se jen rytmus pruhů | `zebry.py` |
+| 23. 12. 2026 | auto | zastávkám chybí klikatá čára s nápisem BUS | útržky čar bez vzoru se zahazovaly | `v11.py` |
+| 23. 12. 2026 | tramvaj | železnice v údolí neměla kolejnice | dělal se jen tramvajový svršek | `zeleznice.py` |
+| 23. 12. 2026 | auto | 71 vozidel uvázlo v zúženích mezi zaparkovanými auty | dvě protijedoucí čekala každé ve svém | `src/traffic.js` |

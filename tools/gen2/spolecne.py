@@ -29,6 +29,11 @@ def vystup(jmeno):
         return pickle.load(f)
 
 
+def mosty3d():
+    """Mosty z 3D modelu města a k nim ty, které v něm chybějí (mosty_navic.py)."""
+    return nacti("mosty3d.pkl") + (vystup("mosty_navic.pkl") if os.path.exists(OUT + "mosty_navic.pkl") else [])
+
+
 def uloz_json(jmeno, data):
     with open(OUT + jmeno, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))

@@ -16,12 +16,20 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Haly se sekčními vraty, obchody s proskleným vchodem, výlezy na střechu nad schodišti, hlavice odvětrání na skutečných místech.
 - Chodci i na značených trasách do Prokopského, Dalejského a Chuchelského háje (síť 203 km), 72 schodišť z mapy, brány a branky v plotech.
 
+- 23 mostů a lávek, které 3D model města nemá, mezi nimi lávka přes parkoviště u obchodního centra; schody na ni a na dvory nad garážemi v Devonské.
+- 409 staveb, které technická mapa nezná, ale stojí: haly, kůlny, novější domy.
+- Železnice v Prokopském údolí a u Vltavy: kolejnice, pražce, mostky.
+- Značka zastávky autobusu s nápisem BUS na 13 místech, ochranné ostrůvky přechodů, místa pro přecházení.
+- Zahrady šesti mateřských škol, 22 zahradních bazénů.
+
 ### Změněno
+- Přechody vedou od obrubníku k obrubníku a leží přesně na nátěru ze snímku.
 - Řady oken a stropy sousedních stěn v jedné rovině; plynulý podélný profil ulic; vozidla se drží mezi skutečnými obrubníky.
 - Vozidla mají čtvrtou úroveň podrobnosti pro dálku.
 
 ### Opraveno
-- Smyčka Slivenec jezdila na náspu nad zemí; ulice vedly po chodnících a po trávě; trávníky u vjezdů byly asfalt; přechody v lese; supermarket s okny kanceláře.
+- Smyčka Slivenec jezdila na náspu nad zemí; ulice vedly po chodnících a po trávě; trávníky u vjezdů byly asfalt; přechody v lese, na střechách a ve šrafách; supermarket s okny kanceláře; označník Štěpařská otočený napříč ulicí.
+- Vozidla uvázlá v zúženích mezi zaparkovanými auty.
 
 ## [2.0.0] – 2026-12-22
 

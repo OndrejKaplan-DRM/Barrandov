@@ -54,6 +54,28 @@ def chybi():
     Z.mira("chybějící zastavěná plocha", plocha, " m2", "0")
 
 
+def mosty():
+    """Každá cesta, která v mapě vede po mostě a má pod sebou prohlubeň, musí mít v modelu mostovku."""
+    from zdroje import Zdroje, uroven
+    U = Zdroje()
+    D = shapely.union_all([m["obrys"] for m in U.mosty.values()]).buffer(1.)
+    n = 0
+    for l, t in zip(U.osm["cesty"], U.osm["c_vl"]):
+        if t.get("bridge") in (None, "no") or uroven(t) < 0 or t.get("highway") in ("proposed", "construction") or l.length < 4:
+            continue
+        c = shapely.get_coordinates(l)
+        if c[:, 0].min() < X0 + 6 or c[:, 0].max() > X1 - 6 or c[:, 1].min() < Z0 + 6 or c[:, 1].max() > Z1 - 6:
+            continue
+        n += 1
+        e = (c[-1] - c[0]) / max(np.hypot(*(c[-1] - c[0])), 1e-9)
+        q = c[0] + e * np.linspace(-1.5, np.hypot(*(c[-1] - c[0])) + 1.5, 40)[:, None]
+        y = U.vyska(*q.T)
+        volno = float((np.linspace(y[0], y[-1], 40) - y).max())
+        if volno > (.6 if t.get("highway") in ("footway", "path", "cycleway", "steps", "pedestrian") else 1.2) and shapely.intersection(l, D).length < .5 * l.length:
+            Z.nalez("most z mapy v modelu chybí", l.centroid.x, l.centroid.y, volno, "%s %.0f m, volno %.1f m" % (t.get("highway") or t.get("railway"), l.length, volno), c[-1] - c[0])
+    Z.mira("mostů v mapě", n)
+
+
 def _povrch():
     """Výškový model povrchu − 300 m v mřížce po půl metru."""
     P = np.load(DATA + "vysky_dmp_05m.npy", mmap_mode="r")
@@ -303,7 +325,7 @@ def pudorys():
 
 
 def main():
-    vse = dict(chybi=chybi, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, schodiste=schodiste, pudorys=pudorys)
+    vse = dict(chybi=chybi, mosty=mosty, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, schodiste=schodiste, pudorys=pudorys)
     for k in sys.argv[1:] or vse:
         vse[k]()
     Z.uloz(8)

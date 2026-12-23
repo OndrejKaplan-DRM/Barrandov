@@ -369,6 +369,25 @@ class Uzly:
                 o += [a + d * L * i / k + n * .24 + d * (.24 if i == 0 else -.24 if i == k else 0) for i in range(k + 1)]
         return o
 
+    def dvory(self):
+        """Zábradlí na hraně dvora nad garáží: tam, kde je pod ním opěrná zeď, nestojí u ní dům a nevede schodiště."""
+        if not self.R.get("dvory"):
+            return
+        domy = shapely.STRtree(shapely.make_valid(np.array([q[0] for q in vystup("budovy.pkl")["strechy"]], object)))
+        schody = shapely.union_all([r["obrys"] for r in self.R["ramena"]])
+        for d in self.R["dvory"]:
+            c = shapely.get_coordinates(shapely.segmentize(d["g"].buffer(-.18, join_style="mitre").exterior, 1.))
+            m, e = (c[:-1] + c[1:]) / 2, np.diff(c, axis=0)
+            n = np.c_[e[:, 1], -e[:, 0]] / np.maximum(np.hypot(*e.T), 1e-9)[:, None]
+            n *= np.where(shapely.contains_xy(d["g"], *(m + n * .6).T), -1, 1)[:, None]
+            b = shapely.points(m)
+            volno = (d["y"] - self.zem(*(m + n * 1.7).T) > .7) & (shapely.distance(b, schody) > .9)
+            volno[domy.query(b, predicate="dwithin", distance=.8)[0]] = False
+            for i, j, v in self.S.useky(volno):
+                if v and j - i > 1:
+                    with self.S.zblizka():
+                        self.S.zabradli_trubky(c[i:j + 1], 1.05, KOV, 1.9, 3, y=lambda x, z, y=d["y"]: np.full(len(x), y + .02))
+
     def vse(self):
         self.schodiste()
         for p in self.R["podchody"]:
@@ -379,4 +398,5 @@ class Uzly:
         print("podchodů", len(self.R["podchody"]))
         self.pilire()
         self.pruchody()
+        self.dvory()
         return [[round(float(x), 2) for x in o] for o in self.osy]

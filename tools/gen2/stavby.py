@@ -24,7 +24,7 @@ from exp_povrch import sklad  # noqa: E402
 from plochy import cary
 import brany
 import trolejove_vedeni
-from spolecne import DATA, OUT, X0, X1, Z0, Z1, nacti, scena, uloz, vystup
+from spolecne import mosty3d, DATA, OUT, X0, X1, Z0, Z1, nacti, scena, uloz, vystup
 from stavitel import Stavitel, zabal
 
 W = "/home/claude/barrandov/web/data/"
@@ -214,10 +214,12 @@ MOSTY_PESI = {1000163, 1000172, 1000175, 1000170, 1000131}
 
 
 def mosty():
-    D = pickle.load(open(DATA + "mosty3d.pkl", "rb"))
     B = defaultdict(list)
-    for i, a, p, q in D:
+    kolej = set()
+    for i, a, p, q in mosty3d():
         B[a["ID_BUD"]].append((p, q))
+        if a.get("DRUH") == "rail":
+            kolej.add(a["ID_BUD"])
     tr = [s for s in vystup("plochy.pkl") if s[0] in ("trat",)]
     pocet = 0
     for k, F in B.items():
@@ -225,7 +227,7 @@ def mosty():
         if not (X0 + 3 < c[:, 0].min() and c[:, 0].max() < X1 - 3 and Z0 + 3 < c[:, 2].min() and c[:, 2].max() < Z1 - 3):
             continue
         pocet += 1
-        pesi = k in MOSTY_PESI or np.ptp(c[:, 0]) * np.ptp(c[:, 2]) < 900 and np.ptp(c[:, 1]) > .5 and False
+        pesi = k in MOSTY_PESI or 1200000 <= k < 1300000 or np.ptp(c[:, 0]) * np.ptp(c[:, 2]) < 900 and np.ptp(c[:, 1]) > .5 and False
         for p, q in F:
             for a, b in zip(q, q[1:] + [len(p)]):
                 r = p[a:b]
@@ -255,7 +257,7 @@ def mosty():
                     if vrch:
                         MOSTOVKA.append((k, pl, f))
                         pochozi(pl, f)
-                        G.b((150, 146, 138) if pesi else (118, 116, 112), "dlazba" if pesi else "asfalt").deska(pl, lambda x, z, f=f: f(x, z) + .02)
+                        G.b((150, 146, 138) if pesi else (118, 116, 112), "dlazba" if pesi else "sterk" if k in kolej else "asfalt").deska(pl, lambda x, z, f=f: f(x, z) + .02)
                     G.b((158, 155, 148), "beton")
                     a_ = shapely.get_parts(shapely.constrained_delaunay_triangles(pl))
                     t_ = shapely.get_coordinates(a_).reshape(-1, 4, 2)[:, :3]
@@ -425,6 +427,24 @@ def tunel_osa(T, s0, s1, s, ep, el):
     n = np.array([-d[1], d[0]])
     Q = [(T.bod(v, e)[[0, 2]] - a[[0, 2]]) @ n for v, p, l in zip(s, ep, el) for e in (p, l)]
     return [round(float(x), 2) for x in (a[0], a[2], b[0], b[2], a[1], b[1], (max(Q) + min(Q)) / 2, (max(Q) - min(Q)) / 2 + .1)]
+
+
+def vlakove_koleje():
+    """Kolejnice a pražce železnice; na mostech leží na mostovce."""
+    import zeleznice
+    st = STRtree([p for _, p, _ in MOSTOVKA])
+
+    def mostovka(x, z):
+        v = np.full(len(x), np.nan)
+        i, j = st.query(shapely.points(x, z), predicate="within")
+        for a, b in zip(i, j):
+            v[a] = MOSTOVKA[b][2](x[a], z[a])
+        return v
+    with zblizka():
+        O = zeleznice.osy(zem, mostovka)
+        pr = zeleznice.poloz(G, O)
+    print("železnice: kolejí", len(O), "%.1f km" % (sum(len(o[0]) for o in O) * zeleznice.KROK / 1000), "pražců", len(pr))
+    return pr
 
 
 def koleje(T):
@@ -1130,7 +1150,7 @@ def main():
     print({k: (round(v), round(B.get(k, 0))) for k, v in A.items()})
     mosty()
     # lávka přes Štěpařskou, lávka u stanice Chaplinovo náměstí, lávka přes K Barrandovu u Lidlu
-    pr = koleje(T)
+    pr = np.concatenate([koleje(T), vlakove_koleje()])
     Tn = tunely(T)
     print("tunely", [(round(t[0]), round(t[1]), t[3].mean().round(1), t[4].mean().round(1)) for t in Tn])
     troleje(T, Tn)

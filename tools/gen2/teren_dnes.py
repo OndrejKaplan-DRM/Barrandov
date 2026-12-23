@@ -68,6 +68,10 @@ def vzorky(e, p):
             R = pickle.load(f)
     for q in R["mosty"]:
         malba(m, q["mostovka"], 1, 2.5)
+    for _, _, f, _ in vystup("mosty_navic.pkl") if os.path.exists(OUT + "mosty_navic.pkl") else ():
+        g = shapely.Polygon(f[:, [0, 2]]).buffer(0)      # mosty, které 3D model města nemá (mosty_navic.py)
+        if g.area > .5:
+            malba(m, g, 1, 2.5)
     for q in R["podchody"]:
         malba(m, q["osa"].buffer(q["w"] / 2 + 4))
     for q in R["strechy"]:

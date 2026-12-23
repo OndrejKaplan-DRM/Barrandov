@@ -12,7 +12,7 @@ k() {
   grep -v Warning "$Z" | tail -"${N:-4}"
   [ $r = 0 ] || [ -n "$MUZE" ] || { echo "KONEC S CHYBOU: $* ($r)"; exit 1; }
 }
-[ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/uzly/uzly.json" ] || k python3 ../uzly/najdi.py
+[ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/uzly/uzly.json" ] || k python3 ../uzly/najdi.py   # druhy.py už potřebuje vědět, kde jsou mosty
 if [ -z "$OD" ]; then
   k python3 plochy.py              # technická mapa rozdělená zaměřenými hranami → plochy_tm.pkl
   k python3 snimek_ploch.py        # co je na každém dílku vidět na snímcích
@@ -20,6 +20,8 @@ if [ -z "$OD" ]; then
 fi
 if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   k python3 teren_dnes.py          # výškopis opravený o dnešní stav: navážky, zářezy a dvory nových domů
+  N=2 k python3 mosty_navic.py     # mosty a lávky z mapy, které 3D model města nemá
+  k python3 ../uzly/najdi.py       # seznam víceúrovňových míst i s nimi
   k python3 domy_dnes.py           # zastaralé domy z modelu města složené znovu podle měření, zbourané pryč
   k python3 dvory.py               # dvory a odstavné plochy pod zaparkovanými auty
   k python3 ostrovy.py             # trávníky a ostrůvky uvnitř vozovky, cesty bez asfaltu

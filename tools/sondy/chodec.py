@@ -82,8 +82,11 @@ def svahy():
 def schody():
     """Každé schodiště z mapy má v modelu stupně; stupně nesmí být strmější než 45° ani mělčí než 8°."""
     t = STRtree(np.array([p for d, _, p in S.plochy if d == "schody"], object))
-    ram = vystup("uzly/reseni.pkl")["ramena"]
+    R = vystup("uzly/reseni.pkl")
+    ram = R["ramena"]
     tr = STRtree([LineString([r["a"], r["b"]]) for r in ram]) if ram else None
+    import podchody
+    zar = STRtree([podchody.obrys(z, rozsir=1.) for p in R["podchody"] for k in p["konce"] for z in k.get("zarezy", ())])    # schodiště do podchodů
     n = 0
     for h in HRANY:
         if h["druh"] != 1:
@@ -97,6 +100,7 @@ def schody():
         a[t.query(s, predicate="dwithin", distance=.8)[0]] = True
         if tr is not None:
             a[tr.query(s, predicate="dwithin", distance=1.4)[0]] = True
+        a[zar.query(s, predicate="within")[0]] = True
         if a.mean() < .3:
             y = S.vyska(q[:, 0], q[:, 1])
             Z.nalez("schodiště z mapy v modelu chybí", *q[len(q) // 2], h["l"].length, "%.0f m, převýšení %.1f m" % (h["l"].length, abs(y[-1] - y[0])), q[-1] - q[0])

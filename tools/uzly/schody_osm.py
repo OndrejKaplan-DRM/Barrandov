@@ -53,7 +53,7 @@ def sirka(l, S, strom, t):
         d = (q - p) / max(np.hypot(*(q - p)), 1e-9)
         m, n = (p + q) / 2, np.array([-d[1], d[0]])
         rez = LineString([m - n * 5, m + n * 5])
-        g = [S[i][2].buffer(.03) for i in strom.query(rez, predicate="intersects") if S[i][0] in CHUZE]
+        g = [S[i][2].buffer(.03) for i in strom.query(rez, predicate="intersects") if S[i][0] in CHUZE or S[i][0] == "stavba" and S[i][2].area < 60]
         for k in shapely.get_parts(shapely.intersection(shapely.union_all(g), rez)) if g else ():
             if k.distance(shapely.Point(m)) < .5:
                 W.append(k.length)
@@ -131,17 +131,36 @@ def ramena(l, y0, y1, Y, w, n=None):
     return R, P
 
 
-def najdi(Z, S, strom, hotova, dumy, vyska, vychod=1300.):
+# schodiště, která nejsou ani v mapě: odečteno ze snímku 5 cm (horní konec, dolní konec, šířka, stupňů)
+RUCNE = [((374.7, -220.1), (375.7, -218.0), 2.3, 8)]
+
+
+def podle_povrchu(q, povrch, y0, y1, konec, n=0):
+    """Převýšení z naměřeného povrchu, když je terén rovný: schody na lávku. Dolní konec musí sedět na terénu a sklon na schody; jinak None."""
+    c = shapely.get_coordinates(q)
+    p = [konec(c[0], c[0] - c[1], povrch, 0), konec(c[-1], c[-1] - c[-2], povrch, 0)]      # nejnižší bod: nad koncem může být koruna stromu
+    d = int(p[1] < p[0])
+    m = shapely.get_coordinates(shapely.line_interpolate_point(q, np.linspace(.15, .85, 5), normalized=True))
+    h = np.asarray(povrch(*m.T))
+    if n and abs(p[1] - p[0]) > .19 * n:                 # počet stupňů z mapy je jistější než povrch pod větvemi
+        p[1 - d] = p[d] + .185 * n
+    sklon = abs(p[1] - p[0]) / q.length
+    if abs(p[d] - (y0, y1)[d]) > .6 or not .22 < sklon < .8 or h.min() < min(p) - .5 or np.median(h) > max(p) + .5:
+        return None
+    return p
+
+
+def najdi(Z, S, strom, hotova, dumy, vyska, vychod=1300., povrch=None):
     """Nová ramena a podesty pro schodiště z mapy: celá, nebo jen úseky, které technické mapě chybí."""
     from zdroje import X0, Z0, Z1, uroven
     th = STRtree([r["obrys"] for r in hotova])
     td = STRtree(dumy)
     trat = STRtree(np.array([p for d, _, p in S if d == "trat"], object))
-    R, P, st = [], [], dict(z_mapy=0, hotova=0, castecne=0, v_dome=0, rovina=0, nova=0, v_trati=0)
+    R, P, st = [], [], dict(z_mapy=0, hotova=0, castecne=0, v_dome=0, rovina=0, nova=0, v_trati=0, lavka=0)
 
-    def konec(c, d):                                     # výška terénu těsně za koncem schodiště
+    def konec(c, d, f=vyska, q=50):                      # výška terénu (povrchu) těsně za koncem schodiště
         o = np.array([.3, .7, 1.1])[:, None]
-        return float(np.median(vyska(*(c + d * o).T)))
+        return float(np.percentile(f(*(c + d / max(np.hypot(*d), 1e-9) * o).T), q))
 
     def u_ramene(c):                                     # výška nejbližšího konce hotového ramene
         r = hotova[int(th.nearest(shapely.Point(c)))]
@@ -166,12 +185,12 @@ def najdi(Z, S, strom, hotova, dumy, vyska, vychod=1300.):
             y0 = konec(c[0], (c[0] - c[1]) / max(np.hypot(*(c[0] - c[1])), 1e-9)) if u == 0 else u_ramene(c[u])
             y1 = konec(c[-1], (c[-1] - c[-2]) / max(np.hypot(*(c[-1] - c[-2])), 1e-9)) if v == len(c) - 1 else u_ramene(c[v])
             q = l if u == 0 and v == len(c) - 1 else substring(l, s[u], s[v])
+            n = int(t["step_count"]) if str(t.get("step_count", "")).isdigit() and not kryto.any() else 0
+            if abs(y1 - y0) < .28 and not kryto.any() and povrch is not None:
+                y0, y1 = podle_povrchu(q, povrch, y0, y1, konec, n) or (y0, y1)
+                st["lavka"] += abs(y1 - y0) > .28
             if abs(y1 - y0) < .28 or kryto.any() and abs(y1 - y0) < .12 * q.length:
                 continue
-            try:
-                n = int(t.get("step_count", 0)) if not kryto.any() else 0
-            except ValueError:
-                n = 0
             r, p = ramena(q, y0, y1, lambda w, q=q: vyska(*shapely.get_coordinates(shapely.line_interpolate_point(q, w)).T), sirka(q, S, strom, t), n)
             if any(len(trat.query(k["obrys"].buffer(-.2), predicate="intersects")) for k in r):
                 st["v_trati"] += 1
@@ -182,4 +201,12 @@ def najdi(Z, S, strom, hotova, dumy, vyska, vychod=1300.):
             P += p
             postaveno |= bool(r)
         st["castecne" if kryto.any() and postaveno else "nova" if postaveno else "hotova" if kryto.mean() > .15 else "rovina"] += 1
+    for a, b, w, n in RUCNE:
+        q = LineString([a, b])
+        c = shapely.get_coordinates(q)
+        y0, y1 = konec(c[0], c[0] - c[1]), konec(c[1], c[1] - c[0])
+        if abs(y1 - y0) > .28:
+            r, p = ramena(q, y0, y1, lambda v, q=q: vyska(*shapely.get_coordinates(shapely.line_interpolate_point(q, v)).T), w, n if .11 < abs(y1 - y0) / n < .2 else None)
+            R += r
+            P += p
     return R, P, st

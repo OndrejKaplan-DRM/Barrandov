@@ -22,6 +22,7 @@ from spolecne import DATA, O, OUT, X0, X1, Z0, Z1, uloz, vystup
 
 HRANICE = 1240
 NAVIC = ((494, 454),)                         # střechy mimo mapu, které jsou i na snímku; ostatní byly haldy a filmové kulisy (prohlédnuto 2026-12-23)
+MLADE = {(812, -976): 4.6, (-1191, -522): 3.2, (797, -437): 3., (-949, -467): 2.8}   # domy mladší než měření povrchu: výška od oka ze snímku
 K = .5                                                   # krok mřížky měření
 
 
@@ -58,6 +59,18 @@ def maska(g, a, b, c, d, krat=1):
         if q.geom_type == "Polygon" and not q.is_empty:
             cv2.fillPoly(m, [np.round(((np.asarray(r.coords)[:, :2] - (X0 + a * K, Z0 + b * K)) / k - .5) * 16).astype(np.int32) for r in (q.exterior, *q.interiors)], 1, 8, 4)
     return m
+
+
+def vyska_nad_zemi(p, H, T):
+    """Medián výšky povrchu nad terénem na půdorysu (0, když je mimo měření)."""
+    v = []
+    for g in shapely.get_parts(shapely.make_valid(p)):
+        if g.geom_type == "Polygon" and g.area > 1:
+            a, b, c, d = okno(g, 1)
+            m = maska(g, a, b, c, d) > 0
+            v.append((H[b:d, a:c] - T[b:d, a:c])[m])
+    v = np.concatenate(v) if v else np.zeros(0)
+    return float(np.median(v)) if len(v) else 0.
 
 
 def smer(g):
@@ -454,6 +467,42 @@ def tela():
     return B, A, D["pryc"]
 
 
+def z_mapy(H, T, drs, vracene, B2, casti, pozdeji, osm):
+    """Domy z čerstvé mapy, které po vyřazení starých tvarů nestojí nikde: obrys z mapy, hmoty a výšky z měření.
+    Dům mladší než měření povrchu dostane výšku z tabulky MLADE."""
+    from zastavba import NE, blizko
+    V = [pudorys(np.stack([q[..., 0] - O[0], q[..., 2] - 300, O[1] - q[..., 1]], -1)) for q in vracene]
+    J = STRtree(np.array([shapely.make_valid(g) for g in B2 + V + [q["p"] for q in casti] + list(shapely.get_parts(pozdeji))], object))
+    out, bez = [], 0
+    for g in osm.geometries:
+        c = g.centroid
+        if g.geom_type != "Polygon" or g.area < 38 or not (X0 + 6 < c.x < HRANICE and Z0 + 6 < c.y < Z1 - 6) or blizko(NE, c):
+            continue
+        j = J.query(g, predicate="intersects")
+        q = shapely.difference(g, shapely.union_all(J.geometries[j]).buffer(.3, join_style="mitre")) if len(j) else g
+        q = max(shapely.get_parts(q), key=lambda p: p.area, default=q)
+        q = max(shapely.get_parts(q.buffer(-1.2, join_style="mitre").buffer(1.2, join_style="mitre")), key=lambda p: p.area, default=q)
+        if q.geom_type != "Polygon" or q.area < max(30, .55 * g.area):
+            continue
+        a, b, c, d = okno(q)
+        m = cv2.erode(maska(q, a, b, c, d), np.ones((3, 3), np.uint8)) > 0
+        if m.sum() < 30:
+            continue
+        h, t = H[b:d, a:c], T[b:d, a:c]
+        y0 = float(np.percentile(t[m], 10))
+        stoji = (h[m] - t[m] > 2.).mean() > .6
+        Q = [e for e in hmoty(h, t, q, a, b, c, d) if e["y"] - y0 > 1.9] if stoji else []
+        if stoji and not Q:
+            Q = [dict(p=q, y=float(np.percentile(h[m], 60)), druh="plocha")]
+        if not Q:                                        # mapa má i bazény, terasy a zbourané domy: bez výšky jen to, co je vidět na snímku
+            r = blizko(MLADE, g.centroid)
+            bez += r is None
+            Q = [dict(p=q, y=y0 + MLADE[r], druh="plocha")] if r else []
+        out += [dict(e, zdroj=-1000 - len(out), zem=y0, patro=i) for i, e in enumerate(Q)]
+    print("domů z mapy navíc: částí", len(out), "%.0f m2" % sum(e["p"].area for e in out), "bez výšky (bazény, terasy, zbourané)", bez)
+    return out
+
+
 def main():
     H, T = povrch()
     drs, _ = sklon(H, 7)
@@ -571,6 +620,7 @@ def main():
             casti.append(dict(p=q, y=y1, druh="plocha", zdroj=-navic, zem=y0, patro=0))
     print("domů mimo mapu", navic)
     print("složeno z hmot", kolik, "částí", len(casti), "půdorysů bez domu", len(dnes_zem), "%.0f m2" % sum(p.area for p in dnes_zem))
+    casti += z_mapy(H, T, drs, [B[k] for k in vrat], list(B2), casti, pozdeji, osm)
     # kde dům už nestojí, je na zemi to, co ukazuje snímek
     zem = {id(p) for p in dnes_zem}
     for i, (k, kod, p) in enumerate(S0):

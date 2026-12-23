@@ -22,6 +22,7 @@ import walls  # noqa: E402
 
 import rady  # noqa: E402
 from budovy0 import dle_pudorysu, nacti_vse, orientuj, pudorys  # noqa: E402
+import domy_dnes  # noqa: E402
 import zastavba  # noqa: E402
 from druh_stavby import Druhy  # noqa: E402
 from volne_prizemi import steny_uzlu  # noqa: E402
@@ -136,7 +137,7 @@ def pricky(w, h):
 
 def radky(V, rada, lo=2.35):
     """Podlaží stěny ve společné řadě domu: rada = (výška podlaží, hloubka některé podlahy pod horní hranou stěny). Vrací P, yp, nk."""
-    P, f = rada
+    P, f = max(rada[0], 2.2), rada[1]
     yp = f % P
     while yp < lo:
         yp += P
@@ -342,13 +343,19 @@ def main():
     ids = list(D)
     P3 = np.array([D[k]["p"] for k in ids], object)
     t3 = STRtree(P3)
-    # zbourané: půdorys v technické mapě už není
-    pryc = set()
+    # zbourané: na půdorysu, který technická mapa nezná, dnes nic nestojí (sama mapa nestačí: chybí v ní 180 stojících hal, kůlen a novostaveb)
+    pryc, mimo = set(), 0
+    Hp, Tp = domy_dnes.povrch()
     for n, k in enumerate(ids):
         j = td.query(P3[n], predicate="intersects")
         s = shapely.area(shapely.intersection(dumy[j], P3[n])).sum() if len(j) else 0
-        if s < .35 * P3[n].area and k not in typ_b and not 800000 <= k < 900000:   # díly z měření mapa ještě nemusí znát
-            pryc.add(k)
+        if s < .35 * P3[n].area and k not in typ_b and not 800000 <= k < 900000:   # díly z měření už ověřené jsou
+            if domy_dnes.vyska_nad_zemi(P3[n], Hp, Tp) < 1.8:
+                pryc.add(k)
+            else:
+                mimo += 1
+    del Hp, Tp
+    print("zbourané", len(pryc), "stojí, i když je mapa nezná", mimo)
     # velké stavby podle uličních snímků: barva bez oken, zbytek dodá velke.py; garáže s parkovištěm na střeše jsou součást terénu
     rucni, strecha_g = {}, []
     for _, druh_f, g in rucni_fasady():
@@ -483,7 +490,7 @@ def main():
                 _, y1, q_ = max(H_, key=lambda a: a[0])
                 V_ = y1 - float(np.min(zem(q_[..., 0].ravel(), q_[..., 2].ravel())))
                 P, yp = (novy(9., V_, np.random.RandomState(k % 2**31), None, STD) if je_novy else obecny(9., V_, druh, np.random.RandomState(k % 2**31), patra))[:2]
-                rada = (P, y1 - yp)
+                rada = (P, y1 - yp) if P > 2.2 else None      # stěna pod dnešním terénem patra neurčuje
         OD_ = {i: typ_b[k][i] for i in range(len(zd)) if i in typ_b[k]} if je_a else {}
         spol = rady.podlaha(OD_, {i: float(T3(zd[i]["tri"])[..., 1].max()) for i in OD_}) if OD_ else None
         for iw, w in enumerate(zd):

@@ -25,7 +25,8 @@ takže další běh rozhoduje stejně.
 ## Druhy a řešení
 | Druh | Řešení | Modul |
 |---|---|---|
-| mosty, lávky (48) | povrch pod mostem, srovnaná cesta, pilíře s příčníky, schody k zastávce, zábradlí na mostovce | `mostni.py`, `gen2/stavby_uzly.py` |
+| mosty, lávky (48 z 3D modelu města, 23 z mapy: `gen2/mosty_navic.py`) | povrch pod mostem, srovnaná cesta, pilíře s příčníky, schody k zastávce, zábradlí na mostovce | `mostni.py`, `gen2/stavby_uzly.py` |
+| dvory na střeše podzemní garáže (2) | rovina ve výšce naměřeného povrchu, opěrná zeď, zábradlí, schody | `resic.py dvory()`, `gen2/stavby_uzly.py` |
 | podchody (12) | tubus s obkladem a světly, zapuštěná rampa nebo ramena, zdi, portál v náspu | `podchody.py` |
 | průchody, průjezdy, podloubí, výklenky (126) | otvor ve stěně domu, strop, sloupy, dlažba, zákryt oblohy | `pruchody.py`, `gen2/budovy.py` `Otvory` |
 | schodiště (450 ramen) | ramena a soustavy se společným sklonem, podesty, madla | `schodiste.py` |

@@ -55,6 +55,25 @@ class Kraj:
         return q, n, float(np.sign(v @ n) * np.hypot(*v))
 
 
+def osa_ulice(p, dosah=14.):
+    """Nejbližší bod osy ulice a její směr."""
+    global _OSY
+    if _OSY is None:
+        from znaceni2 import hrany_silnic
+        u = hrany_silnic()
+        _OSY = u, STRtree(shapely.linestrings(u))
+    u, t = _OSY
+    j = t.query_nearest(Point(p), max_distance=dosah, all_matches=False)
+    if not len(j):
+        return None
+    a, b = u[j[0]]
+    d = (b - a) / max(np.hypot(*(b - a)), 1e-9)
+    return a + d * ((p - a) @ d), d
+
+
+_OSY = None
+
+
 def oznacniky(S):
     f = WEB + "objekty.json"
     J = json.load(open(f, encoding="utf-8"))
@@ -81,6 +100,10 @@ def oznacniky(S):
         else:
             stat["beze_zmeny"] += 1
         j = np.array([n[1], -n[0]])                      # směr jízdy: obrubník je vpravo
+        o = osa_ulice(p)
+        if o is not None and abs(j @ o[1]) < .82:        # nejbližší hrana je čelo zálivu nebo ústí ulice: směr dá osa ulice
+            j = o[1] * np.sign(o[1] @ np.array([(p - o[0])[1], -(p - o[0])[0]]))
+            stat["podle osy"] = stat.get("podle osy", 0) + 1
         for krok in (0, 1.5, -1.5, 3, -3, 4.5, -4.5, 6, -6, 8, -8):      # označník nesmí stát na schodech podchodu: posunout podél obrubníku
             if not len(zakaz.query(shapely.Point(p + j * krok), predicate="intersects")):
                 p = p + j * krok

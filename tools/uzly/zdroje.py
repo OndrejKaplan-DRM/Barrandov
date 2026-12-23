@@ -24,7 +24,7 @@ from shapely import STRtree
 ZDE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ZDE, "..", "gen2"))
 sys.path.insert(0, os.environ.get("BARRANDOV_GEN", "/home/claude/barrandov/gen"))
-from spolecne import DATA, OUT, X0, X1, Z0, Z1, nacti, scena, vystup  # noqa: E402
+from spolecne import mosty3d, DATA, OUT, X0, X1, Z0, Z1, nacti, scena, vystup  # noqa: E402
 
 UZLY = OUT + "uzly/"
 os.makedirs(UZLY, exist_ok=True)
@@ -118,7 +118,7 @@ class Zdroje:
     def mosty(self):
         """{ID: dict(typ, obrys, vrch, spodek)}; vrch a spodek jsou seznamy ploch (n, 3)."""
         o = {}
-        for _, a, p, q in nacti("mosty3d.pkl"):
+        for _, a, p, q in mosty3d():
             m = o.setdefault(a["ID_BUD"], dict(typ=a["TYP"], kusy=[], vrch=[], spodek=[], steny=[], ruz=[]))
             for u, v in zip(q, q[1:] + [len(p)]):
                 r = p[u:v]

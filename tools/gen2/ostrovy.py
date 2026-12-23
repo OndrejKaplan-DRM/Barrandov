@@ -134,11 +134,27 @@ def main():
 KOD, KOD_HLINA = 795, 799
 
 
+# ochranné ostrůvky přechodů, které technická mapa nezná: odečteno ze snímku 5 cm (střed výřezu + posun v metrech)
+RUCNE = [("zpevnena", (-769, 413), [(-1.4, -4.4), (1.1, -4.4), (1.1, -1.9), (-1.45, -1.85)]),
+         ("zpevnena", (-769, 413), [(-.6, 2.4), (1.75, 2.1), (2.05, 4.7), (-.3, 5.)]),
+         ("zpevnena", (-1617, 903), [(-5.1, -2.5), (-2.4, .8), (.7, 3.6), (.8, 4.5), (-.3, 5.5), (-1.5, 5.2), (-4., 2.6), (-7., .2), (-8., -1.6)]),
+         ("zpevnena", (-1617, 903), [(.5, -9.5), (4.6, -9.5), (4.7, -4.2), (5.6, 1.1), (5.2, 1.7), (.9, -3.), (-.8, -7.)]),
+         ("zpevnena", (-725, 664), [(-4.2, 1.5), (-3.1, 1.4), (-3., 3.3), (-4.1, 3.4)]),
+         ("zpevnena", (-725, 664), [(.4, 1.5), (2.3, 1.7), (2.5, 2.7), (.6, 3.)])]
+
+
+def rucne():
+    return [(d, shapely.Polygon(np.array(c, float) + s).buffer(-.3).buffer(.3, quad_segs=4)) for d, s, c in RUCNE]
+
+
 def pridej(S):
     """Vloží ostrůvky a průchody do vozovky v pohledu shora; cesty bez asfaltu dostanou kód hliněné pěšiny."""
     O = vystup("ostrovy.pkl")
-    P = np.array([g for _, g in O["ostrovy"]], object)
-    d = [k for k, _ in O["ostrovy"]]
+    R = rucne()
+    volne = shapely.union_all([g for _, g in R]).buffer(.3)
+    vse = [(k, g) for k, g in O["ostrovy"] if not g.intersects(volne)] + R
+    P = np.array([g for _, g in vse], object)
+    d = [k for k, _ in vse]
     t = STRtree(P)
     klic = lambda p: (round(p.centroid.x, 1), round(p.centroid.y, 1), round(p.area))
     hl, ze = {klic(p) for p in O["hlina"]}, {klic(p) for p in O["zelene"]}

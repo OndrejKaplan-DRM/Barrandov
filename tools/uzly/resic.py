@@ -49,6 +49,22 @@ def pricka(z, u):
     return shapely.LineString([q(z["v0"]), q(z["v1"])])
 
 
+DVORY = (1470219538, 1470219541)                             # podzemní garáže v Devonské, jejichž střecha je dvůr o patro výš než ulice
+
+
+def dvory(Z):
+    """Dvory na střechách podzemních garáží: obrys z mapy, výška z naměřeného povrchu (je rovný na pár centimetrů)."""
+    o = []
+    for g, t in zip(Z.osm["plochy"], Z.osm["p_vl"]):
+        if t["id"] not in DVORY:
+            continue
+        x0, z0, x1, z1 = g.bounds
+        q = np.stack(np.meshgrid(np.arange(x0, x1, 1.), np.arange(z0, z1, 1.)), -1).reshape(-1, 2)
+        q = q[shapely.contains_xy(g.buffer(-2), q[:, 0], q[:, 1])]
+        o.append(dict(id=t["id"], g=g, y=float(np.median(Z.vyska(*q.T, True)))))
+    return o
+
+
 def schody_do_terenu(R, P, dumy, vyska):
     """Ramena a podesty, které stojí samy o sobě (ne předložené schody u vchodů)."""
     t = STRtree(dumy)
@@ -144,13 +160,19 @@ def main():
     S, _ = Z.plochy
     U = json.load(open(UZLY + "uzly.json", encoding="utf-8"))
     dumy = np.array([s[2] for s in S if s[0] == "dum"], object)
-    vys = lambda x, z: Z.vyska(x, z)
+    dv = dvory(Z)
+
+    def vys(x, z):
+        y = np.array(Z.vyska(x, z), float)
+        for d in dv:
+            y = np.where(shapely.contains_xy(d["g"], x, z), d["y"], y)
+        return y
     L = [l for k in schodiste.DRUHY for l in Z.linie[k]]
     R = schodiste.ramena(L)
     P = schodiste.soustavy(R, schodiste.uzavrene(L), vys)
     ramena, podesty = schody_do_terenu(R, P, dumy, vys)
     zprava("schodiště: ramen", len(R), "samostatných", len(ramena), "podest", len(podesty))
-    r, p, st = schody_osm.najdi(Z, S, Z.plochy[1], ramena, dumy, vys)
+    r, p, st = schody_osm.najdi(Z, S, Z.plochy[1], ramena, dumy, vys, povrch=lambda x, z: Z.vyska(x, z, True))
     ramena, podesty = ramena + r, podesty + p
     zprava("schodiště z OSM, která technická mapa nemá:", st, "ramen", len(r), "podest", len(p))
     zap, vypln, bez, cary, prekr, zakaz = [], [], [], [], [], []
@@ -237,6 +259,9 @@ def main():
         zap.append(zaplata(g, c, (1, 0), [(-1, y), (1, y)], id="podesta"))
         prekr.append(("zpevnena", g))
         zakaz.append(g.buffer(.2))
+    for d in dv:                                         # dvůr na střeše podzemní garáže: rovina, na kraji opěrná zeď
+        zap.append(zaplata(d["g"], shapely.get_coordinates(d["g"].centroid)[0], (1, 0), [(-1, d["y"]), (1, d["y"])], id="dvur"))
+    zprava("dvory na garážích:", [(d["id"], round(d["y"], 2)) for d in dv])
     # --- parkoviště na střeše garáže: sjízdná plocha ve výšce střechy ---
     strechy = []
     for i, druh, g in rucni_fasady():
@@ -263,7 +288,7 @@ def main():
     zprava("úzkých zbytků po ořezech připojeno k sousedům", n)
     uloz("plochy.pkl", N)
     cary += [z["g"].boundary for z in zap]
-    pickle.dump(dict(mosty=mosty, podchody=pod, pruchody=V, ramena=ramena, podesty=podesty, vsechna_ramena=R, zaplaty=zap, vypln=vypln, bez_steny=bez, cary=cary, strechy=strechy), open(UZLY + "reseni.pkl", "wb"))
+    pickle.dump(dict(mosty=mosty, podchody=pod, pruchody=V, ramena=ramena, podesty=podesty, vsechna_ramena=R, zaplaty=zap, dvory=dv, vypln=vypln, bez_steny=bez, cary=cary, strechy=strechy), open(UZLY + "reseni.pkl", "wb"))
     json.dump(dict(zakaz=[[round(float(c), 2) for c in shapely.get_coordinates(p.exterior).ravel()] for g in zakaz for p in shapely.get_parts(g) if p.geom_type == "Polygon"],
                    mosty=[[round(float(c), 1) for c in shapely.get_coordinates(p.exterior.simplify(.3)).ravel()] for r in mosty for p in shapely.get_parts(r["mostovka"]) if p.geom_type == "Polygon"]),
               open(W + "uzly.json", "w"), separators=(",", ":"))
