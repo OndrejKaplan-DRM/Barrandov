@@ -9,6 +9,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
+from fasada import LW
 from spolecne import uloz, vystup
 
 
@@ -134,6 +135,11 @@ def stena(r):
     return out
 
 
+def zelene(l):
+    """Žlutozelená listí v log RGB."""
+    return (l[..., 1] - l[..., 0] > .10) & (l[..., 1] - l[..., 2] > .40)
+
+
 def _modre(l):
     """Modrý nádech v log RGB."""
     return (l[..., 0] - l[..., 1] < -.10) & (l[..., 2] - l[..., 1] > .08)
@@ -144,15 +150,26 @@ def globalne(l):
     Do 23. 12. se světlé omítky tmavily na 0,4–0,45; na snímcích ze stejných domů mají 0,6–0,65, takže bílé domy byly šedé."""
     j = l.mean(-1, keepdims=True)
     c = l - l[..., 1:2]
-    c = np.stack([c[..., 0] * 1.45 + .035, 0 * c[..., 1], c[..., 2] * 1.2 - .045], -1)
+    k = np.exp(-(np.abs(c).max(-1) / .55) ** 2)          # zesílení platí pro bledé omítky; cihla a oranžová jsou syté už na snímku
+    c = np.stack([c[..., 0] * (1 + .45 * k) + .035 * k, 0 * c[..., 1], c[..., 2] * (1 + .2 * k) - .045 * k], -1)
     c = c - c.mean(-1, keepdims=True)
     return np.minimum(1.05 * j - .06, np.log(.72)) + c
+
+
+SVETLO = np.array([-.50, -.05, .55])                     # směr od oranžové k modré: světlo oblohy ve stínu
+
+
+def bez_nadechu(o, m, k):
+    """Místo, které bylo ve stínu méně modré než zbytek stěny, by po odečtu modré (k) bylo oranžové: rozdíl v mezích odečtu je světlo, ne barva."""
+    d = o - m
+    c = ((d - d.mean(-1, keepdims=True)) @ SVETLO / (SVETLO @ SVETLO))[..., None]
+    return np.where((c < .1) & (c > -max(k, 0) - .15), o - c * SVETLO, o)
 
 
 MODRE = (165435,)                                        # světle modré domy ověřené pohledem
 
 
-def dum(S, foto=None, modry=False):
+def dum(S, foto=None, modry=False, hladit=False):
     O, hl = {}, {}
     for i, r in S.items():
         o = stena(r)
@@ -181,25 +198,38 @@ def dum(S, foto=None, modry=False):
         cil = zaklad[0] if zaklad is not None else np.array([.01, 0., -.01]) + m.mean()
         d = cil - m
         d = d if su > .6 else d - d.mean()               # vržený stín srovnat i jasem
-        O[i] = O[i] + d
+        O[i] = bez_nadechu(O[i] + d, m + d, float(-(d - d.mean()) @ SVETLO / (SVETLO @ SVETLO)))
         hl[i] = (m + d, min(su, .5), v, q)
-    t = np.array([-.50, -.05, .55])
+    t = SVETLO
     # stinná stěna, která se od některé osluněné liší jen tmavostí a nádechem oblohy, má tutéž omítku (bílý dům není na severu modrošedý)
-    slu, hotove = [h[0] for h in hl.values() if h[1] > .6 and h[2] > 800], set()
+    slu, hotove = [(h[0], h[2]) for h in hl.values() if h[1] > .6 and h[2] > 800], set()
+    vse = sum(q[1] for q in slu)
     for i in O:
         m, su, v, q = hl[i]
         nej = None
-        for s in slu if su <= .6 else ():
+        for s, vaha in slu if su <= .6 else ():
             d = s - m
             j = d.mean()
             k = float(-(d - j) @ t / (t @ t))
             r = np.abs(d - j + k * t).max()
-            if 0 <= k <= .75 and -.2 <= j <= 1.1 and (nej is None or r < nej[0]):
-                nej = r, j, k
-        if nej and nej[0] < .09:
+            # hluboký stín vnitřního rohu je až pětkrát tmavší a jeho modrou už odečet jednou přehnal; z víc stejně dobrých platí hlavní omítka
+            hluboky, cena = su < .3 and vaha > .4 * vse, r - .06 * vaha / vse
+            if (-.3 if hluboky else 0) <= k <= .75 and -.2 <= j <= (1.7 if hluboky else 1.1) and r < (.11 if hluboky else .09) and (nej is None or cena < nej[3]):
+                nej = r, j, k, cena
+        if nej:
             O[i] = O[i] + nej[1] - nej[2] * t
             hl[i] = (m + nej[1] - nej[2] * t, su, v, q)
             hotove.add(i)
+            O[i] = bez_nadechu(O[i], hl[i][0], nej[2])
+        if hladit and zelene(O[i]).mean() > .3:           # koruny stromů před zdí
+            zak = next((h[0] for j_, h in sorted(hl.items(), key=lambda q_: -q_[1][2]) if not zelene(h[0]) and j_ != i), np.log([.55, .53, .49]))
+            O[i] = np.where(zelene(O[i])[..., None], zak, O[i])
+            hl[i] = (zak if zelene(hl[i][0]) else hl[i][0], su, v, q)
+        if hladit and su < .35:                          # skvrny ve stínu, které se od omítky liší jen osvětlením, jsou omítka; v tmavém stínu není barva vůbec
+            zak = hl[i][0]
+            d = O[i] - zak
+            j = d.mean(-1, keepdims=True)
+            O[i] = np.where((np.abs(d - j).max(-1, keepdims=True) < .38) & (np.abs(j) < .55) | (S[i].get("jas", 1.) < .035), zak, O[i])
     # namodralý nádech stinných stěn je světlo oblohy, ne omítka: odečíst směr modrá–oranžová podle osluněné stěny, jinak k šedé
     sl = [h for h in hl.values() if h[1] > .6]
     rc = np.average([h[0] - h[0].mean() for h in sl], 0, [h[2] for h in sl]) if sl else None
@@ -268,7 +298,29 @@ def dum(S, foto=None, modry=False):
     if max(jista, default=0) < .05 and not modry:
         P[_modre(P)] = P[0] if not _modre(P[0]) else P[0].mean() + np.array([.01, 0., -.01])
     I = {i: rozdil(o[:, :, None], P[None, None]).argmin(-1).astype(np.uint8) for i, o in O.items()}
+    if not modry:
+        P = nedolozene(P, I, {i for i, r in S.items() if r["slunce"] > .6})
     return I, np.exp(skutecne(P, I, foto or {}))
+
+
+def nedolozene(P, I, slunne):
+    """Tyrkysová, modrá a šedozelená, kterou dům nemá na žádné osluněné stěně, je světlo oblohy a lesa ve stínu: dostane barvu omítky domu."""
+    P = P.copy()
+    stud = (P[:, 0] - P[:, 1] < -.10) & (P[:, 2] - P[:, 1] > -.17)
+    n = np.array([[(x == j).sum() for i, x in I.items() if (i in slunne) == s] for s in (0, 1) for j in range(len(P))], object)
+    n = np.array([sum(q) for q in n], float).reshape(2, -1)
+    dolozeno = n[1] / np.maximum(n.sum(0), 1)
+    zakl = next((P[j] for j in np.argsort(-n.sum(0)) if not stud[j]), None)
+    for j in np.flatnonzero(stud & (dolozeno < .08)):
+        k = [m for m in np.flatnonzero(stud) if dolozeno[m] > .3]
+        if k:                                            # dům studenou barvu opravdu má, ve stínu jen vypadá sytější
+            P[j] = P[min(k, key=lambda m: abs(P[m].mean() - P[j].mean()))]
+        elif zakl is not None and abs(zakl.mean() - P[j].mean()) < .6:
+            P[j] = zakl
+        else:
+            o = zakl - zakl.mean() if zakl is not None else np.array([.02, 0., -.02])
+            P[j] = P[j].mean() + o * min(1., .12 / max(np.abs(o).max(), 1e-6))
+    return P
 
 
 def modus(X):
@@ -328,6 +380,9 @@ def skutecne(P, I, foto):
         if k == h or len(Z[k]) < 14:
             continue
         d = P[k] - P[h]
+        if np.abs(d).max() < 1e-6:                       # nedoložená barva, která dostala barvu omítky
+            out[k] = hl
+            continue
         c = d - d.mean()
         v = Z[k] - hl
         if np.linalg.norm(c) > .11:                      # barevný rozdíl: hledat podle odstínu, ne podle jasu
@@ -378,8 +433,19 @@ def predepsane(V, D):
     return (I, pal) if len(pal) else None
 
 
+def omitka(I, P):
+    """Hlavní barva domu: nejčastější na mapě stěn; tmavá (okna, stín) jen tehdy, když jiná nemá aspoň třetinu jejího zastoupení."""
+    c = np.bincount(np.concatenate([J.ravel() for J in I.values()]), minlength=len(P)).astype(float)
+    P = np.asarray(P, float)
+    c[(P @ LW < .12) & (c.max() > 0)] /= 3.
+    return P[int(c.argmax())]
+
+
 def jeden(a):
-    V = dum(a[1], a[2], a[0] in MODRE)
+    V = dum(a[1], a[2], a[0] in MODRE, len(a) > 3 and a[3])
+    if V:                                                # žádná omítka neodráží víc než 76 %
+        P = np.asarray(V[1], float)
+        V = (V[0], P * np.minimum(1, .76 / np.maximum(P.max(1, keepdims=True), 1e-6)))
     return a[0], predepsane(V, a[1]) if any(r.get("barvy") is not None for r in a[1].values()) else V
 
 

@@ -116,7 +116,7 @@ def drahy():
     with open(OUT + "sondy/drahy.json", encoding="utf-8") as f:
         D = json.load(f)
     voz = S.druh("vozovka", "parkoviste", "trat", "zeleznice")
-    tv, tz = STRtree(voz), STRtree(np.concatenate([voz, S.druh("zpevnena")]))
+    tv, tz = STRtree(voz), STRtree(np.concatenate([voz, S.druh("zpevnena", "stavba")]))
     cel, spat, k_ = 0, 0, 0
     for druh, L in (("pruh", D["pruhy"]), ("oblouk křižovatky", D["oblouky"])):
         for l in L:
@@ -124,6 +124,8 @@ def drahy():
             if len(q) < 2:
                 continue
             c, _ = rovnomerne(q[:, :2], 1.)
+            u = np.r_[0, np.cumsum(np.hypot(*np.diff(q[:, :2], axis=0).T))]
+            naz = np.abs(np.interp(np.linspace(0, u[-1], len(c)), u, q[:, 2]) - S.vyska(c[:, 0], c[:, 1])) < 1.6      # most a tunel mají vlastní vozovku
             t = np.gradient(c, axis=0)
             t /= np.maximum(np.hypot(*t.T)[:, None], 1e-6)
             n = np.stack([-t[:, 1], t[:, 0]], 1)
@@ -132,7 +134,7 @@ def drahy():
             for s in (-.8, .8):                          # kolo smí přesáhnout hranu o 25 cm: tak přesně je zaměřená i osa ulice
                 b = shapely.points(c + n * s)
                 i = st.query(b, predicate="dwithin", distance=.25)[0]
-                vedle += ~np.isin(np.arange(len(c)), i)
+                vedle += naz & ~np.isin(np.arange(len(c)), i)
             cel += len(c)
             spat += int((vedle > 0).sum())
             k_ += int((vedle > 1).sum())

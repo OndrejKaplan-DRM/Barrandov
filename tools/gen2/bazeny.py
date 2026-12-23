@@ -29,11 +29,11 @@ def main():
     velke = STRtree([s[2] for s in S if s[0] == "dum" and s[2].area > 900])
     ta = cKDTree(auta()[0])
     out, nah = [], []
-    for j in range(int((Z0 - Z5.Z05) // 204.8), int((Z1 - Z5.Z05) // 204.8) + 1):
-        for i in range(0, int((1240 - Z5.X05) // 204.8) + 1):
-            a = cv2.imread(DATA + "orto5/d_%d_%d.jpg" % (i, j))
-            if a is None:
-                continue
+    # jarní snímek 5 cm má přesné obrysy, ale polovina bazénů je na něm ještě zakrytá nebo složená; zbytek dodá letní snímek 10 cm
+    zdroje = [("orto5/d_%d_%d.jpg", Z5.X05, Z5.Z05), ("orto10/l_%d_%d.jpg", -1843.2, -1228.8)]
+    for vzor, ox, oz, i, j in [(v, a, b, i, j) for v, a, b in zdroje for j in range(int((Z0 - b) // 204.8), int((Z1 - b) // 204.8) + 1) for i in range(0, int((1240 - a) // 204.8) + 1)]:
+        a = cv2.imread(DATA + vzor % (i, j)) if j >= 0 else None
+        if a is not None:
             L = cv2.cvtColor(cv2.medianBlur(cv2.resize(a, (D, D), interpolation=cv2.INTER_AREA), 3), cv2.COLOR_BGR2LAB).astype(np.float32)
             l, u, v = L[..., 0] / 2.55, L[..., 1] - 128, L[..., 2] - 128
             m = ((v < -7) & (u < 4) & (l > 40) | (u < -9) & (v < 1) & (l > 45)).astype(np.uint8)
@@ -49,11 +49,11 @@ def main():
                 kruh = p / (np.pi * (r * K) ** 2) > .80 and min(w, d) / max(w, d) > .84
                 if not kruh and p / (w * d) < .74 or max(w, d) > 14 or min(w, d) < 2.1 or max(w, d) / min(w, d) > 3.6:
                     continue
-                x, z = Z5.X05 + i * 204.8 + (cx + .5) * K, Z5.Z05 + j * 204.8 + (cy + .5) * K
+                x, z = ox + i * 204.8 + (cx + .5) * K, oz + j * 204.8 + (cy + .5) * K
                 q = shapely.Point(x, z)
                 if not (len(t.query(q, predicate="within")) and len(td.query(q, predicate="dwithin", distance=32))) or len(velke.query(q, predicate="dwithin", distance=25)):
                     continue
-                if ta.query((x, z))[0] < 3.2:
+                if ta.query((x, z))[0] < 3.2 or any(abs(x - a_) < 4 and abs(z - b_) < 4 for a_, b_ in nah):
                     continue
                 vy = float(np.median(V[int((z - Z0) * 2) - 1:int((z - Z0) * 2) + 2, int((x - X0) * 2) - 1:int((x - X0) * 2) + 2]))
                 if vy > 1.7:

@@ -317,6 +317,7 @@ def main():
     import namesti
     from kulisy_film import Kulisy
     from kominy import Kominy
+    from stresni_okna import StresniOkna
     from pamatky import Pamatky
     from velke import Velke
     from vlny import Vlny
@@ -330,6 +331,7 @@ def main():
     Kulisy(stavby_zaklad).vse()
     print("vlnité domy", Vlny(stavby_zaklad).vse())
     print("komínů", Kominy(stavby_zaklad).vse())
+    print("střešních oken a polí panelů", StresniOkna(stavby_zaklad).vse())
     uloz_vse(pr, [tunel_osa(T, *t) for t in Tn], osy)
 
 

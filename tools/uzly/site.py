@@ -10,6 +10,7 @@ import shutil
 
 import numpy as np
 
+import jizdni
 import mostni
 import shapely
 from scipy.sparse import coo_matrix
@@ -87,11 +88,11 @@ def okraje(edges, G, D):
     """Ke každému bodu osy ulice kraje skutečné vozovky: vzdálenost levého (−) a pravého (+) okraje podél kolmice.
 
     Osa z mapy bývá o metr dva mimo střed a šířka jen odhad; pruhy se proto počítají z těchto dvou čísel (traffic.js lane)."""
-    J = np.array([d in ("vozovka", "parkoviste") for d in D])
-    t = STRtree(G[J])
-    U = G[J]
+    jede = [G[np.array([d in v for d in D])] for v in (("vozovka", "parkoviste"), ("vozovka", "parkoviste", "zpevnena"))]
+    stromy = [STRtree(g) for g in jede]
     n = 0
     for e in edges:
+        U, t = jede[e[2] < 2], stromy[e[2] < 2]           # účelová cesta smí vést i po betonu a dlažbě
         P = np.array([[x, -z] for x, z, *_ in e[7]], float)
         if e[10] or len(P) < 2 or not ((P[:, 0] > X0 + 12) & (P[:, 0] < X1 - 12) & (P[:, 1] > Z0 + 12) & (P[:, 1] < Z1 - 12)).all():
             continue
@@ -217,6 +218,7 @@ def main():
     # auta: hrany, které nevedou po vozovce (vnitřky garáží, pěšiny v zahradách), se z provozu vyřadí
     P = vystup("plochy.pkl")
     G = np.array([p[2] for p in P], object)
+    print("os srovnaných s povrchem", jizdni.do_site(S, P))
     t, vyr = STRtree(G), 0
     for e in S["edges"]:
         q = np.array([[x, -z] for x, z, *_ in e[7]])

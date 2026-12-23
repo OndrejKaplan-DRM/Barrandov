@@ -15,7 +15,7 @@ from shapely import STRtree
 from shapely.geometry import Polygon
 
 from budovy0 import nacti, pudorys
-from hmoty import K, _plny, hmoty, maska, obrys, okno, povrch, rasterizuj, sklon, smer, srovnej, teleso, vyska_nad_zemi  # noqa: F401 (výšku odtud bere budovy.py)
+from hmoty import K, _plny, hmoty, maska, obrys, okno, povrch, rasterizuj, sklon, smer, srovnej, teleso  # noqa: F401 (výšku odtud bere budovy.py)
 from spolecne import O, OUT, X0, Z0, Z1, uloz, vystup
 
 HRANICE = 1240
@@ -116,6 +116,8 @@ def tela():
         vrch[h] = max(vrch.get(h, 0), q["y"] - q["zem"])
         cely[h] = shapely.union(cely[h], q["p"], grid_size=.001) if h in cely else q["p"]
     for i, q in enumerate(rozdelene(D["casti"])):
+        if q.get("pryc"):                                # číslo zůstává obsazené: na ostatní čísla navazují snímky průčelí
+            continue
         t = teleso(q)
         k, h = 800000 + i, q["zdroj"]
         B[k] = np.stack([t[..., 0] + O[0], O[1] - t[..., 2], t[..., 1] + 300], -1)
@@ -288,13 +290,37 @@ def main():
     print("domů mimo mapu", navic)
     print("složeno z hmot", kolik, "částí", len(casti), "půdorysů bez domu", len(dnes_zem), "%.0f m2" % sum(p.area for p in dnes_zem))
     casti += z_mapy(H, T, drs, [B[k] for k in vrat], list(B2), casti, pozdeji, osm)
+    casti, stare, P1 = stavby_navic(H, T, B, set(pryc), casti, pozdeji)
+    pryc += stare
     # kde dům už nestojí, je na zemi to, co ukazuje snímek
     zem = {id(p) for p in dnes_zem}
     for i, (k, kod, p) in enumerate(S0):
         if k == "dum" and id(p) in zem:
             S0[i] = (povrch_misto_domu(p), kod, p)
+    import domy_mimo
+    zb, S0 = domy_mimo.zbytky(H, T, P1 + [q["p"] for q in casti if not q.get("pryc")] + list(shapely.get_parts(pozdeji)), S0, -2000, paluby())
+    casti += zb
     uloz("plochy0.pkl", S0)
     uloz("domy_dnes.pkl", dict(pryc=pryc, zbourano=zbour + dnes_zem, casti=casti))
+
+
+def stavby_navic(H, T, B, pryc, casti, pozdeji):
+    """Přidá stavby, které nemá model ani mapa (domy_mimo.py); vrátí i id domů modelu, na jejichž místě stojí nové."""
+    import domy_mimo
+    K_ = [k for k in B if k not in pryc]
+    P = [pudorys(np.stack([B[k][..., 0] - O[0], B[k][..., 2] - 300, O[1] - B[k][..., 1]], -1)) for k in K_]
+    K_, P = [k for k, p in zip(K_, P) if not p.is_empty], [p for p in P if not p.is_empty]
+    Q, stare = domy_mimo.postav(H, T, P + [q["p"] for q in casti] + list(shapely.get_parts(pozdeji)), -1000)
+    print("staveb mimo model i mapu", len({q["zdroj"] for q in Q}), "%.0f m2, na místě starých" % sum(q["p"].area for q in Q), len(stare))
+    n = len(P)
+    return [dict(q, pryc=True) if i + n in stare else q for i, q in enumerate(casti)] + Q, [K_[i] for i in stare if i < n], [p for i, p in enumerate(P) if i not in stare]
+
+
+def paluby():
+    """Obrysy dvorů na střechách garáží (uzly/resic.py): zahrady odečtené ze snímku."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
+    from paluby import ZAHRADY
+    return [Polygon(c) for c in ZAHRADY.values()]
 
 
 def povrch_misto_domu(p):

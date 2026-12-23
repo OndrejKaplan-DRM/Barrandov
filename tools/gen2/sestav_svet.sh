@@ -25,9 +25,12 @@ if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   k python3 ../uzly/najdi.py       # seznam víceúrovňových míst i s nimi
   k python3 domy_dnes.py           # zastaralé domy z modelu města složené znovu podle měření, zbourané pryč
   k python3 nastavby.py            # ustoupená patra, strojovny a technika, které na jinak platných domech chybějí
+  k python3 fasady_nove.py         # snímky a čtení průčelí domů složených z měření a větších domů mimo sídliště, omítky malých domů
   k python3 dvory.py               # dvory a odstavné plochy pod zaparkovanými auty
   k python3 ostrovy.py             # trávníky a ostrůvky uvnitř vozovky, cesty bez asfaltu
   [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/cary.pkl" ] && k python3 bile_kraje.py    # vozovka sahá aspoň za bílou čáru
+  k python3 zelen_leto.py          # záhony a trávníky, které jsou zelené až na letním snímku
+  k python3 lesni_cesty.py         # polní a lesní cesty po skutečné ose, bez zdvojení
   N=12 k python3 ../uzly/resic.py       # plochy0.pkl → plochy.pkl (povrch na zemi) a uzly/reseni.pkl
   N=6 k python3 pristupy.py        # chodníčky od vchodů k ulici, brány a branky v plotech
   if [ "$OD" != pesi ]; then
@@ -60,6 +63,7 @@ k python3 vchody2.py
 k python3 domy_uvnitr.py          # druhy domů, byty na patře, dispozice a garáže do karty domu
 k python3 strecha_veci.py
 k python3 kominy.py              # komíny na šikmých střechách z povrchu fotogrammetrie (kreslí stavby.py)
+k python3 stresni_okna.py        # střešní okna a sluneční panely na šikmých střechách ze snímku 5 cm (kreslí stavby.py)
 k python3 rastry.py
 k python3 stavby.py
 k python3 vlaky.py               # jízdy vlaků po osách kolejí, které uložily stavby.py; přejezdy

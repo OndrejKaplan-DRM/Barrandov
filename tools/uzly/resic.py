@@ -17,6 +17,7 @@ import shapely
 from shapely import STRtree
 
 import doplnky
+import jizdni
 import mostni
 import podchody
 import pruchody
@@ -26,6 +27,7 @@ from spolecne import KOD, rucni_fasady, uloz, vystup
 from zdroje import OUT, UZLY, ZDE, Zdroje
 
 import ostrovy  # noqa: E402  (tools/gen2, cestu přidal modul zdroje)
+from paluby import DVORY, ZAHRADY  # noqa: E402
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 t0 = time.time()
@@ -49,13 +51,6 @@ def zaplata(g, o, e, body, druh="osa", **k):
 def pricka(z, u):
     q = lambda v: z["o"] + z["e"] * u + z["n"] * v
     return shapely.LineString([q(z["v0"]), q(z["v1"])])
-
-
-DVORY = (1470219538, 1470219541)                             # podzemní garáže v Devonské, jejichž střecha je dvůr o patro výš než ulice
-
-
-# vyvýšené zahrady mezi novými domy, které nemá žádná mapa: obrys odečtený ze snímku a z povrchu
-ZAHRADY = {"zahrada:165,210": [(164., 208.9), (165.3, 205.8), (167.7, 205.6), (177.4, 214.3), (173.7, 217.3), (171.2, 216.2), (169.8, 217.3), (168.6, 215.1)]}
 
 
 def dvory(Z):
@@ -290,7 +285,9 @@ def main():
     N = preloz(N, nove + prekr)
     N, n = ulomky(N, S)
     zprava("úzkých zbytků po ořezech připojeno k sousedům", n)
-    uloz("plochy.pkl", ostrovy.prouzky(N))
+    N = jizdni.pridej(ostrovy.prouzky(N))                # kde se jezdí, tam je zpevněný povrch
+    zprava(jizdni.pridej.zprava)
+    uloz("plochy.pkl", N)
     cary += [z["g"].boundary for z in zap]
     pickle.dump(dict(mosty=mosty, podchody=pod, pruchody=V, ramena=ramena, podesty=podesty, vsechna_ramena=R, zaplaty=zap, dvory=dv, vypln=vypln, bez_steny=bez, cary=cary, strechy=strechy), open(UZLY + "reseni.pkl", "wb"))
     json.dump(dict(zakaz=[[round(float(c), 2) for c in shapely.get_coordinates(p.exterior).ravel()] for g in zakaz for p in shapely.get_parts(g) if p.geom_type == "Polygon"],

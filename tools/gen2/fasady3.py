@@ -224,7 +224,7 @@ def rozepis_steny(s, P, yp, h, okna_, lod_, typ, sila):
             if m.sum() >= 5:
                 pole[r_, x_] = np.median(a_[q][m], 0)
                 vaha[r_, x_] = m.sum()
-    return dict(P=P, yp=yp, h=h, nk=nk, sir=sir, vys=vys, okna=okna_, lod=lod_, pole=pole, vaha=vaha, slunce=1 - sh, typ=typ, sila=sila, par=.9 if h <= 1.55 else max(.25, 2.4 - h), gz=float(gz))
+    return dict(P=P, yp=yp, h=h, nk=nk, sir=sir, vys=vys, okna=okna_, lod=lod_, pole=pole, vaha=vaha, slunce=1 - sh, jas=float(np.median((okna.lin(im) @ LW)[ok])) if ok.any() else 0., typ=typ, sila=sila, par=.9 if h <= 1.55 else max(.25, 2.4 - h), gz=float(gz))
 
 
 def dum(a):

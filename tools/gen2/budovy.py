@@ -23,9 +23,11 @@ from budovy_data import Sit, Tab, vyvoz  # noqa: E402
 from budovy0 import dle_pudorysu, nacti_vse, orientuj, pudorys  # noqa: E402
 import domy_dnes  # noqa: E402
 import strechy_barvy  # noqa: E402
+from barvy import omitka  # noqa: E402
 import vlny  # noqa: E402
 import zastavba  # noqa: E402
 from druh_stavby import Druhy  # noqa: E402
+from opora import na_zdi  # noqa: E402
 from pasy import je_pas  # noqa: E402
 from strechy import barva_strechy, kresli, kusy_strech  # noqa: E402
 from rozvrh import Otvory, bez_oken, nad_zemi, novy, obecny, posun_masky, pricky, raz_noveho, zem  # noqa: E402
@@ -95,7 +97,7 @@ def main():
     td = STRtree(dumy)
     B, A = nacti_vse()
     fas, bar = vystup("fasady3.pkl"), vystup("barvy.pkl")
-    barvy_s = vystup("strechy_barvy.pkl")
+    barvy_s, omitky = vystup("strechy_barvy.pkl"), vystup("omitky.pkl")      # omítky malých domů ze snímků stěn (fasady_nove.py)
     dvere = {}
     for jm in ("dvere.pkl", "vrata.pkl"):                # z předchozího běhu (vchody2.py, drobne.py): kde jsou dveře a vrata, není okno
         if os.path.exists(OUT + jm):
@@ -187,6 +189,11 @@ def main():
         si.pridej(u[:, :3], u[:, 3:5], n3, DRUH["stena"], pid, inv.reshape(-1)[I])
         STENY.append((pid, int(b), np.float32(ex), np.float32([n3[0], n3[2]]), float(u0), float(sv), float(np.mean(q[:, 0] * n3[0] + q[:, 2] * n3[2])), np.float32(uv).reshape(-1, 3, 2)))
 
+    celky = {}                                           # barva domu složeného z hmot podle jeho největší přečtené části: {dům: (plocha, barva)}
+    for k in ids:
+        h_, b_ = D[k]["at"].get("DUM"), omitka(*bar[k]) if k in typ_b and k in bar else omitky.get(k)
+        if h_ is not None and b_ is not None and D[k]["p"].area > celky.get(h_, (0,))[0]:
+            celky[h_] = D[k]["p"].area, b_
     ndum, vzhled, druhy_fasad = 0, {}, {}                                 # vzhled domu pro stěny volného přízemí (volne_prizemi.py)
     DR = Druhy()
     roky = {**vystup("ruian_rok.pkl"), **zastavba.domy()[2]}                       # {dům: (rok dokončení, podlaží, bytů)} z RÚIAN
@@ -244,9 +251,14 @@ def main():
             pl_ = np.array([w["area"] for w in zd])
             ct = np.array([bool((f_ := typ_b[k].get(i)) and (f_["okna"] or f_["lod"] or f_.get("rucni"))) for i in range(len(zd))])
             je_novy = pl_[ct].sum() < .35 * pl_.sum()
+        mer = omitky.get(k, celky.get(dum_, (0, None))[1])
+        if mer is not None and not je_a:                 # skutečná barva má přednost před odhadem podle typu
+            hlavni = np.clip(mer, .03, .76)
         if je_novy:
             novych += 1
-            if not je_a:
+            if mer is not None and not je_a:
+                pass
+            elif not je_a:
                 hlavni = np.array([[.70, .68, .63], [.62, .56, .46], [.72, .71, .69], [.66, .62, .48], [.58, .57, .55]][r.randint(5)]) * r.uniform(.94, 1.04)
             else:
                 # tmavý odečet zesvětlit jen tehdy, když je tmavá celá paleta (podexponovaný snímek), ne skutečně tmavý dům
@@ -314,10 +326,11 @@ def main():
                 O_ = [o for o in O_ if not soused(*(ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * (ds + .9)), y1 - 1.5, k)]
                 if not nas:
                     do_souseda(O_, yp, P, y1, m, ex, n3, sir, k)
+                drzi = na_zdi(t, ex, u0, y1)
                 for o in [o for o in O_ if o[4] == 1]:
                     for kk in range(nk):
                         fl = yp + kk * P
-                        if fl > y1 - g - 1.6 or fl < 2.3:
+                        if fl > y1 - g - 1.6 or fl < 2.3 or not drzi(o[0], o[1], fl):
                             o[8] &= ~(1 << kk)
                         if o[8] >> kk & 1:
                             b2 = ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * ds
@@ -361,11 +374,12 @@ def main():
                                 O_[-1][7] = -s + .9 if s < 0 else -(s - .9)
                                 O_[-1][2] = .9
                                 O_[-1][8] = posun_masky(O_[-1], yp, P, nk, par, o, zeme)
+                    drzi = na_zdi(t, ex, u0, y1)
                     for l in f["lod"]:
                         mk = 0
                         for kk in range(nk):
                             fl = yp + kk * P
-                            if fl < 2.2 or fl > zeme + .3 or not l.get("patra", -1) >> kk & 1:
+                            if fl < 2.2 or fl > zeme + .3 or not l.get("patra", -1) >> kk & 1 or not drzi(max(0, l["x0"]), min(sir, l["x1"]), fl):
                                 continue
                             mk |= 1 << kk
                         if mk:

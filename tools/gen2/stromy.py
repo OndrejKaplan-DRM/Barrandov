@@ -12,6 +12,7 @@ import numpy as np
 import shapely
 from scipy.spatial import cKDTree
 
+import koruny_leto as KL
 import kulisy_film
 from spolecne import DATA, OUT, T, X0, X1, Z0, Z1, nacti, scena, uloz_json, vystup
 
@@ -80,6 +81,8 @@ def koruny(pl="plochy0.pkl"):
         if p[0] in ("dum", "stavba", "voda"):
             for g in shapely.get_parts(p[2]):
                 cv2.fillPoly(vo if p[0] == "voda" else m, [f(g.exterior.coords)], 1, 8, 4)
+    for q in (q for q in vystup("domy_dnes.pkl")["casti"] if not q.get("pryc")):     # domy z měření, které mapa nemá
+        cv2.fillPoly(m, [f(q["p"].exterior.coords)], 1, 8, 4)
     with open(OUT + "uzly/reseni.pkl", "rb") as q:        # mostovky přesně, i ty, které technická mapa vede jako silnici
         U = pickle.load(q)
     for r in U["mosty"]:
@@ -89,6 +92,7 @@ def koruny(pl="plochy0.pkl"):
         q = np.zeros((h, w), np.uint8)
         cv2.fillPoly(q, [f(d["g"].buffer(.8, join_style="mitre").exterior.coords)], 1, 8, 4)
         C[q > 0] = P[q > 0] - 300 - d["y"]
+        D[q > 0] = 300 + d["y"]
     for g in shapely.get_parts(kulisy_film.pudorysy()):   # filmové kulisy: střechy a zdi, ne koruny
         cv2.fillPoly(m, [f(g.exterior.coords)], 1, 8, 4)
     for x, z, r in LANA:
@@ -97,7 +101,7 @@ def koruny(pl="plochy0.pkl"):
     C[(m > 0) | (vo > 0)] = 0
     C = np.clip(C, 0, 42)
     np.save(OUT + "koruny.npy", C.astype(np.float16))
-    return C, m
+    return C, m, D - 300
 
 
 def osy_cest(h, w):
@@ -164,7 +168,7 @@ def kmeny(x, z, v, r, C):
 
 
 def main():
-    C, m = koruny()
+    C, m, zem05 = koruny()
     h, w = C.shape
     tr = np.load(OUT + "trida.npy")[:h, :w] - 1
     # sloupy, lampy a auta: vysoké jen v pár bodech
@@ -239,9 +243,27 @@ def main():
             jas = q.mean(1)
             con[s] = (G_ > R_c * 1.03) & (jas < 88) & (jas > 22) & (G_ > B_ * 1.02) & (v[s] / np.maximum(r[s], .5) > 2.1)
             zel[s] = np.clip((G_ - R_c) / (jas + 8) * 3 + .4, 0, 1)
-    # jehličnan má větve až k zemi: u cesty a u zdi je koruna jen tak široká, kolik je místa
+    # koruna v listí: šířka podle letního modelu a stromy, které jarní model bez listí nevidí
+    L = KL.leto(C, m, zem05, voz)
+    HL, K = np.maximum(C2, L), ((C2 > 2.4) | (L > 2.4)) & (m == 0)
+    del zem05
+    mimo, gl = ~les & (m == 0), np.random.default_rng(9)
+    KL.mira("koruny z jara", x, z, r, K, les, mimo)
+    v = np.maximum(v, np.minimum(cv2.dilate(HL, np.ones((3, 3), np.uint8))[j, i], 1.3 * v + 1))
+    r = KL.polomery(x, z, v, r, HL, K, nejblizsi)
+    r = np.where(con, np.minimum(r, .32 * v), r)
+    for mez, kde in ((1.15, mimo), (1.9, les)):
+        for _ in range(2):
+            n = KL.dopln(x, z, r, HL, K & kde, zak, mez)
+            x, z, v, r = (np.r_[a, b] for a, b in zip((x, z, v, r), n))
+            con, zel = np.r_[con, np.zeros(len(n[0]), bool)], np.r_[zel, .35 + .4 * gl.random(len(n[0]))].astype(np.float32)
+    i, j = KL.znacky(x, z, h, w)
+    les_ = les[j, i]
+    # jehličnan má větve až k zemi: u cesty a u zdi je koruna jen tak široká, kolik je místa; listnáč nesahá do domu
     dc = dal(np.isin(tr, [T[k] for k in ("vozovka", "chodnik", "parkoviste", "trat", "dum")]) | osy_cest(h, w))[j, i] / 2
-    r = np.where(con, np.minimum(r, np.maximum(dc + .25, .8)), r)
+    r = np.where(con, np.minimum(r, np.maximum(dc + .25, .8)), np.minimum(r, np.maximum(dal(tr == T["dum"])[j, i] / 2 + .8, .8)))
+    KL.mira("koruny v létě", x, z, r, K, les, mimo)
+    np.save(OUT + "porost.npy", K)                       # pro sondu chodce: kde má být shora koruna
     print("stromů", len(x), "v lese", int(les_.sum()), "jehličnanů", int(con.sum()), "výška med %.1f, koruna %.1f m" % (np.median(v), np.median(r)))
     # rozdělení: v obci a kolem cest jednotlivě, hluboký les a krajina do dávek
     cesty = np.isin(tr, [T["vozovka"], T["chodnik"], T["parkoviste"], T["trat"], T["dum"]])
@@ -276,7 +298,7 @@ def main():
     o.tofile(W + "okolni.bin")
     # keře a živé ploty: souvislé plochy 0,5–2,4 m
     kd = dal(tr == T["dum"]) / 2
-    K = ((C2 > 1.0) | (C2 > .6) & (kd < 13)) & (C2 < 2.8) & ~cesty & (tr != T["pole"]) & (cv2.dilate((C2 > 3).astype(np.uint8), np.ones((3, 3), np.uint8)) == 0)
+    K = ((C2 > 1.0) | (L > 1.3) | (C2 > .6) & (kd < 13)) & (C2 < 2.8) & (L < 2.8) & ~cesty & (tr != T["pole"]) & (cv2.dilate((HL > 3).astype(np.uint8), np.ones((3, 3), np.uint8)) == 0)
     K = cv2.morphologyEx(K.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
     k = np.zeros_like(K)
     kj, ki = np.nonzero(K)
@@ -290,7 +312,7 @@ def main():
             vy.append(q)
     kj, ki = kj[vy], ki[vy]
     dcc = dal(cesty)[kj, ki] / 2
-    kx, kz, kv = X0 + (ki + rng.random(len(ki))) / 2, Z0 + (kj + rng.random(len(kj))) / 2, C2[kj, ki]
+    kx, kz, kv = X0 + (ki + rng.random(len(ki))) / 2, Z0 + (kj + rng.random(len(kj))) / 2, HL[kj, ki]
     s = (dcc < 26) & (dcc > np.maximum(.25, .4 * kv)) & (rng.random(len(kx)) < np.where(dcc < 9, .75, .35))    # koruna keře nesahá přes chodník
     b = np.zeros(int(s.sum()), dtype=[("x", "<i2"), ("n", "<i2"), ("h", "u1"), ("t", "u1")])
     b["x"], b["n"], b["h"], b["t"] = np.round(kx[s] * 10), np.round(-kz[s] * 10), np.clip(np.round(kv[s] * 100), 50, 255), rng.integers(0, 256, int(s.sum()))

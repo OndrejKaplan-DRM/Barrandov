@@ -17,6 +17,7 @@ from shapely.geometry import Polygon
 
 from zaklad import DATA, HRANICE, WEB, X0, X1, Z0, Z1, ZDE, Svet, Zprava, vystup
 
+from opora import Opora  # noqa: E402
 from spolecne import BUNKA  # noqa: E402
 
 sys.path.insert(0, "/home/claude/barrandov/gen")
@@ -52,6 +53,36 @@ def chybi():
         Z.nalez("dům z mapy v modelu chybí", c.x, c.y, g.area, "%s %s, %.0f m2" % (tg["building"], tg.get("name", ""), g.area))
     Z.mira("domů z mapy v oblasti", n)
     Z.mira("chybějící zastavěná plocha", plocha, " m2", "0")
+
+
+def navic():
+    """Rovná hmota, kterou vidí jarní výškový model i letní fotogrammetrie, a v našem modelu na jejím místě nic nestojí."""
+    import pickle
+
+    import domy_mimo
+    import koruny_leto
+    import kulisy_film
+    from budovy0 import nacti_vse, pudorys
+    from hmoty import povrch
+    from spolecne import O, OUT
+    H, T = povrch()
+    S_, C = koruny_leto.fotogrammetrie(*H.shape)
+    stoji = {w[1] for w in vystup("steny.pkl")["steny"]}
+    P = [pudorys(np.stack([q[..., 0] - O[0], q[..., 2] - 300, O[1] - q[..., 1]], -1)) for k, q in nacti_vse()[0].items() if k in stoji]
+    with open(OUT + "uzly/reseni.pkl", "rb") as f:
+        U = pickle.load(f)
+    P += [s[0] for s in vystup("budovy.pkl")["strechy"]] + [r["mostovka"] for r in U["mosty"]] + [d["g"] for d in U.get("dvory", ())] + list(shapely.get_parts(kulisy_film.pudorysy()))
+    m = np.zeros(H.shape, np.uint8)
+    for p in P:
+        for g in shapely.get_parts(shapely.make_valid(p)):
+            if g.geom_type == "Polygon" and g.area > .5:
+                cv2.fillPoly(m, [np.round((np.asarray(r.coords)[:, :2] - (X0, Z0)) * 32 - 8).astype(np.int32) for r in (g.exterior, *g.interiors)], 1, 8, 4)
+    m = cv2.dilate(m, np.ones((5, 5), np.uint8)) > 0
+    zle = domy_mimo.najdi(H, T, m | (np.abs(H - S_) > .8), koruny_leto.zelene(C), 24.)
+    zle = [q for q in zle if q[3] > 2.3]
+    for a, x, z, v in zle:
+        Z.nalez("stavba, kterou model nemá", x, z, a, "%.0f m2, výška %.1f m" % (a, v))
+    Z.mira("chybějící stavby proti měření", sum(q[0] for q in zle if q[1] < HRANICE), " m2", "0")
 
 
 def mosty():
@@ -207,6 +238,12 @@ def balkony():
                 Z.nalez("díra ve sloupci lodžií", w["ex"][0] * u + w["n"][0] * w["d"], w["ex"][1] * u + w["n"][1] * w["d"], k[-1] - k[0] + 1 - len(k), "podlaží %s z %d" % (k, w["nk"]), w["n"])
     Z.mira("sloupců lodžií", n)
     Z.mira("sloupců lodžií s dírou", 100 * der / max(n, 1), " %", "0")
+    C = vystup("steny.pkl")
+    L = np.asarray(C["lodz"], float)
+    v = L[~Opora(C["steny"]).drzi(L)]                    # nad ustoupeným patrem nebo za rohem visel balkon ve vzduchu
+    for l in v:
+        Z.nalez("balkon bez zdi", l[0], l[2], l[4], "podlaha %.1f m" % l[1], (np.sin(l[3]), np.cos(l[3])))
+    Z.mira("balkonů bez zdi", len(v), "", "0")
 
 
 def patra():
@@ -401,7 +438,7 @@ def pudorys():
 
 
 def main():
-    vse = dict(chybi=chybi, mosty=mosty, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, dominanty=dominanty, fasady=fasady, odstiny=odstiny, schodiste=schodiste, pudorys=pudorys)
+    vse = dict(chybi=chybi, navic=navic, mosty=mosty, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, dominanty=dominanty, fasady=fasady, odstiny=odstiny, schodiste=schodiste, pudorys=pudorys)
     for k in sys.argv[1:] or vse:
         vse[k]()
     Z.uloz(8)

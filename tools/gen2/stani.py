@@ -1,18 +1,23 @@
 """Čáry parkovacích stání tam, kde auta stojí v řadě vedle sebe (doplní znaceni.pkl).
 
 Z letecké fotky je vidět jen zlomek čar, protože je zakrývají auta. Poloha aut ale říká, jak je řada rozměřená:
-hledá se společný směr, rozteč 2,3 až 2,8 m a posun; čáry se kreslí i do volných míst uprostřed řady.
+hledá se společný směr, rozteč 2,3 až 2,8 m a posun; čáry se kreslí i do volných míst uprostřed řady. Každá čára se pak hledá na snímku:
+viditelná se posune na své místo, na holé zemi se nekreslí a zakryté se kreslí jen v řadě, kde je víc čar vidět než chybí.
 """
+import json
+
 import numpy as np
 import shapely
 from shapely import STRtree
 from shapely.geometry import Polygon
 
 import namesti
+import nater
 import overeni
 from spolecne import OUT, uloz, vystup
 
 DELKA, SIRKA = 4.8, .12
+OBJEKTY = "/home/claude/barrandov/web/data/objekty.json"     # lampy z předchozího běhu
 
 
 def auta():
@@ -82,6 +87,7 @@ def main():
     S = vystup("plochy.pkl")
     Z = [z for z in vystup("znaceni.pkl") if len(z) < 3 or z[2] not in ("stani", "rastr")]
     Z = overeni.modre(Z, shapely.union_all([s[2] for s in S if s[0] == "vozovka"]))
+    Z = nater.cista(Z, np.array([(q[0], -q[1]) for q in json.load(open(OBJEKTY))["lampy"]], float))
     pk = np.array([s[2] for s in S if s[0] in ("parkoviste", "vozovka")], object)
     jen_p = np.array([s[2] for s in S if s[0] == "parkoviste"], object)
     na = np.zeros(len(p), bool)
@@ -91,6 +97,7 @@ def main():
     posun = {}                                           # auto: (nová poloha, směr): blíž středu stání, ale ne úplně rovně
     t, tz = STRtree(pk), STRtree(np.array([z[1] for z in Z], object))
     out, rad, pryc = [], 0, 0
+    pocet = dict(vidim=0, neni=0, zakryto=0, foto=0)
     for r in rady(p, d):
         s2 = d[r] * np.sign(d[r] @ d[r[0]])[:, None]
         e = s2.mean(0)
@@ -102,7 +109,7 @@ def main():
         sklon = float(np.clip(sklon, -.5, .5))
         U = useky(u)
         pryc += not U
-        cary, srovnat = [], {}
+        cary, srovnat, stav = [], {}, dict.fromkeys(pocet, 0)
         for w, s, f in U:
             k = np.round((u[w] - f) / s)
             for q in np.arange(k.min(), k.max() + 2) - .5:
@@ -116,19 +123,30 @@ def main():
                 if not x or sum(y.area for y in x) < .55 * g.area:
                     continue
                 if len(tz.query(shapely.LineString([a - e * 1.2, a + e * 1.2]).buffer(.45, cap_style="flat"), predicate="intersects")):
+                    stav["foto"] += 1
                     continue                             # tady už je čára z fotky
-                cary += x
+                j, o, w_ = nater.dukaz(a, e, DELKA)
+                stav[j] += 1
+                if j == "vidim":                         # přesná poloha a směr podle snímku
+                    e2 = e * np.cos(w_) + n * np.sin(w_)
+                    x = [shapely.transform(y, lambda q, b=np.c_[e2, [-e2[1], e2[0]]], o=o: a + np.c_[(q - a) @ e, (q - a) @ n + o] @ b.T) for y in x]
+                if j != "neni":
+                    cary.append((j, x))
             zb = u[w] - (f + k * s)
             nz = np.clip(zb * .45, -.24, .24)
             for i, a, b in zip(r[w], nz - zb, d[r[w]]):
                 e2 = e if b @ e > 0 else -e
                 q = b * .35 + e2 * .65
                 srovnat[int(kde[i])] = ((p[i] + n * a).tolist(), (q / np.linalg.norm(q)).tolist())
+        for j in pocet:
+            pocet[j] += stav[j]
+        jiste = stav["vidim"] + stav["foto"] >= stav["neni"]
+        cary = [y for j, x in cary if j == "vidim" or jiste for y in x]
         out += [("bila", y) for y in cary]
         if cary:
             posun.update(srovnat)
         rad += bool(cary)
-    print("řad", rad, "bez pravidelné rozteče", pryc, "čar stání", len(out))
+    print("řad", rad, "bez pravidelné rozteče", pryc, "čar stání", len(out), "poloh", pocet)
     uloz("znaceni.pkl", Z + [(b, y, "stani") for b, y in out] + namesti.rastr(vystup("plochy.pkl")))
     uloz("stani.pkl", posun)
     print("aut srovnaných do stání", len(posun))

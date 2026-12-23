@@ -1,0 +1,53 @@
+"""Má lodžie nebo balkon za sebou zeď? Ustoupená patra a šikmé štíty nechávaly balkony viset ve vzduchu nad střechou."""
+import numpy as np
+import shapely
+from shapely.strtree import STRtree
+
+
+def v_troj(t, u, v):
+    """Leží bod (u, v) v některém z trojúhelníků t (n, 3, 2)?"""
+    a, b, c = t[:, 0], t[:, 1], t[:, 2]
+    s = lambda p, q: (q[:, 0] - p[:, 0]) * (v - p[:, 1]) - (q[:, 1] - p[:, 1]) * (u - p[:, 0])
+    k, m, n = s(a, b), s(b, c), s(c, a)
+    e = 1e-4
+    return bool(np.any(((k >= -e) & (m >= -e) & (n >= -e)) | ((k <= e) & (m <= e) & (n <= e))))
+
+
+def na_zdi(t, ex, u0, y1):
+    """Zkouška pro jednu stěnu (trojúhelníky ve scéně): drzi(x0, x1, hloubka podlahy pod horní hranou)."""
+    q = np.stack([t[..., 0] * ex[0] + t[..., 2] * ex[1] - u0, y1 - t[..., 1]], -1)
+
+    def drzi(x0, x1, fl):
+        s, w = (x0 + x1) / 2, (x1 - x0) * .36
+        return all(v_troj(q, s + w * k, fl - 1.3) for k in (0, -1, 1))
+    return drzi
+
+
+class Opora:
+    """Zdi ze seznamu STENY (budovy.py): (panel, dům, směr doprava, normála, počátek u0, horní hrana, rovina, trojúhelníky (u, hloubka pod hranou))."""
+
+    def __init__(self, steny):
+        self.S = steny
+        B = []
+        for _, _, ex, nv, u0, _, d, t in steny:
+            u = u0 + np.array([t[..., 0].min(), t[..., 0].max()])
+            q = np.outer(u, ex) + np.outer([d, d], nv)
+            B.append([q[:, 0].min() - .7, q[:, 1].min() - .7, q[:, 0].max() + .7, q[:, 1].max() + .7])
+        self.T = STRtree(shapely.box(*np.array(B).T))
+
+    def zed(self, x, z, y, uhel, dal=.6):
+        """Je v bodě (x, z) ve výšce y zeď s normálou pod tímto úhlem?"""
+        n = np.sin(uhel), np.cos(uhel)
+        for i in self.T.query(shapely.Point(x, z)):
+            _, _, ex, nv, u0, sv, d, t = self.S[i]
+            if nv[0] * n[0] + nv[1] * n[1] > .99 and abs(x * nv[0] + z * nv[1] - d) < dal and v_troj(t, x * ex[0] + z * ex[1] - u0, sv - y):
+                return True
+        return False
+
+    def drzi(self, L):
+        """Pro lodžie [x, podlaha, z, úhel, šířka, …]: zeď je za středem a za oběma konci ve výšce prsou."""
+        ven = np.zeros(len(L), bool)
+        for i, l in enumerate(np.asarray(L, float)):
+            e = np.array([np.cos(l[3]), -np.sin(l[3])]) * l[4] * .36
+            ven[i] = all(self.zed(l[0] + e[0] * s, l[2] + e[1] * s, l[1] + 1.3, l[3]) for s in (0, -1, 1))
+        return ven

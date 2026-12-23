@@ -283,6 +283,28 @@ def voda():
     Z.mira("potoků bez hladiny", 100 * bez / max(delka, 1), " %", "0")
 
 
+def porost():
+    """Kde měření vidí korunu stromu, má být koruna i u nás: podíl zakrytého porostu shora a největší díry."""
+    import cv2
+    f = OUT + "porost.npy"
+    if not os.path.exists(f):
+        return
+    K = np.load(f)
+    h, w = K.shape
+    P = np.zeros((h, w), np.uint8)
+    for jm, t in (("stromy.bin", [("x", "<i2"), ("n", "<i2"), ("h", "u1"), ("r", "u1"), ("k", "u1"), ("t", "u1")]), ("okolni.bin", [("x", "<i2"), ("n", "<i2"), ("y", "<i2"), ("h", "u1"), ("r", "u1")])):
+        b = np.fromfile(WEB + jm, t)
+        for x, z, r in zip(((b["x"] / 10. - X0) * 32 - 8).round().astype(int).tolist(), ((-b["n"] / 10. - Z0) * 32 - 8).round().astype(int).tolist(), (b["r"] / 20. * 32).round().astype(int).tolist()):
+            if -200 < x / 16 < w + 200 and -200 < z / 16 < h + 200:
+                cv2.circle(P, (x, z), r, 1, -1, 8, 4)
+    Z.mira("porost zakrytý korunami", 100 * float((K & (P > 0)).sum() / K.sum()), " %", "> 90")
+    Z.mira("koruny mimo porost", 100 * float(((P > 0) & ~K).sum() / P.sum()), " %", "< 15")
+    D = cv2.morphologyEx((K & (P == 0)).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+    _, _, st, c = cv2.connectedComponentsWithStats(D, connectivity=4)
+    for i in np.flatnonzero(st[1:, 4] > 120) + 1:
+        Z.nalez("porost bez stromu", X0 + c[i][0] / 2, Z0 + c[i][1] / 2, st[i, 4] / 4, "%.0f m2" % (st[i, 4] / 4))
+
+
 def trasy():
     """Značené turistické trasy a naučné stezky z mapy vedou po síti cest, na zemi jsou vidět a nikde se nepřerušují."""
     N, W, R = osm()
@@ -321,7 +343,7 @@ def trasy():
             Z.mira("trasa " + g.get("name", str(i))[:36], 5 * body / 1000, "km", "mimo síť %d m, bez povrchu %d m" % (5 * bez, 5 * nevidet))
 
 
-KONTROLY = dict(povrch=povrch, svahy=svahy, schody=schody, prekazky=prekazky, vchody=vchody, fronty=fronty, prechody=prechody, ploty=ploty, zeme=zeme, voda=voda, trasy=trasy)
+KONTROLY = dict(povrch=povrch, svahy=svahy, schody=schody, prekazky=prekazky, vchody=vchody, fronty=fronty, prechody=prechody, ploty=ploty, zeme=zeme, voda=voda, porost=porost, trasy=trasy)
 
 if __name__ == "__main__":
     jen = sys.argv[1:] or KONTROLY

@@ -3,12 +3,16 @@
 MISTA: každé místo je seznam (druh, kód, obrys) v pořadí, v jakém se plochy kladou na sebe; pozdější překryje dřívější. Vyřezává se ze zpevněných ploch
 a zeleně, domy, trať a voda zůstávají. PREVED mění druh celé plochy, ve které leží bod; PRSTENCE dělá z kruhového ostrova dlážděný prstenec s trávníkem.
 """
+import os
 import sys
 
 import numpy as np
 import shapely
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
+from paluby import CESTY  # noqa: E402
 
 MENI = ("vozovka", "parkoviste", "chodnik", "zpevnena", "trava", "pole", "les", "hriste")
 
@@ -41,10 +45,20 @@ MISTA = {
                  ("chodnik", 702, CHODNIK_S), ("vozovka", 701, VOZOVKA), ("vozovka", 701, VJEZD), ("zpevnena", 1003, OBRUBA)],
     "parkoviště u trati": [("trava", 401, PAS_S), ("trava", 401, PAS_J), *(("chodnik", 799, list(LineString(c).buffer(w).exterior.coords)) for c, w in PESINY)],
     "Slivenec": [("zpevnena", 1003, NASTUP_P), ("zpevnena", 1003, NASTUP_O)],
+    # roh K Barrandovu × tramvaj: chodník od přejezdu k přechodu mezi dvěma trávníky, které třídění zalilo asfaltem
+    "roh u přejezdu": [("vozovka", 701, [(-816, 210.9), (-800.5, 208), (-800, 219), (-806, 218.5), (-816, 213.6)]),
+                       ("trava", 401, [(-816, 210.8), (-803.6, 208.6), (-802.2, 213), (-803, 217), (-805, 217.5), (-809.5, 213.9), (-816, 212.4)]),
+                       ("trava", 401, [(-791.9, 208.9), (-783.3, 208.7), (-779.2, 208.8), (-779, 215), (-780.8, 223.6), (-777.4, 231.2), (-782, 230.8), (-784.5, 229.8), (-787.2, 227.6),
+                                       (-789, 224.5), (-790, 220), (-790.9, 213)]),
+                       ("chodnik", 702, [(-792.2, 206.4), (-783.4, 206.4), (-782.9, 214.6), (-782, 220), (-781, 228.9), (-777.4, 229.1), (-777.4, 231.2), (-782, 230.8), (-783.2, 230.4),
+                                         (-784.3, 220), (-784.9, 214.8), (-785.4, 209), (-791.9, 209)])],
+    # zelená guma s malovanými terči u školky, kterou třídění vzalo jako asfalt
+    "hřiště u školky": [("hriste", 901, [(-262.7, -460.3), (-257.2, -458.2), (-256.3, -459.8), (-252, -458), (-252.3, -455.6), (-254.7, -449.1), (-265.3, -453.2)])],
 }
 BREHY = ((498, -873),)
 BOURA = ((-1536, 856, "trava", 400), (-1558, 854.7, "vozovka", 701))      # stavby z mapy, které už nestojí
-PREVED = ((-1822, 1066, "vozovka", 701), (-1882, 1031, "vozovka", 701), (-1135, 299, "trava", 401), (-849, 625, "vozovka", 701), (641, -32, "vozovka", 701))
+PREVED = ((-1822, 1066, "vozovka", 701), (-1882, 1031, "vozovka", 701), (-1135, 299, "trava", 401), (-849, 625, "vozovka", 701), (641, -32, "vozovka", 701),
+          (162, -126, "trava", 400), (-57.6, -199, "trava", 401), (996, 504, "trava", 400), (-37, -331, "trava", 400), (-629, 518, "chodnik", 702))
 PRSTENCE = ((-1629, 892, 3.7),)
 
 
@@ -89,6 +103,8 @@ def pridej(S):
         q = next(p for t, _, p in S if t == "trava" and p.contains(Point(x, z)))
         S = poloz(S, "zpevnena", 1003, q)
         S = poloz(S, "trava", 401, q.centroid.buffer(r))
+    for c, w in CESTY:
+        S = poloz(S, "chodnik", 702, LineString(c).buffer(w / 2))
     S = brehy(S)
     import namesti                                       # až tady: namesti nepotřebuje nic z tohoto modulu při načtení
     return namesti.plochy(S)

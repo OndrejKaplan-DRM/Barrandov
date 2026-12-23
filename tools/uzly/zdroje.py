@@ -111,11 +111,14 @@ class Zdroje:
         import areal
         import dopravni_hriste
         import dvory
+        import lesni_cesty
         import ostrovy
         import potoky
         import rucne_plochy
+        import zelen_leto
         S = potoky.pridej(ostrovy.pridej(dvory.pridej(vystup("plochy0.pkl"))))     # dvory doložené auty, trávníky ve vozovce, nádrže a mokřady
         S = areal.pridej(dopravni_hriste.pridej(rucne_plochy.pridej(S)))           # místa překreslená podle snímku
+        S = lesni_cesty.pridej(zelen_leto.pridej(S))     # záhony podle léta; v lese jedna cesta místo parcely a pěšiny
         return S, STRtree(np.array([s[2] for s in S], object))
 
     # --- 3D model mostů ---

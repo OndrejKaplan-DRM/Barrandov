@@ -13,6 +13,7 @@ import sys
 import cv2
 import numpy as np
 import shapely
+import shapely.affinity
 from shapely.geometry import Polygon
 
 from spolecne import DATA, O, OUT, X0, Z0, uloz, vystup
@@ -228,6 +229,9 @@ def main():
         Q = pasy(b, L, volno)
         print(b, "stěn", len(L), "pásů", len(Q), ["%.0f × %.0f m, před %.1f" % (q["c"] - q["a"], q["atika"] - float(zem(q["p"].centroid.x, q["p"].centroid.y)), np.ptp(np.asarray(q["p"].exterior.coords) @ np.array(q["n"])) - .3) for q in Q])
         out += Q
+    for i, q in enumerate(out):                          # dva pásy v téže rovině by se tloukly: druhý o 2,5 cm zpátky
+        if any(r["dum"] == q["dum"] and np.abs(np.subtract(r["n"], q["n"])).max() < .01 and abs(r["D"] - q["D"]) < .012 and r["p"].intersection(q["p"]).area > .3 for r in out[:i]):
+            q["p"], q["D"] = shapely.affinity.translate(q["p"], *(np.array(q["n"], float) * -.025)), q["D"] - .025
     import vlny
     out += vlny.pasy()
     uloz("pasy.pkl", out)
