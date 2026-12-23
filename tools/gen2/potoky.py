@@ -129,7 +129,7 @@ def main():
     S = vystup("plochy.pkl")
     J = [w for w in json.load(open(WEB, encoding="utf-8")) if not w.get("s")]
     velke = [Polygon([(x, -n) for x, n in w["p"]], [[(x, -n) for x, n in r] for r in w.get("h") or [] if len(r) > 3]).buffer(.5) for w in J]
-    hl = [w["y"] + (.55 if len(w["p"]) > 100 or w["y"] < -112 else .12) for w in J]          # stejná hladina jako ve voda.js
+    hl = [w["y"] + (.85 if len(w["p"]) > 100 or w["y"] < -112 else .12) for w in J]          # stejná hladina jako ve voda.js
     U, tv = shapely.union_all(velke), STRtree(velke)
     pevne = shapely.union_all(np.array([p for d, _, p in S if d in ("vozovka", "chodnik", "parkoviste", "trat", "zeleznice", "dum", "schody")], object), grid_size=.01)
     V = [p for d, _, p in S if d == "voda"]

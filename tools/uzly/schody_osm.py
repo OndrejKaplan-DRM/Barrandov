@@ -132,7 +132,7 @@ def ramena(l, y0, y1, Y, w, n=None):
 
 
 # schodiště, která nejsou ani v mapě: odečteno ze snímku 5 cm (horní konec, dolní konec, šířka, stupňů)
-RUCNE = [((374.7, -220.1), (375.7, -218.0), 2.3, 8)]
+RUCNE = [((374.7, -220.1), (375.7, -218.0), 2.3, 8), ((-572.85, 645.1), (-572.7, 647.4), 2.1, 7), ((389.3, -229.0), (390.4, -226.2), 2., 9), ((732.45, -134.6), (733.6, -130.9), 1.25, 11)]
 
 
 def podle_povrchu(q, povrch, y0, y1, konec, n=0):

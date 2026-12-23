@@ -99,8 +99,14 @@ def _infra(i, j):
     return _sn[i, j]
 
 
-def zelen(p, nad_zemi):
+# dvory na střeše garáže, které se v době infračerveného snímku teprve osazovaly: trávník všude kromě cestiček {dům: [body osy]}
+ZAHRADY = {332675: [(-838.5, 557.1), (-821.1, 557.4), (-817.5, 559.4), (-815.2, 565.4), (-812, 571.3), (-809.3, 575.4), (-807.9, 581.4)]}
+
+
+def zelen(p, nad_zemi, dum=None):
     """Živá zeleň na střeše z infračerveného snímku: skvrny na nízkých podnožích, na vysoké střeše jen všechno, nebo nic."""
+    if dum in ZAHRADY and nad_zemi < NIZKO:
+        return shapely.difference(p.buffer(-.4), shapely.LineString(ZAHRADY[dum]).buffer(.8))
     q = p.buffer(-.8 if nad_zemi < NIZKO else -1.6)
     if q.is_empty or p.area < 45:
         return None
@@ -171,7 +177,7 @@ def kresli(strechy, cell, T, DRUH, zem):
                 pod_zemi += 1                            # dno hmoty pod terénem nikdo neuvidí
                 continue
             if s.get("kus") is None or s["kus"] not in kusy:
-                z = zelen(U, s["y"] - float(np.min(zem(c[:, 0], c[:, 1]))))
+                z = zelen(U, s["y"] - float(np.min(zem(c[:, 0], c[:, 1]))), s["b"])
                 bs = barva_strechy(U if z is None else U.difference(z), s["y"])
                 bz = barva_strechy(z, s["y"]) if z is not None else None
                 kusy[s.get("kus")] = (z, np.array([.24, .24, .235]) if bs is None else bs, np.clip(np.array([.09, .115, .05]) if bz is None else bz, (.055, .085, .03), (.17, .19, .09)))

@@ -12,6 +12,7 @@ import cv2
 import numpy as np
 import shapely
 
+import teren_zdi
 from spolecne import DATA, OUT, X0, X1, Z0, Z1, vystup
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))   # třídy uložené v reseni.pkl
@@ -209,6 +210,11 @@ def main():
     X *= np.clip(cv2.distanceTransform((kr > 0).astype(np.uint8), cv2.DIST_L2, 5) / 25, 0, 1)
     X = np.where(W > 0, cv2.GaussianBlur(X * W, (0, 0), .7) / np.maximum(cv2.GaussianBlur(W, (0, 0), .7), 1e-3), cv2.GaussianBlur(X, (0, 0), .7))
     D[j0:j0 + X.shape[0], i0:i0 + X.shape[1]] += X
+    S = vystup("plochy0.pkl")
+    v = np.s_[j0:j0 + X.shape[0], i0:i0 + X.shape[1]]
+    d2, zdi = teren_zdi.srovnej(D[v] - 300, p - 300, [q[2] for q in S if q[0] == "dum"], [q[2] for q in S if q[0] in ("stavba", "voda")])
+    print("příkop u zdi domů srovnán na %d m, %.0f m2" % (zdi, (d2 - D[v] + 300 > .3).sum()))
+    D[v] = d2 + 300
     np.save(OUT + "dmr_dnes.npy", D)
     np.save(OUT + "dmr_zmena.npy", X.astype(np.float16))
     n, L, st, ce = cv2.connectedComponentsWithStats((np.abs(X) > .3).astype(np.uint8))

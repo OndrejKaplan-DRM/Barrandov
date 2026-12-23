@@ -76,13 +76,27 @@ def obrys(m, x0, z0):
     return shapely.difference(shapely.union_all(ven), shapely.union_all([d for d in dira if d.area > 3]))
 
 
+def vyhlad(p, sigma=.9, krok=.25):
+    """Obrys bez zubů kratších než asi 3 m (Gauss podél obvodu)."""
+    def prstenec(r):
+        n = max(12, int(r.length / krok))
+        q = shapely.get_coordinates(shapely.line_interpolate_point(shapely.LineString(r.coords), np.arange(n) * r.length / n))
+        w = np.exp(-.5 * (np.minimum(np.arange(n), n - np.arange(n)) * r.length / n / sigma) ** 2)
+        return np.fft.ifft(np.fft.fft(q, axis=0) * np.fft.fft(w / w.sum())[:, None], axis=0).real
+    return shapely.union_all([shapely.difference(shapely.Polygon(prstenec(g.exterior)).buffer(0), shapely.union_all([shapely.Polygon(prstenec(r)).buffer(0) for r in g.interiors]))
+                              for g in shapely.get_parts(p) if g.geom_type == "Polygon" and g.area > 2])
+
+
 def hladce(p, T, D):
-    """Obrys bez zubů: rohy zaoblené, úzký proužek dlažby mezi záhonem a krajem plochy, ve které leží, patří k záhonu."""
-    p = p.buffer(.8).buffer(-1.6).buffer(.8)
-    for j in T.query(p, predicate="intersects"):
-        d = D[j]
-        p = shapely.union(p, shapely.difference(shapely.intersection(p.buffer(1.), d), d.buffer(-1.)))
-    return [g for g in shapely.get_parts(p.buffer(.4).buffer(-1.).buffer(.6).simplify(.08)) if g.geom_type == "Polygon" and g.area >= NEJMENSI]
+    """Hladký obrys záhonu. Keř, který se v létě jen naklání přes obrubník, není záhon: leží celý v pásu 1,2 m podél kraje zpevněné plochy.
+    Úzký proužek dlažby mezi záhonem a krajem plochy patří naopak k záhonu."""
+    H = shapely.union_all([D[j] for j in T.query(p.buffer(1.5), predicate="intersects")], grid_size=.01)
+    if shapely.intersection(p, H.boundary.buffer(1.2)).area > .62 * p.area:
+        return []
+    p = vyhlad(p.buffer(.8).buffer(-1.6).buffer(.8))
+    p = shapely.union(p, shapely.difference(shapely.intersection(p.buffer(1.), H), H.buffer(-1.)))
+    p = shapely.intersection(p.buffer(.5).buffer(-1.1).buffer(.6), H)
+    return [g for g in shapely.get_parts(p.simplify(.05)) if g.geom_type == "Polygon" and g.area >= NEJMENSI]
 
 
 def main():

@@ -1,7 +1,7 @@
 {
  "miry": {
   "cest bez povrchu na zemi": {
-   "hodnota": 1.213,
+   "hodnota": 1.636,
    "jednotka": "%",
    "pravidlo": "cíl do 3 %"
   },
@@ -16,19 +16,19 @@
    "pravidlo": ""
   },
   "docházka na zastávku, medián": {
-   "hodnota": 450.261,
+   "hodnota": 452.183,
    "jednotka": "m",
    "pravidlo": "Praha: do 400 m k autobusu, 600 m k tramvaji"
   },
   "vchodů do 600 m od zastávky": {
-   "hodnota": 57.396,
+   "hodnota": 57.368,
    "jednotka": "%",
    "pravidlo": ""
   },
   "přechodů v mapě × v modelu": {
    "hodnota": 279.0,
    "jednotka": "",
-   "pravidlo": "v modelu 256"
+   "pravidlo": "v modelu 255"
   },
   "bran a branek v technické mapě": {
    "hodnota": 684.0,
@@ -41,7 +41,7 @@
    "pravidlo": ""
   },
   "zaměřený strom má v modelu protějšek do 2,5 m": {
-   "hodnota": 75.86,
+   "hodnota": 76.125,
    "jednotka": "%",
    "pravidlo": ""
   },
@@ -54,6 +54,16 @@
    "hodnota": 0.0,
    "jednotka": " %",
    "pravidlo": "0"
+  },
+  "porost zakrytý korunami": {
+   "hodnota": 93.731,
+   "jednotka": " %",
+   "pravidlo": "> 90"
+  },
+  "koruny mimo porost": {
+   "hodnota": 9.18,
+   "jednotka": " %",
+   "pravidlo": "< 15"
   },
   "trasa [M] Velká Chuchle - Holyně": {
    "hodnota": 2.075,
@@ -68,17 +78,17 @@
   "trasa naučná stezka Údolím Dalejského poto": {
    "hodnota": 3.635,
    "jednotka": "km",
-   "pravidlo": "mimo síť 5 m, bez povrchu 80 m"
+   "pravidlo": "mimo síť 5 m, bez povrchu 110 m"
   },
   "trasa [Z] Řeporyje - Hlubočepy": {
    "hodnota": 3.935,
    "jednotka": "km",
-   "pravidlo": "mimo síť 55 m, bez povrchu 60 m"
+   "pravidlo": "mimo síť 55 m, bez povrchu 95 m"
   },
   "trasa [Ž] Jinonice - Geologická": {
    "hodnota": 4.255,
    "jednotka": "km",
-   "pravidlo": "mimo síť 115 m, bez povrchu 15 m"
+   "pravidlo": "mimo síť 115 m, bez povrchu 40 m"
   },
   "trasa naučná stezka Prokopské údolí – Buto": {
    "hodnota": 1.295,
@@ -113,16 +123,16 @@
   "trasa [Z] odbočka Jezírko": {
    "hodnota": 0.085,
    "jednotka": "km",
-   "pravidlo": "mimo síť 0 m, bez povrchu 20 m"
+   "pravidlo": "mimo síť 0 m, bez povrchu 15 m"
   }
  },
  "nalezy": {
   "cesta není na zemi vidět": [
-   41,
+   51,
    2
   ],
   "svah nad 22 % bez schodů": [
-   52,
+   54,
    0
   ],
   "ulice nad 22 %": [
@@ -142,36 +152,40 @@
    0
   ],
   "vchod bez cesty": [
-   15,
-   13
+   27,
+   16
   ],
   "vchod míří do zdi": [
-   11,
-   2
+   6,
+   3
   ],
   "vchod daleko od sítě cest": [
-   51,
-   649
+   52,
+   653
   ],
   "dům bez vchodu": [
-   30,
-   120
+   26,
+   117
   ],
   "přechod z mapy bez zebry": [
    18,
    3
   ],
   "zebra nekončí na chodníku": [
-   53,
+   51,
    9
   ],
   "cesta přes plot bez branky": [
-   60,
+   62,
    0
   ],
   "zaměřený strom v modelu chybí": [
-   141,
+   139,
    39
+  ],
+  "porost bez stromu": [
+   285,
+   173
   ],
   "trasa mimo síť cest": [
    9,

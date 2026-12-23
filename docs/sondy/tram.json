@@ -116,7 +116,7 @@
    0
   ],
   "křížení bez pevného povrchu": [
-   1,
+   2,
    0
   ],
   "kolej mimo dnešní terén": [
@@ -124,8 +124,8 @@
    1
   ],
   "strom v průřezu železnice": [
-   7,
-   0
+   10,
+   1
   ],
   "železnice mimo terén": [
    1,
