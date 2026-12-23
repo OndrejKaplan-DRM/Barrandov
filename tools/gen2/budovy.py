@@ -7,7 +7,6 @@ import glob
 import json
 import os
 import pickle
-import struct
 import sys
 import time
 from collections import defaultdict
@@ -25,27 +24,19 @@ from budovy0 import dle_pudorysu, nacti_vse, orientuj, pudorys  # noqa: E402
 import domy_dnes  # noqa: E402
 import zastavba  # noqa: E402
 from druh_stavby import Druhy  # noqa: E402
+from rozvrh import Otvory, bez_oken, nad_zemi, novy, obecny, posun_masky, pricky, raz_noveho, zem  # noqa: E402
 from volne_prizemi import steny_uzlu  # noqa: E402
-from spolecne import BUNKA, DATA, O, OUT, X0, X1, Z0, Z1, nacti, rucni_fasady, uloz, vystup  # noqa: E402
+from spolecne import BUNKA, DATA, O, OUT, X0, X1, Z0, Z1, rucni_fasady, uloz, vystup  # noqa: E402
 
 W_ = "/home/claude/barrandov/web/data/"
 NOVY = .3                                                    # omítka novostavby: bez větracích otvorů pod atikou
 STYL = {"omitka": 0, "panel": 1, "cihla": 2, "plech": 3, "drevo": 4, "dvere": 5, "vrata": 6, "vyloha": 7}
 DRUH = {"stena": 0, "plocha": 1, "taska": 2, "plech": 3, "atika": 4, "hladka": 5}
-H = np.load(OUT + "vyska.npy", mmap_mode="r")
-RNG = np.random.RandomState(7)
 
 
 RUCNI = dict(pasy=(.30, .30, .285), zebra=(.20, .13, .10))   # základní barva (lineární) staveb s ruční fasádou
+NASTAVBY = dict(technika=(.40, .42, .43), sklo=(.15, .20, .22), solar=(.030, .036, .060))      # barvy stěn na střeše (nastavby.py)
 TMAVE = {332675}                                         # novostavby, které jsou tmavé doopravdy (ověřeno na uličních snímcích)
-
-
-def zem(x, z):
-    a = np.clip(np.asarray(x, float) - X0 - .5, 0, H.shape[1] - 1.001)
-    b = np.clip(np.asarray(z, float) - Z0 - .5, 0, H.shape[0] - 1.001)
-    i, j = a.astype(int), b.astype(int)
-    f, g = a - i, b - j
-    return (H[j, i] * (1 - f) + H[j, i + 1] * f) * (1 - g) + (H[j + 1, i] * (1 - f) + H[j + 1, i + 1] * f) * g
 
 
 class Tab:
@@ -130,182 +121,6 @@ def troj(p):
 OMITKY = np.array([[.74, .72, .66], [.70, .62, .46], [.62, .60, .55], [.66, .52, .38], [.58, .62, .50], [.70, .55, .46], [.78, .76, .72], [.72, .68, .52], [.50, .47, .43], [.55, .60, .62], [.74, .70, .60], [.66, .64, .60]])
 
 
-def pricky(w, h):
-    """Dělení okna: počet křídel."""
-    return 1 if w <= .95 else 2 if w <= 1.95 else 3 if w <= 3.2 else 4
-
-
-def radky(V, rada, lo=2.35):
-    """Podlaží stěny ve společné řadě domu: rada = (výška podlaží, hloubka některé podlahy pod horní hranou stěny). Vrací P, yp, nk."""
-    P, f = max(rada[0], 2.2), rada[1]
-    yp = f % P
-    while yp < lo:
-        yp += P
-    return P, yp, max(1, int((V + .45 - yp) // P) + 1)
-
-
-def obecny(W, V, druh, r, patra=None, rada=None):
-    """Okna běžného domu: pravidelné osy, podlaží podle výšky. Vrací P, yp, nk, okna."""
-    if druh in ("rd", "chata"):
-        P = 2.9 if V < 9 else 3.0
-        nk = max(1, int((V + .5) // P)) if patra is None else max(1, min(patra, int((V + .9) // 2.6) or 1))
-        P = min(P, max(2.5, (V + .25) / nk)) if V < nk * P else P
-        yp = V - (nk - 1) * P - min(.35, max(0, V - nk * P * .97))
-        yp = max(yp, 2.35)
-        sir, vys, dole, osa = (1.2, 1.35, .95, 3.0) if r.rand() < .55 else (1.5, 1.5, .85, 3.4)
-        if druh == "chata":
-            sir, vys, osa = .9, 1., 2.8
-    elif druh == "cinzovni":
-        nk = patra or max(1, int(round(V / 3.4)))
-        P = min(3.6, V / max(nk, 1))
-        yp = min(P + .25, V)
-        sir, vys, dole, osa = 1.15, 1.9, .85, 2.5
-    elif druh == "bytovy":
-        nk = patra or max(1, int(round(V / 2.95)))
-        P = max(2.7, min(3.1, V / max(nk, 1)))
-        yp = min(P + .3, V)
-        sir, vys, dole, osa = (1.5, 1.5, .9, 3.0)
-    elif druh == "skola":
-        nk = max(1, int(round(V / 3.5)))
-        P = V / nk
-        yp = P
-        sir, vys, dole, osa = 2.4, 1.9, .9, 3.0
-    elif druh == "kancelar":
-        nk = max(1, int(round(V / 3.4)))
-        P = V / nk
-        yp = P
-        sir, vys, dole, osa = 2.1, 1.7, .9, 2.7
-    elif druh == "hala" and V > 5.4 and W > 14 and r.rand() < .45:       # pásová okna pod střechou
-        P, yp, nk = V, V, 1
-        sir, vys, dole, osa = 3.2, .95, V - 2.05, 4.3
-    else:
-        return max(V, 2.5), V, 1, []
-    if rada and V > 2.6 and druh != "hala":
-        P, yp, nk = radky(V, rada)
-    if W < sir + .9 or V < 2.3:
-        return P, yp, nk, []
-    n = max(1, int((W - .7) // osa))
-    if W > 3 * osa and r.rand() < .25 and druh == "rd":
-        n -= 1
-    x = W * (np.arange(n) + .5) / n
-    if druh == "rd" and n > 1:
-        x = x + r.uniform(-.25, .25, n)
-    m = (1 << nk) - 1
-    o = []
-    for q in x:
-        w = sir if druh != "rd" or r.rand() < .8 else r.choice([.6, .9, 1.8])
-        o.append([q - w / 2, q + w / 2, dole, vys, 0, .14, pricky(w, vys), 0., m, 0, 0])
-    return P, yp, nk, o
-
-
-def raz_noveho(r, T, hlavni, namesti=False):
-    """Barvy a rytmus jednoho nového domu (stejné pro všechny jeho stěny)."""
-    dop = np.array([[.115, .118, .125], [.27, .275, .28], [.30, .105, .065], [.36, .33, .27], [.20, .13, .085]][r.randint(5)])
-    return dict(zaklad=T.barva(hlavni), doplnek=T.barva(dop), zabradli=T.barva([[.07, .072, .077], [.20, .205, .21], [.42, .44, .45]][r.randint(3)]), sokl=T.barva([.21, .205, .20] if not namesti else [.215, .080, .048]),
-                lodzie=r.uniform(.26, .44), vypln=r.rand() < .6, pruhy=int(r.randint(1, 4)) if r.rand() < .22 else 0, okno=r.choice([1.5, 1.8, 2.1]), krok=r.uniform(3.0, 3.7), posun=r.choice([0., .45, .6, .9]), francouzske=r.rand() < .45, obchod=namesti)
-
-
-def novy(W, V, r, patra, S, rada=None):
-    """Fasáda bytového domu z posledních let: tmavé rámy, okna v nepravidelném rytmu po patrech, sloupce lodžií, barevné výplně mezi okny.
-
-    S = barvy domu (základ, doplněk, zábradlí) a sklon k lodžiím. Vrací P, yp, nk, okna, pole barev."""
-    nk = max(1, int(round(V / 3.05))) if not patra else max(1, min(patra, int((V + .6) // 2.75)))
-    P = float(np.clip(V / nk, 2.85, 3.25))
-    yp = float(np.clip(V - (nk - 1) * P, 2.75, P + .7))
-    if rada and V > 2.9:
-        P, yp, nk = radky(V, rada, 2.7)
-    pole = np.full((2 * nk + 2, max(1, int(np.ceil(W / .3)))), S["zaklad"], int)
-    O_, m = [], (1 << nk) - 1
-    sud = sum(1 << k for k in range(0, nk, 2))
-    prz = 1 << (nk - 1)                                  # přízemí
-    if W < 2.4:
-        return P, yp, nk, O_, pole
-    n = max(1, int((W - .5) // S["krok"]))
-    kr = W / n
-    lod = r.rand(n) < S["lodzie"] if W > 7 and nk > 1 else np.zeros(n, bool)
-    lod[1:] &= ~lod[:-1]                                 # lodžie nejsou v sousedních osách
-    for i in range(n):
-        c = (i + .5) * kr
-        if lod[i]:
-            w = min(kr - .5, 3.4)
-            O_.append([c - w / 2, c + w / 2, 0., 2.45, 1, 1.35, 0, 0., m & ~prz, 0, S["zabradli"]])
-            if not S["obchod"]:
-                O_.append([c - .9, c + .9, .9, 1.45, 0, .16, 2, 0., prz, 2, 0])
-            continue
-        w = min(S["okno"] if i % 3 != 1 else .9, kr - .9)
-        fr = S["francouzske"] and i % 2 == 0
-        d = S["posun"] if w > 1.2 and kr - w - .9 > S["posun"] else 0.
-        dolni, v_ = (.10, 2.25) if fr else (.85, 1.5)
-        for ms, a in ((sud, -d / 2), (m & ~sud, d / 2)) if d else ((m, 0.),):
-            if S["obchod"]:
-                ms &= ~prz
-            O_.append([c + a - w / 2, c + a + w / 2, dolni, v_, 0, .17, 1 if w < 1 else 2, 0., ms, 2, 0])
-            if S["vypln"] and w > 1.2:
-                q = .6 if not d else d
-                a0 = c + a + w / 2 if a <= 0 else c + a - w / 2 - q
-                for k in range(nk):
-                    if ms >> k & 1:
-                        pole[2 * k, max(0, int(round(a0 / .3))):int(round((a0 + q) / .3))] = S["doplnek"]
-    if S["obchod"] and W > 5:                            # obchody v přízemí: velké výlohy v rezavém obkladu
-        for i in range(n):
-            O_.append([(i + .5) * kr - min(1.35, kr / 2 - .25), (i + .5) * kr + min(1.35, kr / 2 - .25), .12, 2.45, 0, .22, 2, 0., prz, 2, 0])
-        pole[2 * nk - 3:] = S["sokl"]
-    if S["pruhy"]:                                       # vodorovné pásy v úrovni oken
-        for k in range(nk):
-            if (k + S["pruhy"]) % 3 == 0:
-                pole[2 * k + 1] = S["doplnek"]
-    pole[2 * nk - 1:] = S["sokl"]
-    return P, yp, nk, O_, pole
-
-
-class Otvory:
-    """Volná přízemí (průchody, podloubí, výklenky z tools/uzly): kde se ze stěny vyřízne otvor."""
-
-    def __init__(self):
-        with open(OUT + "uzly/reseni.pkl", "rb") as f:
-            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
-            self.V = pickle.load(f)["pruchody"]
-        self.t = STRtree([v["plocha"] for v in self.V])
-        self.n = 0
-        self.Z = []                                       # vyříznuté otvory pro ostění (stavby_uzly.py)
-
-    def useky(self, ex, nv, u0, u1, d, zapis=False, cisla=False):
-        """[(od, do, strop)] podél stěny; ex směr, nv normála ven, d vzdálenost roviny. cisla: skutečné kraje a číslo průchodu."""
-        nej = []
-        for o in (.35, .8):
-            q = [ex * u + nv * (d - o) for u in (u0, u1)]
-            l = shapely.LineString(q)
-            for j in self.t.query(l, predicate="intersects"):
-                for g in shapely.get_parts(shapely.intersection(l, self.V[j]["plocha"].buffer(.04, join_style="mitre"))):
-                    if g.geom_type == "LineString" and g.length > .45:
-                        a = np.sort(shapely.get_coordinates(g) @ ex)
-                        if not any(z == j and min(a[1], b1) - max(a[0], b0) > .5 * (a[1] - a[0]) for b0, b1, _, z in nej):
-                            nej.append((a[0], a[1], self.V[j]["strop"], j))
-        if cisla:
-            return nej
-        if zapis:
-            self.Z += [(j, np.asarray(ex).tolist(), np.asarray(nv).tolist(), d, a, b, u0, u1, s) for a, b, s, j in nej]
-        return [(a if a > u0 + .12 else u0 - 1, b if b < u1 - .12 else u1 + 1, s) for a, b, s, _ in nej]
-
-    def v_otvoru(self, x, z, y):
-        """Leží podlaha lodžie níž než strop volného přízemí, u jehož hrany stojí?"""
-        return any(y < self.V[j]["strop"] + .25 for j in self.t.query(shapely.Point(x, z), predicate="dwithin", distance=.7))
-
-    def vyrizni(self, t, ex, nv, U):
-        """Trojúhelníky stěny bez otvorů."""
-        d = float(np.mean(t[..., 0] * nv[0] + t[..., 2] * nv[1]))
-        a = np.stack([t[..., 0] * ex[0] + t[..., 2] * ex[1], t[..., 1]], -1)
-        P = shapely.union_all(shapely.make_valid(shapely.polygons(np.concatenate([a, a[:, :1]], 1))), grid_size=.002)
-        P = shapely.multipolygons([q for q in shapely.get_parts(P) if q.geom_type == "Polygon" and q.area > 1e-4])
-        P = shapely.difference(P, shapely.union_all([shapely.box(x0, -999, x1, s) for x0, x1, s in U]), grid_size=.002)
-        T = [q for p in shapely.get_parts(P) if p.geom_type == "Polygon" and p.area > .01 for q in shapely.get_parts(shapely.constrained_delaunay_triangles(p))]
-        self.n += 1
-        if not T:
-            return np.zeros((0, 3, 3))
-        c = shapely.get_coordinates(T).reshape(-1, 4, 2)[:, :3]
-        return np.stack([c[..., 0] * ex[0] + nv[0] * d, c[..., 1], c[..., 0] * ex[1] + nv[1] * d], -1)
-
-
 STENY = []                                               # stěny v souřadnicích fasády pro vývoz do Unrealu (tools/unreal/export_svet2.py)
 
 
@@ -338,7 +153,7 @@ def main():
         if p.is_empty or p.area < 3 or c[:, 0].min() < X0 + 2 or c[:, 0].max() > X1 - 2 or c[:, 2].min() < Z0 + 2 or c[:, 2].max() > Z1 - 2:
             continue
         a = A.get(k)
-        D[k] = dict(p=p, ymax=float(c[:, 1].max()), at=(a[0][0] if a else {}))
+        D[k] = dict(p=p, ymax=float(c[:, 1].max()), ymin=float(c[:, 1].min()), at=(a[0][0] if a else {}))
     print("3D domů", len(D), "%.0f s" % (time.time() - t0), flush=True)
     ids = list(D)
     P3 = np.array([D[k]["p"] for k in ids], object)
@@ -369,14 +184,31 @@ def main():
             strecha_g.append(g)
     strecha_g = shapely.union_all(strecha_g).buffer(.5)
     print("zbourané nebo změněné", len(pryc), "ruční fasády", len(rucni), flush=True)
-    Y = np.array([D[k]["ymax"] for k in ids])
+    Y, Yd = np.array([D[k]["ymax"] for k in ids]), np.array([D[k]["ymin"] for k in ids])
 
     def soused(x, z, y, k0):
         """Stojí v bodě jiný dům aspoň tak vysoký?"""
         j = t3.query(shapely.Point(x, z), predicate="within")
         return any(ids[q] != k0 and ids[q] not in pryc and Y[q] > y for q in j)
+
+    def dvojita(m, n3, ex, sir, y0, y1, k0):
+        """Stěna uvnitř vyšší hmoty, která sahá stejně nízko, nebo v jedné rovině s ní: kreslí ji ta vyšší, dvě přes sebe by problikávaly."""
+        for s in (-.45, -.22, 0, .22, .45):
+            j = t3.query(shapely.Point(m[0] - n3[0] * .3 + ex[0] * s * sir, m[1] - n3[2] * .3 + ex[1] * s * sir), predicate="within")
+            if not any(ids[q] != k0 and ids[q] not in pryc and Y[q] > y1 + .05 and Yd[q] < y0 + 1. for q in j):
+                return False
+        return True
+
+    def do_souseda(O_, yp, P, y1, m, ex, n3, sir, k0):
+        """Vyřadí po patrech okna a lodžie, před kterými stojí nižší sousední hmota (podnož u věže)."""
+        for o in O_:
+            c = m + ex * ((o[0] + o[1] - sir) / 2) + np.array([n3[0], n3[2]]) * .7
+            v = [Y[q] for q in t3.query(shapely.Point(c), predicate="within") if ids[q] != k0 and ids[q] not in pryc]
+            for kk in range(31) if v else ():
+                if o[8] >> kk & 1 and y1 - (yp + o[7] + kk * P - o[2]) < max(v) + (.1 if o[4] != 1 else -.3):
+                    o[8] &= ~(1 << kk)
     cell = defaultdict(Sit)
-    info, lodz = [], []
+    info, info_n, lodz = [], [], []                     # info_n: stěny nástaveb, ve kterých se nehledají vchody
     strechy = []                                        # ploché střechy ke spojení mezi sekcemi
 
     orto_cache = {}
@@ -430,7 +262,9 @@ def main():
         c = p.centroid
         ci = (int(c.x // BUNKA), int(c.y // BUNKA))
         si = cell[ci]
-        r = np.random.RandomState(k % 2**31)
+        # část domu složeného z hmot (domy_dnes.py) má vzhled a druh podle celého domu, nástavba (nastavby.py) podle domu pod ní
+        dum_, nas = d["at"].get("DUM"), d["at"].get("NASTAVBA")
+        r = np.random.RandomState((k if dum_ is None else 7000 + abs(dum_)) % 2**31)
         kod = d["at"].get("KOD_label") or ""
         q = B[k] if k in ids_a else dle_pudorysu(orientuj(B[k])[0], p)    # stěny modelu mimo sídliště míří většinou dovnitř
         # roviny skládat blízko počátku: v souřadnicích UTM (5,5 milionu m) dá odchylka normály 0,0001 rozdíl vzdálenosti půl kilometru
@@ -442,7 +276,7 @@ def main():
             z["tri"] = z["tri"] + po
         stT = stT + po
         T3 = lambda t: np.stack([t[..., 0] - O[0], t[..., 2] - 300, O[1] - t[..., 1]], -1)
-        vyska_d = float(q[..., 2].max() - q[..., 2].min())
+        vyska_d = d["at"].get("VYSKA_DOMU") or float(q[..., 2].max() - q[..., 2].min())
         je_a = k in typ_b and k in bar
         if k in ids_a:
             zd = pickle.load(open(DATA + "fas/%d.pkl" % k, "rb"))["walls"]
@@ -457,7 +291,7 @@ def main():
         else:
             hlavni = OMITKY[r.randint(len(OMITKY))] * r.uniform(.9, 1.05)
             styl = STYL["omitka"]
-        druh = DR(kod, p, vyska_d, None if 800000 <= k < 900000 else d["at"].get("POCET_PODLAZI"))[0]        # u domů z měření je počet podlaží jen odhad z výšky
+        druh = DR(kod, d["at"].get("OBRYS", p), vyska_d, None if 800000 <= k < 900000 else d["at"].get("POCET_PODLAZI"))[0]        # u domů z měření je počet podlaží jen odhad z výšky
         if druh == "market":
             hlavni, styl = np.array([[.68, .69, .70], [.60, .60, .58], [.52, .54, .56]][r.randint(3)]) * r.uniform(.95, 1.05), STYL["plech"]
         elif druh in ("hala", "bouda"):
@@ -478,13 +312,22 @@ def main():
             styl = NOVY
         if k in rucni:
             druh, hlavni, styl, je_a, je_novy = "rucni", np.array(rucni[k]), STYL["omitka"], False, False
+        if nas:
+            je_a = False
+            hlavni, styl, STD = vzhled.get(d["at"]["NAD"], (hlavni, STYL["omitka"], None))
+            je_novy = nas == "patro" and STD is not None
+            druh = "bytovy" if nas == "patro" else "nastavba"
+            if nas in NASTAVBY:
+                hlavni, styl = np.array(NASTAVBY[nas]), STYL["plech"]
+            elif not je_novy:
+                hlavni, styl = np.clip(np.array(hlavni) * .5 + .24, .1, .7), STYL["omitka"]
         ndum += 1
         druhy_fasad[k] = (druh, bool(je_a or druh == "rucni"), p)
         mx = T.barva(hlavni)
         vzhled[k] = (hlavni, styl, STD if je_novy else None)
         # stropy v jedné rovině kolem celého domu: řadu udává největší stěna, u domu složeného z hmot společná podlaha přízemí
         rada = (d["at"]["VYSKA_PATRA"], d["at"]["PODLAHA"]) if "VYSKA_PATRA" in d["at"] else None
-        if rada is None and (je_novy or druh in ("rd", "chata", "cinzovni", "bytovy", "skola", "kancelar")):
+        if rada is None and not nas and (je_novy or druh in ("rd", "chata", "cinzovni", "bytovy", "skola", "kancelar")):
             H_ = [(np.ptp(q_[..., 0] * w["ex"][0] - q_[..., 2] * w["ex"][1]) * np.ptp(q_[..., 1]), float(q_[..., 1].max()), q_) for w in zd for q_ in (T3(w["tri"]),)]
             if H_:
                 _, y1, q_ = max(H_, key=lambda a: a[0])
@@ -507,11 +350,13 @@ def main():
             f = typ_b[k].get(iw) if je_a else None
             if f is not None and spol:
                 f = rady.srovnej(f, y1, spol)           # řady oken a stropy sousedních stěn v jedné rovině
-            if f is None and all(soused(m[0] + n3[0] * .7 + ex[0] * s, m[1] + n3[2] * .7 + ex[1] * s, y1 - .8, k) for s in (-sir * .3, 0, sir * .3)):
+            if f is None and not nas and all(soused(m[0] + n3[0] * .7 + ex[0] * s, m[1] + n3[2] * .7 + ex[1] * s, y1 - .8, k) for s in (-sir * .3, 0, sir * .3)):
                 continue                                # společná zeď se sousedem
+            if f is None and not nas and dvojita(m, n3, ex, sir, y0, y1, k):
+                continue
             # spodek protáhnout pod terén
-            g = float(np.min(zem(m[0] + ex[0] * np.linspace(-.5, .5, 5) * sir, m[1] + ex[1] * np.linspace(-.5, .5, 5) * sir)))
-            if y0 > g - .6 and y0 < g + 3 and sir > .4:
+            g = y0 if nas else float(np.min(zem(m[0] + ex[0] * np.linspace(-.5, .5, 5) * sir, m[1] + ex[1] * np.linspace(-.5, .5, 5) * sir)))
+            if not nas and y0 > g - .6 and y0 < g + 3 and sir > .4:
                 t = t.copy()
                 t[..., 1] = np.where(t[..., 1] < y0 + .05, g - .8, t[..., 1])
                 y0 = g - .8
@@ -521,6 +366,8 @@ def main():
                 P, yp, nk, O_, pole = novy(sir, y1 - g, np.random.RandomState((k * 31 + iw) % 2**31), None, STD, rada and (rada[0], y1 - rada[1]))
                 ds = float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
                 O_ = [o for o in O_ if not soused(*(ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * (ds + .9)), y1 - 1.5, k)]
+                if not nas:
+                    do_souseda(O_, yp, P, y1, m, ex, n3, sir, k)
                 for o in [o for o in O_ if o[4] == 1]:
                     for kk in range(nk):
                         fl = yp + kk * P
@@ -534,7 +381,7 @@ def main():
                 bez_oken(O_, dvr, yp, P)
                 O_.sort(key=lambda o: o[0])
                 pid = T.panel(sir, y1 - y0, P, yp, nk, styl, O_, pole)
-                info.append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=ds, y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in O_]))
+                (info_n if nas else info).append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=ds, y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in O_]))
             elif f is not None and iw in J and (f["okna"] or f["lod"] or sir > 3):
                 P, yp, nk, par = f["P"], f["yp"], f["nk"], f["par"]
                 pole = pi[J[iw]]
@@ -589,11 +436,14 @@ def main():
                 dr = druh if not je_a else "slepa"
                 P, yp, nk, O_ = obecny(sir, y1 - g, dr, r, patra, rada and (rada[0], y1 - rada[1]))
                 hl = [o for o in O_ if not soused(*(ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * (float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])) + .9)), y1 - 1.5, k)]
+                if not nas:
+                    do_souseda(hl, yp, P, y1, m, ex, n3, sir, k)
+                hl = [o for o in hl if o[8]]
                 nad_zemi(hl, yp, P, y1, m, ex, sir)
                 bez_oken(hl, dvr, yp, P)
                 pid = T.panel(sir, y1 - y0, P, yp, nk, styl, hl, None, zakl=hlavni)
-                info.append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in hl]))
-            U = OT.useky(ex, np.array([n3[0], n3[2]]), u0, u1, float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), True) if sir > .6 and y0 < g + 2 else ()
+                (info_n if nas else info).append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in hl]))
+            U = OT.useky(ex, np.array([n3[0], n3[2]]), u0, u1, float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), True) if sir > .6 and y0 < g + 2 and not nas else ()
             if U:
                 t = OT.vyrizni(t, ex, np.array([n3[0], n3[2]]), U)
                 if not len(t):
@@ -614,11 +464,12 @@ def main():
                     pp = shapely.union_all(np.array([shapely.Polygon(x_[:, [0, 2]]).buffer(0) for x_ in q_], object), grid_size=.005)
                     for g_ in shapely.get_parts(pp):
                         if g_.geom_type == "Polygon" and g_.area > .05:
-                            strechy.append(dict(p=g_, y=float(q_[..., 1].mean()), b=k, c=ci, a=je_a or p.area > 220 or druh in ("bytovy", "hala", "market", "skola", "kancelar"), hl=mx))
+                            strechy.append(dict(p=g_, y=float(q_[..., 1].mean()), b=k, c=ci, a=je_a or druh != "nastavba" and p.area > 220 or druh in ("bytovy", "hala", "market", "skola", "kancelar"), hl=mx))
             if (~rov).any():
                 q_ = t[~rov]
                 m_ = nn[~rov]
-                bs = barva_strechy(p)
+                bs = d["at"].get("BARVA")
+                bs = barva_strechy(p) if bs is None else np.array(bs)
                 if bs is None:
                     bs = np.array([.22, .11, .08]) * r.uniform(.8, 1.1)
                 cerv = bs[0] > 1.25 * bs[2]
@@ -745,7 +596,9 @@ def main():
             print(gi_, "%.0f s" % (time.time() - t0), flush=True)
         cel = shapely.union_all(np.array([SP[a].buffer(.04, join_style="mitre") for a in g], object)).buffer(-.04, join_style="mitre")
         vel = cel.area > 45 and strechy[g[0]]["a"]
-        vnitr = cel.buffer(-.30, join_style="mitre") if vel else None
+        vys = [SP[b] for a in g for b in st.query(SP[a], predicate="dwithin", distance=.06) if strechy[b]["y"] > strechy[a]["y"] + .5] if vel else []
+        vys = shapely.union_all(np.array(vys, object)).buffer(.04, join_style="mitre") if vys else shapely.Polygon()
+        vnitr = shapely.intersection(shapely.union(cel, vys).buffer(-.30, join_style="mitre"), cel) if vel else None      # u stěny vyšší hmoty atika není
         for a in g:
             s = strechy[a]
             si = cell[s["c"]]
@@ -764,7 +617,7 @@ def main():
                 if q:
                     si.pridej(np.c_[q[0][:, 0], np.full(len(q[0]), s["y"]), q[0][:, 1]], q[0] - np.floor(q[0].min(0)), [0, 1, 0], DRUH["atika"], 5 if s["a"] else 3, q[1])
                 # vnitřní líc atiky
-                hr = s["p"].intersection(shapely.boundary(vnitr))
+                hr = shapely.difference(s["p"].intersection(shapely.boundary(vnitr)), vys.buffer(.03))
                 for ls in shapely.get_parts(shapely.line_merge(hr) if hr.geom_type in ("MultiLineString", "GeometryCollection") and not hr.is_empty and any(x_.geom_type == "LineString" for x_ in shapely.get_parts(hr)) else hr):
                     if ls.geom_type != "LineString":
                         continue
@@ -788,44 +641,9 @@ def main():
                     si.pridej(np.c_[q[0][:, 0], np.full(len(q[0]), s["y"]), q[0][:, 1]], q[0] - np.floor(q[0].min(0)), [0, 1, 0], DRUH["plocha"], bi, q[1])
     print("střechy", len(strechy), "s atikou", natik, "%.0f s" % (time.time() - t0), flush=True)
     uloz("druhy_fasad.pkl", druhy_fasad)                 # druh stavby pro vrata hal a vchody obchodů (drobne.py)
-    uloz("budovy.pkl", dict(info=info, lodz=np.array(lodz, np.float32), pal=np.array(T.pal), strechy=[(s["p"], s["y"], s["b"], s["a"]) for s in strechy]))
+    uloz("budovy.pkl", dict(info=info, nastavby=info_n, lodz=np.array(lodz, np.float32), pal=np.array(T.pal), strechy=[(s["p"], s["y"], s["b"], s["a"]) for s in strechy]))
     vyvoz(T, cell, lodz)
     print("hotovo %.0f s" % (time.time() - t0))
-
-
-def bez_oken(O_, dvr, yp, P):
-    """Vyřadí okna, která by byla v místě dveří."""
-    for u, h, y in dvr:
-        for o in O_:
-            if o[0] < u + h and o[1] > u - h:
-                for kk in range(31):
-                    if o[8] >> kk & 1 and yp + o[7] + kk * P - o[2] > y:
-                        o[8] &= ~(1 << kk)
-
-
-def nad_zemi(O_, yp, P, y1, m, ex, sir):
-    """Vyřadí okna a lodžie, které by ve svahu ležely pod terénem (výška země se bere v místě okna, ne nejnižší u domu)."""
-    if not O_:
-        return
-    u = np.array([(o[0] + o[1]) / 2 - sir / 2 for o in O_])
-    g = zem(m[0] + ex[0] * u, m[1] + ex[1] * u)
-    for o, gg in zip(O_, g):
-        for kk in range(31):
-            if o[8] >> kk & 1:
-                spodek = y1 - (yp + o[7] + kk * P - o[2])
-                if spodek < gg + (.3 if o[4] != 1 else -.25):
-                    o[8] &= ~(1 << kk)
-
-
-def posun_masky(o, yp, P, nk, par, zdroj, zeme):
-    """Maska pater pro okno, jehož řada je posunutá o o[7] metrů dolů."""
-    m = 0
-    for kk in range(31):
-        s = yp + o[7] + kk * P - o[2]                    # parapet kk-té řady (dolů od horní hrany)
-        if s - o[3] < .05 or s > zeme - .5:
-            continue
-        m |= 1 << kk
-    return m
 
 
 def vyvoz(T, cell, lodz):

@@ -182,6 +182,24 @@ class Kontrola:
                 vady.append("dům %s [%.0f, %.0f] je naruby" % (b, *q.mean(0)))
         self.zapis("stěny domů míří ven", len(W_), vady, 8)
 
+    def dvojite(self):
+        """Dvě stěny různých hmot v téže rovině přes sebe na obrazovce problikávají."""
+        G = {}
+        for w in vystup("budovy.pkl")["info"]:
+            G.setdefault(round(np.degrees(np.arctan2(*w["n"])) / 1.5), []).append(w)
+        vady, n = [], 0
+        for L in G.values():
+            L.sort(key=lambda w: w["d"])
+            n += len(L)
+            for i, a in enumerate(L):
+                for b in L[i + 1:]:
+                    if b["d"] - a["d"] > .03:
+                        break
+                    if a["b"] != b["b"] and np.abs(np.subtract(a["n"], b["n"])).sum() < .01 and min(a["u0"] + a["sir"], b["u0"] + b["sir"]) - max(a["u0"], b["u0"]) > 1.5:
+                        q = np.array(a["ex"]) * (a["u0"] + a["sir"] / 2) + np.array(a["n"]) * a["d"]
+                        vady.append("stěny domů %s a %s přes sebe [%.0f, %.0f]" % (a["b"], b["b"], *q))
+        self.zapis("stěny dvou hmot v jedné rovině", n, vady, 5)
+
     def koruny(self):
         """Na mostovkách nerostou stromy."""
         b = np.fromfile(W + "stromy.bin", np.dtype([("x", "<i2"), ("n", "<i2"), ("h", "u1"), ("r", "u1"), ("k", "u1"), ("t", "u1")]))
@@ -191,7 +209,7 @@ class Kontrola:
         self.zapis("na mostech nerostou stromy", n, ["strom na mostovce [%.0f, %.0f]" % (x, -y) for x, y in q[z]], 3)
 
     def vse(self, ukaz=False):
-        for f in (self.silnice_pod_mosty, self.svetla_vyska, self.schody, self.cesty, self.predmety, self.dvere, self.podchod_cely, self.domy, self.koruny):
+        for f in (self.silnice_pod_mosty, self.svetla_vyska, self.schody, self.cesty, self.predmety, self.dvere, self.podchod_cely, self.domy, self.dvojite, self.koruny):
             f()
         zle = 0
         for p, n, v, mez, ok_ in self.v:

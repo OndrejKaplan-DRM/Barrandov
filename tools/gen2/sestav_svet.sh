@@ -23,6 +23,7 @@ if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   N=2 k python3 mosty_navic.py     # mosty a lávky z mapy, které 3D model města nemá
   k python3 ../uzly/najdi.py       # seznam víceúrovňových míst i s nimi
   k python3 domy_dnes.py           # zastaralé domy z modelu města složené znovu podle měření, zbourané pryč
+  k python3 nastavby.py            # ustoupená patra, strojovny a technika, které na jinak platných domech chybějí
   k python3 dvory.py               # dvory a odstavné plochy pod zaparkovanými auty
   k python3 ostrovy.py             # trávníky a ostrůvky uvnitř vozovky, cesty bez asfaltu
   N=12 k python3 ../uzly/resic.py       # plochy0.pkl → plochy.pkl (povrch na zemi) a uzly/reseni.pkl
@@ -41,6 +42,7 @@ if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   k python3 ulice_vyska.py         # vozovky bez vln: plynulý podélný profil, příčný sklon do 6 %
 fi
 if [ "$OD" != budovy ]; then
+  k python3 potoky.py              # hladiny a koryta potoků podle výškopisu
   k python3 ../uzly/teren.py
   [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/dlazba_rastr.npy" ] && k python3 dlazba.py -r || k python3 dlazba.py   # barva dlažby ze snímku
   k python3 hriste_povrch.py       # písek, guma, tráva a tartan hřišť a sportovišť ze snímku

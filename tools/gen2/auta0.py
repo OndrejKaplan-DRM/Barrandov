@@ -18,6 +18,25 @@ TYP = np.dtype([("x", "<i2"), ("n", "<i2"), ("a", "u1"), ("l", "u1"), ("w", "u1"
 VYCHOD = 1428.
 
 
+def bez_dvojic(R):
+    """Totéž vozidlo rozpoznané dvakrát (kus na hraně dílku snímku): zůstane jistější a větší, překryv přes 12 % menšího vozu nesmí být."""
+    e, n = np.c_[np.cos(R[:, 2]), -np.sin(R[:, 2])], np.c_[np.sin(R[:, 2]), np.cos(R[:, 2])]
+    l, w = R[:, 3:4] / 2, np.minimum(R[:, 4:5], 2.5) / 2
+    P = shapely.polygons(np.stack([R[:, :2] + e * l * s + n * w * t for s, t in ((1, 1), (1, -1), (-1, -1), (-1, 1))], 1))
+    i, j = STRtree(P).query(P, predicate="intersects")
+    i, j = i[i != j], j[i != j]
+    k = shapely.area(shapely.intersection(P[i], P[j])) > .12 * np.minimum(shapely.area(P[i]), shapely.area(P[j]))
+    vaha = R[:, 5] * np.sqrt(np.minimum(R[:, 3] * R[:, 4], 14.))
+    S = {}
+    for a, b in zip(i[k], j[k]):
+        S.setdefault(int(a), []).append(int(b))
+    zije = np.ones(len(R), bool)
+    for a in sorted(S, key=lambda a: -vaha[a]):
+        if zije[a]:
+            zije[S[a]] = False
+    return R[zije]
+
+
 def main():
     if not os.path.exists(OUT + "auta0_v1.bin"):
         shutil.copy(OUT + "auta0.bin", OUT + "auta0_v1.bin")
@@ -26,6 +45,8 @@ def main():
     with open(os.path.join(os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/"), "objekty.json"), encoding="utf-8") as f:
         kont = np.array([(q[0], -q[1]) for q in json.load(f)["trideny"]])
     R = R[(cKDTree(kont).query(R[:, :2])[0] > 2.4) | (R[:, 5] > .72)]   # kontejnery na tříděný odpad vypadají shora jako malé auto
+    pred, R = len(R), bez_dvojic(R)
+    print("dvakrát rozpoznaných", pred - len(R))
     P = shapely.points(R[:, :2])
     S = vystup("plochy0.pkl")
     D = np.array([s[2] for s in S if s[0] == "dum"], object)

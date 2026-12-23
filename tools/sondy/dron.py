@@ -306,7 +306,8 @@ def schodiste():
 
 
 def pudorys():
-    """Zvlněná stěna: drobné zuby a lomy do 5° na obrysu, kde má být rovná čára."""
+    """Zvlněná stěna: zuby a lomy do 5° na obrysu, kde má být rovná čára. Počítá se, co je vidět: zub od 5 cm, průhyb stěny
+    od 10 cm; oblouk (lomy stejným směrem za sebou) je skutečný tvar, ne vlna."""
     n = z_ = 0
     for p, y, b in _strechy():
         if p.area < 60:
@@ -316,8 +317,11 @@ def pudorys():
         a, c = q - np.roll(q, 1, 0), np.roll(q, -1, 0) - q
         la, lc = np.hypot(*a.T), np.hypot(*c.T)
         s = np.degrees(np.abs(np.arcsin(np.clip((a[:, 0] * c[:, 1] - a[:, 1] * c[:, 0]) / np.maximum(la * lc, 1e-9), -1, 1))))
-        k = (s > .8) & (s < 5) & (la > 1.) & (lc > 1.) & ((a * c).sum(1) > 0)
-        zub = (la < .2) & (np.roll(la, 1) > 1.) & (lc > 1.)
+        zn = np.sign(a[:, 0] * c[:, 1] - a[:, 1] * c[:, 0]) * ((a * c).sum(1) > 0) * (s > .8) * (s < 40)
+        obl = ((np.roll(zn, 1) == zn) | (np.roll(zn, -1) == zn)) & (zn != 0)
+        k = (s > .8) & (s < 5) & (la > 1.) & (lc > 1.) & ((a * c).sum(1) > 0) & ~obl
+        k &= la * lc / np.maximum(la + lc, 1e-9) * np.sin(np.radians(s)) > .1
+        zub = (la > .05) & (la < .2) & (np.roll(la, 1) > 1.) & (lc > 1.)
         for i in np.flatnonzero(k | zub):
             z_ += 1
             Z.nalez("zvlněný obrys domu", *q[i], s[i], "lom %.1f°" % s[i] if k[i] else "zub %.0f cm" % (la[i] * 100))

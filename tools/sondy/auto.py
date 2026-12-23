@@ -11,7 +11,7 @@ import shapely
 from shapely import STRtree
 from shapely.geometry import LineString
 
-from zaklad import OUT, Svet, Zprava, uhel, vystup
+from zaklad import OUT, WEB, Svet, Zprava, uhel
 
 S = Svet()
 Z = Zprava("auto")
@@ -233,8 +233,22 @@ def cary():
     Z.mira("ulice třídy 3+ bez podélné čáry", 100 * bez / max(cel, 1), " %")
 
 
+def auta():
+    """Zaparkovaná auta: dvě v sobě a auto napříč tam, kde okolní stojí v řadě."""
+    A = np.fromfile(WEB + "auta.bin", np.dtype([("x", "<i2"), ("n", "<i2"), ("a", "u1"), ("l", "u1"), ("w", "u1"), ("c", "u1", 3)]))
+    c, a, l = np.c_[A["x"] / 10., -A["n"] / 10.], A["a"] / 255 * 2 * np.pi, A["l"][:, None] / 40.
+    e, n = np.c_[np.cos(a), -np.sin(a)], np.c_[np.sin(a), np.cos(a)]
+    P = shapely.polygons(np.stack([c + e * l * s + n * .9 * t for s, t in ((1, 1), (1, -1), (-1, -1), (-1, 1))], 1))
+    i, j = STRtree(P).query(P, predicate="intersects")
+    i, j = i[i < j], j[i < j]
+    s = shapely.area(shapely.intersection(P[i], P[j])) / np.minimum(shapely.area(P[i]), shapely.area(P[j]))
+    for k in np.flatnonzero(s > .12):
+        Z.nalez("dvě zaparkovaná auta v sobě", *c[i[k]], s[k], "%.0f %% menšího vozu" % (100 * s[k]))
+    Z.mira("zaparkovaných aut", len(A))
+
+
 def main():
-    vse = dict(hrany=hrany, ostruvky=ostruvky, prekazky=prekazky, drahy=drahy, vysky=vysky, cary=cary)
+    vse = dict(auta=auta, hrany=hrany, ostruvky=ostruvky, prekazky=prekazky, drahy=drahy, vysky=vysky, cary=cary)
     for k in sys.argv[1:] or vse:
         vse[k]()
     Z.uloz(int(8))

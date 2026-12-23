@@ -21,7 +21,9 @@ def nacti_vse():
 
 
 def nacti_b():
+    """Domy v souřadnicích scény bez nástaveb na střechách (ty by vypadaly jako domy na nohách s volným přízemím)."""
     B, A = nacti_vse()
+    B = {k: v for k, v in B.items() if not 880000 <= k < 900000}
     B = {k: np.stack([v[..., 0] - O[0], v[..., 2] - 300, O[1] - v[..., 1]], -1) for k, v in B.items()}   # x, y (výška), z
     return B, A
 

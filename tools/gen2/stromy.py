@@ -51,9 +51,14 @@ def koruny(pl="plochy0.pkl"):
             for g in shapely.get_parts(p[2]):
                 cv2.fillPoly(vo if p[0] == "voda" else m, [f(g.exterior.coords)], 1, 8, 4)
     with open(OUT + "uzly/reseni.pkl", "rb") as q:        # mostovky přesně, i ty, které technická mapa vede jako silnici
-        for r in pickle.load(q)["mosty"]:
-            for g in shapely.get_parts(r["mostovka"].buffer(.6)):
-                cv2.fillPoly(m, [f(g.exterior.coords)], 1, 8, 4)
+        U = pickle.load(q)
+    for r in U["mosty"]:
+        for g in shapely.get_parts(r["mostovka"].buffer(.6)):
+            cv2.fillPoly(m, [f(g.exterior.coords)], 1, 8, 4)
+    for d in U.get("dvory", ()):                         # dvůr na střeše garáže: porost se měří od jeho povrchu, ne od ulice o patro níž
+        q = np.zeros((h, w), np.uint8)
+        cv2.fillPoly(q, [f(d["g"].buffer(.8, join_style="mitre").exterior.coords)], 1, 8, 4)
+        C[q > 0] = P[q > 0] - 300 - d["y"]
     for x, z, r in LANA:
         cv2.circle(m, (int((x - X0) * 2), int((z - Z0) * 2)), int(r * 2), 1, -1)
     m = cv2.dilate(m, np.ones((5, 5), np.uint8))
