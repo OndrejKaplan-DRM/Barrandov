@@ -55,5 +55,6 @@ export function kartaDomu(B, f, ulice, hotovo) {
     const S = new Map(); o.byty.forEach((t, i) => S.set(t, [(S.get(t)?.[0] ?? 0) + 1, o.plochy[i]])); const sk = [...S].map(([t, [m, p]]) => `${m > 1 ? m + '× ' : ''}${t} asi ${p} m²`).join(', ');
     h += `<details class="odh"><summary>Uvnitř: odhad typického patra</summary>${pudorys(o, d.vytah)}<p>${mn(o.sekci, 'schodiště', 'schodiště', 'schodišť')}, na patře ${mn(o.na_patre, 'byt', 'byty', 'bytů')}: ${sk}.${o.prizemi ? ' V přízemí vstup, sklepy a společné prostory.' : ' Sklepy v suterénu.'}${o.garaz ? ` V podzemí nejspíš garáže, asi ${o.garaz} stání.` : ''}</p><p class="poz">Počty bytů a podlaží jsou z registru budov, dispozice jsou odhad z půdorysu a obvyklých velikostí bytů na Barrandově.</p></details>`;
   } else if (o.garaz) h += `<p>V podzemí nejspíš garáže, asi ${o.garaz} stání.</p>`;
+  if (o.druh) h += '<p class="poz">Druh stavby je odhad podle areálu, velikosti a sousedů.</p>';
   return h;
 }

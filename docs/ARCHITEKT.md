@@ -12,6 +12,11 @@ V datech i v kartě se drží zvlášť údaje **doložené** (klíč `d`) a **o
 
 Konstrukce v RÚIAN: 4 stěnové panely, 10 cihly a tvárnice, 7 a 11 a 41 železobeton (odvozeno z roků dokončení, číselník jsem neověřila).
 
+## Zatřídění staveb
+Pořadí důkazů: počet bytů v RÚIAN → druh budovy a služby v OSM → způsob využití v RÚIAN → okolí. Pro 1 331 staveb, o kterých mapa ani registr nic neříkají, rozhoduje okolí (`Okoli` v `domy_uvnitr.py`):
+areál (škola, školka, koupaliště, ateliéry, zahrádky, trafostanice…), dotyk s bytovým domem (vstup, kočárkárna, nebytové prostory) nebo s rodinným domem (přístavba, garáž),
+rozměr garáže 2,4–4,6 × 4,4–8,5 m s příjezdem nebo v řadě, jinak zahradní domek, hospodářské stavení, dílna nebo hala. V kartě domu je u nich napsáno, že jde o odhad.
+
 ## Dopočet patra
 1. Sekce = počet vchodů objektu; když adresy chybí, délka domu dělená 21 m.
 2. Zkusí se 0, 1 a 2 podlaží bez bytů (sklepy, kočárkárna, obchody) a vybere se počet, při kterém vychází na patro a sekci celý počet bytů.

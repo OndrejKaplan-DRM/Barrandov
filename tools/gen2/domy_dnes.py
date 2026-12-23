@@ -437,6 +437,9 @@ def tela():
         return {}, {}, []
     D = vystup("domy_dnes.pkl")
     B, A = {}, {}
+    vrch = {}
+    for q in D["casti"]:
+        vrch[q["zdroj"]] = max(vrch.get(q["zdroj"], 0), q["y"] - q["zem"])
     for i, q in enumerate(D["casti"]):
         t = teleso(q)
         k = 800000 + i
@@ -445,6 +448,9 @@ def tela():
         n = max(1, round(v / 3.05)) if v > 7 or q["p"].area < 240 else 1
         A[k] = [(dict(KOD_label="rodinné domy" if q["p"].area < 260 and v < 10 else "bytové domy" if v > 9.5 else "obchodní zařízení" if q["p"].area > 140 else "ostatní",
                       POCET_PODLAZI=n, NOVA_BUDOVA=1), [])]
+        c = vrch[q["zdroj"]]
+        if c > 6:                                        # hmoty jednoho domu mají stropy ve stejných rovinách
+            A[k][0][0].update(VYSKA_PATRA=float(np.clip((c - .5) / max(1, round((c - .5) / 3.05)), 2.85, 3.3)), PODLAHA=q["zem"] + .15)
     return B, A, D["pryc"]
 
 

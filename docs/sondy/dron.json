@@ -1,37 +1,42 @@
 {
  "miry": {
-  "střecha proti měření, medián": {
-   "hodnota": 0.228,
-   "jednotka": " m",
-   "pravidlo": "< 0,3"
-  },
-  "střech o víc než 1 m jinde": {
-   "hodnota": 5.343,
+  "domů s různou výškou podlaží": {
+   "hodnota": 17.263,
    "jednotka": " %",
+   "pravidlo": "0"
+  },
+  "domů s nenavazujícími řadami oken": {
+   "hodnota": 28.632,
+   "jednotka": " %",
+   "pravidlo": "ústupky a svah ano"
+  },
+  "oken": {
+   "hodnota": 41925.0,
+   "jednotka": "",
    "pravidlo": ""
   },
-  "výška domů proti měření do 0,5 m": {
-   "hodnota": 51.344,
-   "jednotka": " % plochy",
-   "pravidlo": "co nejvíc"
+  "oken přes sebe na 1000": {
+   "hodnota": 0.048,
+   "jednotka": "",
+   "pravidlo": "0"
   },
-  "výška domů proti měření do 1 m": {
-   "hodnota": 84.733,
-   "jednotka": " % plochy",
-   "pravidlo": ""
+  "oken přes roh na 1000": {
+   "hodnota": 0.0,
+   "jednotka": "",
+   "pravidlo": "0"
   }
  },
  "nalezy": {
-  "střecha v jiné výšce": [
-   67,
-   0
+  "různá výška podlaží na domě": [
+   46,
+   36
   ],
-  "na domě něco chybí": [
-   1091,
-   0
+  "řady oken sousedních stěn nenavazují": [
+   128,
+   8
   ],
-  "na domě něco přebývá": [
-   216,
+  "okna přes sebe": [
+   2,
    0
   ]
  }

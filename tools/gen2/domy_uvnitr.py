@@ -15,7 +15,7 @@ from shapely import STRtree
 from shapely.geometry import Point, Polygon
 
 sys.path.insert(0, os.environ.get("BARRANDOV_GEN", "/home/claude/barrandov/gen"))
-from spolecne import X0, X1, Z0, Z1  # noqa: E402
+from spolecne import X0, X1, Z0, Z1, vystup  # noqa: E402
 from zastavba import pudorysy3d, ruian  # noqa: E402
 
 W = "/home/claude/barrandov/web/data/"
@@ -98,6 +98,65 @@ def sekce_a_byty(p, a, vchodu):
     if best is None:
         return None, 0.
     return best[1], float(np.clip(1 - best[0], 0, 1))
+
+
+# areál, ve kterém budova stojí → co v něm nejspíš je (přednost má menší a určitější areál)
+AREALY = {("amenity", "kindergarten"): "Pavilon mateřské školy", ("amenity", "school"): "Školní pavilon", ("leisure", "water_park"): "Bazén a koupaliště", ("amenity", "studio"): "Filmový ateliér",
+          ("leisure", "sports_centre"): "Sportovní zázemí", ("landuse", "allotments"): "Zahradní chatka", ("landuse", "garages"): "Garáž", ("man_made", "wastewater_plant"): "Čistírna odpadních vod",
+          ("man_made", "reservoir_covered"): "Vodojem", ("power", "substation"): "Trafostanice", ("landuse", "railway"): "Drážní objekt", ("landuse", "cemetery"): "Hřbitovní objekt",
+          ("landuse", "retail"): "Obchodní budova", ("landuse", "industrial"): "Dílna nebo sklad", ("landuse", "commercial"): "Provozovna", ("landuse", "farmyard"): "Hospodářské stavení",
+          ("landuse", "religious"): "Církevní objekt", ("tourism", "zoo"): "Objekt zookoutku", ("landuse", "construction"): "Dočasná stavba", ("amenity", "traffic_park"): "Objekt dopravního hřiště",
+          ("leisure", "miniature_golf"): "Zázemí minigolfu"}
+
+
+class Okoli:
+    """Zatřídění budov, o kterých mapa ani registr nic neříkají: podle areálu, velikosti, sousedů a příjezdu."""
+
+    def __init__(self, N, Wy, D):
+        self.A, self.T = [], []
+        for n, t in Wy.values():
+            k = next((AREALY[q] for q in ((a, t.get(a)) for a in ("amenity", "leisure", "man_made", "power", "tourism", "landuse")) if q in AREALY), None)
+            if not k or len(n) < 4 or n[0] != n[-1] or t.get("building") and k != "Trafostanice":
+                continue
+            q = [N[i][:2] for i in n if i in N]
+            if len(q) > 3:
+                self.A.append(Polygon([(x, -y) for x, y in q]).buffer(0))
+                self.T.append("Filmový ateliér" if "Studio" in (t.get("name") or "") else k)
+        self.ta = STRtree(self.A)
+        S = vystup("plochy.pkl")
+        self.jizda = STRtree(np.array([p for k, _, p in S if k in ("vozovka", "parkoviste")], object))
+        self.ids = list(D)
+        self.G = np.array([D[k] for k in self.ids], object)
+        self.tg = STRtree(self.G)
+        self.pl = shapely.area(self.G)
+
+    def druh(self, b, p, jiste):
+        """jiste = {id: druh} už zatříděných domů."""
+        c = p.representative_point()
+        j = sorted(self.ta.query(c, predicate="within"), key=lambda i: self.A[i].area)
+        if j:
+            return self.T[j[0]]
+        a = p.area
+        sous = [self.ids[i] for i in self.tg.query(p.buffer(.6), predicate="intersects") if self.ids[i] != b]
+        v = {jiste.get(k) for k in sous}
+        if "Bytový dům" in v:
+            return "Vstup nebo nebytová přístavba" if a < 160 else "Nebytové prostory u bytového domu"
+        r = p.minimum_rotated_rectangle.exterior.coords
+        s1, s2 = sorted((np.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]), np.hypot(r[2][0] - r[1][0], r[2][1] - r[1][1])))
+        prijezd = len(self.jizda.query(p, predicate="dwithin", distance=5.)) > 0
+        rada = sum(1 for k in sous if 12 < self.pl[self.ids.index(k)] < 32) if a < 32 else 0
+        if 2.4 < s1 < 4.6 and 4.4 < s2 < 8.5 and (prijezd or rada):
+            return "Řadová garáž" if rada >= 2 else "Garáž"
+        if "Rodinný dům" in v or "Objekt k bydlení" in v:
+            return "Garáž u rodinného domu" if 13 < a < 45 and prijezd else "Přístavba rodinného domu"
+        if a < 8:
+            return "Technický domek" if prijezd else "Kůlna"
+        if a < 45:
+            return "Garáž" if prijezd and s2 < 9 and s1 > 2.6 else "Zahradní domek"
+        blizko = {jiste.get(self.ids[i]) for i in self.tg.query(p.buffer(14), predicate="intersects")}
+        if a < 260 and blizko & {"Rodinný dům", "Objekt k bydlení"}:
+            return "Hospodářské stavení"
+        return "Dílna nebo sklad" if a < 900 else "Hala"
 
 
 def main():
@@ -183,8 +242,7 @@ def main():
         elif 32 <= p.area < 260 and a and any(q.get("cisladomovni") for q in a):
             druh = "Rodinný dům"
         else:
-            druh = "Vedlejší stavba" if p.area < 60 else "Provozní stavba"
-        st[druh] += 1
+            druh = ""                                    # dořeší okolí, až budou zatříděné ostatní domy
         r = dict(t=druh, d=d)
         if druh == "Bytový dům" and byty >= 4:
             j = max(kryje, key=lambda i: G[i].intersection(p).area)
@@ -204,6 +262,15 @@ def main():
         elif g:
             r["d"]["garaz"] = True
         out[str(b)] = r
+    jiste = {b: out[str(b)]["t"] for b in D if str(b) in out and out[str(b)]["t"]}
+    ok = Okoli(N, Wy, D)
+    for b, p in D.items():
+        r = out.get(str(b))
+        if r and (not r["t"] or r["t"] in ("Garáž", "Kůlna") and "rok" not in r["d"]):
+            r["t"] = ok.druh(b, p, jiste) if not r["t"] or ok.ta.query(p.representative_point(), predicate="within").size else r["t"]
+            r.setdefault("o", {})["druh"] = 1            # odhad podle okolí, ne údaj z registru
+        if r:
+            st[r["t"]] += 1
     json.dump(out, open(W + "uvnitr.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     for e, m in objekty.values():
         if e:

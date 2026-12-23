@@ -20,6 +20,7 @@ from shapely import STRtree
 sys.path.insert(0, "/home/claude/barrandov/gen")
 import walls  # noqa: E402
 
+import rady  # noqa: E402
 from budovy0 import nacti_vse, nahore, orientuj, pudorys  # noqa: E402
 import zastavba  # noqa: E402
 from volne_prizemi import steny_uzlu  # noqa: E402
@@ -132,7 +133,16 @@ def pricky(w, h):
     return 1 if w <= .95 else 2 if w <= 1.95 else 3 if w <= 3.2 else 4
 
 
-def obecny(W, V, druh, r, patra=None, prvni=True):
+def radky(V, rada, lo=2.35):
+    """Podlaží stěny ve společné řadě domu: rada = (výška podlaží, hloubka některé podlahy pod horní hranou stěny). Vrací P, yp, nk."""
+    P, f = rada
+    yp = f % P
+    while yp < lo:
+        yp += P
+    return P, yp, max(1, int((V + .45 - yp) // P) + 1)
+
+
+def obecny(W, V, druh, r, patra=None, rada=None):
     """Okna běžného domu: pravidelné osy, podlaží podle výšky. Vrací P, yp, nk, okna."""
     if druh in ("rd", "chata"):
         P = 2.9 if V < 9 else 3.0
@@ -165,6 +175,8 @@ def obecny(W, V, druh, r, patra=None, prvni=True):
         sir, vys, dole, osa = 2.1, 1.7, .9, 2.7
     else:
         return max(V, 2.5), V, 1, []
+    if rada and V > 2.6:
+        P, yp, nk = radky(V, rada)
     if W < sir + .9 or V < 2.3:
         return P, yp, nk, []
     n = max(1, int((W - .7) // osa))
@@ -188,13 +200,15 @@ def raz_noveho(r, T, hlavni, namesti=False):
                 lodzie=r.uniform(.26, .44), vypln=r.rand() < .6, pruhy=int(r.randint(1, 4)) if r.rand() < .22 else 0, okno=r.choice([1.5, 1.8, 2.1]), krok=r.uniform(3.0, 3.7), posun=r.choice([0., .45, .6, .9]), francouzske=r.rand() < .45, obchod=namesti)
 
 
-def novy(W, V, r, patra, S):
+def novy(W, V, r, patra, S, rada=None):
     """Fasáda bytového domu z posledních let: tmavé rámy, okna v nepravidelném rytmu po patrech, sloupce lodžií, barevné výplně mezi okny.
 
     S = barvy domu (základ, doplněk, zábradlí) a sklon k lodžiím. Vrací P, yp, nk, okna, pole barev."""
     nk = max(1, int(round(V / 3.05))) if not patra else max(1, min(patra, int((V + .6) // 2.75)))
     P = float(np.clip(V / nk, 2.85, 3.25))
     yp = float(np.clip(V - (nk - 1) * P, 2.75, P + .7))
+    if rada and V > 2.9:
+        P, yp, nk = radky(V, rada, 2.7)
     pole = np.full((2 * nk + 2, max(1, int(np.ceil(W / .3)))), S["zaklad"], int)
     O_, m = [], (1 << nk) - 1
     sud = sum(1 << k for k in range(0, nk, 2))
@@ -453,6 +467,17 @@ def main():
         ndum += 1
         mx = T.barva(hlavni)
         vzhled[k] = (hlavni, styl, STD if je_novy else None)
+        # stropy v jedné rovině kolem celého domu: řadu udává největší stěna, u domu složeného z hmot společná podlaha přízemí
+        rada = (d["at"]["VYSKA_PATRA"], d["at"]["PODLAHA"]) if "VYSKA_PATRA" in d["at"] else None
+        if rada is None and (je_novy or druh in ("rd", "chata", "cinzovni", "bytovy", "skola", "kancelar")):
+            H_ = [(np.ptp(q_[..., 0] * w["ex"][0] - q_[..., 2] * w["ex"][1]) * np.ptp(q_[..., 1]), float(q_[..., 1].max()), q_) for w in zd for q_ in (T3(w["tri"]),)]
+            if H_:
+                _, y1, q_ = max(H_, key=lambda a: a[0])
+                V_ = y1 - float(np.min(zem(q_[..., 0].ravel(), q_[..., 2].ravel())))
+                P, yp = (novy(9., V_, np.random.RandomState(k % 2**31), None, STD) if je_novy else obecny(9., V_, druh, np.random.RandomState(k % 2**31), patra))[:2]
+                rada = (P, y1 - yp)
+        OD_ = {i: typ_b[k][i] for i in range(len(zd)) if i in typ_b[k]} if je_a else {}
+        spol = rady.podlaha(OD_, {i: float(T3(zd[i]["tri"])[..., 1].max()) for i in OD_}) if OD_ else None
         for iw, w in enumerate(zd):
             t = T3(w["tri"])
             n3 = np.array([w["n"][0], 0., -w["n"][1]])
@@ -465,6 +490,8 @@ def main():
                 continue
             m = ex * (u0 + u1) / 2 + np.array([n3[0], n3[2]]) * float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
             f = typ_b[k].get(iw) if je_a else None
+            if f is not None and spol:
+                f = rady.srovnej(f, y1, spol)           # řady oken a stropy sousedních stěn v jedné rovině
             if f is None and all(soused(m[0] + n3[0] * .7 + ex[0] * s, m[1] + n3[2] * .7 + ex[1] * s, y1 - .8, k) for s in (-sir * .3, 0, sir * .3)):
                 continue                                # společná zeď se sousedem
             # spodek protáhnout pod terén
@@ -476,7 +503,7 @@ def main():
             dd = float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
             dvr = dvere.get((k, round(u0, 1), round(dd, 1)), ())
             if je_novy:
-                P, yp, nk, O_, pole = novy(sir, y1 - g, np.random.RandomState((k * 31 + iw) % 2**31), None, STD)
+                P, yp, nk, O_, pole = novy(sir, y1 - g, np.random.RandomState((k * 31 + iw) % 2**31), None, STD, rada and (rada[0], y1 - rada[1]))
                 ds = float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
                 O_ = [o for o in O_ if not soused(*(ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * (ds + .9)), y1 - 1.5, k)]
                 for o in [o for o in O_ if o[4] == 1]:
@@ -545,7 +572,7 @@ def main():
                 info.append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=1, okna=[o[:9] for o in O_]))
             else:
                 dr = druh if not je_a else "slepa"
-                P, yp, nk, O_ = obecny(sir, y1 - g, dr, r, patra)
+                P, yp, nk, O_ = obecny(sir, y1 - g, dr, r, patra, rada and (rada[0], y1 - rada[1]))
                 hl = [o for o in O_ if not soused(*(ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * (float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])) + .9)), y1 - 1.5, k)]
                 nad_zemi(hl, yp, P, y1, m, ex, sir)
                 bez_oken(hl, dvr, yp, P)

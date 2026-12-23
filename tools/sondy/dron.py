@@ -55,7 +55,7 @@ def chybi():
 
 
 def _povrch():
-    """Výškový model povrchu (rok 2023) − 300 m v mřížce po půl metru."""
+    """Výškový model povrchu − 300 m v mřížce po půl metru."""
     P = np.load(DATA + "vysky_dmp_05m.npy", mmap_mode="r")
     i0, j0 = int((X0 + 2304) * 2), int((Z0 + 1792) * 2)
     return np.asarray(P[j0:j0 + int(Z1 - Z0) * 2, i0:i0 + int(X1 - X0) * 2], np.float32) - 300
@@ -188,31 +188,33 @@ def balkony():
 
 
 def patra():
-    """Výška podlaží je na jednom domě stejná a stropy sousedních stěn na sebe navazují."""
+    """Výška podlaží je na jednom domě stejná a okna sousedních stěn jsou v jedné řadě (schodišťová okna po podestách se nepočítají)."""
     n = a = c = 0
     for b, W in _steny().items():
-        W = [w for w in W if w["nk"] >= 4 and w["sir"] > 5]
+        W = [(w, [o for o in w["okna"] if o[-1] and o[1] - o[0] > 1.1 and o[4] != 1]) for w in W if w["nk"] >= 4 and w["sir"] > 5]
+        W = [(w, O) for w, O in W if O]
         if len(W) < 2:
             continue
         n += 1
-        P = np.array([w["P"] for w in W])
+        xz = lambda w: (w["ex"][0] * (w["u0"] + w["sir"] / 2) + w["n"][0] * w["d"], w["ex"][1] * (w["u0"] + w["sir"] / 2) + w["n"][1] * w["d"])
+        P = np.array([w["P"] for w, _ in W])
+        p = float(np.median(P))
         if np.ptp(P) > .12:
             a += 1
-            w = W[int(np.argmax(np.abs(P - np.median(P))))]
-            u = w["u0"] + w["sir"] / 2
-            Z.nalez("různá výška podlaží na domě", w["ex"][0] * u + w["n"][0] * w["d"], w["ex"][1] * u + w["n"][1] * w["d"], np.ptp(P), "od %.2f do %.2f m" % (P.min(), P.max()), w["n"])
+            w = W[int(np.argmax(np.abs(P - p)))][0]
+            Z.nalez("různá výška podlaží na domě", *xz(w), np.ptp(P), "od %.2f do %.2f m" % (P.min(), P.max()), w["n"])
             continue
-        p = np.median(P)
-        f = np.array([(w["y1"] - w["yp"]) % p for w in W]) / p * 2 * np.pi   # stropní rovina jako úhel
-        st = np.arctan2(np.sin(f).mean(), np.cos(f).mean())
-        d = np.abs(np.angle(np.exp(1j * (f - st)))) / 2 / np.pi * p
-        if d.max() > .35:
+        # výška středu oken v rámci podlaží jako úhel; nejširší řada určuje dům
+        f = [(w, [((w["y1"] - w["yp"] + o[2] - o[7] + o[3] / 2) % p) / p * 2 * np.pi for o in O]) for w, O in W]
+        z = np.concatenate([[np.exp(1j * q) * w["sir"] / len(F) for q in F] for w, F in f])
+        st = float(np.angle(z.sum()))
+        d = [abs(float(np.angle(np.mean([np.exp(1j * (q - st)) for q in F])))) / 2 / np.pi * p for _, F in f]
+        if max(d) > .45:
             c += 1
-            w = W[int(np.argmax(d))]
-            u = w["u0"] + w["sir"] / 2
-            Z.nalez("stropy sousedních stěn nenavazují", w["ex"][0] * u + w["n"][0] * w["d"], w["ex"][1] * u + w["n"][1] * w["d"], d.max(), "o %.2f m" % d.max(), w["n"])
+            w = f[int(np.argmax(d))][0]
+            Z.nalez("řady oken sousedních stěn nenavazují", *xz(w), max(d), "o %.2f m" % max(d), w["n"])
     Z.mira("domů s různou výškou podlaží", 100 * a / n, " %", "0")
-    Z.mira("domů s nenavazujícími stropy", 100 * c / n, " %", "ústupky a svah ano")
+    Z.mira("domů s nenavazujícími řadami oken", 100 * c / n, " %", "ústupky a svah ano")
 
 
 def okna():
@@ -232,7 +234,7 @@ def okna():
                 for q in O[i + 1:]:
                     if q[0] > o[1] - .04:
                         break
-                    if int(o[-1]) & int(q[-1]) and o[4] != 1 and q[4] != 1 and min(o[2] + o[3] if o[3] < o[2] else o[3], q[3]) - max(o[2], q[2]) > .05:
+                    if int(o[-1]) & int(q[-1]) and o[4] != 1 and q[4] != 1 and min(o[2] - o[7] + o[3], q[2] - q[7] + q[3]) - max(o[2] - o[7], q[2] - q[7]) > .05:
                         pr += 1
                         Z.nalez("okna přes sebe", *xz(q), o[1] - q[0], "o %.2f m" % (o[1] - q[0]), w["n"])
     Z.mira("oken", n)
