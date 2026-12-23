@@ -81,7 +81,7 @@ def main():
             if i:
                 q, d = te.ven(o[0], -o[1], kt, 0. if k == "skrine" else .45)
                 zdi += 1
-                if d > 5:
+                if d > 5 or Z.contains(shapely.Point(q)):
                     continue
                 o = [round(float(q[0]), 1), round(float(-q[1]), 1), *o[2:]]
             L.append(o)

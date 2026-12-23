@@ -25,6 +25,7 @@ import hmoty  # noqa: E402
 import strechy_barvy  # noqa: E402
 from barvy import omitka  # noqa: E402
 import vlny  # noqa: E402
+import vlozky  # noqa: E402
 import zastavba  # noqa: E402
 from druh_stavby import Druhy  # noqa: E402
 from opora import chybejici, na_zdi, odlehle, ustupy  # noqa: E402
@@ -89,9 +90,9 @@ def main():
         if os.path.exists(OUT + jm):
             for kl, v in vystup(jm).items():
                 dvere[kl] = dvere.get(kl, []) + v
-    typ_b = defaultdict(dict)
+    typ_b, vl_ = defaultdict(dict), vystup("vlozky.pkl")
     for (b, i), r in fas.items():
-        typ_b[b][i] = r
+        typ_b[b][i] = vlozky.uprav(r, vl_.get((b, i)), b in vlozky.MOZAIKA)
     # domy, jejichž stěny určují snímky; malý dům, ze kterého se čte jen barva omítky, má čistší stěny z půdorysu
     ids_a = {int(f.split("/")[-1][:-4]) for f in glob.glob(DATA + "fas/*.pkl")} - {k for k in omitky if k not in typ_b}
     # půdorysy všech 3D domů
@@ -370,6 +371,8 @@ def main():
                             mk |= 1 << kk
                         if mk:
                             O_.append([max(.05, o["x0"]), min(sir - .05, o["x1"]), par - o["r"], o["h"], 3 if abs(o["r"]) > .5 and not f.get("rucni") else 0, .16, pricky(o["x1"] - o["x0"], o["h"]), 0., mk, f.get("ram", 0), 0])
+                            if "vlozka" in o:            # barevná výplň mezi okny
+                                O_[-1][4:7], O_[-1][10] = (6, .04, 0), T.barva(o["vlozka"])
                             if O_[-1][2] < 0 or O_[-1][2] + o["h"] > P:     # okno přes hranici patra: posunout počítání pater
                                 s = O_[-1][2]
                                 O_[-1][7] = -s + .9 if s < 0 else -(s - .9)
@@ -401,7 +404,10 @@ def main():
                     sp = [(a_[1] + b_[0]) / 2 for a_, b_ in zip(O_[:-1], O_[1:]) if b_[0] - a_[1] > .5] if styl == 1 else []
                     if styl == 1 and not O_:
                         sp = list(np.arange(3.6, sir - 1, 3.6))
-                    pid = T.panel(sir, y1 - y0, P, yp, nk, styl, O_, pole, spary=sp)
+                    st_ = styl
+                    if k in vlozky.MOZAIKA and np.divide(*T.stred(pole)[[0, 2]]) > 1.45:      # skvrnitý plášť, i na stěně čtené ve stínu
+                        st_, pole = 8, np.full_like(pole, T.barva(vlozky.PLAST))
+                    pid = T.panel(sir, y1 - y0, P, yp, nk, st_, O_, pole, spary=sp)
                     if ij == iw:
                         info.append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=1, okna=[o[:9] for o in O_]))
                     if ij != dily[-1][1]:                # spodní díl nakreslí společný konec smyčky i s průchody

@@ -51,7 +51,7 @@ void main(){ vec3 V=uCam-vP; float dist=length(V); V/=dist; vec3 N=vN; Mat m; m.
  float kf=ceil((f.y-yp)/P); float hF=yp+kf*P-f.y; int k=int(kf); vec3 a=p3.rgb; float gfar=smoothstep(.9,2.2,px);
  if(p2.y>.5&&px<2.2){ int nx=int(p2.y+.5),nr=int(p2.z+.5),o=int(p2.x+.5); float pas=hF<.9?1.:0.; int x=clamp(int(f.x/.3),0,nx-1),y=clamp(2*k+int(pas),0,nr-1); vec3 c=pole(o,nx,x,y); float fx=f.x/.3-float(x),dx=(fx>.5?1.-fx:fx)*.3,w=clamp(.5-dx/max(fw.x,.004),0.,.5); if(w>0.)c=mix(c,pole(o,nx,clamp(x+(fx>.5?1:-1),0,nx-1),y),w);
   float dyU=pas>.5?.9-hF:P-hF,dyD=pas>.5?hF:hF-.9; float dy=min(dyU,dyD); w=clamp(.5-dy/max(fw.y,.004),0.,.5); if(w>0.)c=mix(c,pole(o,nx,x,clamp(y+(dyU<dyD?-1:1),0,nr-1)),w); a=mix(c,a,gfar); }
- float zem_=clamp(ho/.02,0.,1.); m.ao=mix(aoG*.85+.15,1.,clamp(ho/26.,0.,1.))*mix(.70,1.,clamp(ho/1.6,0.,1.)); m.n=N; bool raw=sty>.5&&sty<1.5;
+ float zem_=clamp(ho/.02,0.,1.); m.ao=mix(aoG*.85+.15,1.,clamp(ho/26.,0.,1.))*mix(.70,1.,clamp(ho/1.6,0.,1.)); m.n=N; bool raw=sty>.5&&sty<1.5; if(sty>7.5){ float mo=vn(f*vec2(2.9,3.1)+vI)*.55+vn(f*vec2(6.3,5.7)+9.)*.45; a=mix(a,mix(mix(vec3(.44,.085,.028),vec3(.68,.25,.075),smoothstep(.56,.63,mo)),vec3(.27,.042,.018),smoothstep(.36,.30,mo)),1.-smoothstep(.25,.9,px)); } /* skvrnitý plášť haly ateliérů */
  // povrch zdi: omítka nebo beton ve dvou natočených měřítkách, aby se vzor neopakoval
  oknoP=vP.xz; int bi=int(p1.z+.5)+clamp(int(f.x/.1),0,int(W/.1)); int it=px<1.6?bn(bi):0; float sever=smoothstep(.1,.8,-N.z);
  { float l=raw?12.:sty>1.5&&sty<2.5?18.:sty>2.5&&sty<3.5?20.:13.,q=raw?2.71:sty>1.5&&sty<2.5?1.9:sty>2.5&&sty<3.5?2.:1.7; vec3 b=pB(f,l,q,gx,gy); vec2 nn=pN(f,l,q,gx,gy); bool dve=raw||sty<.5||sty>3.5; mat2 R2=mat2(.8,.6,-.6,.8); vec2 f2=R2*f*.73+vI*.37,x2=R2*gx*.73,y2=R2*gy*.73; vec3 b2=pB(f2,l,q,x2,y2); vec2 n2=transpose(R2)*pN(f2,l,q,x2,y2); if(dve){ b=mix(b,b2,.5); nn=mix(nn,n2,.5)*1.3; } a*=mix(1.,dot(b,vec3(.3,.5,.2)),(raw?.75:.50)*kn); m.n=normalize(N+(T*nn.x-vec3(0,1,0)*nn.y)*(raw?.55:.34)*kn);
@@ -74,6 +74,8 @@ void main(){ vec3 V=uCam-vP; float dist=length(V); V/=dist; vec3 N=vN; Mat m; m.
  vec3 em=vec3(0); float seed=0.;
  if(it>0&&it<255){ int q=int(p1.x+.5)+it-1; vec4 i0=ti(q,0),i1=ti(q,1),i2=ti(q,2); float typ=i1.x,dep=i1.y,sh_=i1.w; float kf2=ceil((f.y-yp-sh_)/P),h2=yp+sh_+kf2*P-f.y; int k2=int(kf2); bool je=k2>=0&&k2<31&&((k2<16?int(i2.x+.5)>>k2:int(i2.y+.5)>>(k2-16))&1)==1; vec2 wh=vec2(i0.y-i0.x,i0.w),p=vec2(f.x-i0.x,i0.z+i0.w-h2);
   if(!je&&k2==nk&&typ<.5&&nk>3){ float vz=yp+(kf2-1.)*P; float vys=(vG+.0); float dolu=f.y-vz; float hz=vP.y-vG; float vyska_=hz+dolu; if(vyska_>1.25){ p=vec2(f.x-i0.x-.25,dolu-.55); wh=vec2(max(.5,wh.x-.5),.42); je=true; typ=4.; dep=.12; } }
+  if(je&&typ>5.5){ // barevná výplň mezi okny: hladká deska s tenkou spárou kolem
+   vec2 lo=max(p-fw*.5,vec2(0)),hi=min(p+fw*.5,wh),cv=clamp((hi-lo)/max(fw,vec2(.003)),0.,1.); float e=min(min(p.x,wh.x-p.x),min(p.y,wh.y-p.y)); vec3 pc=pal(int(i2.w+.5))*(.93+.14*hs(vec3(vI,float(k2)+.5,float(it))))*mix(1.,.5,(1.-smoothstep(.012,.012+fw.x+fw.y,e))*(1.-smoothstep(.08,.35,px))); a=mix(a,pc,cv.x*cv.y); m.r=.6; je=false; }
   if(je){ // pokrytí pixelu obdélníkem okna
    vec2 lo=max(p-fw*.5,vec2(0)),hi=min(p+fw*.5,wh); vec2 cv=clamp((hi-lo)/max(fw,vec2(.003)),0.,1.); float cov=cv.x*cv.y; seed=hs(vec3(vI,float(k2)+.5,float(it))); bool lo_=typ>.5&&typ<1.5;
    float lt=step(typ>2.5&&typ<3.5?fract(seed*7.1)*.8:seed,uLit)*uNight; if(typ>2.5&&typ<3.5)lt=step(fract(floor(uTime*.01)*.37+vI*.1),.5)*uNight; vec3 lc=lampc(fract(seed*91.3));

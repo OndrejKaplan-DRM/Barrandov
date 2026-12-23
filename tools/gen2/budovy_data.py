@@ -24,6 +24,10 @@ class Tab:
             self.pal.append(c)
         return self.klic[k]
 
+    def stred(self, pole):
+        """Průměrná barva pole panelu."""
+        return np.array(self.pal)[pole].mean((0, 1))
+
     def panel(self, W, V, P, yp, nk, styl, okna, pole=None, zakl=(.6, .6, .6), spary=()):
         """okna: [x0, x1, dole, výška, druh, hloubka, příčky, posun, maska, rám, výplň]; pole: indexy palety (řádky × pásky 0,3 m)."""
         n = int(np.ceil(W / .1)) + 1
@@ -34,7 +38,7 @@ class Tab:
         sklo = 0.
         for q, o in enumerate(okna[:250]):
             b[max(0, int(np.floor(o[0] / .1 + 1e-6))):min(n, int(np.ceil(o[1] / .1 - 1e-6)))] = q + 1
-            sklo += (o[1] - o[0]) * o[3] * bin(int(o[8])).count("1") * (.85 if o[4] != 1 else .35)
+            sklo += (o[1] - o[0]) * o[3] * bin(int(o[8])).count("1") * (0 if o[4] == 6 else .85 if o[4] != 1 else .35)
         i0 = len(self.I)
         for o in okna[:250]:
             m = int(o[8])
@@ -45,7 +49,11 @@ class Tab:
             pr = np.asarray(zakl, float)
         else:
             nx, nr = pole.shape[1], pole.shape[0]
-            pr = np.array(self.pal)[pole].mean((0, 1))
+            pr = self.stred(pole)
+        for o in okna[:250]:                             # barevné vložky mezi okny jsou vidět i z dálky, kde se okna nekreslí
+            if o[4] == 6:
+                a = min(.5, (o[1] - o[0]) * o[3] * bin(int(o[8])).count("1") / max(W * V, .1))
+                pr = pr * (1 - a) + np.array(self.pal[int(o[10])]) * a
         self.P.append([P, yp, W, V, i0, len(okna[:250]), self.nb, nk, self.nc, nx, nr, styl, *pr, min(.8, sklo / max(W * V, .1))])
         self.B.append(b)
         self.nb += n

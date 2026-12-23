@@ -21,8 +21,9 @@ Kvality `usporna`, `stredni`, `vysoka`, `ultra`; rozlišení se samo snižuje, k
 1. Stažení a první zpracování: `gen/dl_*.py`, `gen/dtm.py`, `gen/bud3d.py`, `gen/tram.py`, `gen/gtfs.py`, `gen/net.py`, `gen/foto.py`.
 2. Fasády sídliště: `gen2/fasady1–3.py` (odečet pater, oken a lodžií ze sítě 2023), `fasady4.py` (druhé čtení stěn, kde první okna nenašlo),
    `pasy.py` (průčelí předsazená před ustoupené patro, domy 890000+), `fasady5.py` (třetí čtení: jediné viditelné patro, zakryté stěny, výběr lepšího čtení
-   podle `fasady_shoda.py`), `fasady_rucne.py` (tabulka průčelí odečtených okem), `foto_barvy*.py`, `barvy.py` (barvy ze sítě, odstín ověřený uličním snímkem).
-   Pořadí: fasady1 → 3 → 4 → pasy → fasady5 → barvy (~10 min); potom svět od `OD=budovy`.
+   podle `fasady_shoda.py`), `fasady_rucne.py` (tabulka průčelí odečtených okem), `foto_barvy*.py`, `barvy.py` (barvy ze sítě, odstín ověřený uličním snímkem),
+   `vlozky.py` (barevné výplně mezi okny, falešná okna na sytých stěnách).
+   Pořadí: fasady1 → 3 → 4 → pasy → fasady5 → barvy → vlozky (~10 min); potom svět od `OD=budovy`.
 3. Pohled shora: `gen2/plochy.py` → `plochy0.pkl`; značení: `znaceni*.py`, `retezy.py` (řetězy), `overeni.py` (vzor proti jasu na snímku).
 4. **Celý svět jedním příkazem:** `gen2/sestav_svet.sh` (~40 min): `teren_dnes` → `domy_dnes` (+ `hmoty`) → `nastavby` → `dvory` → `ostrovy` → `bile_kraje` → `uzly/resic` (povrch na zemi `plochy.pkl`, řešení uzlů; místa překreslená podle snímku `rucne_plochy`, `dopravni_hriste`, `areal`, `namesti`) →
    `znaceni2` (+ `rucne_znaceni`) → `zbytky` (nátěr, který žádný řetěz nevysvětlil) → `stani` → `vyska` →

@@ -52,6 +52,7 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 ### Opraveno
 - Popisek tlačítka Celá obrazovka ukazoval klávesu baterky; nápověda, nabídka a obsluha kláves mají jeden seznam. Uložené nastavení mimo rozsah se srovná.
 - Tramvaje podle jízdního řádu stály v sobě (839 dvojic za den, teď žádná); auta a chodci na přejezdech nevěděli o linkách 12 a 15.
+- Barevné výplně mezi okny paneláků (131 na 55 domech) a skvrnitý oranžový plášť haly ateliérů; pruhy na štítech mají skutečnou barvu místo vínové, 158 vymyšlených oken na barevných stěnách zmizelo.
 - Okna, která na stěně končila šikmým řezem (1 527 klínů stěn sloučených se sousedním), a větve stromů trčící ze zdí (446 stromů stálo uvnitř domů).
 - Díry ve stěnách: mezi sekcemi paneláků chyběly štíty a 2 077 stupňů střech mířilo opačně, takže bylo z výšky vidět skrz dům.
 - Terén u zdí domů bez příkopů, okna v ustoupených patrech a žádné okno přes okno, zem pod vysokými mosty není dlažba, kolejnice v dlažbě nemizí.

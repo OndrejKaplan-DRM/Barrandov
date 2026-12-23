@@ -58,6 +58,7 @@ if [ "$OD" != budovy ]; then
   k python3 tin.py vse
   k python3 exp_povrch.py tin
 fi
+k python3 vlozky.py               # barevné výplně mezi okny a falešná okna na sytých stěnách
 k python3 budovy.py               # okna vynechává podle dveří a vrat z předchozího běhu, proto dvakrát
 k python3 vchody2.py
 k python3 budovy.py

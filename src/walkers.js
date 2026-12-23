@@ -57,7 +57,7 @@ export class Walkers {
   srazeny(w, dt) {
     const q = w.sr, let_ = .55, s = q.v * Math.max(0, 1 - q.t / 1.1), sm = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }; q.t += dt;
     if (s > 0) { const [x, z] = this.B.kolize.vytlac(w.x + (q.x + q.bx * q.bok) * s * dt, w.z + (q.z + q.bz * q.bok) * s * dt, .3, w.y); w.x = x; w.z = z; }
-    const g = this.B.world.hAt(w.x, w.z, w.y + .8), h = q.t - let_ - q.lezi; w.y = g + Math.sin(Math.min(1, q.t / let_) * Math.PI) * Math.min(.5, q.v * .05); w.nk = (h < 0 ? sm(q.t / let_) : 1 - sm(h / 1.5)) * (q.zad ? -1 : 1); w.cl = KLIP.chuze; w.v = 0;
+    const W = this.B.world, d = q.zad ? -1.2 : 1.2, g0 = W.hAt(w.x, w.z, w.y + .8), g1 = W.hAt(w.x + Math.cos(w.a) * d, w.z - Math.sin(w.a) * d, w.y + .8), g = g0 + Math.max(-.3, Math.min(.3, g1 - g0)) * .5 * Math.abs(w.nk || 0), h = q.t - let_ - q.lezi; w.y = g + Math.sin(Math.min(1, q.t / let_) * Math.PI) * Math.min(.5, q.v * .05); w.nk = (h < 0 ? sm(q.t / let_) : 1 - sm(h / 1.5)) * (q.zad ? -1 : 1); w.cl = KLIP.chuze; w.v = 0;
     if (h > 1.5) { const n = this.nearNode(w.x, w.z), a = this.N[n]; w.sr = null; w.nk = 0; Object.assign(w, { st: 'free', gx: a[0], gz: a[1], jn: n, path: [], arr: 0, py: undefined }); for (const p of this.plat) p.p = p.p.filter(o => o !== w); }
   }
   wait(p, q) { const w = this.mk({ st: 'wait', qa: q, c: pick([KLIP.klid, KLIP.klid, KLIP.rozhlizi, KLIP.telefon, KLIP.telefon]), x: q.x, y: q.y, z: q.z, a: q.a }); p.p.push(w); return w; }

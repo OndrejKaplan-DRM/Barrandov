@@ -201,6 +201,10 @@ def domy():
         D = B.setdefault(ij, Dil())
         jad = v_jadru(*ij)
         O = [o for o in okna_steny(p, IT) if g.contains(shapely.box(o[0] + .02, o[2] + .02, o[1] - .02, o[3] - .02))]
+        for x0, x1, v0, v1, dr, _, q, _ in O:            # barevná výplň mezi okny: deska centimetr před zdí
+            if dr == 6:
+                D.ctyr("stena", [bod(x0, v1, .012), bod(x1, v1, .012), bod(x1, v0, .012), bod(x0, v0, .012)], n3, [*pal[int(IT[int(p[4]) + q][11])], .6], ((x0, v1), (x1, v1), (x1, v0), (x0, v0)))
+        O = [o for o in O if o[4] != 6]
         n_ok += len(O)
         zed = g
         if jad and O:

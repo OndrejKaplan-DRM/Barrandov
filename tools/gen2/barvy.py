@@ -303,7 +303,7 @@ def dum(S, foto=None, modry=False, hladit=False):
     if not modry:
         P = nedolozene(P, I, {i for i, r in S.items() if r["slunce"] > .6})
     P = cervene(P, I, {i for i, r in S.items() if r["slunce"] > .6})
-    return I, np.exp(skutecne(P, I, foto or {}))
+    return I, np.exp(syte(S, I, skutecne(P, I, foto or {})))
 
 
 def nedolozene(P, I, slunne):
@@ -337,6 +337,25 @@ def cervene(P, I, slunne):
         k = min(vzor, key=lambda v: abs(P[v].mean() - P[j].mean()) + abs(P[v, 0] - P[v, 1] - P[j, 0] + P[j, 1]))
         if j not in vzor and (d[j] < .2 or b[j] > .2) and abs(P[k].mean() - P[j].mean()) < 1.1 and abs(P[k, 0] - P[k, 1] - P[j, 0] + P[j, 1]) < .7:
             P[j] = P[k]
+    return P
+
+
+def syte(S, I, P):
+    """Sytá barva z palety proti polím, ze kterých vznikla: slučování podobných odstínů z různě osvětlených stěn udělalo z oranžových pruhů vínové.
+    Rozhoduje medián na osluněných stěnách; bledé omítky řeší uliční snímky (skutecne)."""
+    P = P.copy()
+    for k in range(len(P)):
+        A = [np.log(np.maximum(r["pole"][:len(I[i])][m], .015)) for i, r in S.items() if i in I and r["slunce"] > .6
+             for m in ((I[i][:len(r["pole"])] == k) & (np.nan_to_num(r["vaha"])[:len(I[i])] > .3) & np.isfinite(r["pole"][:len(I[i]), :, 0]),) if m.any()]
+        A = np.concatenate(A) if A else np.zeros((0, 3))
+        if len(A) < 10 or np.median(A[:, 0] - A[:, 2]) < .6:
+            continue
+        A = A[A[:, 0] - A[:, 2] >= np.median(A[:, 0] - A[:, 2])]       # kraje pruhu se míchají s bílou zdí: platí sytější polovina
+        m = np.median(A, 0)
+        c, p = m - m.mean(), P[k] - P[k].mean()
+        # jen červená a oranžová: žlutohnědý odečet bývá strom, a barva, kterou paleta vede jako bledou, zůstane bledá
+        if c[0] > .85 and m[1] - m[0] < -.7 and P[k, 0] - P[k, 1] > .4 and np.abs(A - m).mean() < .45 and np.abs(c - p).max() > .30:
+            P[k] = globalne(m)
     return P
 
 

@@ -84,9 +84,20 @@ def kliny_jsou_jedna_stena():
     assert slouc([c, d]) == 0
 
 
+def vlozky_deli_okno():
+    """vlozky: oranžová je sytá, sklo, strom a bílá zeď ne; z okna s výplní uprostřed zbydou dvě skla a výplň s barvou."""
+    from vlozky import odecti, syta, uprav
+    assert syta(np.array([[.55, .17, .06], [.42, .10, .04]])).all()
+    assert not syta(np.array([[.7, .7, .75], [.10, .12, .16], [.09, .16, .05], [.33, .32, .20]])).any()
+    assert odecti((7.1, 9.2), [(7.4, 8.7)]) == [(7.1, 7.4), (8.7, 9.2)]
+    f = dict(okna=[dict(x0=0., x1=1.), dict(x0=2., x1=5.), dict(x0=6., x1=7.)])
+    g = uprav(f, dict(pryc={2}, skla={1: [(2., 3.), (4., 5.)]}, vlozky=[(1, 3., 4., (.5, .15, .05))]))["okna"]
+    assert [(q["x0"], q["x1"], "vlozka" in q) for q in g] == [(0., 1., False), (2., 3., False), (4., 5., False), (3., 4., True)]
+
+
 def main():
     zle = 0
-    for f in (hmoty_na_milimetr, osa_u_domu, stin_neni_oranzovy, omitka_neni_okno, tri_steny_v_rovine, dlouha_stena_zustane_cela, kliny_jsou_jedna_stena):
+    for f in (hmoty_na_milimetr, osa_u_domu, stin_neni_oranzovy, omitka_neni_okno, tri_steny_v_rovine, dlouha_stena_zustane_cela, kliny_jsou_jedna_stena, vlozky_deli_okno):
         try:
             f()
             print("✓", f.__name__)
