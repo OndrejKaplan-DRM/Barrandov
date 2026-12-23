@@ -23,7 +23,7 @@ def klic(k, t):
 
 def strme(t):
     """Kusy strmé střechy: [(obrys, trojúhelníky)] ze souřadnic scény (n × 3 × 3)."""
-    from budovy import kusy_strech
+    from strechy import kusy_strech
     n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
     s = np.abs(n[:, 1]) / np.maximum(np.linalg.norm(n, axis=1), 1e-9)
     t = t[(s > .12) & (s <= .985)]

@@ -15,6 +15,7 @@ BETON, OCEL, REZ = (208, 204, 195), (186, 190, 194), (116, 74, 54)
 CTVERICE = ((-90, -157, 63), (-294, -474, 61), (105, 133, 15), (-230, 259, 17), (-601, 439, 36), (456.5, -358, 14), (232, -413, 18))
 # stožáry: střed, výška, příhradový
 STOZARY = ((-1500, 850, 38., False), (-1307, 855.5, 41.5, False), (72.3, 427, 36., True), (1014.2, -677.5, 25., False))
+SOLARY = ((165613, 21.2, 3.15),)                          # dům, směr řad (stupně od osy x k z), rozteč řad
 PRUH = {"tobogan": [926207518, 926207519, 926207520], "bily": [926207521, 926207522]}
 # výška osy roury nad terénem po délce dráhy
 VYSKA = {"tobogan": ([0, 30, 43, 49, 59, 68, 76, 88, 95], [11., 8.6, 6.7, 5.2, 4.2, 3.5, 3.2, 2.3, 1.9]),
@@ -172,6 +173,33 @@ class Dominanty:
                 p = np.array([x, z]) + e * (i - 1) * a * .29
                 self.roura(p[0], p[1], g + v - .2, g + v + .45, .28, OCEL, "kov", 10, .2)
 
+    def solary(self):
+        """Řady solárních panelů na střechách obchodního domu: rozteč a směr řad ze snímku 5 cm, sklon 14 stupňů k jihu."""
+        from spolecne import vystup
+        G, n = self.G, 0
+        for dum, uhel, roztec in SOLARY:
+            e, f = (np.array([np.cos(np.radians(uhel + d)), np.sin(np.radians(uhel + d))]) for d in (0, 90))
+            for p, y, b, _ in vystup("budovy.pkl")["strechy"]:
+                c = p.centroid
+                if b != dum or p.area < 150 or y < float(self.S.zem(c.x, c.y)) + 3:
+                    continue
+                vn, r = p.buffer(-1.5, join_style="mitre"), np.random.RandomState(int(p.area))
+                k = shapely.get_coordinates(vn) @ f
+                for v in np.arange(k.min() + .9, k.max() - 1.2, roztec):
+                    for q in shapely.get_parts(shapely.intersection(vn, shapely.LineString([f * v - e * 500, f * v + e * 500]))):
+                        t = np.sort(shapely.get_coordinates(q) @ e)
+                        if len(t) < 2 or t[1] - t[0] < 4:
+                            continue
+                        do = t[1] - r.choice([0., 0., 3.2, 6.4]) if t[1] - t[0] > 14 else t[1]      # u výlezu a vzduchotechniky je řada kratší
+                        for u in np.arange(t[0] + .3, do - 1.1, 1.06):
+                            A, B = e * u + f * (v + 1.6), e * (u + 1.02) + f * (v + 1.6)
+                            C, D = e * (u + 1.02) + f * v, e * u + f * v
+                            bod = lambda w, h: (w[0], y - .42 + h, w[1])
+                            G.b((30, 36, 52), "kov").ctyr(bod(A, .22), bod(B, .22), bod(C, .62), bod(D, .62))
+                            G.b((126, 128, 130), "kov").ctyr(bod(C, 0), bod(D, 0), bod(D, .62), bod(C, .62))
+                            n += 1
+        return n
+
     def vse(self):
         from hmoty import povrch
         H, T = povrch()
@@ -181,4 +209,5 @@ class Dominanty:
         self.zvonicka()
         self.ostatni()
         self.tobogany()
+        print("solárních panelů", self.solary())
         print("komíny kotelen, výšky", v, "stožárů", len(STOZARY), "tobogánů", len(PRUH))

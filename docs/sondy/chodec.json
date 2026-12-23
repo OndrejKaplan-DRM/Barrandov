@@ -1,9 +1,14 @@
 {
  "miry": {
   "cest bez povrchu na zemi": {
-   "hodnota": 1.211,
+   "hodnota": 1.213,
    "jednotka": "%",
    "pravidlo": "cíl do 3 %"
+  },
+  "strmých pěšin nad 22 %": {
+   "hodnota": 247.0,
+   "jednotka": "",
+   "pravidlo": "jen ve skalách a rezervacích"
   },
   "schodišť v mapě": {
    "hodnota": 117.0,
@@ -16,14 +21,14 @@
    "pravidlo": "Praha: do 400 m k autobusu, 600 m k tramvaji"
   },
   "vchodů do 600 m od zastávky": {
-   "hodnota": 57.38,
+   "hodnota": 57.396,
    "jednotka": "%",
    "pravidlo": ""
   },
   "přechodů v mapě × v modelu": {
    "hodnota": 279.0,
    "jednotka": "",
-   "pravidlo": "v modelu 254"
+   "pravidlo": "v modelu 256"
   },
   "bran a branek v technické mapě": {
    "hodnota": 684.0,
@@ -36,7 +41,7 @@
    "pravidlo": ""
   },
   "zaměřený strom má v modelu protějšek do 2,5 m": {
-   "hodnota": 75.913,
+   "hodnota": 75.86,
    "jednotka": "%",
    "pravidlo": ""
   },
@@ -63,12 +68,12 @@
   "trasa naučná stezka Údolím Dalejského poto": {
    "hodnota": 3.635,
    "jednotka": "km",
-   "pravidlo": "mimo síť 5 m, bez povrchu 25 m"
+   "pravidlo": "mimo síť 5 m, bez povrchu 80 m"
   },
   "trasa [Z] Řeporyje - Hlubočepy": {
    "hodnota": 3.935,
    "jednotka": "km",
-   "pravidlo": "mimo síť 55 m, bez povrchu 5 m"
+   "pravidlo": "mimo síť 55 m, bez povrchu 60 m"
   },
   "trasa [Ž] Jinonice - Geologická": {
    "hodnota": 4.255,
@@ -117,7 +122,7 @@
    2
   ],
   "svah nad 22 % bez schodů": [
-   286,
+   52,
    0
   ],
   "ulice nad 22 %": [
@@ -133,15 +138,15 @@
    0
   ],
   "překážka na ose cesty: lampa": [
-   4,
+   5,
    0
   ],
   "vchod bez cesty": [
-   22,
-   14
+   15,
+   13
   ],
   "vchod míří do zdi": [
-   9,
+   11,
    2
   ],
   "vchod daleko od sítě cest": [
@@ -153,7 +158,7 @@
    120
   ],
   "přechod z mapy bez zebry": [
-   20,
+   18,
    3
   ],
   "zebra nekončí na chodníku": [
@@ -165,11 +170,15 @@
    0
   ],
   "zaměřený strom v modelu chybí": [
-   139,
-   40
+   141,
+   39
   ],
   "trasa mimo síť cest": [
    9,
+   0
+  ],
+  "trasa není na zemi vidět": [
+   2,
    0
   ]
  }

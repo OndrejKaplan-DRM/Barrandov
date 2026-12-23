@@ -304,7 +304,7 @@ def fasady():
             pl = w["sir"] * (w["y1"] - w["g"])
             cele += pl
             q = R.get((b, w["w"]))
-            if (fasady4.podil(q) if q else 0.) < .08 and not (q and q.get("rucni")) and fasady4.struktura(S_[w["w"]]) > .2:
+            if w["w"] < len(S_) and (fasady4.podil(q) if q else 0.) < .08 and not (q and q.get("rucni")) and fasady4.struktura(S_[w["w"]]) > .2:
                 zle += pl
                 c = np.array(w["ex"]) * (w["u0"] + w["sir"] / 2) + np.array(w["n"]) * w["d"]
                 Z.nalez("fasáda bez oken, která na snímku okna má", *c, pl, "%.0f m2, dům %d" % (pl, b), w["n"])

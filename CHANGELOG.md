@@ -51,6 +51,9 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - V lese stojí zblízka skutečné stromy s listím a stínem (dřív rozmazané snímky), pod nimi je listí místo trávníku (63 ha).
 - Obrubníky u zdí a zahrad se nevlní; dvě ulice mezi vilami už nejsou příkopy; břeh potoka není asfaltový.
 - Dráty a táhla přístřešků jsou v dálce hladké čáry, ne řady teček.
+- Domy postavené po roce 2012 mají skutečná průčelí ze snímku (dřív vymyšlená): Kaskády s balkony v pěti barvách, dva domy s vlnitými balkony, bloky z grafitových cihel.
+- Hlavní budova filmových ateliérů s řadami oken, cihlovými halami a dvěma portiky; solární panely na obchodním domě.
+- Ploché střechy bez schodů, červené krytiny a jehlany věží ve své barvě, zelené dvory na garážích, zaoblené zdi bez škvír.
 - Dalších 37 průčelí přesně podle snímku: Kaskády, škola se žlutými rámy oken, barevné věže, klín věže u náměstí s lodžiemi přes dvě patra, rastr světlých pásů v dlažbě náměstí.
 
 ## [2.0.0] – 2026-12-22

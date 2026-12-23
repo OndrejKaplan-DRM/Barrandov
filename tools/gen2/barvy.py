@@ -134,6 +134,11 @@ def stena(r):
     return out
 
 
+def _modre(l):
+    """Modrý nádech v log RGB."""
+    return (l[..., 0] - l[..., 1] < -.10) & (l[..., 2] - l[..., 1] > .08)
+
+
 def globalne(l):
     """Průměrný převod barev leteckého modelu na skutečné: sytější a teplejší (změřeno na 547 stěnách s uličními snímky), jas beze změny.
     Do 23. 12. se světlé omítky tmavily na 0,4–0,45; na snímcích ze stejných domů mají 0,6–0,65, takže bílé domy byly šedé."""
@@ -144,7 +149,10 @@ def globalne(l):
     return np.minimum(1.05 * j - .06, np.log(.72)) + c
 
 
-def dum(S, foto=None):
+MODRE = (165435,)                                        # světle modré domy ověřené pohledem
+
+
+def dum(S, foto=None, modry=False):
     O, hl = {}, {}
     for i, r in S.items():
         o = stena(r)
@@ -158,6 +166,23 @@ def dum(S, foto=None):
         hl[i] = (x[k].mean(0), r["slunce"], r["vaha"].sum(), k.mean())
     if not O:
         return None
+    # modrá, kterou nepotvrdí žádná skutečně osluněná stěna, je světlo oblohy ve stínu (i ve vrženém stínu na jižní straně), ne nátěr;
+    # stín barvu jen ztmaví a zamodří, proto je u domu s bílými stěnami tmavší modrá stěna bílá stěna ve stínu
+    bile = [h for h in hl.values() if not _modre(h[0])]
+    zaklad = max(bile, key=lambda h: h[2] * (.4 + h[1]), default=None)
+    if modry or sum(h[2] for h in bile) < .3 * sum(h[2] for h in hl.values()):
+        zaklad = None
+    svetle = {i for i, h in hl.items() if h[1] > .6 and h[0].mean() > np.log(.3) and not (zaklad is not None and _modre(h[0]) and h[0].mean() < zaklad[0].mean() - .25)}
+    jista = [_modre(O[i]).mean() for i in svetle]
+    for i in O if zaklad is not None or not svetle and not modry else ():
+        m, su, v, q = hl[i]
+        if i in svetle or not _modre(m):
+            continue
+        cil = zaklad[0] if zaklad is not None else np.array([.01, 0., -.01]) + m.mean()
+        d = cil - m
+        d = d if su > .6 else d - d.mean()               # vržený stín srovnat i jasem
+        O[i] = O[i] + d
+        hl[i] = (m + d, min(su, .5), v, q)
     t = np.array([-.50, -.05, .55])
     # stinná stěna, která se od některé osluněné liší jen tmavostí a nádechem oblohy, má tutéž omítku (bílý dům není na severu modrošedý)
     slu, hotove = [h[0] for h in hl.values() if h[1] > .6 and h[2] > 800], set()
@@ -240,6 +265,8 @@ def dum(S, foto=None):
         if len(H) < 6 and (g[1] / celk > .05 and blizko > 1.05 or g[1] / celk > .015 and blizko > 2.2) or not H:
             H.append(g)
     P = np.array([g[0] for g in H])
+    if max(jista, default=0) < .05 and not modry:
+        P[_modre(P)] = P[0] if not _modre(P[0]) else P[0].mean() + np.array([.01, 0., -.01])
     I = {i: rozdil(o[:, :, None], P[None, None]).argmin(-1).astype(np.uint8) for i, o in O.items()}
     return I, np.exp(skutecne(P, I, foto or {}))
 
@@ -352,7 +379,7 @@ def predepsane(V, D):
 
 
 def jeden(a):
-    V = dum(a[1], a[2])
+    V = dum(a[1], a[2], a[0] in MODRE)
     return a[0], predepsane(V, a[1]) if any(r.get("barvy") is not None for r in a[1].values()) else V
 
 

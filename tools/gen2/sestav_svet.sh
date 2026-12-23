@@ -59,6 +59,7 @@ k python3 budovy.py
 k python3 vchody2.py
 k python3 domy_uvnitr.py          # druhy domů, byty na patře, dispozice a garáže do karty domu
 k python3 strecha_veci.py
+k python3 kominy.py              # komíny na šikmých střechách z povrchu fotogrammetrie (kreslí stavby.py)
 k python3 rastry.py
 k python3 stavby.py
 k python3 vlaky.py               # jízdy vlaků po osách kolejí, které uložily stavby.py; přejezdy

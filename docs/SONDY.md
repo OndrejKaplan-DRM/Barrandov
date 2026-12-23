@@ -8,7 +8,7 @@ Po opravě generátoru se pustí znovu a vypíše, kolik nálezů bylo předtím
 | 1 auto | `tools/sondy/auto.py`, dráhy vozidel `test/provoz.mjs` | kraje a výšky vozovky, ostrůvky, předměty ve vozovce, kola vozidel, čáry, uvázlá vozidla |
 | 2 tramvaj | `tools/sondy/tram.py` | zlomy a výšky kolejí, osová vzdálenost, zastávky tam a zpět, průjezdný průřez, povrch na kříženích, trolej |
 | 3 chodec | `tools/sondy/chodec.py` | povrch a sklon cest, schody, překážky, vchody, docházka na zastávku, přechody, ploty, stromy v čase, značené trasy |
-| 4 dron | `tools/sondy/dron.py`, `vyska3d.c` | chybějící domy, **tvar domů proti měření povrchu**, střechy, řady oken, **fasády bez oken proti snímku**, lodžie, schodiště a strojovny, komíny a stožáry z mapy, zvlněné obrysy |
+| 4 dron | `tools/sondy/dron.py`, `vyska3d.c`, `dvojice.py` | chybějící domy, **tvar domů proti měření povrchu**, střechy, řady oken, **fasády bez oken proti snímku**, lodžie, schodiště a strojovny, komíny a stožáry z mapy, zvlněné obrysy |
 | 5 architekt | `tools/sondy/architekt.py`, `docs/ARCHITEKT.md` | podlaží, počty bytů, lodžie na byt, druhy domů, garáže |
 
 Celek hlídá `python3 test/svet.py`. Čísla posledního běhu jsou v `docs/sondy/*.json`.
@@ -136,6 +136,20 @@ barevného vzoru, prohlédnout je vedle snímku a zapsat do tabulky (24 stěn za
 
 **Tenký drát** se nekreslí trubkou podle skutečné tloušťky: pod bod obrazu se rozpadne na tečky. Drží se na šířce bodu a o to je průhlednější (`src/stavby.js`, druh 22).
 
+**Dvojice pohledů** (`tools/sondy/dvojice.py`): šikmý pohled na náhodný dům v aplikaci vedle téhož pohledu do fotogrammetrie. Osm domů za dvě minuty ukázalo vady, které
+tisíce změřených čísel neviděly: škvíry v zaoblených zdech, střechy rozsekané na schody, šedé jehlany, černé Kaskády. Pustit po každé větší změně domů a jen vyjmenovat rozdíly.
+
+**Průčelí se čte vcelku** (`pruceli.py zapisy()`): model města dělí dům na desítky stěn, oko ne. Popis se píše v metrech od středu průčelí a ve výškách scény podle kolmého pohledu
+s mřížkou (`dvojice.py … pruceli`), rozdělení na stěny, posun pater a vodorovné řezy se dopočítají. Osm průčelí Kaskád = 109 stěn.
+
+**Střecha se spádem je jedna střecha** (`strechy.py`): skoro vodorovné trojúhelníky spojené hranou patří k sobě; při převýšení do 0,8 m se srovnají, jinak má každý svou rovinu
+a společnou atiku. Dno hmoty pod terénem se nekreslí. Barva je z fotogrammetrie přesně shora, protože letecký snímek vysoké střechy leží o metry vedle.
+
+**Modrá stěna je většinou stín** (`barvy.py`): stín barvu ztmaví a zamodří. Stěna, která je modrá a tmavší než bílé stěny téhož domu, je bílá stěna ve stínu, i když míří k jihu.
+Přehnaně odečtený stín dělá opak: růžový až hnědý nádech u stinných stěn. Modrou potvrdí jen skutečně osluněná stěna.
+
+**Modrá čára na zemi** (`overeni.py modre()`): ze 130 nalezených nebyla modrá ani jedna: zídky, hrany střech a bílý nátěr ve stínu (31 kusů).
+
 **Železnice** (`zeleznice.py`, `vlaky.py`, `nadrazi.py`): kolej leží na mostovce jen tam, kde v mapě vede po mostě, jinak pod mostem projíždí. Na mostovku najede plynule (do 3,6 %).
 V úrovňovém přejezdu je vozovka ve výšce kolejnic, výstražník stojí vpravo 4,6 m před osou koleje a zavře se aspoň 26 s před vlakem. Hrana nástupiště 1,67 m od osy.
 
@@ -208,3 +222,11 @@ dopravní hřiště, křižovatka u nové trati. Tam nepomůže pravidlo, plochy
 | 23. 12. 2026 | chodec | v lese stojí místo stromů rozmazané snímky, pod nimi trávník | lesní stromy se kreslily jen jako vzdálené, mapa vede nálet jako trávu | `src/veg.js`, `lesni_zem.py` |
 | 23. 12. 2026 | dron | 24 průčelí s rozházenými barvami a okny | malovaný vzor vypadá jako stín | `fasady_rucne.py` |
 | 23. 12. 2026 | tramvaj | dráty a táhla přístřešku proti obloze jako bílé tečky | trubka tenčí než bod obrazu | `src/stavby.js` druh drát |
+| 23. 12. 2026 | dron (dvojice) | skrz zaoblené zdi je vidět trávník | stěny užší než 30 cm chyběly v předpočítaných datech | `budovy.py chybejici()` |
+| 23. 12. 2026 | dron (dvojice) | ploché střechy jako schodiště s atikou na každém stupni (77 tis. m²) | trojúhelníky se skládaly po 12 cm výšky | `strechy.py` |
+| 23. 12. 2026 | dron (dvojice) | domy po roce 2012 mají vymyšlená průčelí, Kaskády černá (110 tis. m² fasád) | ráz nových domů měl přednost před čtením ze snímku | `budovy.py`, `kaskady.py`, `pruceli.py` |
+| 23. 12. 2026 | dron (dvojice) | dva domy s vlnitými balkony jako hladké zdi | 3D model města balkony nemá | `vlny.py` |
+| 23. 12. 2026 | dron (dvojice) | bílé domy světle modré, stinné strany hnědé | vržený stín brán jako nátěr, přehnaný odečet stínu | `barvy.py` |
+| 23. 12. 2026 | dron (dvojice) | červené střechy školy hnědé, jehlany věží šedé, dvory na garážích jako asfalt | náklon leteckého snímku, půlení barvy k šedé | `strechy.py`, `strechy_barvy.py` |
+| 23. 12. 2026 | architekt (dvojice) | hlavní budova ateliérů bez pravidelných oken a bez portiků, obchodní dům bez solárních panelů | stromy před průčelím, v mapě nejsou | `pruceli_dalsi.py`, `pamatky.py`, `dominanty.py` |
+| 23. 12. 2026 | auto | osamělé modré čáry na silnici a v zahradách | bílý nátěr a zídky ve stínu | `overeni.py modre()` |

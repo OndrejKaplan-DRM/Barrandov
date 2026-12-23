@@ -133,6 +133,7 @@ def povrch():
     from mat import M as MAT_
     jm = {v: k for k, v in MAT_.items()}
     P = vystup("povrchy.pkl")
+    P = [q for q in P if q[0] in jm]                     # díra v terénu (náměstí) povrchem není
     G = np.array([p for _, p in P], object)
     K = np.array([jm[k] for k, _ in P])
     t = STRtree(G)

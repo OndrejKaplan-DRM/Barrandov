@@ -1,6 +1,6 @@
 """Šikmý pohled na dům v aplikaci vedle téhož pohledu do fotogrammetrie: nejrychlejší hledač vad tvaru, střech a barev domů.
 
-python3 tools/sondy/dvojice.py výstup.jpg [šířka záběru v metrech] náhodně:SEMÍNKO:POČET | x,z,azimut …      (azimut = odkud se kouká; sklon 38°, bez stromů)
+python3 tools/sondy/dvojice.py výstup.jpg [šířka záběru v metrech] náhodně:SEMÍNKO:POČET[:1 = rodinné domy] | x,z,azimut …      (azimut = odkud se kouká; sklon 38°, bez stromů)
 python3 tools/sondy/dvojice.py výstup.jpg pruceli x z azimut šířka y0 y1 [dům]      kolmý pohled na průčelí s metrovou mřížkou a kraji stěn modelu
 
 První dvě minuty stojí víc než hodina čísel: osm náhodných domů ukázalo škvíry v zaoblené zdi, střechy rozsekané na schody a šedé jehlany.
@@ -38,9 +38,10 @@ def pohled(x, y, z, az, sklon, sirka, vyska, mer, pred=400.):
     return (r[0] if isinstance(r, tuple) else r), np.array([ex[0], -ex[1]])
 
 
-def nahodne(sem, n):
+def nahodne(sem, n, male=0):
+    """Náhodné domy podle plochy; male = 1 jen rodinné domy v celé oblasti."""
     r = np.random.RandomState(sem)
-    S = [p for d, _, p in vystup("plochy.pkl") if d == "dum" and p.area > 260 and -1500 < p.centroid.x < 1150 and -480 < p.centroid.y < 1000]
+    S = [p for d, _, p in vystup("plochy.pkl") if d == "dum" and (60 < p.area < 240 and abs(p.centroid.x) < 1900 if male else p.area > 260 and -1500 < p.centroid.x < 1150 and -480 < p.centroid.y < 1000)]
     w = np.array([p.area for p in S])
     return [(round(S[i].centroid.x), round(S[i].centroid.y), int(r.choice([20, 70, 120, 160, 200, 250, 300, 340]))) for i in r.choice(len(S), n, replace=False, p=w / w.sum())]
 

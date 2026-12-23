@@ -126,3 +126,35 @@ def bez_aut(out, prechody):
         if not any(kryto[h] < .7 and shapely.intersection(G[h], l).area > .5 * min(G[h].area, .4) for h in t.query(l, predicate="intersects") if h != k):
             pryc.add(k)
     return [o for k, o in enumerate(out) if k not in pryc], len(pryc)
+
+
+def modre(Z, vozovka):
+    """Modrá čára bývá zídka, hrana střechy nebo bílý nátěr ve stínu (ze 24 prohlédnutých nebyla modrá ani jedna).
+    Zůstanou jen celé řady stání; čárka v ose jiných bílých čárek je bílá."""
+    M = [i for i, q in enumerate(Z) if q[0] == "modra"]
+    if not M:
+        return Z
+    P = np.array([Z[i][1] for i in M], object)
+    B = np.array([q[1] for q in Z if q[0] == "bila"], object)
+    tm, tb = shapely.STRtree(P), shapely.STRtree(B)
+    shapely.prepare(vozovka)
+
+    def osa(p):
+        b = np.asarray(p.minimum_rotated_rectangle.exterior.coords)[:3]
+        e = max(b[1] - b[0], b[2] - b[1], key=lambda v: np.hypot(*v))
+        d = np.hypot(*e)
+        return np.asarray(p.centroid.coords[0]), e / max(d, 1e-6), d
+    pryc, bila = set(), set()
+    for i, p in zip(M, P):
+        c, e, d = osa(p)
+        rada = sum(abs(e @ osa(P[j])[1]) > .98 for j in tm.query(p, predicate="dwithin", distance=8.)) - 1
+        if rada >= 3:
+            continue
+        v = 0
+        if 1.2 < d < 6.5 and vozovka.contains(shapely.Point(c)):
+            for j in tb.query(p, predicate="dwithin", distance=14.):
+                c2, e2, d2 = osa(B[j])
+                v += abs(e @ e2) > .99 and abs((c2 - c) @ [-e[1], e[0]]) < .35 and .5 < d2 / d < 2.
+        (bila if v else pryc).add(i)
+    print("modré čáry", len(M), "z toho bílých ve stínu", len(bila), "zahozeno", len(pryc))
+    return [("bila", *q[1:]) if i in bila else q for i, q in enumerate(Z) if i not in pryc]

@@ -7,7 +7,10 @@ V jednom místě podél stěny smí být v jednom dílu jen jedno okno nebo lod�
 Barvy jsou obdélníky (x od, x do, y od, y do, barva) přes sebe, "hlavni" = barva domu.
 """
 
+import kaskady
+import pruceli_dalsi
 import vlny
+from pruceli import barva_steny
 
 
 def viladum_konec(vlevo, obchod=False, W=10.5):
@@ -238,4 +241,12 @@ for i_, a_, svetly in ((16, 3.9, (3.3, 99)), (15, 2.9, (0, 5.1))):
 RUCNI[170483, 86] = dict(P=2.965, yp=3., barvy=[(0, 99, -9, 99, CERVENA)], okna=[])
 RUCNI[170325, 0] = RUCNI[170325, 1]      # protější průčelí téhož domu je stejné
 VILADOMY, USTOUPENE = (170498, 170499, 170500, 170506), 40.9      # čtyři stejné domy: písková omítka, nad touto výškou světlé ustoupené patro
-RUCNI.update(vlny.pruceli())                             # dům s vlnitými balkony
+RUCNI.update(vlny.pruceli())                             # domy s vlnitými balkony
+RUCNI.update(kaskady.pruceli())
+RUCNI.update(pruceli_dalsi.vse())
+# díly domů v jiné barvě než zbytek: dva ze čtyř bloků nových domů jsou z grafitových cihel, tělocvičny školy světlé, jídelna žlutá
+TMAVE_CIHLY = (.085, .08, .082)
+for d_ in (barva_steny(332675, TMAVE_CIHLY, lambda x, z, y: (x + 810) * (z - 578) > 60), barva_steny(332674, TMAVE_CIHLY, lambda x, z, y: (x + 915) * (z - 571) < -60),
+           barva_steny(173022, (.62, .64, .60), lambda x, z, y: z > 604 and x > -592 and y > 49), barva_steny(173022, ZLUTA, lambda x, z, y: -604 < x < -555 and 560 < z < 603 and 44 < y < 46), pruceli_dalsi.barvy()):
+    for k_, v_ in d_.items():
+        BARVY.setdefault(k_, v_)

@@ -316,6 +316,7 @@ def main():
     import dopravni_hriste
     import namesti
     from kulisy_film import Kulisy
+    from kominy import Kominy
     from pamatky import Pamatky
     from velke import Velke
     from vlny import Vlny
@@ -327,7 +328,8 @@ def main():
     dopravni_hriste.Stavby(stavby_zaklad).vse()
     namesti.Namesti(stavby_zaklad).vse()
     Kulisy(stavby_zaklad).vse()
-    print("vlnitý dům", *Vlny(stavby_zaklad).vse())
+    print("vlnité domy", Vlny(stavby_zaklad).vse())
+    print("komínů", Kominy(stavby_zaklad).vse())
     uloz_vse(pr, [tunel_osa(T, *t) for t in Tn], osy)
 
 

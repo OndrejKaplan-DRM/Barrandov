@@ -1,28 +1,28 @@
 {
  "miry": {
   "zaparkovaných aut": {
-   "hodnota": 7029.0,
+   "hodnota": 7027.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "cikcak kraje na 10 km": {
-   "hodnota": 1.897,
+   "hodnota": 1.765,
    "jednotka": "",
    "pravidlo": "obrubník je rovný nebo v oblouku"
   },
   "ostrůvků do 60 m2 ve vozovce": {
-   "hodnota": 373.0,
+   "hodnota": 364.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "strom ve vozovce": {
-   "hodnota": 26.0,
-   "jednotka": " z 42685",
+   "hodnota": 1.0,
+   "jednotka": " z 42585",
    "pravidlo": ""
   },
   "lampy ve vozovce": {
-   "hodnota": 6.0,
-   "jednotka": " z 1308",
+   "hodnota": 4.0,
+   "jednotka": " z 1310",
    "pravidlo": ""
   },
   "skrine ve vozovce": {
@@ -46,19 +46,24 @@
    "pravidlo": ""
   },
   "jízdní dráhy s kolem mimo vozovku": {
-   "hodnota": 2.961,
+   "hodnota": 2.965,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "jízdní dráhy celým vozidlem mimo vozovku": {
-   "hodnota": 1.859,
+   "hodnota": 1.85,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "zlomů výšky na 10 km": {
-   "hodnota": 3.556,
+   "hodnota": 3.894,
    "jednotka": "",
    "pravidlo": ""
+  },
+  "kraj vozovky mimo rovinu o víc než 0,25 m": {
+   "hodnota": 0.124,
+   "jednotka": "%",
+   "pravidlo": "0"
   },
   "čáry široké 0.125 m": {
    "hodnota": 28.108,
@@ -71,7 +76,7 @@
    "pravidlo": ""
   },
   "čáry široké 0.500 m": {
-   "hodnota": 1.468,
+   "hodnota": 1.479,
    "jednotka": " km",
    "pravidlo": ""
   },
@@ -83,23 +88,23 @@
  },
  "nalezy": {
   "cikcak kraje vozovky": [
-   50,
-   6
+   47,
+   5
   ],
   "ostrůvek bez opory ve snímku": [
-   6,
+   5,
    1
   ],
   "proužek uvnitř vozovky": [
-   2,
+   1,
    0
   ],
   "strom ve vozovce": [
-   20,
-   6
+   1,
+   0
   ],
   "lampy ve vozovce": [
-   6,
+   4,
    0
   ],
   "skrine ve vozovce": [
@@ -111,7 +116,7 @@
    2
   ],
   "kola mimo vozovku (pruh)": [
-   161,
+   159,
    34
   ],
   "kola mimo vozovku (oblouk křižovatky)": [
@@ -120,11 +125,15 @@
   ],
   "zlom výšky vozovky": [
    12,
-   9
+   11
   ],
   "příčný sklon vozovky": [
-   17,
-   10
+   14,
+   11
+  ],
+  "kraj vozovky v jiné výšce": [
+   33,
+   27
   ],
   "čára šikmo k ulici": [
    81,

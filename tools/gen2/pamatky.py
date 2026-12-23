@@ -98,6 +98,20 @@ class Pamatky:
                     with self.S.zblizka():
                         self.G.trubka([p, p + d], .012, 4)
 
+    def portiky(self):
+        """Dva vjezdové portiky na průčelí hlavní budovy ateliérů: deska 16 × 5,2 m na pěti pilířích (rozměry z kolmého pohledu do fotogrammetrie)."""
+        G, a = self.G, np.radians(52)
+        ex, n, c = np.array([-np.cos(a), -np.sin(a)]), np.array([np.sin(a), -np.cos(a)]), np.array([808., 238.])
+        for u0, u1 in ((-35.5, -19.5), (18.5, 34.5)):
+            r = [c + ex * u + n * d for u, d in ((u0, -.2), (u1, -.2), (u1, 5.2), (u0, 5.2))]
+            G.b((150, 136, 116), "beton").deska(shapely.geometry.Polygon(r), 26.6, .5)
+            G.b((112, 78, 58), "beton").deska(shapely.geometry.Polygon(r).buffer(.12, join_style="mitre"), 26.72, .16)
+            for u in np.linspace(u0 + .55, u1 - .55, 5):
+                x, z = c + ex * u + n * 4.6
+                y = float(self.S.zem(x, z)) - .3
+                G.b((146, 132, 112), "kamen").kvadr((x, y, z), ex, .85, 26.12 - y, .75)
+                self.S.prekazka([c + ex * (u + p) + n * (4.6 + q) for p, q in ((-.42, -.37), (.42, -.37), (.42, .37), (-.42, .37))], -300., 900.)
+
     def vlajky(self):
         for i, (x, z) in enumerate(VLAJKY):
             g = self.stoji(x, z, .15)
@@ -217,6 +231,7 @@ class Pamatky:
             self.G.ctyr(A, B, C, C)
 
     def vse(self):
+        self.portiky()
         for f in (self.krize, self.muka, self.kaplicka, self.pomniky, self.hodiny, self.vlajky, self.plastiky):
             f()
         print("drobné památky: křížů a muk", len(KRIZE) + len(MUKA), "pomníků", len(POMNIKY), "plastik", len(PLASTIKY), "sloupů vedení 22 kV", self.vedeni(), "balvanů", self.skalky())
