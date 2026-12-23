@@ -23,7 +23,7 @@ float fbm(vec2 p){ return vn(p)*.5+vn(p*2.03+7.1)*.27+vn(p*4.1+3.3)*.15+vn(p*8.3
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2DShadow; precision highp sampler2DArray; precision highp sampler3D;
 #define PI 3.14159265359
-uniform float uTime,uExp,uNight,uFogD,uFogH,uFogY,uWet,uPud,uSnow,uSeason,uLampK,uShadowOn,uCloudSh,uHour,uFlash;
+uniform float uTime,uExp,uNight,uFogD,uFogH,uFogY,uWet,uPud,uSnow,uSeason,uLampK,uShadowOn,uCloudSh,uHour,uFlash,uVyp;
 uniform float uAmbK; uniform vec4 uBat; uniform vec3 uSun,uSunCol,uFogCol,uCam,uLampA,uLampB; uniform vec2 uWind,uCloudOff;
 uniform sampler2D tSky,tAmb,tLamp,tAO,tH,tCov; uniform vec4 uRect;    // x0,z0,šířka,hloubka hero oblasti
 uniform vec4 uTuA[6],uTuB[6],uTuC[6]; uniform float uTuN; uniform sampler2DShadow tSh; uniform mat4 uShM[3]; uniform vec4 uShD; uniform vec3 uShB,uShT;

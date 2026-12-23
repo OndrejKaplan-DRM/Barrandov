@@ -126,7 +126,12 @@ def main():
     print("rozdíl na silnicích medián %.3f, 5–95 %% %.2f až %.2f m" % (np.median(z[k == 1]), *np.percentile(z[k == 1], [5, 95])))
     zm = ((k == 1) & (np.abs(z) > .3)) | ((k == 2) & ((z < -.4) | (z > 1.25)))   # nízké kladné rozdíly na zeleni bývá tráva nebo obilí
     n, L, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(zm.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)))
-    zm &= (st[:, 4] >= 240)[L]                           # aspoň 60 m²
+    ulice = np.zeros(e.shape, np.uint8)
+    for s in vystup("plochy.pkl" if os.path.exists(OUT + "plochy.pkl") else "plochy0.pkl"):
+        if s[0] == "vozovka":
+            malba(ulice, s[2])
+    pevny = np.bincount(L.ravel(), (zm & (ulice > 0) & (z > .8)).ravel(), n) > .85 * np.maximum(np.bincount(L.ravel(), zm.ravel(), n), 1)
+    zm &= ((st[:, 4] >= 240) | (st[:, 4] >= 36) & pevny)[L]   # aspoň 60 m²; z ulice mezi stromy a auty zbývá jen úzký pruh, tam stačí 9 m²
     # vysoko nad terénem a s kolmými hranami dokola: střecha nebo předmět (stoh panelů, plachta), ne zem
     domy = np.zeros(e.shape, np.uint8)
     n, L, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx((zm & (z > 1.3)).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)))

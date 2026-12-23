@@ -176,7 +176,7 @@ def lavka_pylon():
             G.trubka([q0[i], q1[i + 1]], .05, 6)
     hr = shapely.get_coordinates(shapely.line_interpolate_point(U.geoms[0].exterior if U.geom_type != "Polygon" else U.exterior, np.linspace(0, 1, 60, endpoint=False), normalized=True))
     st = STRtree([p for _, p, _ in V])
-    G.b((214, 216, 218), "kov")
+    G.b((214, 216, 218), "drat")
     k = 0
     for h in hr:
         r = np.hypot(*(h - pata))
@@ -224,7 +224,7 @@ def stanice_kridla(T, sa, sb, sloup, trm, strecha, jmeno=""):
             G.b(trm, "kov").trubka([Q(u, e, h) for u in X], .06, 7)
         for u in X[::2]:
             G.trubka([Q(u, 1.5, 3.06), Q(u, 3.4, 3.40), Q(u, 5.8, 3.90)], .045, 6)
-            G.b((70, 74, 76), "kov").trubka([Q(u, 2.2, 3.25), vr + [0, 11., 0]], .010, 4)
+            G.b((70, 74, 76), "drat").trubka([Q(u, 2.2, 3.25), vr + [0, 11., 0]], .010, 4)
             G.b(trm, "kov")
         # lampy: vodorovná ramena s koulí
         for v in (s0 - 3, s1 + 3):

@@ -11,7 +11,7 @@
    "pravidlo": "3,0–3,6"
   },
   "zastávka Slivenec: čela tam a zpět": {
-   "hodnota": 0.0,
+   "hodnota": 9.5,
    "jednotka": " m",
    "pravidlo": "nejbližší značka v mapě 4 m, zaměřený označník 5 m"
   },
@@ -61,7 +61,7 @@
    "pravidlo": "nejbližší značka v mapě 4 m, zaměřený označník 6 m"
   },
   "kolej mimo těleso": {
-   "hodnota": 0.042,
+   "hodnota": 0.028,
    "jednotka": " %",
    "pravidlo": "0"
   },
@@ -94,6 +94,16 @@
    "hodnota": 234.0,
    "jednotka": "m",
    "pravidlo": ""
+  },
+  "železnice víc než 1,2 m od terénu mimo mosty": {
+   "hodnota": 151.0,
+   "jednotka": "m",
+   "pravidlo": ""
+  },
+  "železnice ve sklonu přes 3,6 %": {
+   "hodnota": 0.0,
+   "jednotka": "m",
+   "pravidlo": ""
   }
  },
  "nalezy": {
@@ -112,6 +122,18 @@
   "kolej mimo dnešní terén": [
    3,
    1
+  ],
+  "strom v průřezu železnice": [
+   7,
+   0
+  ],
+  "železnice mimo terén": [
+   1,
+   3
+  ],
+  "vlak staví mimo nástupiště": [
+   2,
+   0
   ]
  }
 }

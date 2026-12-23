@@ -200,6 +200,33 @@ def dorovnej(S):
     return o
 
 
+def prouzky(S):
+    """Trávník užší než 64 cm sevřený vozovkou není trávník: zbytek po posunu kraje nebo spára v mapě. Patří k vozovce (jamky stromů zůstanou)."""
+    V = np.array([p for d, _, p in S if d in SILNICE], object)
+    t, o, n = STRtree(V), [], 0
+    for d, k, p in S:
+        if d != "trava" or p.area < .3 or not len(t.query(p, predicate="dwithin", distance=.02)):
+            o.append((d, k, p))
+            continue
+        j = p.buffer(-.32, join_style="mitre")
+        u = p if j.is_empty else shapely.difference(p, j.buffer(.36, join_style="mitre"))
+        X = []
+        for g in shapely.get_parts(u):
+            if g.geom_type != "Polygon" or g.area < .3 or g.length ** 2 < 24 * g.area:      # krátké a široké kusy jsou jamky stromů
+                continue
+            q = t.query(g, predicate="dwithin", distance=.03)
+            if len(q) and shapely.intersection(g.exterior, shapely.union_all(V[q]).buffer(.03)).length > .62 * g.length:
+                X.append(g)
+        if not X:
+            o.append((d, k, p))
+            continue
+        n += len(X)
+        zb = shapely.difference(p, shapely.union_all(X), grid_size=.005)
+        o += [(d, k, x) for x in shapely.get_parts(zb) if x.geom_type == "Polygon" and x.area > .05] + [("vozovka", 701, x) for x in X]
+    print("proužků trávy ve vozovce", n)
+    return o
+
+
 def pridej(S):
     """Vloží ostrůvky a průchody do vozovky v pohledu shora; cesty bez asfaltu dostanou kód hliněné pěšiny."""
     S = dorovnej(S)

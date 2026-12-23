@@ -9,7 +9,7 @@ sys.path.insert(0, "/home/claude/barrandov/gen")
 import geo  # noqa: E402
 
 from hriste_povrch import barva  # noqa: E402
-from mat import M  # noqa: E402
+from mat import DIRA, M  # noqa: E402
 from spolecne import X0, X1, Z0, Z1, uloz, vystup  # noqa: E402
 
 POVRCH = {"asphalt": "chodnik", "paving_stones": "parketa", "concrete": "beton", "concrete:plates": "beton", "sett": "kostky", "cobblestone": "kostky", "unhewn_cobblestone": "kostky",
@@ -179,6 +179,11 @@ def main():
         out.append((M[m], p))
     tri = dlazba.pouzij(hriste([(s[0], *q) for s, q in zip(S, out)]), M)           # povrch hřišť a barva dlažby ze snímku
     out = zalivy(pred_portaly(trat_materialy([q[1:] for q in tri])))
+    diry = [s[2] for s in S if s[1] == 1999]
+    if diry:
+        diry = shapely.union_all(diry).buffer(.001)
+        shapely.prepare(diry)
+        out = [(DIRA if diry.contains(shapely.point_on_surface(p)) else m, p) for m, p in out]
     uloz("povrchy.pkl", out)
     R = shapely.union_all(P[[s[0] in ("vozovka", "parkoviste") for s in S]], grid_size=.01)
     hr = shapely.boundary(R)

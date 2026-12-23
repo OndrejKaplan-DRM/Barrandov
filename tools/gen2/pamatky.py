@@ -169,7 +169,7 @@ class Pamatky:
                     self.G.b((96, 100, 102), "kov").kvadr([x, g + 10.4, z], e, 2.3, .12, .12, True)
                     n += 1
                 P.append([(np.array([x, z]) + e * s, g + (10.7 if s else 11.5)) for s in (-1.05, 0, 1.05)])
-            self.G.b((58, 58, 60), "kov")
+            self.G.b((58, 58, 60), "drat")
             for A, B in zip(P[:-1], P[1:]):
                 for (a, ya), (b, yb) in zip(A, B):
                     l = float(np.hypot(*(b - a)))

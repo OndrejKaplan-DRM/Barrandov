@@ -126,7 +126,19 @@ def pasy(b, L, volno):
     for q in sorted(out, key=lambda q: -q["v"]):
         if q["v"] > 45 and not any(shapely.intersection(q["p"], r["p"]).area > .5 * q["p"].area for r in ven):
             ven.append(q)
-    return ven
+    return odsad(ven)
+
+
+def odsad(L):
+    """Dva pásy, které se v téže rovině překrývají, by problikávaly: menší ustoupí o 20 cm."""
+    for i, q in enumerate(L):
+        for r in L[:i]:
+            if np.dot(q["n"], r["n"]) > .999 and abs(q["D"] - r["D"]) < .12 and min(q["c"], r["c"]) - max(q["a"], r["a"]) > .5:
+                n, ex = np.array(q["n"]), np.array([-q["n"][1], q["n"][0]])
+                d0 = float(min(np.asarray(q["p"].exterior.coords) @ n))
+                q["D"] -= .2
+                q["p"] = shapely.geometry.polygon.orient(Polygon([ex * q["a"] + n * d0, ex * q["c"] + n * d0, ex * q["c"] + n * q["D"], ex * q["a"] + n * q["D"]]))
+    return L
 
 
 def teleso(q, zem):

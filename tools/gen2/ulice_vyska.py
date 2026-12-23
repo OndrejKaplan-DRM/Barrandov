@@ -7,10 +7,11 @@ Vstup i výstup vyska1.npy (mezi koleje.py a uzly/teren.py); původní pole zůs
 import json
 import sys
 
+import cv2
 import numpy as np
 import shapely
 from scipy.linalg import solveh_banded
-from scipy.ndimage import gaussian_filter, gaussian_filter1d, median_filter
+from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, median_filter
 from scipy.spatial import cKDTree
 
 from spolecne import OUT, X0, X1, Z0, Z1, vystup
@@ -52,6 +53,53 @@ def profil(h, y0, y1, volne):
             break
         lam *= 5
     return y
+
+
+def maska(*druhy):
+    """Čtverečky metrového rastru, jejichž střed leží na plochách daných druhů."""
+    M = np.zeros((int(Z1 - Z0), int(X1 - X0)), np.uint8)
+    for s in vystup("plochy.pkl"):
+        if s[0] in druhy:
+            cv2.fillPoly(M, [np.round((np.asarray(r.coords) - (X0 + .5, Z0 + .5)) * 16).astype(np.int32) for r in (s[2].exterior, *s[2].interiors)], 1, cv2.LINE_8, 4)
+    return M
+
+
+def rovina(H, m, s):
+    """Vážená rovina v okolí každého bodu jen z bodů masky: (hodnota ve středu, sklon x, sklon y)."""
+    g = lambda a: cv2.GaussianBlur(a, (0, 0), s)
+    y, x = np.mgrid[0:H.shape[0], 0:H.shape[1]].astype(np.float64)
+    w = g(m) + 1e-9
+    ex, ey, eh = g(m * x) / w, g(m * y) / w, g(m * H) / w
+    xx, yy, xy = g(m * x * x) / w - ex * ex, g(m * y * y) / w - ey * ey, g(m * x * y) / w - ex * ey
+    xh, yh = g(m * x * H) / w - ex * eh, g(m * y * H) / w - ey * eh
+    e = .4
+    D = (xx + e) * (yy + e) - xy * xy
+    a, b = ((yy + e) * xh - xy * yh) / D, ((xx + e) * yh - xy * xh) / D
+    return eh + a * (x - ex) + b * (y - ey), a, b
+
+
+def okraje(H, trat):
+    """Kraj zpevněné plochy má výšku plochy, ne zahrady za zdí nebo dvora pod ní: krajní dva metry a metr za obrubníkem pokračují v rovině vnitřku.
+
+    Metrový rastr u zdi míchá obě úrovně a obrubník se pak vlnil i o metr (ulice pod terasami zahrad, kraje parkovacích desek)."""
+    M = maska("vozovka", "parkoviste", "chodnik", "zpevnena")
+    uvnitr, venku = cv2.distanceTransform(M, cv2.DIST_L2, 5) - .5, cv2.distanceTransform(1 - M, cv2.DIST_L2, 5) - .5
+    jadro = uvnitr > 1.9
+    # jádro samo nesmí přecházet přes hranu: body daleko od místní roviny vypadnou
+    r, *_ = rovina(H, jadro.astype(np.float64), 2.5)
+    jadro &= np.abs(H - r) < .22
+    r, a, b = rovina(H, jadro.astype(np.float64), 2.)
+    d, (i, j) = distance_transform_edt(~jadro, return_indices=True)
+    jj, ii = np.mgrid[0:H.shape[0], 0:H.shape[1]]
+    sk = np.clip(np.hypot(a, b), 1e-6, None)
+    f = np.minimum(1, .12 / sk)[i, j]                    # víc než 12 % už není příčný sklon, ale svah
+    cil = r[i, j] + (a[i, j] * (ii - j) + b[i, j] * (jj - i)) * f
+    v = np.where(M > 0, np.where(d <= 3.6, 1., 0), np.where(d <= 4.2, np.clip((1.7 - venku) / .8, 0, 1), 0)) * ~jadro
+    v = np.where(maska("schody", "dum", "voda") > 0, 0, v) * np.clip((trat - 1.9) / 1.2, 0, 1)
+    roz = cil - H
+    v = np.where((np.abs(roz) < .06) | (np.abs(roz) > 3.2), 0, v)
+    print("kraje: posunuto %d m2 zpevněných ploch o víc než 0,2 m, medián %.2f m" % ((np.abs(roz * v)[M > 0] > .2).sum(), np.median(np.abs(roz * v)[(M > 0) & (np.abs(roz * v) > .2)])))
+    return H + roz * v
 
 
 def main():
@@ -124,7 +172,11 @@ def main():
     F[jj, ii], G[jj, ii] = v * roz, v
     Fs, Gs = gaussian_filter(F, 1.), gaussian_filter(G, 1.)
     dl = np.where(G > 0, Fs / np.maximum(Gs, 1e-3) * G, 0)
-    np.save(OUT + "vyska1.npy", (H + dl).astype(np.float32))
+    sit = np.zeros(H.shape, np.uint8)
+    i, j = np.floor(tr - (X0, Z0)).astype(int).T
+    m = (i >= 0) & (j >= 0) & (i < H.shape[1]) & (j < H.shape[0])
+    sit[j[m], i[m]] = 1
+    np.save(OUT + "vyska1.npy", okraje(H + dl, cv2.distanceTransform(1 - sit, cv2.DIST_L2, 5)).astype(np.float32))
     z = np.concatenate(zmena)
     print("ulic", len(E), "km %.1f" % (len(Q) / 1000), "posun osy medián %.3f, 95 %% %.2f, max %.2f m" % (np.median(z), np.percentile(z, 95), z.max()), "bodů s posunem přes 5 cm", int((np.abs(dl) > .05).sum()))
 

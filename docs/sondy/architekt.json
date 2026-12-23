@@ -16,7 +16,7 @@
    "pravidlo": "1 = vychází přesně"
   },
   "bytů s lodžií nebo balkonem": {
-   "hodnota": 76.283,
+   "hodnota": 77.669,
    "jednotka": "%",
    "pravidlo": "skutečnost odhadem 85–95 %"
   },
@@ -62,7 +62,7 @@
    0
   ],
   "málo lodžií na počet bytů": [
-   34,
+   33,
    0
   ]
  }

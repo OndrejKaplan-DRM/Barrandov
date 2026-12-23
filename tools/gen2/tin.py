@@ -17,7 +17,7 @@ from scipy.spatial import cKDTree
 from shapely import STRtree
 from shapely.geometry import Point, Polygon, box
 
-from mat import M
+from mat import DIRA, M
 from spolecne import BUNKA, OUT, X0, X1, Z0, Z1, vystup
 
 HS = {}
@@ -123,19 +123,22 @@ def buslou(i, j, lod):
     for m in np.unique(D["m"][k]):
         P[int(m)] = shapely.union_all(q[D["m"][k] == m], grid_size=SLAB)
     voz = [m for m in P if m in VOZ]
-    k = D["znt"].query(sir, predicate="intersects") if lod < 2 and voz else []
+    k = D["znt"].query(sir, predicate="intersects") if lod < 2 else []
     if len(k):
         for b in np.unique(D["znm"][k]):
             q = [g for g in D["zn"][k[D["znm"][k] == b]] if lod == 0 or 2 * g.area / g.length > .2]
             if not q:
                 continue
+            cil = [m for m in P if m in CEST] if b == M["svetla"] else voz      # světlé pásy patří do dlažby náměstí, nátěr na vozovku
+            if not cil:
+                continue
             z = pl(shapely.intersection(shapely.union_all(np.array(q, object), grid_size=SLAB), sir, grid_size=SLAB))
-            z = pl(shapely.intersection(z, shapely.union_all([P[m] for m in voz], grid_size=SLAB), grid_size=SLAB))
+            z = pl(shapely.intersection(z, shapely.union_all([P[m] for m in cil], grid_size=SLAB), grid_size=SLAB))
             if z.is_empty:
                 continue
-            for m in voz:
+            for m in cil:
                 P[m] = pl(shapely.difference(P[m], z, grid_size=SLAB))
-            P[int(b)] = z
+            P[int(b)] = pl(shapely.union_all([z, P[int(b)]], grid_size=SLAB)) if int(b) in P else z
         voz = [m for m in P if m in VOZ]
     if lod == 0 and voz:
         R = shapely.union_all([P[m] for m in voz], grid_size=SLAB)
@@ -298,7 +301,8 @@ def sit(i, j, lod):
         mt[z_[r_[0]]] = Gm[r_[1]]
     a_, b_ = W[I[:, 1]] - W[I[:, 0]], W[I[:, 2]] - W[I[:, 0]]
     ar = a_[:, 0] * b_[:, 1] - a_[:, 1] * b_[:, 0]
-    ok = np.abs(ar) > 2e-5
+    ok = (np.abs(ar) > 2e-5) & ((mt != DIRA) | (lod == 2))
+    mt[mt == DIRA] = M["svetla"]                         # z dálky je stavba jen povrch na zemi
     I, mt = I[ok], mt[ok]
     return dict(W=W, I=I, mt=mt, Y=Y, E=E, zdi=zl, cx=cx, cz=cz, lod=lod, G=G, Gm=Gm)
 

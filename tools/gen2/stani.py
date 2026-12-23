@@ -8,6 +8,7 @@ import shapely
 from shapely import STRtree
 from shapely.geometry import Polygon
 
+import namesti
 from spolecne import OUT, uloz, vystup
 
 DELKA, SIRKA = 4.8, .12
@@ -78,7 +79,7 @@ def useky(u):
 def main():
     p, d = auta()
     S = vystup("plochy.pkl")
-    Z = [z for z in vystup("znaceni.pkl") if len(z) < 3 or z[2] != "stani"]
+    Z = [z for z in vystup("znaceni.pkl") if len(z) < 3 or z[2] not in ("stani", "rastr")]
     pk = np.array([s[2] for s in S if s[0] in ("parkoviste", "vozovka")], object)
     jen_p = np.array([s[2] for s in S if s[0] == "parkoviste"], object)
     na = np.zeros(len(p), bool)
@@ -126,7 +127,7 @@ def main():
             posun.update(srovnat)
         rad += bool(cary)
     print("řad", rad, "bez pravidelné rozteče", pryc, "čar stání", len(out))
-    uloz("znaceni.pkl", Z + [(b, y, "stani") for b, y in out])
+    uloz("znaceni.pkl", Z + [(b, y, "stani") for b, y in out] + namesti.rastr(vystup("plochy.pkl")))
     uloz("stani.pkl", posun)
     print("aut srovnaných do stání", len(posun))
 

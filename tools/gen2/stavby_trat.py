@@ -213,7 +213,7 @@ def troleje(T, Tn):
         # svítidlo ve vrcholu a příčné lano
         G.b((90, 94, 98), "kov").kvadr([m[0], y + dy + hc + R - .62, m[1]], ex, .34, .2, .34, dno=True)
         x = np.sqrt(max(R * R - (6.35 - dy - hc) ** 2, .5))
-        G.b((52, 50, 48), "kov").trubka([[m[0] - ex[0] * x, y + 6.35, m[1] - ex[1] * x], [m[0], y + 6.15, m[1]], [m[0] + ex[0] * x, y + 6.35, m[1] + ex[1] * x]], .012, 4)
+        G.b((52, 50, 48), "drat").trubka([[m[0] - ex[0] * x, y + 6.35, m[1] - ex[1] * x], [m[0], y + 6.15, m[1]], [m[0] + ex[0] * x, y + 6.35, m[1] + ex[1] * x]], .012, 4)
     for s, e, x, z, _ in stoz:
         y = float(T.bod(s, 0.)[1])
         eb = float(np.interp(s, T.s, T.eb))

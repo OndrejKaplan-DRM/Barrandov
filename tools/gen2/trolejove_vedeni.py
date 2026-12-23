@@ -83,7 +83,7 @@ def postav(G, T, podpory, kov=(40, 38, 36)):
     """Vloží dráty do sítě stavitele G a vrátí jejich tvar (pro sondu tramvaj a pro Unreal)."""
     out = {}
     G.blizko = True
-    G.b(kov, "kov")
+    G.b(kov, "drat")
     for k in ("A", "B", "LS", "LB"):
         d = out[k] = jedna_kolej(T.o[k], podpory)
         G.trubka(d["W"], .011, 4)

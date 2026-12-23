@@ -61,5 +61,15 @@ def holyne():
     return Z
 
 
+def prejezdy():
+    """Přechody, které mapa vede jako kus chodníku přes vozovku (rucne_plochy.PREVED): zvýšený u autobusové točny ve stínu domu a u vjezdu na parkoviště."""
+    G = [cara([(-850.53 + .095 * i, 622.87 + .975 * i), (-846.84 + .095 * i, 622.4 + .975 * i)], .48) for i in range(-1, 6)]
+    for T in (((625, 250), (690, 226), (690, 264)), ((638, 322), (700, 300), (703, 338)), ((645, 397), (706, 374), (708, 410)), ((333, 517), (280, 500), (282, 535)),
+              ((342, 597), (288, 577), (290, 613)), ((350, 660), (297, 645), (298, 680))):
+        G.append(Polygon(b((-855., 619., 75.), *T)))
+    H = [cara(b((636., -37., 90.), (440 - 26 * i, 392 + 83 * i), (702 - 27 * i, 470 + 85 * i)), .45) for i in range(4)]
+    return [(shapely.box(-852.2, 621, -844.8, 628.6), G), (shapely.union_all(H).buffer(.6), H)]
+
+
 def vse():
-    return [(z, [p for g in G for p in shapely.get_parts(g) if p.geom_type == "Polygon"]) for z, G in holyne()]
+    return [(z, [p for g in G for p in shapely.get_parts(g) if p.geom_type == "Polygon"]) for z, G in holyne() + prejezdy()]

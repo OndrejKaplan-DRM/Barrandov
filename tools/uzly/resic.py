@@ -25,6 +25,8 @@ import schody_osm
 from spolecne import KOD, rucni_fasady, uloz, vystup
 from zdroje import OUT, UZLY, ZDE, Zdroje
 
+import ostrovy  # noqa: E402  (tools/gen2, cestu přidal modul zdroje)
+
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 t0 = time.time()
 
@@ -288,7 +290,7 @@ def main():
     N = preloz(N, nove + prekr)
     N, n = ulomky(N, S)
     zprava("úzkých zbytků po ořezech připojeno k sousedům", n)
-    uloz("plochy.pkl", N)
+    uloz("plochy.pkl", ostrovy.prouzky(N))
     cary += [z["g"].boundary for z in zap]
     pickle.dump(dict(mosty=mosty, podchody=pod, pruchody=V, ramena=ramena, podesty=podesty, vsechna_ramena=R, zaplaty=zap, dvory=dv, vypln=vypln, bez_steny=bez, cary=cary, strechy=strechy), open(UZLY + "reseni.pkl", "wb"))
     json.dump(dict(zakaz=[[round(float(c), 2) for c in shapely.get_coordinates(p.exterior).ravel()] for g in zakaz for p in shapely.get_parts(g) if p.geom_type == "Polygon"],

@@ -6,10 +6,10 @@ import shapely
 
 from spolecne import BUNKA
 
-DRUH = {n: i for i, n in enumerate(["hladka", "beton", "kov", "drevo", "sklo", "cihla", "kamen", "pletivo", "tyce", "lamely", "panel", "sterk", "asfalt", "dlazba", "svitidlo", "tahokov", "plexi", "kostky", "derovana", "parketa", "trapez", "omitka"])}
+DRUH = {n: i for i, n in enumerate(["hladka", "beton", "kov", "drevo", "sklo", "cihla", "kamen", "pletivo", "tyce", "lamely", "panel", "sterk", "asfalt", "dlazba", "svitidlo", "tahokov", "plexi", "kostky", "derovana", "parketa", "trapez", "omitka", "drat"])}
 
 
-PRUHLEDNE = [DRUH[n] for n in ("sklo", "pletivo", "tyce", "tahokov", "plexi", "derovana")]
+PRUHLEDNE = [DRUH[n] for n in ("sklo", "pletivo", "tyce", "tahokov", "plexi", "derovana", "drat")]
 
 
 class Stavitel:
@@ -144,6 +144,8 @@ class Stavitel:
         q = (i * (n + 1) + j).ravel()
         I = np.concatenate([np.stack([q, q + 1, q + n + 1], 1), np.stack([q + 1, q + n + 2, q + n + 1], 1)])
         UV = np.stack(np.meshgrid(L, a * r, indexing="ij"), -1).reshape(-1, 2)
+        if self.druh == DRUH["drat"]:                    # tenký drát: shader zná poloměr (mm) a v dálce ho drží na šířce bodu obrazu, jen průhlednější
+            UV[:, 1] = r * 1000
         for s in range(0, len(P) - 1, 24):               # dlouhé trubky po kusech kvůli buňkám
             e = min(len(P) - 1, s + 24)
             m = (I[:, 0] // (n + 1) >= s) & (I[:, 0] // (n + 1) < e)

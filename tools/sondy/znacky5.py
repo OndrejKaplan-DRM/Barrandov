@@ -12,7 +12,7 @@ from zaklad import vystup
 
 import znaceni5 as Z5  # noqa: E402  (gen2 je v cestě přes zaklad)
 
-BAR = {"bila": (80, 255, 80), "zluta": (0, 200, 255), "modra": (255, 120, 0)}
+BAR = {"svetla": (200, 200, 200), "bila": (80, 255, 80), "zluta": (0, 200, 255), "modra": (255, 120, 0)}
 
 
 def main():

@@ -6,7 +6,9 @@ import { mat, HGLSL, WX } from './spolecne.js';
 import { VZOR, BUNKA } from './povrch.js';
 
 const V = HGLSL + /* glsl */`in vec2 uf; in vec4 nk; in vec4 bar; out vec3 vP; out vec3 vN; out vec2 vF; flat out float vK; out vec3 vC; out float vG; out float vO;
-void main(){ vec4 w=modelMatrix*vec4(position.xyz,1.); vP=w.xyz; vN=nk.xyz; vK=floor(nk.w*127.+.5); vF=uf*327.675; vC=bar.rgb*bar.rgb*(bar.rgb*.305+.695); vO=bar.a; vG=hAt(vP.xz); gl_Position=projectionMatrix*viewMatrix*w; }`;
+void main(){ vec4 w=modelMatrix*vec4(position.xyz,1.); vN=nk.xyz; vK=floor(nk.w*127.+.5); vF=uf*327.675; vC=bar.rgb*bar.rgb*(bar.rgb*.305+.695); vO=bar.a;
+ if(vK>21.5){ float r=vF.y*.001,m=max(r,1.1*(viewMatrix*w).z/(-projectionMatrix[1][1]*uVyp)); w.xyz+=vN*(m-r); vO=r/m; } // drát: aspoň bod široký, o to průhlednější
+ vP=w.xyz; vG=hAt(vP.xz); gl_Position=projectionMatrix*viewMatrix*w; }`;
 // druhy podle tools/gen2/stavitel.py: 0 hladká, 1 beton, 2 kov, 3 dřevo, 4 sklo, 5 cihla, 6 kámen, 7 pletivo, 8 tyče, 9 lamely, 10 panel, 11 štěrk, 12 asfalt, 13 dlažba, 14 svítidlo, 15 tahokov, 16 plexi, 17 kostky, 18 děrovaná stojina, 19 parketová dlažba, 20 trapézový plech, 21 omítka
 const F = VZOR + WX + /* glsl */`in vec3 vP; in vec3 vN; in vec2 vF; flat in float vK; in vec3 vC; in float vG; in float vO;
 void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec3 N=normalize(vN); if(dot(N,V)<0.)N=-N; vec2 gx=dFdx(vF),gy=dFdy(vF),fw=abs(gx)+abs(gy)+1e-5; int k=int(vK+.5); float kn=smoothstep(50.,8.,d); Mat m; m.n=N; m.a=vC; m.r=.6; m.f0=.04; m.em=vec3(0); m.sh=1.; m.sss=0.; m.so=0.; float ho=vP.y-vG; m.ao=mix(textureLod(tAO,heroUv(vP),0.).r*.9+.1,1.,clamp(ho/12.,0.,1.)); if(vO<.99)m.ao=min(m.ao,vO);
@@ -17,6 +19,7 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec3 N=normalize(vN); if(d
  else if(k==8){ float w=fw.x/.12,g=abs(fract(vF.x/.12)-.5); al=1.-smoothstep(.09-w*.5,.09+w*.5,g); al=mix(al,.18,smoothstep(.5,1.6,w)); float wy=fw.y; al=max(al,1.-smoothstep(.022,.022+wy,vF.y)); al=max(al,1.-smoothstep(.02,.02+wy,abs(vF.y-.98))); m.r=.45; m.f0=.12; }
  else if(k==15){ vec2 q=vF/.045; q.x+=step(1.,mod(q.y,2.))*.5; float w=(fw.x+fw.y)/.045,g=length(fract(q)-.5); al=mix(smoothstep(.34-w*.5,.34+w*.5,g),.64,smoothstep(.5,1.4,w)); m.r=.42; m.f0=.2; }
  else if(k==18){ vec2 q=vec2((fract(vF.x/.72)-.5)*.72,vF.y-.20); float w=fw.x+fw.y; al=smoothstep(.085-w*.5,.085+w*.5,length(q)); al=mix(al,.90,smoothstep(.12,.4,w)); m.r=.42; m.f0=.14; }
+ else if(k==22){ al=pow(vO,.8); m.r=.55; m.f0=.05; m.ao=1.; }
  if(al<.02)discard; vec3 c=lit(m,vP,V,vG); oCol=vec4(min(fog(c,vP),vec3(60.)),al);
 #else
  float rf=0.; vec3 T=abs(N.y)>.98?vec3(1,0,0):normalize(vec3(N.z,0.,-N.x)),B=cross(N,T); vec2 nn=vec2(0); vec3 b=vec3(1); float l=23.,s=2.,kb=0.,kk=0.;

@@ -5,6 +5,7 @@ plochy(S) volá rucne_plochy.py, teren(H) uzly/teren.py, voda() potoky.py a Name
 """
 import numpy as np
 import shapely
+from scipy.spatial import cKDTree
 from shapely.geometry import Point, Polygon
 
 from spolecne import X0, Z0
@@ -22,7 +23,7 @@ ZAHON = (np.array([-655.7, 290.41]), 3.9, 23.95)
 KASNA = np.array([(-650.3, 293.06), (-644.4, 292.2), (-644., 296.1), (-650.06, 296.7)])
 V_TERASE = ((-671.15, 302.15), (-673.3, 308.2), (-669.7, 313.45))       # kruhy trávy se stromy v terase
 ZED = ((-639.7, 303.1), (-615.4, 300.))                                 # opěrná zeď mezi horním a dolním náměstím
-SVETLA, MLAT, TMAVA, DREVO, BETON, RUZOVA = (206, 199, 186), (190, 172, 138), (74, 78, 84), (142, 112, 82), (184, 180, 172), (176, 152, 140)
+SVETLA, MLAT, TMAVA, DREVO, BETON = (206, 199, 186), (190, 172, 138), (74, 78, 84), (142, 112, 82), (184, 180, 172)
 
 
 def prstenec(f):
@@ -53,9 +54,51 @@ def schodiste():
     return P, N, np.r_[np.full(len(a), TERASA), np.linspace(TERASA, JIH, len(b))], np.r_[a, b], len(a)
 
 
+def kruhy():
+    return shapely.union_all([Point(p).buffer(2., quad_segs=16) for p in V_TERASE])
+
+
+def pudorys():
+    """Místo, které celé nakreslí stavba (stupně, kanál, terasa se schody): terén tam není a na jeho kraji má přesně výšku stavby."""
+    P, N, _, _, _ = schodiste()
+    f = np.arange(OD, DO + .1, 3.)
+    g = shapely.union_all([Point(L).buffer(R_TER, quad_segs=24), Polygon(np.r_[P, (P + N * 1.75)[::-1]]).buffer(0), Point(C).buffer(R_DNO, quad_segs=16),
+                           Polygon(np.r_[[C], bod(C, vnejsi(f), f)]).buffer(0)])
+    g = max(shapely.get_parts(g), key=lambda p: p.area)
+    return shapely.difference(Polygon(g.exterior), kruhy())
+
+
 def plochy(S):
-    """Kanál, kruh i terasu nakreslí stavby; pod nimi je obyčejná dlažba, zůstanou jen tři kruhy trávy se stromy."""
-    return [("zpevnena", 1003, p) if t == "voda" and p.distance(Point(C)) < 10 else (t, k, p) for t, k, p in S]
+    """Kanál, kruh i terasu nakreslí stavby (kód 1999 = povrch bez terénu); zůstanou jen tři kruhy trávy se stromy."""
+    F, o = pudorys(), []
+    for t, k, p in S:
+        if not p.intersects(F) or t in ("dum", "stavba"):
+            o.append((t, k, p))
+            continue
+        for druh, kod, g in ((t, k, shapely.difference(p, F, grid_size=.001)), ("zpevnena", 1999, shapely.intersection(p, F, grid_size=.001))):
+            o += [(druh, kod, q) for q in shapely.get_parts(g) if q.geom_type == "Polygon" and q.area > .01]
+    return o
+
+
+def rastr(S):
+    """Světlé pásy v červené dlažbě náměstí: síť po 3,91 m pootočená o 7,5° (změřeno na snímku); pro stani.py jako [("svetla", polygon, "rastr")]."""
+    pole = [p for t, k, p in S if k == 1003 and p.intersects(Point(-640, 283))]
+    if not pole:
+        return []
+    volno = shapely.difference(shapely.union_all(pole), shapely.union_all([pudorys(), Point(ZAHON[0]).buffer(ZAHON[1] + .2), Polygon(KASNA).buffer(1.2)]))
+    volno = shapely.intersection(volno, shapely.box(-694, 262, -603, 331))
+    f = np.radians(-7.5)
+    c, s = np.cos(f), np.sin(f)
+    o = []
+    for k in range(-6, 17):
+        u = -692.1 + 3.908 * k
+        o.append(shapely.LineString([(u * c - v * s, u * s + v * c) for v in (150., 260.)]).buffer(.15, cap_style="flat"))
+    for v in [183. + 3.91 * k for k in range(-2, 11)] + [225.2 + 3.91 * k for k in range(8)]:
+        o.append(shapely.LineString([(u * c - v * s, u * s + v * c) for u in (-740., -610.)]).buffer(.15, cap_style="flat"))
+    g = shapely.intersection(shapely.union_all(o), volno)
+    # sjednocená síť by byla jeden polygon se stovkami děr: rozřezat po čtvercích
+    d = [shapely.intersection(g, shapely.box(x, z, x + 8, z + 8)) for x in range(-696, -600, 8) for z in range(260, 336, 8)]
+    return [("svetla", p, "rastr") for q in d for p in shapely.get_parts(q) if p.geom_type == "Polygon" and p.area > .05]
 
 
 def u_zdi(x, z):
@@ -65,8 +108,21 @@ def u_zdi(x, z):
     return (z - a[1]) * t[0] - (x - a[0]) * t[1]
 
 
+def okraj(H):
+    """Body na kraji půdorysu a výška, ve které na něj terén navazuje: [x, z, y]."""
+    P, N, vrch, _, na = schodiste()
+    r = lambda c, a, b, R, y: np.c_[bod(c, R(np.arange(a, b, 1.5)) if callable(R) else R, np.arange(a, b, 1.5)), np.broadcast_to(y(np.arange(a, b, 1.5)) if callable(y) else y, len(np.arange(a, b, 1.5)))]
+    q = P[:na] - N[:na] * 1.4                            # dolní náměstí před schody terasy: výška, jaká tam je
+    dole = H[(q[:, 1] - Z0).astype(int), (q[:, 0] - X0).astype(int)]
+    dole = np.array([np.median(dole[max(0, i - 3):i + 4]) for i in range(na)])
+    t = np.linspace(0, 1, 28)[:, None]
+    cela = [np.c_[bod(C, R_DNO, f) * (1 - t) + bod(C, vnejsi(f), f) * t, np.full(28, y)] for f, y in ((OD, SEVER), (DO, 23.54))]
+    return np.concatenate([r(L, -9, 212, R_TER, TERASA), np.c_[P[:na], dole], np.c_[P[na:] + N[na:] * 1.75, vrch[na:]], r(C, OD, 54, vnejsi, prstenec), r(C, 183, DO, vnejsi, prstenec), r(C, DO, 349, R_DNO, DNO), *cela])
+
+
 def teren(H):
-    """Terén kousek pod díly, které kreslí stavby (krok výškového rastru je metr, proto všude lem 1,5 m), a rovné plošiny kolem nich."""
+    """Rovné plošiny kolem stavby a pás po obou stranách jejího kraje ve výšce, ve které na ni dlažba navazuje; uvnitř půdorysu se terén nekreslí
+    a leží pod díly, které kreslí stavby (podle něj se stíní pata předmětů)."""
     i0, i1, j0, j1 = int(280 - Z0), int(326 - Z0), int(-684 - X0), int(-624 - X0)
     z, x = np.mgrid[i0:i1, j0:j1].astype(float)
     x, z = x + X0 + .5, z + Z0 + .5                        # hodnota rastru platí pro střed čtverce
@@ -87,13 +143,22 @@ def teren(H):
     h[m] = (R - .35)[m]
     m = (rl >= R_TER - .2) & (rl < r_t + .1) & (g > 211) & (g < 352)
     h[m] = np.minimum(h, np.where(g > 245, SEVER - .15, 24.))[m] - .1
-    kruhy = np.min([np.hypot(x - a, z - b) for a, b in V_TERASE], 0)
-    h[rl < R_TER - .2] = np.where(kruhy < 2.7, TERASA - .02, TERASA - .16)[rl < R_TER - .2]
+    rk = np.min([np.hypot(x - a, z - b) for a, b in V_TERASE], 0)
+    h[rl < R_TER - .2] = np.where(rk < 3.2, TERASA, TERASA - .16)[rl < R_TER - .2]
     h[rc < R_DNO] = DNO - .1
     c, r, y = ZAHON
     rz = np.hypot(x - c[0], z - c[1])
     h[(rz < r + 4) & (rz > r) & (rl > 14)] = SEVER + .03
     h[rz < r - .4] = y
+    H[i0:i1, j0:j1] = h
+    K = okraj(H)
+    F = pudorys()
+    b = shapely.points(x, z)
+    d, i = cKDTree(K[:, :2]).query(np.stack([x, z], -1))
+    uvnitr = shapely.contains(Polygon(F.exterior), b)
+    v = np.where(uvnitr, (d < 1.25).astype(float), np.clip((2.9 - d) / 1.5, 0, 1))
+    v = np.where(shapely.contains(kruhy(), b), 0, v)
+    h += (K[i, 2] - h) * v
     H[i0:i1, j0:j1] = h
     return int(h.size)
 
@@ -141,14 +206,6 @@ class Namesti:
         G = self.G
         G.b(MLAT, "sterk").deska(Point(C).buffer(R_DNO, quad_segs=16), DNO)
         self.S.pochozi(Point(C).buffer(R_DNO), lambda x, z: np.full(np.shape(x), DNO))
-        lem = lambda a, r: np.c_[bod(C, r, a)[:, 0], self.zem(*bod(C, r, a).T) + .012, bod(C, r, a)[:, 1]]
-        G.b(RUZOVA, "parketa")                           # lem dlažby, pod kterým se terén dorovná
-        for a in (np.arange(OD, 56., 3.), np.arange(183., DO + .1, 3.)):
-            A, B = lem(a, vnejsi(a) + 1.6), lem(a, vnejsi(a) + 1.6)
-            q = bod(C, vnejsi(a), a)
-            A = np.c_[q[:, 0], prstenec(a) + .004, q[:, 1]]
-            G.ctyrky(A[:-1], A[1:], B[1:], B[:-1])
-            G.ctyrky(A[:-1], B[:-1], B[1:], A[1:])
         G.b(SVETLA, "dlazba")
         dole = np.full(len(f), DNO)                      # vnitřní stupně: vodorovné, směrem k severu mizí v klesající dlažbě
         for i in range(1, 6):
@@ -191,18 +248,14 @@ class Namesti:
         G = self.G
         G.b(SVETLA, "dlazba")
         n = 6
-        konec = np.interp(np.arange(len(P)), [na, na + 14], [1.75, 3.2])          # nahoře navazuje terasa, na jihu lem dlažby
+        konec = np.full(len(P), 1.78)                    # nahoře navazuje terasa, na jihu dlažba náměstí
         f = np.degrees(np.arctan2(P[:, 1] - C[1], P[:, 0] - C[0])) % 360
         T = lambda a, y: np.c_[P[:, 0] + N[:, 0] * a, y, P[:, 1] + N[:, 1] * a]
-        q = P - N * 1.6                                  # co leží pod schody: dolní náměstí, nebo dlažba prstence
+        q = P - N * .3                                   # co leží pod schody: dolní náměstí, nebo dlažba prstence
         fq = np.degrees(np.arctan2(q[:, 1] - C[1], q[:, 0] - C[0])) % 360
         u_c = (np.hypot(*(q - C).T) < vnejsi(fq) + .3) | (np.arange(len(P)) >= na)
-        dole = np.where(u_c, prstenec(np.where(f > 300, f - 360, f)) - .06, self.zem(*q.T) + .012)
-        nl = int((~u_c).sum()) + 1
-        A, B = T(-1.6, dole)[:nl], T(0, dole)[:nl]
-        G.b(RUZOVA, "parketa").ctyrky(A[:-1], A[1:], B[1:], B[:-1])
-        G.ctyrky(A[:-1], B[:-1], B[1:], A[1:])
-        G.b(SVETLA, "dlazba").deska(shapely.difference(Point(L).buffer(R_TER + .02, quad_segs=24), shapely.union_all([Point(p).buffer(2.) for p in V_TERASE])), TERASA - .004)
+        dole = np.where(u_c, prstenec(np.where(f > 300, f - 360, f)) - .06, self.zem(*q.T) - .03)
+        G.deska(shapely.difference(Point(L).buffer(R_TER, quad_segs=24), kruhy()), TERASA)
         self.S.pochozi(Point(L).buffer(R_TER), lambda x, z: np.full(np.shape(x), TERASA))
         spod = dole
         for i in range(n):

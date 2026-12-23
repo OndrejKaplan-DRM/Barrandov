@@ -3,10 +3,12 @@
 MISTA: každé místo je seznam (druh, kód, obrys) v pořadí, v jakém se plochy kladou na sebe; pozdější překryje dřívější. Vyřezává se ze zpevněných ploch
 a zeleně, domy, trať a voda zůstávají. PREVED mění druh celé plochy, ve které leží bod; PRSTENCE dělá z kruhového ostrova dlážděný prstenec s trávníkem.
 """
+import sys
+
 import numpy as np
 import shapely
 from shapely import STRtree
-from shapely.geometry import Point, Polygon
+from shapely.geometry import LineString, Point, Polygon
 
 MENI = ("vozovka", "parkoviste", "chodnik", "zpevnena", "trava", "pole", "les", "hriste")
 
@@ -29,13 +31,20 @@ NASTUP_P = [(-1846.5, 988), (-1864.9, 1012.4), (-1878, 1030), (-1887.2, 1043.6),
             (-1892.3, 1057.7), (-1889.6, 1054.3), (-1887.2, 1052.1), (-1871.6, 1029.7), (-1847.9, 998), (-1845.2, 993.5), (-1842.5, 990.8)]
 NASTUP_O = [(-1826, 1000), (-1822.4, 1000.4), (-1823.6, 1005.7), (-1824.4, 1011.1), (-1824.8, 1016), (-1824.9, 1026.5), (-1824.7, 1034), (-1824.5, 1042), (-1824, 1071.5),
             (-1823.8, 1074.7), (-1828.7, 1074.6), (-1828.8, 1071.7), (-1829.6, 1037.9), (-1829.2, 1034), (-1829.2, 1029.7), (-1829.1, 1020.1), (-1827.9, 1010), (-1827.3, 1003.9)]
+# pásy suché trávy kolem parkoviště mezi tratí a ulicí K Barrandovu, vyšlapané pěšiny
+PAS_S = [(-783.3, 205.8), (-750, 200.3), (-746.5, 200), (-720.3, 195.1), (-716, 195.9), (-709.3, 194.8), (-707, 196.5), (-705.6, 200), (-705.2, 204), (-708.4, 203.9), (-715, 204.4), (-755, 206.9), (-779.3, 208.8)]
+PAS_J = [(-782.6, 213.5), (-779.3, 213.5), (-778.4, 223.5), (-759, 222.3), (-737, 220.9), (-711, 219.1), (-707.7, 218.8), (-707.6, 214.3), (-703.9, 215.4), (-702, 218.3), (-702.1, 221.8), (-704, 224.4), (-707.2, 226.2),
+         (-717, 225.2), (-720.8, 225.2), (-737, 226.6), (-747, 227.3), (-759, 227.1), (-762.5, 227.2), (-769.4, 228.3), (-776.3, 231.2), (-780.4, 230.9), (-781.2, 228.6), (-781.6, 224.6), (-782.6, 218.5)]
+PESINY = (([(-781, 206.3), (-768, 205.2), (-755, 203.2), (-737, 202.2), (-726, 200.2), (-717.7, 198.7), (-710, 196.5)], .5), ([(-710.6, 224.9), (-705.2, 217.7)], .45))
 MISTA = {
     "K Holyni": [("trava", 400, list(Polygon(CHODNIK_J + VJEZD + STEZKA).convex_hull.buffer(.5).exterior.coords)), ("chodnik", 702, CHODNIK_J), ("chodnik", 702, STEZKA),
                  ("chodnik", 702, CHODNIK_S), ("vozovka", 701, VOZOVKA), ("vozovka", 701, VJEZD), ("zpevnena", 1003, OBRUBA)],
+    "parkoviště u trati": [("trava", 401, PAS_S), ("trava", 401, PAS_J), *(("chodnik", 799, list(LineString(c).buffer(w).exterior.coords)) for c, w in PESINY)],
     "Slivenec": [("zpevnena", 1003, NASTUP_P), ("zpevnena", 1003, NASTUP_O)],
 }
+BREHY = ((498, -873),)
 BOURA = ((-1536, 856, "trava", 400), (-1558, 854.7, "vozovka", 701))      # stavby z mapy, které už nestojí
-PREVED = ((-1822, 1066, "vozovka", 701), (-1882, 1031, "vozovka", 701), (-1135, 299, "trava", 401))
+PREVED = ((-1822, 1066, "vozovka", 701), (-1882, 1031, "vozovka", 701), (-1135, 299, "trava", 401), (-849, 625, "vozovka", 701), (641, -32, "vozovka", 701))
 PRSTENCE = ((-1629, 892, 3.7),)
 
 
@@ -57,6 +66,19 @@ def poloz(S, druh, kod, P):
     return o + [(druh, kod, g) for g in casti(shapely.union_all(nove, grid_size=.005))]
 
 
+def brehy(S):
+    """Pás mezi ulicí a potokem, který mapa vede s kusem ulice jako jednu plochu: asfalt je jen podél osy ulice, zbytek je zalesněný břeh."""
+    sys.path.insert(0, "/home/claude/barrandov/gen")
+    import geo
+    N, W, _ = geo.osm()
+    for x, z in BREHY:
+        p = next(p for t, _, p in S if t == "vozovka" and p.contains(Point(x, z)))
+        L = [LineString(geo.pts(N, W[i])[:, :2] * (1, -1)) for i, (u, t) in W.items() if t.get("highway") in ("residential", "service", "unclassified", "tertiary", "secondary") and len(u) > 1]
+        ulice = shapely.union_all([g.buffer(3.4, cap_style="flat") for g in L if g.intersects(p)])
+        S = poloz(S, "les", 200, shapely.difference(p, ulice).buffer(-.5).buffer(.52))
+    return S
+
+
 def pridej(S):
     S = [next(((d, k, p) for x, z, d, k in BOURA if t == "stavba" and p.contains(Point(x, z))), (t, c, p)) for t, c, p in S]
     for jm, L in MISTA.items():
@@ -67,5 +89,6 @@ def pridej(S):
         q = next(p for t, _, p in S if t == "trava" and p.contains(Point(x, z)))
         S = poloz(S, "zpevnena", 1003, q)
         S = poloz(S, "trava", 401, q.centroid.buffer(r))
+    S = brehy(S)
     import namesti                                       # až tady: namesti nepotřebuje nic z tohoto modulu při načtení
     return namesti.plochy(S)

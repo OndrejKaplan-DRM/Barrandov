@@ -1,7 +1,7 @@
 {
  "miry": {
   "cest bez povrchu na zemi": {
-   "hodnota": 1.14,
+   "hodnota": 1.211,
    "jednotka": "%",
    "pravidlo": "cíl do 3 %"
   },
@@ -16,14 +16,14 @@
    "pravidlo": "Praha: do 400 m k autobusu, 600 m k tramvaji"
   },
   "vchodů do 600 m od zastávky": {
-   "hodnota": 57.358,
+   "hodnota": 57.38,
    "jednotka": "%",
    "pravidlo": ""
   },
   "přechodů v mapě × v modelu": {
    "hodnota": 279.0,
    "jednotka": "",
-   "pravidlo": "v modelu 252"
+   "pravidlo": "v modelu 254"
   },
   "bran a branek v technické mapě": {
    "hodnota": 684.0,
@@ -36,7 +36,7 @@
    "pravidlo": ""
   },
   "zaměřený strom má v modelu protějšek do 2,5 m": {
-   "hodnota": 74.59,
+   "hodnota": 75.913,
    "jednotka": "%",
    "pravidlo": ""
   },
@@ -113,11 +113,11 @@
  },
  "nalezy": {
   "cesta není na zemi vidět": [
-   38,
+   41,
    2
   ],
   "svah nad 22 % bez schodů": [
-   287,
+   286,
    0
   ],
   "ulice nad 22 %": [
@@ -137,11 +137,11 @@
    0
   ],
   "vchod bez cesty": [
-   21,
+   22,
    14
   ],
   "vchod míří do zdi": [
-   10,
+   9,
    2
   ],
   "vchod daleko od sítě cest": [
@@ -153,11 +153,11 @@
    120
   ],
   "přechod z mapy bez zebry": [
-   22,
+   20,
    3
   ],
   "zebra nekončí na chodníku": [
-   55,
+   53,
    9
   ],
   "cesta přes plot bez branky": [
@@ -165,7 +165,7 @@
    0
   ],
   "zaměřený strom v modelu chybí": [
-   159,
+   139,
    40
   ],
   "trasa mimo síť cest": [
