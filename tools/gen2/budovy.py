@@ -21,7 +21,7 @@ sys.path.insert(0, "/home/claude/barrandov/gen")
 import walls  # noqa: E402
 
 import rady  # noqa: E402
-from budovy0 import nacti_vse, nahore, orientuj, pudorys  # noqa: E402
+from budovy0 import dle_pudorysu, nacti_vse, orientuj, pudorys  # noqa: E402
 import zastavba  # noqa: E402
 from druh_stavby import Druhy  # noqa: E402
 from volne_prizemi import steny_uzlu  # noqa: E402
@@ -425,7 +425,7 @@ def main():
         si = cell[ci]
         r = np.random.RandomState(k % 2**31)
         kod = d["at"].get("KOD_label") or ""
-        q = B[k] if k in ids_a else orientuj(B[k])[0]    # stěny modelu mimo sídliště míří většinou dovnitř
+        q = B[k] if k in ids_a else dle_pudorysu(orientuj(B[k])[0], p)    # stěny modelu mimo sídliště míří většinou dovnitř
         # roviny skládat blízko počátku: v souřadnicích UTM (5,5 milionu m) dá odchylka normály 0,0001 rozdíl vzdálenosti půl kilometru
         # a jedna stěna se rozpadne na trojúhelníky (vlastní okna, trhlina u země)
         po = np.array([*q.reshape(-1, 3)[:, :2].mean(0), 0.])
@@ -450,7 +450,7 @@ def main():
         else:
             hlavni = OMITKY[r.randint(len(OMITKY))] * r.uniform(.9, 1.05)
             styl = STYL["omitka"]
-        druh = DR(kod, p, vyska_d, d["at"].get("POCET_PODLAZI"))[0]
+        druh = DR(kod, p, vyska_d, None if 800000 <= k < 900000 else d["at"].get("POCET_PODLAZI"))[0]        # u domů z měření je počet podlaží jen odhad z výšky
         if druh == "market":
             hlavni, styl = np.array([[.68, .69, .70], [.60, .60, .58], [.52, .54, .56]][r.randint(3)]) * r.uniform(.95, 1.05), STYL["plech"]
         elif druh in ("hala", "bouda"):

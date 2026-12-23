@@ -108,7 +108,8 @@ def main():
                 vede = shapely.length(shapely.intersection(cesty[c], p)).sum() if len(c) else 0
                 (hlina if vede > .5 * delka else zelene).append(p)        # vede tudy cesta z mapy: polní cesta, jinak pás trávníku
     ost = [g for i, g in enumerate(o) if i not in pryc]
-    ost = [q for g in ost for q in shapely.get_parts(g.buffer(.5).buffer(-1.).buffer(.5).simplify(.1)) if q.geom_type == "Polygon" and q.area > 8]
+    # obrubník je rovný nebo v oblouku, ne zubatý: hrubé zjednodušení a zaoblené rohy
+    ost = [q for g in ost for q in shapely.get_parts(g.buffer(.6).buffer(-1.2).buffer(.6).simplify(.42).buffer(-.45).buffer(.9).buffer(-.45).simplify(.03)) if q.geom_type == "Polygon" and q.area > 8]
     pas = shapely.difference(shapely.union_all(P, grid_size=.01), A)           # proužek u kraje, který se neměřil: trávník sahá až k hraně
     shapely.prepare(pas)
     cele = shapely.union_all(P, grid_size=.01)

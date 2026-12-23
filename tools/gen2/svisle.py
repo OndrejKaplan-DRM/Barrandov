@@ -36,7 +36,7 @@ class Ulice:
         n = max(3, int(self.L * 2) + 1)
         self.s = np.linspace(0, self.L, n)
         self.P = np.c_[np.interp(self.s, s, q[:, 0]), np.interp(self.s, s, q[:, 1])]
-        k = np.array([[p[3], p[4]] if len(p) > 4 else [e[11] / 2] * 2 for p in e[7]], float)
+        k = np.array([[-p[3], p[4]] if len(p) > 4 else [e[11] / 2] * 2 for p in e[7]], float)
         self.kr = np.c_[np.interp(self.s, s, k[:, 0]), np.interp(self.s, s, k[:, 1])]
         t = np.gradient(self.P, axis=0)
         self.t = t / np.maximum(np.hypot(*t.T)[:, None], 1e-9)

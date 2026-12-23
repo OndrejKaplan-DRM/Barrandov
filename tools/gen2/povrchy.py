@@ -8,6 +8,7 @@ from shapely import STRtree
 sys.path.insert(0, "/home/claude/barrandov/gen")
 import geo  # noqa: E402
 
+from hriste_povrch import barva  # noqa: E402
 from mat import M  # noqa: E402
 from spolecne import X0, X1, Z0, Z1, uloz, vystup  # noqa: E402
 
@@ -166,6 +167,10 @@ def main():
             if h:
                 x = max(h, key=h.get)
                 m = {"chodnik": "asfalt"}.get(x, x)
+        if t == "pole" and p.area > 300 and p.centroid.x < 1240:
+            c = barva(p, 200)                            # „orná půda“ světlá a šedá je štěrkový dvůr nebo skládka materiálu
+            if c is not None and c[0] > 62 and c[1] < 4.5:
+                m = "mlat"
         m = {797: "hlina", 799: "hlina", 798: "mlat"}.get(kod, m)          # pěšiny a mlatové cesty (druhy.py, zastavba.py)
         out.append((M[m], p))
     import dlazba

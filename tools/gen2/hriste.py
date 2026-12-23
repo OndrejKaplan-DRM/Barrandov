@@ -9,10 +9,11 @@ import os
 import sys
 
 import numpy as np
+import shapely
 from shapely.geometry import LineString
 
 from hriste_povrch import ovalu
-from spolecne import vystup
+from spolecne import OUT, vystup
 
 WEB = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 # H houpačky, N hnízdo, S věž se skluzavkou, P pružinové houpadlo, V vahadlo, K kolotoč, L lanová pyramida, D domeček, B prolézačka, T kláda (délka),
@@ -59,8 +60,21 @@ PRVKY = {
     (-430, 156): "H -2.7 -9.7 60; H -3 -3.3 60; V 0 4.7 40; P 2 7.7",
     (-69, -350): "M 2.3 -3.7 15 5 4.6",
 }
+# zahrady mateřských škol (odečet ze snímku 23. 12. 2026), souřadnice rovnou v mapě; A = pergola nebo altán (šířka, hloubka)
+SKOLKY = ("B 170.2 -317.6 30; S 182.7 -328 50; D 175.9 -318.8 -28; M 176.5 -309.6 28 4.4 4.4; P 171.3 -308.8; P 172.9 -305.5; P 173.8 -302.4; B 160 -301.5 62; V 162.2 -298.4 62; "
+          "M 155.5 -295.6 -28 4.6 3.8; S 161.6 -291.4 8; A 172.1 -295.4 -28 3.2 3; M 180.5 -297.4 62 5 4; A 193.6 -318.9 -28 4.2 3.2; K 187.6 -305.3; "
+          "S -240.3 -447.7 195; M -242.9 -442.6 20 4 3.6; M -256.9 -439.4 20 4 4.4; A -255.6 -440.2 20 2.6 2.6; B -267 -440 20; P -247.5 -428.5; P -246 -425; M -232.3 -430.4 22 4.2 4.2; "
+          "P -238.4 -428.2; M -221 -428 22 4.2 4.2; A -223.7 -426 22 3 3; D -240.4 -421.6 18; D -233.6 -418.9 18; D -242.9 -431 110; "
+          "S -52.2 -389.2 100; N -50.3 -395 20; M -74.5 -388.2 20 4 4.2; A -74.5 -389.3 20 4.6 5; M -68.2 -382.4 20 4 4.2; A -68.4 -383.6 20 4.6 5; M -44.8 -373.8 20 4 4.2; A -45.1 -375 20 4.6 5; "
+          "M -34.9 -371.9 20 4 4.2; A -35.2 -373.1 20 4.6 5; H -72 -372.6 22; S -69 -364.4 110; D -52.2 -373 15; P -58.5 -376.2; P -62.4 -377; P -57 -369; P -61.5 -368.5; P -54.5 -367.5; "
+          "S -140.5 -59 70; N -131.6 -64.2 45; A -104.3 -83.5 45 5.2 5.2; A -110 -70.5 45 5.2 5.2; A -129.5 -50.5 45 5.2 5.2; A -147.5 -44 45 5.2 5.2; D -110.8 -91 100; V -125.6 -70.2 45; "
+          "D -116 -67 90; P -111.6 -64; D -138.5 -44.5 -20; K -118.5 -58; "
+          "B -276.3 418.2 30; S -257.6 404.2 140; P -262.5 389.5; P -261 392.8; P -259.2 395.8; P -266.7 397.2; D -275.8 404.2 -30; M -270.4 400.2 -30 4 4; A -270.4 400 -30 4.6 4.6; "
+          "M -262.6 412.7 -30 4 4; A -262.6 412.5 -30 4.6 4.6; V -269.6 410.6 -20; D -261.4 386.1 60; K -295.8 430; "
+          "M -481 270.2 -30 4.4 4.2; D -473.5 282.2 -20; D -431.6 267.2 -20; D -429 265.7 -20; M -473.3 291.2 -30 4.6 4.6; A -473.3 290.6 -30 5.2 5.2; M -412.4 263.6 -30 4.6 4.6; "
+          "A -412.6 263 -30 5.2 5.2; K -438.2 272.2; B -456 282.4 -25; S -449.6 278.6 60; M -404.6 259 -30 4.8 3.8; P -466 276; P -470 279")
 DRUH = dict(H="h_houpacky", N="h_hnizdo", S="h_skluzavka", P="h_pruzina", V="h_vahadlo", K="h_kolotoc", L="h_lano", D="h_domek", B="h_prolezacka", T="h_klada", M="h_piskoviste", W="h_hrazda",
-            R="h_trenazer", G="h_stul")
+            R="h_trenazer", G="h_stul", A="h_pergola")
 
 
 def uhel(st):
@@ -190,12 +204,18 @@ def main():
     with open(WEB + "objekty.json", encoding="utf-8") as f:
         J = json.load(f)
     M = {k: v for k, v in J.setdefault("mob", {}).items() if not k.startswith("h_")}
-    for (x, z), s in PRVKY.items():
+    dumy = shapely.STRtree([q[2] for q in vystup("plochy.pkl") if q[0] in ("dum", "stavba")])
+    for (x, z), s in [*PRVKY.items(), ((0, 0), SKOLKY)]:
         for q in s.split(";"):
             k, *v = q.split()
             dx, dz, *r = map(float, v)
+            if k in "AD" and len(dumy.query(shapely.Point(x + dx, z + dz), predicate="within")):
+                continue                                 # altán, který mapa vede jako dům, už stojí
             M.setdefault(DRUH[k], []).append([round(x + dx, 2), round(-(z + dz), 2), uhel(r[0] if r else (x * 37 + z * 11 + dx * 50) % 360), *r[1:]])
     n = sportoviste(M)
+    if os.path.exists(OUT + "bazeny.json"):
+        with open(OUT + "bazeny.json", encoding="utf-8") as f:
+            M["h_bazen"] = json.load(f)
     J["mob"] = M
     with open(WEB + "objekty.json", "w", encoding="utf-8") as f:
         json.dump(J, f, ensure_ascii=False, separators=(",", ":"))

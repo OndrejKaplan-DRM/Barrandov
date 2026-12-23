@@ -117,6 +117,21 @@ def plocha():
     print("trať tam, kde byla tráva: %.0f m²" % sum(g.area for g in nove), "ploch", len(S), "→", len(out))
 
 
+def zlutost(P, krok=8):
+    """Žlutost (b* v Lab) povrchu mezi kolejnicemi, medián z 0,8 m: asfalt 0–3, betonové panely a dlažba 4–10."""
+    import cv2
+    import znaceni5 as Z5
+    i = np.arange(0, len(P), krok)
+    v = np.full(len(i), np.nan)
+    for n, (x, z) in enumerate(P[i]):
+        a = Z5.orto5(x - .4, z - .4, 16)
+        if a.any():
+            v[n] = np.median(cv2.cvtColor(a, cv2.COLOR_BGR2LAB)[..., 2]) - 128.
+    ok = ~np.isnan(v)
+    v = np.interp(np.arange(len(v)), np.flatnonzero(ok), v[ok]) if ok.any() else np.full(len(v), 5.)
+    return np.interp(np.arange(len(P)), i, np.median(np.stack([np.roll(v, 1), v, np.roll(v, -1)]), 0))
+
+
 def main():
     from koleje import typ_tabulka
     O = vystup("osy.pkl")
@@ -138,7 +153,10 @@ def main():
         d = tab.copy()
         d[sterk] = "sterk"
         d[zelena] = "travnata_trat"
-        d[zpev & np.isin(tab, ["sterk", "travnata_trat"])] = "koleje_panel"
+        nove = zpev & np.isin(tab, ["sterk", "travnata_trat"])
+        d[nove] = "koleje_panel"
+        if nove.any():
+            d[nove & (zlutost(p) < 3.4)] = "trat_asfalt"
         # stín stožáru nebo závěsu vypadá jako štěrk: krátký úsek mezi dvěma stejnými se zaplní, zbytky do 2 m vezme soused
         for mez in (2., 3.5, 2.):
             z = np.r_[0, np.flatnonzero(d[1:] != d[:-1]) + 1, len(d)]

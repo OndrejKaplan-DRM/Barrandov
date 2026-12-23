@@ -60,6 +60,8 @@ def oznacniky(S):
     J = json.load(open(f, encoding="utf-8"))
     kr = Kraj(np.array([s[2] for s in S if s[0] == "vozovka"], object))
     Z = zamerene(75240)
+    with open(WEB + "uzly.json", encoding="utf-8") as g:
+        zakaz = shapely.STRtree([shapely.Polygon(np.reshape(q, (-1, 2))) for q in json.load(g)["zakaz"]])
     out, stat = [], dict(zamereno=0, posunuto=0, beze_zmeny=0)
     for s in J["busstop"]:
         p = np.array([s[0], -s[1]])
@@ -79,6 +81,10 @@ def oznacniky(S):
         else:
             stat["beze_zmeny"] += 1
         j = np.array([n[1], -n[0]])                      # směr jízdy: obrubník je vpravo
+        for krok in (0, 1.5, -1.5, 3, -3, 4.5, -4.5, 6, -6, 8, -8):      # označník nesmí stát na schodech podchodu: posunout podél obrubníku
+            if not len(zakaz.query(shapely.Point(p + j * krok), predicate="intersects")):
+                p = p + j * krok
+                break
         out.append([round(float(p[0]), 2), round(float(-p[1]), 2), s[2], s[3], round(float(np.arctan2(-j[0], -j[1])), 3)])
     J["busstop"] = out
     json.dump(J, open(f, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

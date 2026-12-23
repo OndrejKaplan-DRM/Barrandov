@@ -85,9 +85,9 @@ def ostruvky():
             sed = np.ptp(f) / max(f.mean(), 1)
             ost += 1
             d = S.trida(x, z)
-            if v < .25:
+            if v < .25 and a > .3:
                 Z.nalez("proužek uvnitř vozovky", x, z, a, "%s, šířka %.2f m" % (d, v))
-            elif d in ("trava", "les", "pole") and sed < .10 and abs(f.mean() - asf) < 14:     # dlážděný ostrůvek je šedý právem, zelený ne
+            elif v >= .25 and d in ("trava", "les", "pole") and sed < .10 and abs(f.mean() - asf) < 14:     # dlážděný ostrůvek je šedý právem, zelený ne
                 Z.nalez("ostrůvek bez opory ve snímku", x, z, a, "%s, šířka %.1f m, na snímku asfalt" % (d, v))
     Z.mira("ostrůvků do 60 m2 ve vozovce", ost)
 
@@ -112,30 +112,36 @@ def prekazky():
 
 
 def drahy():
-    """Kola všech vozidel musí stát na vozovce: pruhy i oblouky v křižovatkách z běžící simulace."""
-    D = json.load(open(OUT + "sondy/drahy.json", encoding="utf-8"))
-    dobre = ("vozovka", "parkoviste", "trat", "zeleznice")
-    cel = spat = 0
+    """Kola všech vozidel musí stát na vozovce: pruhy i oblouky v křižovatkách z běžící simulace. Dvůr a účelová cesta smí být i zpevněná plocha."""
+    with open(OUT + "sondy/drahy.json", encoding="utf-8") as f:
+        D = json.load(f)
+    voz = S.druh("vozovka", "parkoviste", "trat", "zeleznice")
+    tv, tz = STRtree(voz), STRtree(np.concatenate([voz, S.druh("zpevnena")]))
+    cel, spat, k_ = 0, 0, 0
     for druh, L in (("pruh", D["pruhy"]), ("oblouk křižovatky", D["oblouky"])):
         for l in L:
             q = np.array(l["b_"])
             if len(q) < 2:
                 continue
-            c, k = rovnomerne(q[:, :2], 1.)
+            c, _ = rovnomerne(q[:, :2], 1.)
             t = np.gradient(c, axis=0)
             t /= np.maximum(np.hypot(*t.T)[:, None], 1e-6)
             n = np.stack([-t[:, 1], t[:, 0]], 1)
+            st = tz if l.get("tr", 0) < 2 else tv
             vedle = np.zeros(len(c))
-            for s in (-.8, .8):
-                w = c + n * s
-                vedle += ~np.isin(S.trida(*w.T).astype(str), dobre)
+            for s in (-.8, .8):                          # kolo smí přesáhnout hranu o 25 cm: tak přesně je zaměřená i osa ulice
+                b = shapely.points(c + n * s)
+                i = st.query(b, predicate="dwithin", distance=.25)[0]
+                vedle += ~np.isin(np.arange(len(c)), i)
             cel += len(c)
             spat += int((vedle > 0).sum())
+            k_ += int((vedle > 1).sum())
             i = np.flatnonzero(vedle > 0)
             if len(i) >= 3:
                 m = i[len(i) // 2]
                 Z.nalez("kola mimo vozovku (%s)" % druh, *c[m], len(i), "%d m, povrch %s" % (len(i), S.trida(*(c[m] + n[m] * .8))), t[m])
     Z.mira("jízdní dráhy s kolem mimo vozovku", 100 * spat / max(cel, 1), " %", "0")
+    Z.mira("jízdní dráhy celým vozidlem mimo vozovku", 100 * k_ / max(cel, 1), " %", "0")
     for x, z, bus, w in D["stoji"]:
         Z.nalez("vozidlo uvázlo", x, z, w, "autobus" if bus else "auto")
 

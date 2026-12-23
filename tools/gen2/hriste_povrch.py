@@ -24,6 +24,7 @@ BARVY = {"pisek": (4., 16., 5., 58), "trava": (-5., 17., 6., 32), "guma_modra": 
          "guma_zelena": (-13., 4., 5., 40), "antuka": (17., 28., 7., 48), "chodnik": (.5, 6., 3., 42), "bily": (1., 7., 6., 80), "umela": (-20., 14., 5., 28)}
 DETSKE = ("pisek", "trava", "guma_modra", "tartan", "guma_okr", "mlat", "guma_zelena")
 SPORT = ("trava", "tartan", "antuka", "chodnik", "bily", "guma_zelena")
+SKOLKA = ("trava", "pisek", "guma_modra", "tartan", "guma_okr", "guma_zelena")     # zahrada školky: šedou nechává mapě, je to terasa nebo chodník
 MATERIAL = {"bily": "pisek"}
 NEJ = {"pisek": 4, "trava": 4, "mlat": 4, "chodnik": 14, "bily": 6}             # nejmenší skvrna m²; ostatní 9 (menší barevná skvrna je prvek, ne povrch)
 # místa, kde stín, stromy nebo drobné prvky snímek zakrývají: povrch zapsaný ručně podle viditelné části (uvnitř plochy → povrch)
@@ -31,14 +32,16 @@ RUCNE = {(-241, -271): "pisek", (138, -275): "pisek", (300, -231): "pisek", (428
          (-1640, 465): "chodnik", (504, 1177): "les", (732, 1155): "mlat", (-372, 549): "mlat", (-680, 450): "pisek", (-430, 156): "pisek", (-69, -350): "pisek", (-334, 196): "umela",
          (752, -1124): "les", (715, -1130): "les", (88, 74): "trava", (63, -545): "trava", (274, -496): "trava", (253, -490): "trava", (262, -490): "trava", (-91, -76): "guma_okr",
          (-512, 717): "trava", (931, -132): "pisek", (-624, 676): "umela"}
+# okrová guma má na snímku stejnou barvu jako písek; terasy a kruhy školek, kde je to podle tvaru guma
+OKR = ((-292, 404.5), (-286, 406), (-453, 284), (-59.5, -370), (-54.5, -377), (-438, 277), (-70, -397), (-66.5, -395.5), (-73, -394.5), (-298, 430), (-279, 416), (-402, 257), (-118.5, -54.5))
 OVALY = ((188, -551), (-551, 726))           # atletické dráhy: střed hřiště uprostřed; tvar se dopočítá
 
 
-def oblasti(druhy):
+def oblasti(druhy, klic="leisure"):
     N, W, _ = geo.osm()
     O = []
     for n, t in W.values():
-        if len(n) > 3 and n[0] == n[-1] and t.get("leisure") in druhy:
+        if len(n) > 3 and n[0] == n[-1] and t.get(klic) in druhy:
             q = [N[k][:2] for k in n if k in N]
             if len(q) > 3:
                 p = Polygon([(x, -y) for x, y in q]).buffer(0)
@@ -136,6 +139,8 @@ def tridit(p, tridy):
     V = np.zeros((*l.shape, len(tridy)), np.float32)
     for si, k in ((.35, 1.), (1.2, .12), (4., .012)):           # hranice určuje blízké okolí, díry ve stínu a pod stromy vzdálenější
         for i, w in enumerate(W):
+            if si > 2 and tridy[i] in ("guma_modra", "guma_okr", "guma_zelena", "tartan", "antuka", "umela", "bily"):
+                continue                                         # guma a koberec mají hranu, pod stromy se nerozlévají
             V[..., i] += k * cv2.GaussianBlur(np.where(plat, w, 0).astype(np.float32), (0, 0), si / KROK)
     m = V.argmax(-1)
     m[V.max(-1) < 1e-5] = tridy.index("trava")
@@ -227,7 +232,8 @@ def main():
     sp = sporty(H)
     for p, t, m in sp:
         dej(m, p)
-    prac = [(p, DETSKE) for p, t in oblasti(("playground", "fitness_station"))] + [(p, SPORT) for p in H]
+    skolky = [p for p, _ in oblasti(("kindergarten",), "amenity") if p.centroid.x < 1240]
+    prac = [(p, DETSKE) for p, t in oblasti(("playground", "fitness_station"))] + [(p, SPORT) for p in H] + [(p, SKOLKA) for p in skolky]
     for p, tridy in prac:
         c = p.representative_point()
         zb = volne(p)
@@ -259,6 +265,8 @@ def main():
                 for g in [q.exterior, *q.interiors]:
                     cv2.polylines(y, [np.round((np.asarray(g.coords) - roh) / KROK * f).astype(np.int32)], True, BAR[k], 3, 16)
             cv2.imwrite("/tmp/hr/%d_%d.jpg" % (round(c.x), round(c.y)), y)
+    okr = [Point(q) for q in OKR]
+    out = [("guma_okr" if k == "pisek" and any(q.distance(b) < .3 for b in okr) else k, q) for k, q in out]
     for s in sez:
         print(*s)
     uloz("hriste_povrch.pkl", out)

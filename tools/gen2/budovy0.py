@@ -39,6 +39,24 @@ def pudorys(T):
     return shapely.union_all(np.array(P, object), grid_size=.01) if P else shapely.Polygon()
 
 
+def dle_pudorysu(q, p):
+    """Stěny na obvodu otočí podle půdorysu (scéna x, z): kde je jedna strana stěny v domě a druhá venku, rozhodne on; paprsky selžou u děravých modelů."""
+    a, b, c = q[:, 0], q[:, 1], q[:, 2]
+    N = np.cross(b - a, c - a)
+    A = np.linalg.norm(N, axis=1)
+    w = np.where((A > 1e-3) & (np.abs(N[:, 2]) < .12 * np.maximum(A, 1e-9)))[0]
+    if len(w) < 3 or p.is_empty:
+        return q
+    n = N[w, :2] / np.linalg.norm(N[w, :2], axis=1)[:, None]
+    S = q[w].mean(1)
+    f = lambda s: shapely.contains_xy(p, S[:, 0] + n[:, 0] * s - O[0], O[1] - S[:, 1] - n[:, 1] * s)
+    ven, dov = f(.25), f(-.25)
+    ob = w[ven & ~dov]                                   # normála míří do domu
+    q = q.copy()
+    q[ob] = q[ob][:, ::-1]
+    return q
+
+
 def orientuj(q):
     """Otočí stěny, které ve zdrojovém modelu míří dovnitř domu (mimo sídliště většina).
 

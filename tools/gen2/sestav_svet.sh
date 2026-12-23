@@ -58,6 +58,7 @@ k python3 stromy.py
 k python3 ../uzly/site.py
 k python3 ../uzly/predmety.py
 k python3 zastavky.py oznacniky
+k python3 bazeny.py              # zahradní bazény ze snímku
 k python3 mobiliar.py            # lavičky, koše, stojany, sloupky, tabule… z mapy, správně natočené
 MUZE=1 N=60 k python3 ../uzly/kontrola.py
 k python3 auta_park.py

@@ -16,7 +16,7 @@ from spolecne import DATA, OUT, X0, Z0, Z1, uloz, vystup
 
 DRUHY = ("chodnik", "zpevnena", "parkoviste")
 DL = ("asfalt", "svetla", "ruzova", "cervena")               # pořadí tříd; 0 v rastru = bez dokladu
-MATERIAL = {"svetla": "dlazdice", "ruzova": "ruzova", "cervena": "cervena"}
+MATERIAL = {"svetla": "svetla", "ruzova": "ruzova", "cervena": "cervena"}
 K = .2                                                       # m na bod
 D = 1024                                                     # bodů na dílek (4096 bodů snímku)
 
