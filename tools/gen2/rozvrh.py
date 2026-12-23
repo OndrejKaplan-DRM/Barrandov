@@ -225,7 +225,7 @@ def posun_masky(o, yp, P, nk, par, zdroj, zeme):
     m = 0
     for kk in range(31):
         s = yp + o[7] + kk * P - o[2]                    # parapet kk-té řady (dolů od horní hrany)
-        if s - o[3] < .05 or s > zeme - .5:
+        if s - o[3] < .05 or s > zeme - .5 or not zdroj.get("patra", -1) >> max(kk + int(round(o[7] / P)), 0) & 1:
             continue
         m |= 1 << kk
     return m

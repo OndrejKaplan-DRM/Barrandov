@@ -35,17 +35,30 @@ def kresli(r, k=12.5, bi=None):
     for kk in range(r["nk"]):
         f = yp + kk * P
         for l in r["lod"]:
+            if not l.get("patra", -1) >> kk & 1:
+                continue
             a, b = int(l["x0"] * k), int(l["x1"] * k)
             cv2.rectangle(v, (a, int((f - 2.55) * k)), (b, int(f * k)), (45, 42, 40), -1)
             cv2.rectangle(v, (a, int((f - 1.05) * k)), (b, int(f * k)), (165, 160, 150), -1)
         for o in r["okna"]:
             s = f - r["par"] + o["r"]
-            if o["m"][kk] < 0:
+            if o["m"][kk] < 0 or not o.get("patra", -1) >> kk & 1:
                 continue
             c = (235, 235, 230) if o["m"][kk] > 1.6 or o["vid"][kk] < .5 else (80, 80, 255)
             a, b = (int(o["x0"] * k), int((s - o["h"]) * k)), (int(o["x1"] * k), int(s * k))
             cv2.rectangle(v, a, b, c, -1)
             cv2.rectangle(v, (a[0] + 1, a[1] + 1), (b[0] - 1, b[1] - 1), (70, 60, 50), -1)
+    return v
+
+
+def slozena(b, i, k):
+    """Rozvržení stěny i s vodorovnými díly (fasady5.py)."""
+    v, m = kresli(R[b, i], k, (b, i)), 1
+    while (b, 10000 * m + i) in R:
+        q = R[b, 10000 * m + i]
+        y = int(q["od"] * k)
+        v[y:] = kresli(q, k, (b, 10000 * m + i))[y:v.shape[0]]
+        m += 1
     return v
 
 

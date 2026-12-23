@@ -304,11 +304,36 @@ def fasady():
             pl = w["sir"] * (w["y1"] - w["g"])
             cele += pl
             q = R.get((b, w["w"]))
-            if (fasady4.podil(q) if q else 0.) < .08 and fasady4.struktura(S_[w["w"]]) > .2:
+            if (fasady4.podil(q) if q else 0.) < .08 and not (q and q.get("rucni")) and fasady4.struktura(S_[w["w"]]) > .2:
                 zle += pl
                 c = np.array(w["ex"]) * (w["u0"] + w["sir"] / 2) + np.array(w["n"]) * w["d"]
                 Z.nalez("fasáda bez oken, která na snímku okna má", *c, pl, "%.0f m2, dům %d" % (pl, b), w["n"])
     Z.mira("fasád bez oken proti snímku", 100 * zle / max(cele, 1), " % plochy")
+
+
+def odstiny():
+    """Barva osluněných stěn proti fotogrammetrii: porovnává se jen odstín, jas závisí na expozici snímku."""
+    R, V = vystup("fasady3.pkl"), vystup("barvy.pkl")
+    I = {(w["b"], w["w"]): w for w in vystup("budovy.pkl")["info"] if w["A"]}
+    cele = zle = 0.
+    for b, (J, pal) in V.items():
+        for i, x in J.items():
+            r = R.get((b, i))
+            if r is None or r.get("barvy") is not None or r["slunce"] < .6 or r["pole"].shape[:2] != x.shape:
+                continue
+            m = np.isfinite(r["pole"][..., 0]) & (r["vaha"] > 6)
+            if m.sum() < 30:
+                continue
+            a, c, v, pl = np.log(np.clip(r["pole"][m], .012, 1)), np.log(np.clip(pal[x][m], .012, 1)), r["vaha"][m], r["sir"] * r["vys"]
+            d = float(np.average(np.abs((c - c.mean(1, keepdims=True)) - (a - a.mean(1, keepdims=True))).max(1), weights=v))
+            cele += pl
+            if d > .3:
+                zle += pl
+                w = I.get((b, i))
+                if w and pl > 120:
+                    o = lambda q: "/".join("%.2f" % t for t in np.exp(np.average(q, 0, v)))
+                    Z.nalez("jiná barva domu než na snímku", *(np.array(w["ex"]) * (w["u0"] + w["sir"] / 2) + np.array(w["n"]) * w["d"]), d, "dům %d, snímek %s, model %s" % (b, o(a), o(c)), w["n"])
+    Z.mira("osluněných fasád v jiném odstínu", 100 * zle / max(cele, 1), " % plochy")
 
 
 def schodiste():
@@ -376,7 +401,7 @@ def pudorys():
 
 
 def main():
-    vse = dict(chybi=chybi, mosty=mosty, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, dominanty=dominanty, fasady=fasady, schodiste=schodiste, pudorys=pudorys)
+    vse = dict(chybi=chybi, mosty=mosty, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, dominanty=dominanty, fasady=fasady, odstiny=odstiny, schodiste=schodiste, pudorys=pudorys)
     for k in sys.argv[1:] or vse:
         vse[k]()
     Z.uloz(8)

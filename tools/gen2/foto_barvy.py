@@ -157,7 +157,8 @@ def steny():
     F = vystup("fasady3.pkl")
     S, dom = [], defaultdict(list)
     for (b, i) in F:
-        dom[b].append(i)
+        if i < 10000 and b < 890000:                     # vodorovné díly a předsazená průčelí mají barvy z fasady_rucne.py a z modelu
+            dom[b].append(i)
     for b, I in dom.items():
         W = pickle.load(open(DATA + "fas/%d.pkl" % b, "rb"))["walls"]
         for i in I:

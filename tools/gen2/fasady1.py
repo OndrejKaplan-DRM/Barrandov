@@ -13,8 +13,23 @@ from fasada import LW, RES
 from spolecne import DATA, uloz
 
 
+def popis(b, i, s, P, vis):
+    """Složená patra jedné stěny pro porovnání s ostatními, nebo None."""
+    r = F.rozbor(s, P)
+    if r is None:
+        return None
+    M, D, mad = r["M"], r["D"], r["mad"]
+    Lm = np.maximum(M @ LW, .02)
+    roz = np.abs(np.log(np.maximum(M, .01)) - np.log(np.maximum(r["zed"], .01))[None]).mean(2)
+    f = np.clip(roz * 1.3, 0, 1) + np.clip(mad / Lm * 1.2, 0, .8) + np.clip((r["dz"] - D - .06) * 1.5, 0, .8)
+    return dict(b=b, i=i, P=P, W=r["W"], n=r["n"], K=r["K"], vis=float(vis), area=float(s["area"]), f=f.astype(np.float16), M=M.astype(np.float16),
+                D=(D - r["dz"]).astype(np.float16), mad=(mad / Lm).astype(np.float16), zed=r["zed"].astype(np.float16))
+
+
 def dum(fn):
     b = int(fn.split("/")[-1][:-4])
+    if b >= 890000:                                      # předsazená průčelí čte fasady5.py
+        return []
     w = pickle.load(open(fn, "rb"))
     w2 = pickle.load(open(DATA + "fas2/%d.pkl" % b, "rb"))
     P = F.perioda(w2)
@@ -23,14 +38,9 @@ def dum(fn):
         z = w2["walls"][i]
         if not P or s["area"] < 25 or z.get("hid") or z.get("vis", 0) < .25 or s["z1"] - s["z0"] < 2.4:
             continue
-        r = F.rozbor(s, P)
-        if r is None:
-            continue
-        M, D, mad = r["M"], r["D"], r["mad"]
-        Lm = np.maximum(M @ LW, .02)
-        roz = np.abs(np.log(np.maximum(M, .01)) - np.log(np.maximum(r["zed"], .01))[None]).mean(2)
-        f = np.clip(roz * 1.3, 0, 1) + np.clip(mad / Lm * 1.2, 0, .8) + np.clip((r["dz"] - D - .06) * 1.5, 0, .8)
-        out.append(dict(b=b, i=i, P=P, W=r["W"], n=r["n"], K=r["K"], vis=float(z["vis"]), area=float(s["area"]), f=f.astype(np.float16), M=M.astype(np.float16), D=(D - r["dz"]).astype(np.float16), mad=(mad / Lm).astype(np.float16), zed=r["zed"].astype(np.float16)))
+        q = popis(b, i, s, P, z["vis"])
+        if q:
+            out.append(q)
     return out
 
 
@@ -48,13 +58,8 @@ def posuny(a, b):
     return float(c[k]), k
 
 
-def main():
-    t0 = time.time()
-    L = []
-    with Pool(2) as p:
-        for o in p.imap_unordered(dum, sorted(glob.glob(DATA + "fas/*.pkl")), chunksize=8):
-            L += o
-    print("stěn", len(L), "%.0f s" % (time.time() - t0), flush=True)
+def spoj(L):
+    """Stejné sekce (i zrcadlové) do typů: [dict(n, W, g, cl=[(stěna, zrcadlo, posun, shoda)])]."""
     por = sorted(range(len(L)), key=lambda i: -(min(L[i]["K"], 9) * L[i]["vis"] * min(L[i]["W"], 260) ** .5))
     T = []
     for i in por:
@@ -80,6 +85,17 @@ def main():
             t["cl"].append((i, z, k, c))
         else:
             T.append(dict(n=s["n"], W=s["W"], g=g / max(np.linalg.norm(g), 1e-6) * min(s["K"], 9) * s["vis"], cl=[(i, 0, 0, 1.)]))
+    return T
+
+
+def main():
+    t0 = time.time()
+    L = []
+    with Pool(2) as p:
+        for o in p.imap_unordered(dum, sorted(glob.glob(DATA + "fas/*.pkl")), chunksize=8):
+            L += o
+    print("stěn", len(L), "%.0f s" % (time.time() - t0), flush=True)
+    T = spoj(L)
     v = sorted((len(t["cl"]) for t in T), reverse=True)
     print("typů", len(T), "velikosti", v[:30], "samotných", sum(q == 1 for q in v), "%.0f s" % (time.time() - t0))
     uloz("fasady1.pkl", (L, [dict(n=t["n"], W=t["W"], cl=t["cl"]) for t in T]))

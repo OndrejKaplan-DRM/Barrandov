@@ -14,6 +14,7 @@ import shapely
 from shapely import STRtree
 
 from budovy import W_, zem
+from pasy import je_pas
 from spolecne import vystup
 from znaceni5 import orto5
 
@@ -99,7 +100,7 @@ def barva(x, z):
 
 
 def main():
-    S = vystup("budovy.pkl")["strechy"]
+    S = [q for q in vystup("budovy.pkl")["strechy"] if not je_pas(q[2])]      # terasy předsazených průčelí (pasy.py) střechou nejsou
     P = np.array([s[0] for s in S], object)
     Y = np.array([s[1] for s in S])
     t = STRtree(P)

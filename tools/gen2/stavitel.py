@@ -6,7 +6,7 @@ import shapely
 
 from spolecne import BUNKA
 
-DRUH = {n: i for i, n in enumerate(["hladka", "beton", "kov", "drevo", "sklo", "cihla", "kamen", "pletivo", "tyce", "lamely", "panel", "sterk", "asfalt", "dlazba", "svitidlo", "tahokov", "plexi", "kostky", "derovana", "parketa", "trapez"])}
+DRUH = {n: i for i, n in enumerate(["hladka", "beton", "kov", "drevo", "sklo", "cihla", "kamen", "pletivo", "tyce", "lamely", "panel", "sterk", "asfalt", "dlazba", "svitidlo", "tahokov", "plexi", "kostky", "derovana", "parketa", "trapez", "omitka"])}
 
 
 PRUHLEDNE = [DRUH[n] for n in ("sklo", "pletivo", "tyce", "tahokov", "plexi", "derovana")]

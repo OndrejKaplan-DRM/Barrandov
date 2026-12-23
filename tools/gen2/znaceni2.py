@@ -17,6 +17,7 @@ import geo  # noqa: E402
 import dopravni_hriste as DH  # noqa: E402
 import overeni as OV  # noqa: E402
 import retezy as RZ  # noqa: E402
+import rucne_znaceni  # noqa: E402
 import v11  # noqa: E402
 import sipky as SP  # noqa: E402
 from spolecne import X0, X1, Z0, Z1, uloz, vystup  # noqa: E402
@@ -542,12 +543,11 @@ def main():
         prech.append((c, d, nv, (u.min(), u.max()), 4., None))
         dop += 1
     print("doplněno podle mapy", dop, "v mapě ano, na snímku není", nevidet)
-    for q, G in v11.zastavky() + v11.napisy() + v11.stani_autobusu():                       # zastávky autobusů: místo útržků klikaté čáry celá značka
+    for q, G in v11.zastavky() + v11.napisy() + v11.stani_autobusu() + rucne_znaceni.vse():                       # zastávky autobusů: místo útržků klikaté čáry celá značka
         q = shapely.buffer(q, -.25)                      # plná čára podél značky zůstane
         out = [o for o in out if not shapely.area(shapely.intersection(o[1], q)) > .4 * o[1].area] + [("bila", g) for g in G]
-    G = DH.zebry()                                       # dětské dopravní hřiště: přechody v poloviční velikosti
-    q = shapely.union_all([g for _, g in G]).buffer(.3)
-    out = [o for o in out if not shapely.area(shapely.intersection(o[1], q)) > .4 * o[1].area] + G
+    hr = Polygon(DH.cary([DH.HRISTE])[0]).buffer(1.)     # dětské dopravní hřiště má nátěr v poloviční velikosti: bere ho zbytky.py přímo ze snímku
+    out = [o for o in out if not hr.contains(shapely.centroid(o[1]))]
     out, na_autech = OV.bez_aut(out, PC)
     print("značek na karoseriích vyřazeno", na_autech)
     # ořez na vozovku a odstranění překryvů

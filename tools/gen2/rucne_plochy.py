@@ -67,4 +67,5 @@ def pridej(S):
         q = next(p for t, _, p in S if t == "trava" and p.contains(Point(x, z)))
         S = poloz(S, "zpevnena", 1003, q)
         S = poloz(S, "trava", 401, q.centroid.buffer(r))
-    return S
+    import namesti                                       # až tady: namesti nepotřebuje nic z tohoto modulu při načtení
+    return namesti.plochy(S)

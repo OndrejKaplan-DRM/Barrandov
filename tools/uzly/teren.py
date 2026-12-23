@@ -129,6 +129,8 @@ def main():
     if os.path.exists(OUT + "potoky.pkl"):
         import potoky
         print("koryta potoků zapuštěna v %d bodech" % potoky.zahloub(H))
+    import namesti
+    namesti.teren(H)
     np.save(OUT + "vyska.npy", H.astype(np.float32))
     print("zasypáno bodů", n)
 

@@ -13,6 +13,7 @@ from scipy.ndimage import gaussian_filter1d, grey_closing, grey_opening
 from shapely import STRtree
 from shapely.geometry import LineString, Polygon
 
+import namesti
 from spolecne import OUT, X0, X1, Z0, Z1, uloz, vystup
 
 sys.path.insert(0, "/home/claude/barrandov/gen")
@@ -135,7 +136,7 @@ def main():
     reky = [LineString(shapely.get_coordinates(l)).buffer(.55, cap_style="flat") for l in L]
     C = shapely.union_all(np.array(V + reky, object), grid_size=.01)
     C = shapely.difference(shapely.difference(C, U), pevne)
-    out, nadrzi = [], 0
+    out, nadrzi, suche = [], 0, 0
     for p in shapely.get_parts(C):
         if p.geom_type != "Polygon" or p.area < 1.5:
             continue
@@ -160,14 +161,18 @@ def main():
                 g = shapely.get_coordinates(g[shapely.within(g, q)])
                 if len(g) < 4:
                     continue
+                if np.subtract(*np.percentile(T(g), [90, 10])) > .5:
+                    suche += 1                           # strouha ve svahu bez potoka v mapě: hladina v ní nestojí
+                    continue
                 Y = np.full(len(c), float(np.percentile(T(g), 20)) + .06)
                 nadrzi += 1
             out.append(dict(g=q, y=Y, breh=len(r) > 0))
+    out += [dict(g=q, y=y, breh=True) for q, y in namesti.voda()]          # kanál a kašna na náměstí mají vlastní dno ze staveb
     uloz("potoky.pkl", out)
     J += [dict(n="", s=1, y=round(float(q["y"].mean()), 2), p=[[round(float(x), 2), round(float(-z), 2)] for x, z in shapely.get_coordinates(q["g"].exterior)[:-1]], Y=[round(float(v), 2) for v in q["y"]],
                h=[[[round(float(x), 2), round(float(-z), 2)] for x, z in r.coords] for r in q["g"].interiors]) for q in out]
     json.dump(J, open(WEB, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    print("potoků %d (%.1f km), kusů hladiny %d, %.0f m2, z toho nádrží %d" % (len(L), sum(l.length for l in L) / 1000, len(out), sum(q["g"].area for q in out), nadrzi))
+    print("potoků %d (%.1f km), kusů hladiny %d, %.0f m2, z toho nádrží %d, suchých struh %d" % (len(L), sum(l.length for l in L) / 1000, len(out), sum(q["g"].area for q in out), nadrzi, suche))
 
 
 def zahloub(H):

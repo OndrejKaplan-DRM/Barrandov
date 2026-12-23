@@ -22,7 +22,7 @@ from fasada import LW, RES
 from spolecne import DATA, OUT, uloz, vystup
 
 PATRA = np.arange(2.55, 3.95, .05)
-NECTI = (173869, 171960)                                 # haly ve filmovém areálu: mozaika z oranžových dlaždic a drobná okna bez řady
+NECTI = (173869, 171960, 172109)                         # haly ve filmovém areálu: mozaika z oranžových dlaždic a drobná okna bez řady, oblouková hala
 
 
 def kandidati(s, kolik=3):
@@ -108,12 +108,13 @@ def kridla(O):
     return out
 
 
-def cti(s, P0, lod=()):
-    """Přečte jednu stěnu; P0 = výška patra z ostatních stěn domu, nebo None. Vrací (jakost, zápis pro fasady3.dum) nebo None."""
+def cti(s, P0, lod=(), zakryta=False):
+    """Přečte jednu stěnu; P0 = výška patra z ostatních stěn domu, nebo None. Vrací (jakost, zápis pro fasady3.dum) nebo None.
+    Zakrytá stěna má obraz jen někde: stačí jediné viditelné patro a porovnává se s tím, co je vidět v témž sloupci."""
     nej = None
-    for P in kandidati(s) + ([P0] if P0 else []):
+    for P in ([] if zakryta and P0 else kandidati(s)) + ([P0] if P0 else []):
         r = F.rozbor(s, float(P))
-        if r is None or r["K"] < 2:
+        if r is None or r["K"] < (1 if zakryta else 2):
             continue
         n, W = r["n"], r["W"]
         i0, k, z = pas_zdi(r["M"], n)
@@ -122,7 +123,8 @@ def cti(s, P0, lod=()):
         vid = np.concatenate([r["vid"]] * 3)
         if np.median(np.concatenate([f, f])[i0:i0 + k]) > .22:            # vzorovaná zeď (dlaždice, kabřinec) nemá klidný pás
             continue
-        O = [q for q in okna(f, i0, k, n, W) if vid[int(q[2] / RES) + n:int(q[3] / RES) + n, int(q[0] / RES):int(q[1] / RES)].mean() > .66]
+        videt = np.maximum(vid.max(0), 1e-3)[None] if zakryta else 1.
+        O = [q for q in okna(f, i0, k, n, W) if (vid / videt)[int(q[2] / RES) + n:int(q[3] / RES) + n, int(q[0] / RES):int(q[1] / RES)].mean() > .66]
         if not O or sum(max(1, (q[1] - q[0]) / 3) for q in O) < (2 if W * RES > 7 or r["K"] < 3 else 1):      # jeden pás přes celou stěnu stačí
             continue
         # správná výška patra dá ostrý vzor a čisté obdélníky; patra jednoho domu bývají stejná

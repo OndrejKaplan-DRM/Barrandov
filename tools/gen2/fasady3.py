@@ -129,9 +129,10 @@ def soumer(o, lod, W):
     return o, lod
 
 
-def typy():
+def typy(L=None, T=None):
     """Rozvržení pro každou stěnu z průměru jejího typu."""
-    L, T = vystup("fasady1.pkl")
+    if L is None:
+        L, T = vystup("fasady1.pkl")
     V = {}
     for t in T:
         n, W = t["n"], t["W"]

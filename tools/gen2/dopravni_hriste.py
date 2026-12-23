@@ -21,10 +21,7 @@ PARKOVISTE = [(244.4, -506.4), (251.4, -510), (257.7, -501.8), (248.6, -496.1)]
 CIHLOVA = [(235.6, -491.8), (237, -492), (238.4, -499.9), (239.6, -502.2), (244.6, -504.5), (246.2, -501.3), (240.9, -499.9), (239.3, -490.6), (240.9, -487), (239.2, -485.3), (236, -490.5)]
 PLACEK = [(244.4, -487.1), (246.8, -483), (248.6, -478), (251.4, -476.4), (254.3, -477.4), (255.4, -479.9), (254.9, -482.4), (253, -479.9), (249.9, -481.8), (246.8, -485.5)]
 U_BUNEK = [(251.1, -514.3), (253, -516.8), (255.5, -518.6), (258, -520.5), (262.1, -523), (263.2, -521.8), (263, -520.2), (257.4, -515.2), (253, -512.7)]
-# zebry: střed, délka přechodu napříč uličkou, úhel osy uličky (stupně, x k východu, z k jihu)
 SMER = 60.                                                   # sklon sítě uliček
-ZEBRY = ((259.6, -503.4, 2.9, SMER), (264.8, -501, 2.9, SMER - 90), (259, -497.5, 2.9, SMER - 90), (264.3, -496, 2.9, SMER), (257.8, -514, 2.9, SMER - 90), (281.1, -505.7, 2.9, SMER),
-         (255.6, -483.3, 2.7, 100), (287.9, -503.4, 1.6, SMER - 90))
 BUNKY = ((257., -523.4), (259.6, -524.9))                    # dvě buňky zázemí
 SEMAFORY = ((261.2, -503.2, 0), (265.5, -499.3, 1), (262.8, -495.6, 2), (258.4, -499.6, 3))
 ZNACKY = ((269.6, -515.3, "obj"), (266.6, -520.2, "obj"), (277.6, -526.2, "obj"), (276.4, -517.3, "obj"), (283.2, -511.8, "stop"), (277.6, -508.9, "hlavni"), (258.2, -511.4, "prechod"),
@@ -45,11 +42,12 @@ def tvary():
     """{jméno: plocha}: trávníky, uličky, chodníky, parkoviště a dláždění."""
     U = shapely.union_all([Polygon(q).buffer(0) for q in cary(TRAVNIKY)])
     chod = shapely.union_all([LineString(q).buffer(.72, cap_style="flat") for q in cary(CHODNICKY)] + [Polygon(PLACEK).buffer(0), Polygon(U_BUNEK).buffer(0)])
-    chod = shapely.difference(chod, U.buffer(-.05))
     par = shapely.difference(Polygon(PARKOVISTE), U.buffer(.02))
-    ul = shapely.union_all([LineString(q).buffer(1.55, cap_style="flat") for q in cary(ULICKY)]).buffer(.6).buffer(-.6)
-    ul = shapely.difference(ul, shapely.union_all([U, chod, par]))
+    ul = shapely.union_all([LineString(q).buffer(1.5, cap_style="flat") for q in cary(ULICKY)]).buffer(.6).buffer(-.6)
+    ul = shapely.difference(ul, shapely.union_all([U, par]))
     ul = shapely.union_all([g for g in shapely.get_parts(ul) if g.area > 3])
+    chod = shapely.difference(chod, shapely.union(U.buffer(-.05), ul))       # chodníček uličku kříží po přechodu, asfalt pokračuje
+    chod = shapely.union_all([g for g in shapely.get_parts(chod) if g.area > .3])
     return dict(hranice=Polygon(cary([HRISTE])[0]).buffer(1.5), chodnik=chod, ulicky=ul, parkoviste=par, cihlova=shapely.difference(Polygon(CIHLOVA), U.buffer(.02)))
 
 
@@ -58,19 +56,6 @@ def pridej(S):
     for druh, kod, p in (("trava", 401, T["hranice"]), ("chodnik", 702, T["chodnik"]), ("chodnik", 702, T["cihlova"]), ("parkoviste", 704, T["parkoviste"]), ("vozovka", 701, T["ulicky"])):
         S = poloz(S, druh, kod, p)
     return S
-
-
-def zebry():
-    """Bílé pruhy přechodů v dětské velikosti: 25 cm pruh, 25 cm mezera, délka 1,7 m: [("bila", Polygon)]."""
-    o = []
-    for x, z, sirka, uhel in ZEBRY:
-        u = np.radians(uhel)
-        d, n = np.array([np.cos(u), np.sin(u)]), np.array([-np.sin(u), np.cos(u)])
-        k = int((sirka - .2) / .5) + 1
-        for i in range(k):
-            c = np.array([x, z]) + n * (i - (k - 1) / 2) * .5
-            o.append(("bila", Polygon([c + d * a + n * b for a, b in ((-.85, -.125), (.85, -.125), (.85, .125), (-.85, .125))])))
-    return o
 
 
 def kruhovy():

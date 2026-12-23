@@ -136,12 +136,13 @@ def stena(r):
 
 
 def globalne(l):
-    """Průměrný převod barev leteckého modelu na skutečné (změřeno na 547 stěnách s uličními snímky): tmavší, sytější, teplejší."""
+    """Průměrný převod barev leteckého modelu na skutečné: sytější a teplejší (změřeno na 547 stěnách s uličními snímky), jas beze změny.
+    Do 23. 12. se světlé omítky tmavily na 0,4–0,45; na snímcích ze stejných domů mají 0,6–0,65, takže bílé domy byly šedé."""
     j = l.mean(-1, keepdims=True)
     c = l - l[..., 1:2]
     c = np.stack([c[..., 0] * 1.45 + .035, 0 * c[..., 1], c[..., 2] * 1.2 - .045], -1)
     c = c - c.mean(-1, keepdims=True)
-    return np.minimum(.72 * j - .52, np.log(.80)) + c
+    return np.minimum(1.05 * j - .06, np.log(.72)) + c
 
 
 def dum(S, foto=None):
@@ -158,14 +159,30 @@ def dum(S, foto=None):
         hl[i] = (x[k].mean(0), r["slunce"], r["vaha"].sum(), k.mean())
     if not O:
         return None
-    # namodralý nádech stinných stěn je světlo oblohy, ne omítka: odečíst směr modrá–oranžová podle osluněné stěny, jinak k šedé
     t = np.array([-.50, -.05, .55])
+    # stinná stěna, která se od některé osluněné liší jen tmavostí a nádechem oblohy, má tutéž omítku (bílý dům není na severu modrošedý)
+    slu, hotove = [h[0] for h in hl.values() if h[1] > .6 and h[2] > 800], set()
+    for i in O:
+        m, su, v, q = hl[i]
+        nej = None
+        for s in slu if su <= .6 else ():
+            d = s - m
+            j = d.mean()
+            k = float(-(d - j) @ t / (t @ t))
+            r = np.abs(d - j + k * t).max()
+            if 0 <= k <= .75 and -.2 <= j <= 1.1 and (nej is None or r < nej[0]):
+                nej = r, j, k
+        if nej and nej[0] < .09:
+            O[i] = O[i] + nej[1] - nej[2] * t
+            hl[i] = (m + nej[1] - nej[2] * t, su, v, q)
+            hotove.add(i)
+    # namodralý nádech stinných stěn je světlo oblohy, ne omítka: odečíst směr modrá–oranžová podle osluněné stěny, jinak k šedé
     sl = [h for h in hl.values() if h[1] > .6]
     rc = np.average([h[0] - h[0].mean() for h in sl], 0, [h[2] for h in sl]) if sl else None
     for i in O:
         m, su, v, q = hl[i]
         cv = m - m.mean()
-        if su > .6 or cv[2] - cv[0] < .04:
+        if su > .6 or i in hotove or cv[2] - cv[0] < .04:
             continue
         cil = rc if rc is not None else np.array([.03, .005, -.035])
         k = float(np.clip((cv - cil) @ t / (t @ t), 0, 1.1))
@@ -180,6 +197,8 @@ def dum(S, foto=None):
     o_ = np.argsort(js[:, 0])
     ref += js[o_, 0][np.searchsorted(np.cumsum(js[o_, 1]), js[:, 1].sum() / 2)] - ref.mean()
     for i in O:                                          # srovnat osvětlení stěn na nejlépe osvětlenou
+        if i in hotove:
+            continue
         d = ref - hl[i][0]
         j = d.mean()
         c = np.abs(d - j).max()
@@ -215,6 +234,9 @@ def modus(X):
     D = np.sqrt(((q[:, None] - q[None]) ** 2).sum(-1))
     k = D[(np.exp(-(D / .16) ** 2)).sum(1).argmax()] < .20
     return np.median(q[k], 0)
+
+
+ODSTIN, JAS = .24, .85                                   # o kolik se smí barva ze snímku lišit od modelu (log RGB)
 
 
 def skutecne(P, I, foto):
@@ -276,11 +298,42 @@ def skutecne(P, I, foto):
             out[k] = np.median(Z[k][top], 0)
         elif len(Z[k]) > 40:
             out[k] = hl                                  # snímky barvu nepotvrdily
+    # uliční snímek občas trefí korunu stromu, auto nebo sousední dům: odstín, který letecký model z osluněné strany vylučuje, neplatí
+    ods = np.abs((out - out.mean(1, keepdims=True)) - (G - G.mean(1, keepdims=True))).max(1)
+    jas = np.abs(out.mean(1) - G.mean(1))
+    if ods[h] > ODSTIN or jas[h] > JAS:
+        return G
+    zle = (ods > ODSTIN) | (jas > JAS)
+    out[zle] = G[zle]
     return out - np.maximum(0, out.max(1, keepdims=True) - np.log(.76))
 
 
+def predepsane(V, D):
+    """Barvy polí zapsané v tabulce fasady_rucne.py: "hlavni" = celá stěna barvou domu, jinak [(x od, x do, y od, y do, barva)] přes základ."""
+    I, pal = V if V else ({}, np.zeros((0, 3)))
+    R = {i: r for i, r in D.items() if r.get("barvy") is not None}
+    ostatni = [x.ravel() for i, x in I.items() if i not in R]
+    n = np.bincount(np.concatenate(ostatni), minlength=len(pal)) if ostatni else np.zeros(max(len(pal), 1))
+    for i, r in R.items():
+        X = np.full(r["pole"].shape[:2], int(n.argmax()), np.uint8)
+        P, yp = r["P"], r["yp"]
+        for x0, x1, y0, y1, c in r["barvy"] if r["barvy"] != "hlavni" else ():
+            j = np.flatnonzero((np.abs(pal - np.asarray(c, float)).max(1) < 1e-6)) if len(pal) else []
+            if not len(j):
+                pal = np.concatenate([pal, np.asarray(c, float)[None]])
+                j = [len(pal) - 1]
+            for k in range(len(X)):                      # řádek = okenní pás patra, nebo parapet pod ním
+                f = yp + (k >> 1) * P
+                s = f - P / 2 - .45 if k % 2 == 0 else f - .45
+                if y0 <= s < y1:
+                    X[k, max(0, int(round(x0 / .3))):int(round(x1 / .3))] = j[0]
+        I[i] = X
+    return (I, pal) if len(pal) else None
+
+
 def jeden(a):
-    return a[0], dum(a[1], a[2])
+    V = dum(a[1], a[2])
+    return a[0], predepsane(V, a[1]) if any(r.get("barvy") is not None for r in a[1].values()) else V
 
 
 def main():

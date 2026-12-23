@@ -16,6 +16,7 @@ from shapely.geometry import LineString, Point
 sys.path.insert(0, "/home/claude/barrandov/gen")
 import geo  # noqa: E402
 
+import namesti  # noqa: E402
 from spolecne import X0, X1, Z0, Z1, vystup  # noqa: E402
 from zastavky import zamerene  # noqa: E402
 
@@ -160,6 +161,9 @@ def main():
         if O.druh(q) in ("vozovka", "dum", "trat", "voda"):
             continue
         L.append([round(float(q[0]), 1), round(float(-q[1]), 1), round(a + math.pi / 2, 3)])
+    for x, z, a in namesti.lavicky():
+        if min(math.hypot(o[0] - x, -o[1] - z) for o in L) > 1.2:
+            L.append([x, -z, round(a + math.pi / 2, 3)])
     pocty["lavicky"] = (len(J["lavicky"]), len(L))
     J["lavicky"] = L
     K = [[*o] for o in J["kose"]]

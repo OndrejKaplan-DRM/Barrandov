@@ -120,7 +120,7 @@ class Kulisy:
         self.S.prekazka(np.array([A, B, C, E, A]), -300., 900.)
         G = self.G
         S = [Stena(G, E, C, y0), Stena(G, B, A, y0), Stena(G, C, B, y0), Stena(G, A, E, y0)]      # vpravo, vlevo, štít u q, štít u p
-        G.b(barva, "beton")
+        G.b(barva, "omitka")
         for s, y in ((S[0], yp), (S[1], yl)):
             s.obd(0, s.L, 0, y - y0)
         for s, e, ya, yb in ((S[2], q, yp, yl), (S[3], p, yl, yp)):
@@ -186,14 +186,14 @@ class Kulisy:
         hr = max(self.podel([c - e * max(a - b, .6) / 2, c + e * max(a - b, .6) / 2], q=90), 4.)
         he = float(np.clip(self.v([c + e * s * (a / 2 - .5) + n * t * (b / 2 - .5) for s in (-1, 0, 1) for t in (-1, 1)], 50), 2.4, hr - .5 * b / 2))
         self.S.prekazka(np.r_[R, R[:1]], -300., 900.)
-        self.G.b(OMITKA[2], "beton")
+        self.G.b(OMITKA[2], "omitka")
         K = R[::-1]                                          # po směru, ve kterém je vně vpravo
         P = c - e * max(a - b, .02) / 2, c + e * max(a - b, .02) / 2
         for i in range(4):
             s = Stena(self.G, K[i], K[(i + 1) % 4], y0)
             if np.dot(s.n, (K[i] + K[(i + 1) % 4]) / 2 - c) < 0:
                 s = Stena(self.G, K[(i + 1) % 4], K[i], y0)
-            self.G.b(OMITKA[2], "beton")
+            self.G.b(OMITKA[2], "omitka")
             s.obd(0, s.L, 0, zak + he - y0)
             u, w = s.a + s.n * .3 - s.d * .3, s.a + s.d * (s.L + .3) + s.n * .3
             q = [P[int(np.argmin([np.hypot(*(o - t)) for o in P]))] for t in (u, w)]
@@ -267,7 +267,7 @@ class Kulisy:
             s = s if np.dot(s.n, a - c) > 0 else Stena(self.G, b, a, g - .5)
             s.obd(0, s.L, 0, top - g + .5)
         if druh == "k":
-            self.G.b((92, 98, 106), "kov")
+            self.G.b((84, 90, 98), "drevo")
             R = c + (K - c) * (1 + .3 / r)
             for a, b in zip(R[:-1], R[1:]):
                 a, b = (a, b) if krat(b - a, c - a) > 0 else (b, a)
@@ -387,7 +387,7 @@ class Kulisy:
         barva = MESTO[(i * 3 + r.integers(3)) % len(MESTO)]
         Q = np.array([a, b, b - s.n * hl, a - s.n * hl, a])
         self.S.prekazka(Q, -300., 900.)
-        G.b(barva, "beton")
+        G.b(barva, "omitka")
         s.obd(0, s.L, 0, h + .3)
         for u, w in ((b, b - s.n * hl), (a - s.n * hl, a)):
             t = Stena(G, u, w, s.y0)
@@ -401,7 +401,7 @@ class Kulisy:
         t0, t1 = h + .3, h + 1.6
         G.ctyr(s.bod(0, t0), s.bod(s.L, t0), s.bod(s.L, t1, -1.1), s.bod(0, t1, -1.1))
         G.ctyr(s.bod(0, t1, -1.1), s.bod(s.L, t1, -1.1), s.bod(s.L, t1, -hl), s.bod(0, t1, -hl))
-        G.b(tuple(min(255, c + 16) for c in barva), "beton")
+        G.b(tuple(min(255, c + 16) for c in barva), "omitka")
         c = (a + b) / 2 + s.n * .12
         G.kvadr([c[0], s.y0 + t0 - .28, c[1]], s.d, s.L, .3, .5, True)
         G.kvadr([c[0], s.y0 + 3.9, c[1]], s.d, s.L, .16, .3, True)
@@ -418,7 +418,7 @@ class Kulisy:
                 for f in range(pat):
                     v = 4.65 + 3.05 * f
                     if v + 1.75 < h:
-                        G.b(tuple(min(255, c_ + 22) for c_ in barva), "beton")
+                        G.b(tuple(min(255, c_ + 22) for c_ in barva), "omitka")
                         s.obd(u - .72, u + .72, v - .16, v + 1.95, .02)
                         s.okno(u, v, 1., 1.7, ram=(226, 222, 212), sklo=(46, 54, 62))
                 if k % 2 == 0 and s.L > 4:

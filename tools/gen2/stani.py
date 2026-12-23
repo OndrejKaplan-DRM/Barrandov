@@ -78,7 +78,7 @@ def useky(u):
 def main():
     p, d = auta()
     S = vystup("plochy.pkl")
-    Z = [z for z in vystup("znaceni.pkl") if len(z) == 2]
+    Z = [z for z in vystup("znaceni.pkl") if len(z) < 3 or z[2] != "stani"]
     pk = np.array([s[2] for s in S if s[0] in ("parkoviste", "vozovka")], object)
     jen_p = np.array([s[2] for s in S if s[0] == "parkoviste"], object)
     na = np.zeros(len(p), bool)

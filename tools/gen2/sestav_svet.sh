@@ -1,6 +1,7 @@
 #!/bin/sh
 # Celý přepočet světa od zaměřených ploch po data aplikace (~50 min na dvou jádrech).
-# Předpoklad: stažená data (docs/PODKLADY.md), surové čáry značení (znaceni.py a znaceni5.py vse, ~20 min), fasady3.py, barvy.py.
+# Předpoklad: stažená data (docs/PODKLADY.md), surové čáry značení (znaceni.py a znaceni5.py vse, ~20 min) a čtení fasád
+# (fasady1.py, fasady3.py, fasady4.py, pasy.py, fasady5.py, foto_barvy.py, barvy.py; z hotového fasady1.pkl ~5 min).
 # OD=uzly přeskočí třídění ploch, OD=pesi navíc značení (vozovka se nezměnila), OD=teren začne výškami kolem uzlů, OD=budovy až domy (když se mění jen domy, vchody a stavby).
 # Každý krok píše do vlastního záznamu a při chybě se řetěz zastaví: další kroky by jinak tiše počítaly nad starými daty.
 cd "$(dirname "$0")" || exit 1
@@ -34,6 +35,7 @@ if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
     k python3 pruhy5.py            # široké pruhy přechodů a stínů jako celé plochy
     k python3 sipky.py             # směrové šipky podle šablon
     N=24 k python3 znaceni2.py     # čáry a přechody ze snímku 5 cm: řetězy s pravidelným vzorem
+    k python3 zbytky.py            # nátěr, který žádný řetěz nevysvětlil: symboly vozíčku, šrafy, čáry hřiště (~6 min)
     k python3 stani.py             # čáry stání podle řad zaparkovaných aut
   fi
   k python3 zastavky.py zalivy     # dlážděné zálivy autobusů
@@ -59,6 +61,7 @@ k python3 domy_uvnitr.py          # druhy domů, byty na patře, dispozice a gar
 k python3 strecha_veci.py
 k python3 rastry.py
 k python3 stavby.py
+k python3 vlaky.py               # jízdy vlaků po osách kolejí, které uložily stavby.py; přejezdy
 k python3 stromy.py
 k python3 ../uzly/site.py
 k python3 ../uzly/predmety.py

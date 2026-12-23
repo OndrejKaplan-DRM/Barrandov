@@ -314,6 +314,7 @@ def main():
     from drobne import Drobne
     from dominanty import Dominanty
     import dopravni_hriste
+    import namesti
     from kulisy_film import Kulisy
     from pamatky import Pamatky
     from velke import Velke
@@ -323,6 +324,7 @@ def main():
     Dominanty(stavby_zaklad).vse()
     Pamatky(stavby_zaklad).vse()
     dopravni_hriste.Stavby(stavby_zaklad).vse()
+    namesti.Namesti(stavby_zaklad).vse()
     Kulisy(stavby_zaklad).vse()
     uloz_vse(pr, [tunel_osa(T, *t) for t in Tn], osy)
 
