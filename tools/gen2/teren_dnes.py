@@ -19,6 +19,8 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 AX, AZ = -2304., -1792.
 PEVNE = ("vozovka", "parkoviste", "chodnik", "zpevnena", "trat", "hriste")
 KRYTE = ("dum", "stavba", "voda")
+# dvory a park, které jsou na snímku z března 2025 hotové, i když se vedle ještě staví: x, z, poloměr
+HOTOVE = ((-1145, 455, 34), (-1312, 688, 34), (-1340, 700, 25), (169, 212, 9))
 
 
 def malba(m, g, v=1, r=0.):
@@ -84,6 +86,8 @@ def vzorky(e, p):
     for d in vystup("nove_domy.pkl"):
         if d["druh"] != "rd" and d["p"].area > 150:      # dokončené domy a obchody mají kolem hotový terén
             malba(stavba, d["p"], 1, 90 if d["druh"] in ("byty", "stavba") and (d.get("rok") or 2025) >= 2024 else 20)
+    for x, z, r in HOTOVE:
+        malba(stavba, shapely.Point(x, z).buffer(r), 0)
     k[(stavba > 0) & (np.abs(e) > 1.2) & (k != 1)] = 0   # hotový chodník nebo ulice vedle staveniště platí
     k[k == 3] = 1
     return k, m, podil, stavba

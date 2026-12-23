@@ -19,6 +19,7 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - 23 mostů a lávek, které 3D model města nemá, mezi nimi lávka přes parkoviště u obchodního centra; schody na ni a na dvory nad garážemi v Devonské.
 - 409 staveb, které technická mapa nezná, ale stojí: haly, kůlny, novější domy.
 - Železnice v Prokopském údolí a u Vltavy: kolejnice, pražce, mostky.
+- Dalejský, Prokopský a další potoky s hladinou a korytem, nový park s retenční nádrží.
 - Značka zastávky autobusu s nápisem BUS na 13 místech, ochranné ostrůvky přechodů, místa pro přecházení.
 - Zahrady šesti mateřských škol, 22 zahradních bazénů.
 

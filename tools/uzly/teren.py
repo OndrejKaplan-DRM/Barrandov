@@ -2,6 +2,7 @@
 
 vyska1.npy (z koleje.py) → vyska.npy. Dno ramp, schodiště a podesty nejsou v poli, dávají je přesné záplaty v tin.py.
 """
+import os
 import pickle
 import sys
 
@@ -125,6 +126,9 @@ def main():
         J, I = body(q["g"].buffer(-.9))
         H[J, I] = q["y"]
     print("terén napojen na konce schodišť a podesty: %d míst, nejvíc o %.2f m" % napoj(H, R))
+    if os.path.exists(OUT + "potoky.pkl"):
+        import potoky
+        print("koryta potoků zapuštěna v %d bodech" % potoky.zahloub(H))
     np.save(OUT + "vyska.npy", H.astype(np.float32))
     print("zasypáno bodů", n)
 

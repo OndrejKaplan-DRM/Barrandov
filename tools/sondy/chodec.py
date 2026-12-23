@@ -2,6 +2,7 @@
 
 python3 chodec.py [jen kontrola, …]. Pravidla a zdroje jsou v docs/SONDY.md.
 """
+import json
 import os
 import sys
 
@@ -13,7 +14,7 @@ from scipy.spatial import cKDTree
 from shapely import STRtree
 from shapely.geometry import LineString, Point
 
-from zaklad import OUT, X0, X1, Z0, Z1, Svet, Zprava, vystup  # noqa: F401
+from zaklad import OUT, WEB, X0, X1, Z0, Z1, Svet, Zprava, vystup  # noqa: F401
 
 sys.path.insert(0, "/home/claude/barrandov/gen")
 S = Svet()
@@ -247,6 +248,36 @@ def zeme():
             Z.nalez("zaměřený strom v modelu chybí", *q, 1)
 
 
+def voda():
+    """Potok z mapy má v modelu hladinu, která po proudu nestoupá, a cesta přes něj má most nebo propustek."""
+    N, W, _ = osm()
+    J = json.load(open(os.path.join(WEB, "voda.json"), encoding="utf-8"))
+    G = STRtree([shapely.Polygon([(x, -n) for x, n in w["p"]]).buffer(0) for w in J])
+    pevne = STRtree(np.array([p for d, _, p in S.plochy if d in ("vozovka", "chodnik", "parkoviste", "trat", "zeleznice", "dum", "schody", "zpevnena")], object))
+    delka = bez = 0
+    for u, t in W.values():
+        if t.get("waterway") != "stream" or t.get("tunnel") not in (None, "no"):
+            continue
+        c = np.array([N[k][:2] for k in u if k in N])
+        if len(c) < 2:
+            continue
+        l = LineString(c * [1, -1])
+        q = shapely.get_coordinates(shapely.line_interpolate_point(l, np.arange(1, l.length, 6.)))
+        q = q[uvnitr(q, 8) & (q[:, 0] < 1240)]
+        if not len(q):
+            continue
+        b = shapely.points(q)
+        ok = np.zeros(len(q), bool)
+        for T_, d in ((G, 1.5), (pevne, .5)):
+            ok[T_.query(b, predicate="dwithin", distance=d)[0]] = True
+        delka += 6 * len(q)
+        bez += 6 * int((~ok).sum())
+        if (~ok).sum() > 3:
+            i = np.flatnonzero(~ok)
+            Z.nalez("potok bez hladiny", *q[i[len(i) // 2]], 6 * len(i), "%s %d m" % (t.get("name", ""), 6 * len(i)))
+    Z.mira("potoků bez hladiny", 100 * bez / max(delka, 1), " %", "0")
+
+
 def trasy():
     """Značené turistické trasy a naučné stezky z mapy vedou po síti cest, na zemi jsou vidět a nikde se nepřerušují."""
     N, W, R = osm()
@@ -285,7 +316,7 @@ def trasy():
             Z.mira("trasa " + g.get("name", str(i))[:36], 5 * body / 1000, "km", "mimo síť %d m, bez povrchu %d m" % (5 * bez, 5 * nevidet))
 
 
-KONTROLY = dict(povrch=povrch, svahy=svahy, schody=schody, prekazky=prekazky, vchody=vchody, fronty=fronty, prechody=prechody, ploty=ploty, zeme=zeme, trasy=trasy)
+KONTROLY = dict(povrch=povrch, svahy=svahy, schody=schody, prekazky=prekazky, vchody=vchody, fronty=fronty, prechody=prechody, ploty=ploty, zeme=zeme, voda=voda, trasy=trasy)
 
 if __name__ == "__main__":
     jen = sys.argv[1:] or KONTROLY

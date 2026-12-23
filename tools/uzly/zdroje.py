@@ -110,7 +110,8 @@ class Zdroje:
         """Mozaika ploch pohledu shora: [(třída, kód, polygon)] a strom."""
         import dvory
         import ostrovy
-        S = ostrovy.pridej(dvory.pridej(vystup("plochy0.pkl")))          # dvory doložené zaparkovanými auty, trávníky uvnitř vozovky
+        import potoky
+        S = potoky.pridej(ostrovy.pridej(dvory.pridej(vystup("plochy0.pkl"))))     # dvory doložené auty, trávníky ve vozovce, nádrže a mokřady
         return S, STRtree(np.array([s[2] for s in S], object))
 
     # --- 3D model mostů ---

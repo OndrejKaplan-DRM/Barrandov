@@ -52,16 +52,18 @@ def pricka(z, u):
 DVORY = (1470219538, 1470219541)                             # podzemní garáže v Devonské, jejichž střecha je dvůr o patro výš než ulice
 
 
+# vyvýšené zahrady mezi novými domy, které nemá žádná mapa: obrys odečtený ze snímku a z povrchu
+ZAHRADY = {"zahrada:165,210": [(164., 208.9), (165.3, 205.8), (167.7, 205.6), (177.4, 214.3), (173.7, 217.3), (171.2, 216.2), (169.8, 217.3), (168.6, 215.1)]}
+
+
 def dvory(Z):
     """Dvory na střechách podzemních garáží: obrys z mapy, výška z naměřeného povrchu (je rovný na pár centimetrů)."""
     o = []
-    for g, t in zip(Z.osm["plochy"], Z.osm["p_vl"]):
-        if t["id"] not in DVORY:
-            continue
+    for g, i in [(g, t["id"]) for g, t in zip(Z.osm["plochy"], Z.osm["p_vl"]) if t["id"] in DVORY] + [(shapely.Polygon(c), k) for k, c in ZAHRADY.items()]:
         x0, z0, x1, z1 = g.bounds
         q = np.stack(np.meshgrid(np.arange(x0, x1, 1.), np.arange(z0, z1, 1.)), -1).reshape(-1, 2)
-        q = q[shapely.contains_xy(g.buffer(-2), q[:, 0], q[:, 1])]
-        o.append(dict(id=t["id"], g=g, y=float(np.median(Z.vyska(*q.T, True)))))
+        q = q[shapely.contains_xy(g.buffer(-1.4), q[:, 0], q[:, 1])]
+        o.append(dict(id=i, g=g, y=float(np.median(Z.vyska(*q.T, True)))))
     return o
 
 

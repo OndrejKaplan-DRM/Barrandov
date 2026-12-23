@@ -88,6 +88,11 @@ Naopak dům jen v OSM bez výšky bývá bazén, terasa nebo zbouraný dům.
 **Most z mapy** (`mosty_navic.py`): když je pod osou víc než 0,45 m (pěší) nebo 0,9 m (ostatní) volno, musí tam být mostovka. Šířka z čar 71425, výška z terénu za konci nebo z povrchu.
 Kde výškopis prohlubeň nemá (propustek), most se nestaví.
 
+**Potok** (`potoky.py`): hladina je dno výškopisu podél osy z OSM bez mostků a děr a po proudu nestoupá; koryto leží 15 cm pod ní. Kód 500 technické mapy je nádrž, 501 tok,
+502 mokřad nebo okrasná zahrada, tedy ne voda.
+
+**Hotový dvůr vedle staveniště** (`teren_dnes.py HOTOVE`): v okruhu 90 m od rozestavěného domu se navážky neberou; výjimky jsou dvory, které jsou na snímku dokončené.
+
 **Trať železnice** nestoupá víc než 28 promile: obálka sklonu nad výškopisem ukáže přesně místa, kde trati chybí most (sedí na všech 48 mostů v modelu).
 
 **Schodiště na rovině** v mapě znamená, že nahoře je lávka nebo dvůr na garáži, ne chybu mapy: převýšení se bere z naměřeného povrchu, dolní konec musí sedět na terénu.
@@ -123,3 +128,5 @@ Kde výškopis prohlubeň nemá (propustek), most se nestaví.
 | 23. 12. 2026 | auto | zastávkám chybí klikatá čára s nápisem BUS | útržky čar bez vzoru se zahazovaly | `v11.py` |
 | 23. 12. 2026 | tramvaj | železnice v údolí neměla kolejnice | dělal se jen tramvajový svršek | `zeleznice.py` |
 | 23. 12. 2026 | auto | 71 vozidel uvázlo v zúženích mezi zaparkovanými auty | dvě protijedoucí čekala každé ve svém | `src/traffic.js` |
+| 23. 12. 2026 | chodec | 9 km potoků bez hladiny, skalka ve dvoře jako rybniční dno | voda jen z ploch OSM, kód 502 brán jako voda | `potoky.py` |
+| 23. 12. 2026 | chodec | nový park s retenční nádrží v modelu není | nezná ho žádná mapa, jen snímek | `potoky.py PARK` (odečet ze snímku) |
