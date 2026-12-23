@@ -22,6 +22,8 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Dalejský, Prokopský a další potoky s hladinou a korytem, nový park s retenční nádrží.
 - Značka zastávky autobusu s nápisem BUS na 13 místech, ochranné ostrůvky přechodů, místa pro přecházení.
 - Zahrady šesti mateřských škol, 22 zahradních bazénů.
+- Komíny kotelen (sedm čtveřic rour, 15 až 31 m), stožáry operátorů, zvonička, tobogány AquaDreamu, kříže, boží muka, pomníky, hodiny, vedení 22 kV.
+- Ustoupená patra, strojovny, světlíky a vzduchotechnika na 50 střechách, měděná věžička obchodního centra.
 
 ### Změněno
 - Přechody vedou od obrubníku k obrubníku a leží přesně na nátěru ze snímku.
@@ -29,6 +31,10 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Vozidla mají čtvrtou úroveň podrobnosti pro dálku.
 
 ### Opraveno
+- Osmina fasád sídliště byla bez oken nebo s jedním sloupcem: 400 stěn (68 tisíc m²) přečtených ze snímku znovu; parkovací dům má svou fasádu.
+- Domy složené z několika hmot problikávaly (stěny přes sebe) a každá hmota měla jinou omítku a okna; zahnuté domy na svahu mají skutečných
+  dvanáct úrovní střech místo tří; rodinné domy s dostavěným patrem.
+- Zaparkovaná auta v sobě, keře v trávníku dvorů nad garážemi, černé postavy v dálce.
 - Smyčka Slivenec jezdila na náspu nad zemí; ulice vedly po chodnících a po trávě; trávníky u vjezdů byly asfalt; přechody v lese, na střechách a ve šrafách; supermarket s okny kanceláře; označník Štěpařská otočený napříč ulicí.
 - Vozidla uvázlá v zúženích mezi zaparkovanými auty.
 

@@ -16,11 +16,12 @@ Kvality `usporna`, `stredni`, `vysoka`, `ultra`; rozlišení se samo snižuje, k
 
 ## Výroba dat (`tools/`, výstup do `$BARRANDOV_OUT`, výchozí `/home/claude/barrandov/v2`, a do `web/data`)
 1. Stažení a první zpracování: `gen/dl_*.py`, `gen/dtm.py`, `gen/bud3d.py`, `gen/tram.py`, `gen/gtfs.py`, `gen/net.py`, `gen/foto.py`.
-2. Fasády sídliště: `gen2/fasady1–3.py` (odečet pater, oken a lodžií ze sítě 2023), `foto_barvy*.py`, `barvy.py` (barvy z uličních snímků a sítě).
+2. Fasády sídliště: `gen2/fasady1–3.py` (odečet pater, oken a lodžií ze sítě 2023), `fasady4.py` (druhé čtení stěn, kde první okna nenašlo),
+   `foto_barvy*.py`, `barvy.py` (barvy z uličních snímků a sítě).
 3. Pohled shora: `gen2/plochy.py` → `plochy0.pkl`; značení: `znaceni*.py`.
-4. **Celý svět jedním příkazem:** `gen2/sestav_svet.sh` (~15 min): `uzly/najdi` → `uzly/resic` (povrch na zemi `plochy.pkl`, řešení uzlů) → `vyska` →
+4. **Celý svět jedním příkazem:** `gen2/sestav_svet.sh` (~40 min): `teren_dnes` → `domy_dnes` (+ `hmoty`) → `nastavby` → `uzly/najdi` → `uzly/resic` (povrch na zemi `plochy.pkl`, řešení uzlů) → `vyska` →
    `koleje` → `uzly/teren` → `povrchy` → `tin` (síť povrchu s obrubníky) → `exp_povrch` → `budovy` → `vchody2` → `strecha_veci` → `rastry` →
-   `stavby` (+ `stavby_uzly`, `drobne`, `velke`) → `stromy` → `uzly/site` → `uzly/predmety` → `uzly/kontrola` → `auta_park` → `pocty` → `gen/pack`.
+   `stavby` (+ `stavby_uzly`, `drobne`, `velke`, `dominanty`, `pamatky`) → `stromy` → `uzly/site` → `uzly/predmety` → `uzly/kontrola` → `auta_park` → `pocty` → `gen/pack`.
    Okna vynechává `budovy.py` podle dveří a vrat z předchozího běhu, po změně půdorysů proto pustit dvakrát.
 5. Vozidla: `gen2/auta.py` (pole vzdáleností) a `auta_lod.mjs`; lidé `gen/lide/`, stromy `gen/strom/`.
 

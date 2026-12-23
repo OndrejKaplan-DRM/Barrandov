@@ -8,7 +8,7 @@ Po opravě generátoru se pustí znovu a vypíše, kolik nálezů bylo předtím
 | 1 auto | `tools/sondy/auto.py`, dráhy vozidel `test/provoz.mjs` | kraje a výšky vozovky, ostrůvky, předměty ve vozovce, kola vozidel, čáry, uvázlá vozidla |
 | 2 tramvaj | `tools/sondy/tram.py` | zlomy a výšky kolejí, osová vzdálenost, zastávky tam a zpět, průjezdný průřez, povrch na kříženích, trolej |
 | 3 chodec | `tools/sondy/chodec.py` | povrch a sklon cest, schody, překážky, vchody, docházka na zastávku, přechody, ploty, stromy v čase, značené trasy |
-| 4 dron | `tools/sondy/dron.py`, `vyska3d.c` | chybějící domy, **tvar domů proti měření povrchu**, střechy, řady oken, lodžie, schodiště a strojovny, zvlněné obrysy |
+| 4 dron | `tools/sondy/dron.py`, `vyska3d.c` | chybějící domy, **tvar domů proti měření povrchu**, střechy, řady oken, **fasády bez oken proti snímku**, lodžie, schodiště a strojovny, komíny a stožáry z mapy, zvlněné obrysy |
 | 5 architekt | `tools/sondy/architekt.py`, `docs/ARCHITEKT.md` | podlaží, počty bytů, lodžie na byt, druhy domů, garáže |
 
 Celek hlídá `python3 test/svet.py`. Čísla posledního běhu jsou v `docs/sondy/*.json`.
@@ -123,6 +123,12 @@ Kde výškopis prohlubeň nemá (propustek), most se nestaví.
 | 23. 12. 2026 | dron | dvůr nad garáží klesá ke stěnám o 2 m | dopočet terénu procházel domy | `teren_dnes.py pruchod()` |
 | 23. 12. 2026 | dron | 409 stojících staveb v modelu chybí (haly, kůlny, nové domy) | za zbouraný se bral dům bez půdorysu v technické mapě | `budovy.py`, `domy_dnes.py vyska_nad_zemi()` |
 | 23. 12. 2026 | chodec | lávka přes parkoviště u obchodního centra a dalších 22 mostů chybí | 3D model města drobné mosty nemá | `mosty_navic.py`, kontrola `mosty` v sondě dron |
+| 23. 12. 2026 | dron | 400 fasád sídliště bez oken nebo s jedním sloupcem | barva zdi se brala z nejklidnějšího místa sloupce, ve stínu je jím sklo | `fasady4.py`, kontrola `fasady` |
+| 23. 12. 2026 | dron | 527 dvojic stěn v téže rovině problikává | hmoty složeného domu stály v sobě od země | `domy_dnes.py rozdelene()`, `budovy.py dvojita()`, kontrola `dvojite` v `tools/uzly/kontrola.py` |
+| 23. 12. 2026 | dron | zahnuté domy na svahu mají tři úrovně střech místo dvanácti | blízké výšky se slévaly řetězem přes celý dům | `hmoty.py stupne()` |
+| 23. 12. 2026 | dron | rodinné domy bez dostavěného patra, chybějící nástavby | práh 40 m², který malý dům nesplní; kusy do čtvrtiny střechy se neřešily | `domy_dnes.py nesedi()`, `nastavby.py` |
+| 23. 12. 2026 | dron | komíny kotelen, stožáry, tobogány chybí | 3D model města má jen domy | `dominanty.py`, kontrola `dominanty` |
+| 23. 12. 2026 | auto | 48 dvojic zaparkovaných aut v sobě | totéž vozidlo rozpoznané na dvou dílcích snímku | `auta0.py bez_dvojic()`, kontrola `auta` |
 | 23. 12. 2026 | chodec | schody na lávku a na dva dvory chybějí | výškopis je pod nimi rovný | `schody_osm.py podle_povrchu()`, `resic.py dvory()` |
 | 23. 12. 2026 | chodec | zebra na střeše, ve šrafách, přetržená stínem | posuzoval se jen rytmus pruhů | `zebry.py` |
 | 23. 12. 2026 | auto | zastávkám chybí klikatá čára s nápisem BUS | útržky čar bez vzoru se zahazovaly | `v11.py` |
