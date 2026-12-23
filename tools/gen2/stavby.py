@@ -312,6 +312,7 @@ def main():
     osy = uzly.vse()
     from drobne import Drobne
     from dominanty import Dominanty
+    import dopravni_hriste
     from pamatky import Pamatky
     from velke import Velke
     dr = Drobne(stavby_zaklad)
@@ -319,6 +320,7 @@ def main():
     Velke(stavby_zaklad, dr).vse()
     Dominanty(stavby_zaklad).vse()
     Pamatky(stavby_zaklad).vse()
+    dopravni_hriste.Stavby(stavby_zaklad).vse()
     uloz_vse(pr, [tunel_osa(T, *t) for t in Tn], osy)
 
 
