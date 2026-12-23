@@ -30,6 +30,7 @@ POD_ZEMI = ("roof", "carport", "no", "garages")          # přístřešky a podz
 
 def chybi():
     """Domy z mapy (OSM, prosinec 2026) nad 38 m², pod kterými není v modelu střecha ani stavba."""
+    from zastavba import NE, blizko                     # až tady: import čte výsledky světa
     N, W, _ = geo.osm()
     G = np.array([q[0] for q in vystup("budovy.pkl")["strechy"]] + [p for k, _, p in S.plochy if k in ("dum", "stavba")], object)
     G = shapely.make_valid(G)
@@ -44,6 +45,8 @@ def chybi():
             continue
         c = g.centroid
         if not (X0 + 4 < c.x < HRANICE and Z0 + 4 < c.y < Z1 - 4):
+            continue
+        if blizko(NE, c):                                # podzemní garáže a zbourané domy, které mapa ještě vede
             continue
         n += 1
         j = t.query(g, predicate="intersects")

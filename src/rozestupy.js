@@ -92,7 +92,7 @@ export class Rozestupy {
       if (clovek) { /* řidič ještě nezareagoval */ } else if (v.v > smi) {
         const b = nouze ? NOUZOVE * (S.zima ?? 1) : Math.min(NOUZOVE, Math.max(PROVOZNI, (v.v * v.v - w * w) / (2 * Math.max(.5, d)))); z.r = Math.max(0, z.r - b * dt / V); z.brzdi = true;
       } else if (z.r < 1) z.r = Math.min(1, z.r + ROZJEZD * dt / V);
-      else z.r = z.d > .5 ? (v.trip.t0 > v.now - z.d ? 4 : v.V < .05 ? (v.i > 0 || v.dwell ? 1.6 : 1) : 1.06) : 1;   // zpoždění se dohání hlavně kratším stáním
+      else z.r = z.d < .5 ? 1 : v.V > .05 ? 1.06 : Math.max(1, Math.min(v.i ? 1.6 : 4, (v.stoji || 0) / dt));   // zpoždění se dohání hlavně kratším stáním
       if (!nouze && v.V * z.r * dt > Math.max(0, d)) z.r = Math.max(0, d) / (v.V * dt);
       if (v.V > 14) { const Vn = Math.max(v.V, T.state(v.trip, v.now - z.d + dt, z.ps).v); if (Vn * z.r > NEJVIC) z.r = NEJVIC / Vn; }
       if (z.brzdi && z.r < .02) z.r = 0;

@@ -7,6 +7,11 @@ Formát podle Keep a Changelog, verze podle SemVer.
 Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti snímkům, technické mapě a laserovému měření; opravy jsou v generátoru, ne ve výsledku.
 
 ### Přidáno
+- Srážky: vozy jsou pevné, zavřenými dveřmi tramvaje a autobusu se neprojde a otevřenými se nastupuje a vystupuje chůzí. Řidiči mají reakční dobu a brzdnou dráhu,
+  zvoní a troubí; koho nestihnou, toho srazí. Chodci se před vozem zastaví, pospíší si nebo uskočí, sražený upadne a vstane. Jde vypnout v Nastavení.
+- Obě smyčky mají tři koleje s výhybkami, dlažbou a stožáry s lany do středu, tramvaje v nich čekají na skutečných odstavných kolejích.
+- Estakády do Hlubočep se štěrkovým žlabem, služebními chodníky, červeným zábradlím a 21 oblouky; 58 stožárů a kolejová spojka na trati do Slivence.
+- Klávesa J zkopíruje odkaz na místo, kde právě jsi.
 - 65 domů postavených po vydání podkladů, 41 domů v dnešním tvaru, 52 zbouraných pryč; terén opravený na 33 ha (navážky, zářezy, dvory nad garážemi).
 - 7 281 zaparkovaných aut rozpoznaných na snímku 5 cm, dvory a odstavné plochy pod nimi.
 - Vodorovné značení ze snímku 5 cm: čáry se skutečným vzorem a šířkou, šipky, přechody, stíny, čáry stání; svislé značky podle sítě ulic.
@@ -41,8 +46,12 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Přechody vedou od obrubníku k obrubníku a leží přesně na nátěru ze snímku.
 - Řady oken a stropy sousedních stěn v jedné rovině; plynulý podélný profil ulic; vozidla se drží mezi skutečnými obrubníky.
 - Vozidla mají čtvrtou úroveň podrobnosti pro dálku.
+- Tramvaj drží odstup od vozu před sebou; když ji něco zdrží, zpoždění cestou dohání a v zastávce s dlouhým nástupištěm otevře i na druhém místě.
 
 ### Opraveno
+- Tramvaje podle jízdního řádu stály v sobě (839 dvojic za den, teď žádná); auta a chodci na přejezdech nevěděli o linkách 12 a 15.
+- Díry ve stěnách: mezi sekcemi paneláků chyběly štíty a 2 077 stupňů střech mířilo opačně, takže bylo z výšky vidět skrz dům.
+- Terén u zdí domů bez příkopů, okna v ustoupených patrech a žádné okno přes okno, zem pod vysokými mosty není dlažba, kolejnice v dlažbě nemizí.
 - Záhony a trávníky mezi stáním a u domů (1,1 ha), které byly zalité asfaltem, protože hlína v dubnu vypadá jako starý asfalt; podle letního snímku.
 - Lesní a polní cesty jsou jeden pás štěrku nebo hlíny po skutečné ose, ne parcela asfaltu a vedle ní pěšina.
 - Auta ve dvorech a na účelových cestách nejezdí krajem haly ani po trávě; osa cesty se srovná s povrchem.

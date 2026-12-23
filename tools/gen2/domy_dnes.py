@@ -21,7 +21,7 @@ from spolecne import O, OUT, X0, Z0, Z1, uloz, vystup
 HRANICE = 1240
 NAVIC = ((494, 454),)                         # střechy mimo mapu, které jsou i na snímku; ostatní byly haldy a filmové kulisy (prohlédnuto 2026-12-23)
 PRESTAV = ((-1056, 870), (-1052, 866), (-1886, -582))    # domky, kterým model města nechal starou střechu, i když je pod mezí (viz nastavby.py)
-MLADE = {(812, -976): 4.6, (-1191, -522): 3.2, (797, -437): 3., (-949, -467): 2.8}   # domy mladší než měření povrchu: výška od oka ze snímku
+MLADE = {(812, -976): 4.6, (-1191, -522): 3.2, (797, -437): 3., (-949, -467): 2.8, (921, -983): 2.8}   # domy mladší než měření povrchu: výška od oka ze snímku
 
 
 def rozsir(g, H, T, cizi):

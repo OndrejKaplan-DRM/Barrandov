@@ -79,20 +79,20 @@ export class Kamera {
   odstrc(dx, dz) { const [x, z] = this.B.kolize.vytlac(this.p.x + dx, this.p.z + dz, .32, this.nohy); if (this.B.world.inHero(x, z)) { this.p.x = x; this.p.z = z; } }
   /** Náraz vozu: odlet a pád; po slabém vstane sám, po silném se probere na nejbližším chodníku. */
   srazen({ v, smer, bok, str, tezke }) {
-    const s = Math.min(v, 14) * .95, b = str * (tezke ? 1.1 : .8); this.pad = { t: 0, tezke, str, vx: smer[0] * s + bok[0] * b, vz: smer[1] * s + bok[1] * b };
+    const s = Math.min(v, 14) * (tezke ? 1.15 : .95), b = str * (tezke ? 1.7 : .8); this.pad = { t: 0, tezke, str, vx: smer[0] * s + bok[0] * b, vz: smer[1] * s + bok[1] * b };
     this.vy = tezke ? Math.min(4.2, 1.2 + v * .22) : .8; this.zeme = false; this.dash = null; this.v.set(0, 0, 0); this.otres = tezke ? .7 : .35; this.emit('srazen', tezke);
   }
   lezi(dt) {
     const B = this.B, W = B.world, P = this.p, q = this.pad; q.t += dt; const s = Math.hypot(q.vx, q.vz), n = Math.max(0, s - (this.zeme ? 7 : .3) * dt) / (s || 1); q.vx *= n; q.vz *= n;
-    const kr = Math.max(1, Math.ceil(s * dt / .2)), auta = this.auta(); for (let i = 0; i < kr; i++) { let x = P.x + q.vx * dt / kr, z = P.z + q.vz * dt / kr, nar; [x, z] = W.dovnitr(x, z); [x, z, nar] = B.kolize.vytlac(x, z, .32, this.nohy, .8, .3, auta); if (nar) { q.vx *= .5; q.vz *= .5; } P.x = x; P.z = z; }
+    const kr = Math.max(1, Math.ceil(s * dt / .2)), auta = this.auta(q.t < .45); for (let i = 0; i < kr; i++) { let x = P.x + q.vx * dt / kr, z = P.z + q.vz * dt / kr, nar; [x, z] = W.dovnitr(x, z); [x, z, nar] = B.kolize.vytlac(x, z, .32, this.nohy, .8, .3, auta); if (nar) { q.vx *= .5; q.vz *= .5; } P.x = x; P.z = z; }
     const g = this.ground(P.x, P.z, this.nohy); if (this.zeme) this.nohy = g; else { this.vy -= 11 * dt; this.nohy += this.vy * dt; if (this.nohy <= g) { this.nohy = g; this.zeme = true; this.vy = 0; this.emit('dopad', 5, W.cls(P.x, P.z)); } }
     const konec = q.tezke ? 3.1 : 1.4, k = sm(cl(q.t / .5, 0, 1)) * (1 - (q.tezke ? 0 : sm(cl((q.t - konec) / 1.1, 0, 1)))); P.y = this.nohy + 1.68 - 1.4 * k; this.houp = q.str * 1.2 * k;
     if (this.otres > 0) { this.otres = Math.max(0, this.otres - dt); this.houp += Math.sin(this.otres * 44) * this.otres * .08; }
     if (q.tezke) { this.emit('fade', cl((q.t - 2.2) / .8, 0, 1)); if (q.t > konec) { const [x, z, a] = B.srazky.bezpeci(P.x, P.z); this.pad = null; this.houp = 0; this.goto(x, z, 1.68, { yaw: a, pitch: 0 }); this.svit = 1; return; } }
     else if (q.t > konec + 1.1) { this.pad = null; this.houp = 0; this.v.set(0, 0, 0); } this.apply();
   }
-  // překážky v okolí jako obdélníky: zaparkovaná auta a skříně jedoucích vozů
-  auta() { const B = this.B, P = this.p, o = []; if (this.ap && Math.hypot(this.ap[0] - P.x, this.ap[1] - P.z) < 6) o.push(...this.ap[2]); else { const L = []; for (const c of B.parked?.C || []) if (Math.abs(c.x - P.x) < 24 && Math.abs(c.z - P.z) < 24) L.push({ x: c.x, y: c.y ?? B.world.hAt(c.x, c.z), z: c.z, a: c.a, l: c.len || 4.4, w: 1.84, h: c.h || 1.45 }); this.ap = [P.x, P.z, L]; o.push(...L); } for (const q of B.srazky?.blizko || []) o.push(q); return o; }
+  // překážky v okolí jako obdélníky: zaparkovaná auta a skříně jedoucích vozů; těsně po nárazu bez nich (vůz by letícího hráče hned zabrzdil), ležícímu nechají půl metru místa
+  auta(jenStojici) { const B = this.B, P = this.p, o = []; if (this.ap && Math.hypot(this.ap[0] - P.x, this.ap[1] - P.z) < 6) o.push(...this.ap[2]); else { const L = []; for (const c of B.parked?.C || []) if (Math.abs(c.x - P.x) < 24 && Math.abs(c.z - P.z) < 24) L.push({ x: c.x, y: c.y ?? B.world.hAt(c.x, c.z), z: c.z, a: c.a, l: c.len || 4.4, w: 1.84, h: c.h || 1.45 }); this.ap = [P.x, P.z, L]; o.push(...L); } if (!jenStojici) for (const q of B.srazky?.blizko || []) o.push(this.pad ? { ...q, l: q.l + 1, w: q.w + .7 } : q); return o; }
   skokNa(x, z) { if (this.pad) return; const W = this.B.world, [a, b] = this.free(...W.dovnitr(x, z)), y = W.hAt(a, b, this.mode === 'pesky' ? Math.max(this.nohy, 0) + 60 : undefined), A = this.p.clone(), C = V(a, y + 1.68, b), d = A.distanceTo(C); if (this.mode !== 'pesky') { this.set('pesky'); this.p.copy(A); } this.dash = { a: A, b: C, t: 0, d: cl(d / 220, .28, 1.1), h: Math.min(26, d * .10) }; this.v.set(0, 0, 0); }
   // paprsek z bodu na obrazovce: terén a střechy
   ray(px, py) { const c = this.cam; c.updateMatrixWorld(true); const n = new THREE.Vector3(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, .5).unproject(c).sub(c.position).normalize(), p = c.position.clone(), W = this.B.world; let t = 0; for (let i = 0; i < 1400; i++) { const s = .25 + t * .006; t += s; p.copy(c.position).addScaledVector(n, t); if (t > 3500) return null; const g = W.hAt(p.x, p.z), r = this.roof.at(p.x, p.z); if (r > -1e8 && p.y < r) return { p, t, n, b: W.cisla.at(p.x + n.x * .4, p.z + n.z * .4) }; if (p.y < g) return { p, t, n, b: -1 }; } return null; }

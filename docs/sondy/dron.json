@@ -41,7 +41,7 @@
    "pravidlo": ""
   },
   "sloupců lodžií": {
-   "hodnota": 1959.0,
+   "hodnota": 1953.0,
    "jednotka": "",
    "pravidlo": ""
   },
@@ -56,22 +56,22 @@
    "pravidlo": "0"
   },
   "domů s různou výškou podlaží": {
-   "hodnota": 8.718,
+   "hodnota": 8.543,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "domů s nenavazujícími řadami oken": {
-   "hodnota": 20.513,
+   "hodnota": 20.101,
    "jednotka": " %",
    "pravidlo": "ústupky a svah ano"
   },
   "oken": {
-   "hodnota": 39972.0,
+   "hodnota": 40329.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "oken přes sebe na 1000": {
-   "hodnota": 0.575,
+   "hodnota": 0.0,
    "jednotka": "",
    "pravidlo": "0"
   },
@@ -86,12 +86,12 @@
    "pravidlo": ""
   },
   "fasád bez oken proti snímku": {
-   "hodnota": 9.002,
+   "hodnota": 9.01,
    "jednotka": " % plochy",
    "pravidlo": ""
   },
   "osluněných fasád v jiném odstínu": {
-   "hodnota": 1.424,
+   "hodnota": 1.345,
    "jednotka": " % plochy",
    "pravidlo": ""
   },
@@ -101,12 +101,12 @@
    "pravidlo": ""
   },
   "s okny nad vchodem": {
-   "hodnota": 85.185,
+   "hodnota": 85.648,
    "jednotka": " %",
    "pravidlo": "většina"
   },
   "se strojovnou nebo výlezem na střeše": {
-   "hodnota": 90.972,
+   "hodnota": 91.204,
    "jednotka": " %",
    "pravidlo": "většina"
   },
@@ -149,24 +149,20 @@
    119,
    1
   ],
-  "okna přes sebe": [
-   23,
-   0
-  ],
   "fasáda bez oken, která na snímku okna má": [
-   464,
-   9
+   485,
+   8
   ],
   "jiná barva domu než na snímku": [
    14,
-   1
+   0
   ],
   "nad vchodem slepá stěna": [
-   64,
+   62,
    0
   ],
   "nad schodištěm není strojovna ani výlez": [
-   21,
+   20,
    0
   ],
   "zvlněný obrys domu": [

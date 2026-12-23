@@ -21,7 +21,7 @@
    "pravidlo": "Praha: do 400 m k autobusu, 600 m k tramvaji"
   },
   "vchodů do 600 m od zastávky": {
-   "hodnota": 57.32,
+   "hodnota": 57.325,
    "jednotka": "%",
    "pravidlo": ""
   },
@@ -61,7 +61,7 @@
    "pravidlo": "> 90"
   },
   "koruny mimo porost": {
-   "hodnota": 9.18,
+   "hodnota": 9.177,
    "jednotka": " %",
    "pravidlo": "< 15"
   },
@@ -132,11 +132,11 @@
    2
   ],
   "svah nad 22 % bez schodů": [
-   51,
+   49,
    0
   ],
   "ulice nad 22 %": [
-   6,
+   7,
    0
   ],
   "schodiště z mapy v modelu chybí": [
@@ -152,19 +152,19 @@
    0
   ],
   "vchod bez cesty": [
-   17,
+   24,
    14
   ],
   "vchod míří do zdi": [
-   9,
+   7,
    3
   ],
   "vchod daleko od sítě cest": [
-   51,
+   52,
    653
   ],
   "dům bez vchodu": [
-   25,
+   24,
    117
   ],
   "přechod z mapy bez zebry": [
@@ -184,7 +184,7 @@
    39
   ],
   "porost bez stromu": [
-   287,
+   289,
    173
   ],
   "trasa mimo síť cest": [

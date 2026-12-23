@@ -2,6 +2,13 @@
 
 Stav: ☐ neuděláno, ◐ rozdělané, ☑ hotové (aktualizuj při každé změně).
 
+## 23. 12. 2026, 20:26 – srážky („koukám na obrázky, docela dobrý“)
+- ☑ Zavřenými dveřmi tramvaje (a autobusu) se nedá projít, zvenku ani zevnitř; otevřenými se nastupuje a vystupuje prostě chůzí.
+- ☑ Auto i tramvaj hráče srazí, když nestihnou zabrzdit: řidič má reakční dobu a skutečnou brzdnou dráhu, delší na mokru a na sněhu.
+- ☑ Jsou rizikem i pro ostatní chodce: rozhlížejí se, počkají, pospíší si nebo uskočí; koho vůz zasáhne, ten upadne a po chvíli vstane. Bez krve.
+- ☑ Zápis do deníku, srovnání se standardy.
+- ☑ Nalezeno cestou: tramvaje stály podle jízdního řádu v sobě, obě smyčky měly jednu kolej místo tří a přejezdy nevěděly o linkách 12 a 15.
+
 ## 22. 12. 2026, 16:49 – víceúrovňová místa („obrovský skok vpřed oproti prvotnímu nástřelu“)
 - ☑ Pod mostem přes Štěpařskou nemůže být příčná cesta s autem, jsou tam jen schody k zastávce.
 - ☑ Projít všechna podobná místa: mosty, tunely, podchody, podjezdy, zastřešená místa, podloubí, výklenky; dohledat z více zdrojů nejpravděpodobnější tvar.

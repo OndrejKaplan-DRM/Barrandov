@@ -10,6 +10,8 @@ Po opravě generátoru se pustí znovu a vypíše, kolik nálezů bylo předtím
 | 3 chodec | `tools/sondy/chodec.py` | povrch a sklon cest, schody, překážky, vchody, docházka na zastávku, přechody, ploty, stromy v čase, značené trasy |
 | 4 dron | `tools/sondy/dron.py`, `vyska3d.c`, `dvojice.py` | chybějící domy, **tvar domů proti měření povrchu**, střechy, řady oken, **fasády bez oken proti snímku**, lodžie, schodiště a strojovny, komíny a stožáry z mapy, zvlněné obrysy |
 | 5 architekt | `tools/sondy/architekt.py`, `docs/ARCHITEKT.md` | podlaží, počty bytů, lodžie na byt, druhy domů, garáže |
+| díry | `tools/sondy/diry.py` nad `test/diry.mjs` | rub stěny viditelný zvenku: chybějící štít, stupeň střechy, škvíra |
+| srážky | `test/srazky.mjs` | vozy v sobě (celý den jízdního řádu), dveře, brzdění, chodci proti vozům |
 
 Celek hlídá `python3 test/svet.py`. Čísla posledního běhu jsou v `docs/sondy/*.json`.
 
@@ -32,6 +34,13 @@ Celek hlídá `python3 test/svet.py`. Čísla posledního běhu jsou v `docs/son
 | RÚIAN | prosinec 2026 | podlaží, byty a rok dokončení |
 
 ## Pravidla a naměřené hodnoty
+**Dva vozy v sobě** (`test/srazky.mjs den`): jízdní řád má minutové rozlišení, takže podle něj jedou dva spoje naráz. Pustit celý den po sekundě a hledat překryv natočených obdélníků;
+v první verzi 839 dvojic. Vůz potřebuje rozestup, vůz ve smyčce svou kolej a dvě trasy po téže koleji společné staničení (`src/rozestupy.js`).
+Kolik kolejí má obratiště, prozradí počet spojů, které v něm podle řádu současně čekají: Slivenec až 7, Sídliště Barrandov až 5, na jednu kolej se vejdou 3 až 4.
+
+**Díra ve stěně** (`test/diry.mjs`): počet trojúhelníků ani směr normál ji neukáže, obojí bylo v pořádku. Materiál domů vykreslí rub stěny jako světovou polohu do jiné hodnoty alfy
+a z 515 pohledů z výšky 34 m se sečtou místa. Příčina byla společná stěna: soused ji zakrývá jen výškou své střechy v místě styku, ne nejvyšším bodem domu (strojovnou).
+
 **Značení** (zápis délka/mezera/šířka; ověřeno na snímku a ve výkresu ministerstva dopravy, č. j. MD-44401/2025-940/6):
 V 2a 3/6/0,125 m · V 2b 1,5/1,5/0,25 m a 3/1,5/0,125 m · V 4 plná 0,25 nebo 0,125 m, u zálivu 0,5/0,5/0,25 m · V 1a 0,125 m · V 5 0,5 m · V 7 pruhy 0,5 m po metru · V 13 šrafy 0,5/0,5 až 0,5/1,5 m.
 Na snímku 5 cm má čára 0,125 m šířku v polovině výšky 0,24–0,28 m a čára 0,25 m 0,32–0,35 m. Kontrast nátěru proti asfaltu je 0,8–1,6, poměr léto ku jaru kolem 1; auta, stíny a obrubníky mají v druhém datu kolem 0.

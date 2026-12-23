@@ -82,11 +82,11 @@ export class Trams {
   /** Kde je spoj v čase `now` svých hodin. */
   state(t, now, ps) {
     const p = this.P[t.p], o = t.o, n = o.length, rel = now - t.t0, base = { trip: t, k: t.p, open: 0, dwell: false };
-    if (rel < 0) return { ...base, s: p.stops[0], v: 0, i: 0, open: rel > -30 && rel < -4 ? 1 : 0, dwell: true, nx: 0 };
+    if (rel < 0) return { ...base, s: p.stops[0], v: 0, i: 0, open: rel > -30 && rel < -4 ? 1 : 0, dwell: true, nx: 0, stoji: -rel };
     let i = 0; while (i < n - 1 && o[i + 1] <= rel) i++;
     if (i >= n - 1) return { ...base, s: Math.min(p.stops[n - 1] - (ps?.[n - 1] || 0), p.L), v: 0, i: n - 1, dwell: true, open: rel - o[n - 1] < DW - 6 ? 1 : 0, nx: n - 1 };
     const { a, D, span, T } = this.usek(t, i, ps), r = rel - o[i], [q, v] = run(D, T, r), dl = r >= T;
-    return { ...base, s: Math.min(a + q, p.L), v, i, nx: i + 1, dwell: dl, open: dl && r - T > 1.5 && span - r > (span - T < 12 ? 2 : 4) ? 1 : 0 };
+    return { ...base, s: Math.min(a + q, p.L), v, i, nx: i + 1, dwell: dl, open: dl && r - T > 1.5 && span - r > (span - T < 12 ? 2 : 4) ? 1 : 0, stoji: dl ? span - r : 0 };
   }
   update(dt) {
     const l = this.B.env.local(), sec = l.h * 3600, yd = new Date(Date.UTC(l.y, l.m, l.d - 1)), skok = Math.abs(sec - (this.ls ?? -1e9)) > 30; this.ls = sec;

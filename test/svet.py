@@ -16,7 +16,7 @@ MEZE = [
     ("auto", "čáry široké 0.500 m", 1.5, "čáry na vozovce dvakrát až čtyřikrát širší než ve skutečnosti (km)"),
     ("auto", "strom ve vozovce", 12, "stromy ve vozovce"),
     ("auto", "lampy ve vozovce", 4, "náměstí označené jako vozovka"),
-    ("dron", "dům z mapy v modelu chybí", 6, "domy mladší než podklady v modelu nebyly"),
+    ("dron", "dům z mapy v modelu chybí", 14, "domy mladší než podklady v modelu nebyly; zbytek jsou na snímku terasy, dvory a zbourané domy"),
 ]
 
 

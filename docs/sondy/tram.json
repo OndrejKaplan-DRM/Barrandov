@@ -61,7 +61,7 @@
    "pravidlo": "nejbližší značka v mapě 4 m, zaměřený označník 6 m"
   },
   "kolej mimo těleso": {
-   "hodnota": 0.028,
+   "hodnota": 0.024,
    "jednotka": " %",
    "pravidlo": "0"
   },
@@ -71,27 +71,47 @@
    "pravidlo": ""
   },
   "trolej A: podpor, největší rozpětí": {
-   "hodnota": 50.0,
+   "hodnota": 52.0,
    "jednotka": " m",
-   "pravidlo": "174 podpor; obvykle do 60 m"
+   "pravidlo": "184 podpor; obvykle do 60 m"
   },
   "trolej B: podpor, největší rozpětí": {
-   "hodnota": 47.0,
+   "hodnota": 51.0,
    "jednotka": " m",
-   "pravidlo": "170 podpor; obvykle do 60 m"
+   "pravidlo": "180 podpor; obvykle do 60 m"
   },
   "trolej LS: podpor, největší rozpětí": {
-   "hodnota": 36.0,
+   "hodnota": 32.0,
    "jednotka": " m",
-   "pravidlo": "7 podpor; obvykle do 60 m"
+   "pravidlo": "16 podpor; obvykle do 60 m"
+  },
+  "trolej LS2: podpor, největší rozpětí": {
+   "hodnota": 33.0,
+   "jednotka": " m",
+   "pravidlo": "16 podpor; obvykle do 60 m"
+  },
+  "trolej LS3: podpor, největší rozpětí": {
+   "hodnota": 32.0,
+   "jednotka": " m",
+   "pravidlo": "16 podpor; obvykle do 60 m"
   },
   "trolej LB: podpor, největší rozpětí": {
-   "hodnota": 34.0,
+   "hodnota": 42.0,
    "jednotka": " m",
-   "pravidlo": "12 podpor; obvykle do 60 m"
+   "pravidlo": "20 podpor; obvykle do 60 m"
+  },
+  "trolej LB2: podpor, největší rozpětí": {
+   "hodnota": 41.0,
+   "jednotka": " m",
+   "pravidlo": "21 podpor; obvykle do 60 m"
+  },
+  "trolej LB3: podpor, největší rozpětí": {
+   "hodnota": 41.0,
+   "jednotka": " m",
+   "pravidlo": "21 podpor; obvykle do 60 m"
   },
   "kolej víc než 1 m od měřeného povrchu": {
-   "hodnota": 234.0,
+   "hodnota": 276.0,
    "jednotka": "m",
    "pravidlo": ""
   },
@@ -112,11 +132,11 @@
    1
   ],
   "křížení bez pevného povrchu": [
-   2,
+   1,
    0
   ],
   "kolej mimo dnešní terén": [
-   3,
+   4,
    1
   ],
   "strom v průřezu železnice": [

@@ -1,28 +1,28 @@
 {
  "miry": {
   "zaparkovaných aut": {
-   "hodnota": 7024.0,
+   "hodnota": 7021.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "cikcak kraje na 10 km": {
-   "hodnota": 1.862,
+   "hodnota": 1.86,
    "jednotka": "",
    "pravidlo": "obrubník je rovný nebo v oblouku"
   },
   "ostrůvků do 60 m2 ve vozovce": {
-   "hodnota": 387.0,
+   "hodnota": 390.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "strom ve vozovce": {
    "hodnota": 2.0,
-   "jednotka": " z 54880",
+   "jednotka": " z 54868",
    "pravidlo": ""
   },
   "lampy ve vozovce": {
    "hodnota": 2.0,
-   "jednotka": " z 1310",
+   "jednotka": " z 1294",
    "pravidlo": ""
   },
   "skrine ve vozovce": {
@@ -46,12 +46,12 @@
    "pravidlo": ""
   },
   "jízdní dráhy s kolem mimo vozovku": {
-   "hodnota": 1.453,
+   "hodnota": 1.454,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "jízdní dráhy celým vozidlem mimo vozovku": {
-   "hodnota": 0.365,
+   "hodnota": 0.366,
    "jednotka": " %",
    "pravidlo": "0"
   },
@@ -61,7 +61,7 @@
    "pravidlo": ""
   },
   "kraj vozovky mimo rovinu o víc než 0,25 m": {
-   "hodnota": 0.124,
+   "hodnota": 0.122,
    "jednotka": "%",
    "pravidlo": "0"
   },
@@ -76,7 +76,7 @@
    "pravidlo": ""
   },
   "čáry široké 0.500 m": {
-   "hodnota": 1.491,
+   "hodnota": 1.489,
    "jednotka": " km",
    "pravidlo": ""
   },
@@ -132,7 +132,7 @@
    12
   ],
   "kraj vozovky v jiné výšce": [
-   28,
+   30,
    28
   ],
   "čára šikmo k ulici": [
