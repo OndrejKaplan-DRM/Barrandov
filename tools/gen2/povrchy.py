@@ -74,20 +74,24 @@ def trat_materialy(out):
 
 
 def pred_portaly(out):
-    """Mezi patami panelů před portálem vede až k ústí tunelu jen trať (mapa tam nechává proužek trávníku)."""
-    from koleje import Clony, PORTALY, typ_v
-    C = Clony(vystup("osy.pkl"))
-    for s0, s1, *_ in PORTALY:
-        for a, b in ((s0 - 19, s0 + .18), (s1 - .18, s1 + 19)):
-            m = (C.s >= a) & (C.s <= b)
-            g = shapely.Polygon(np.r_[C.p[m] + C.n[m] * 2.95, (C.p[m] + C.n[m] * (C.eb[m] - 2.95)[:, None])[::-1]]).buffer(0)
-            o = []
-            for k, p in out:
-                if p.intersects(g):
-                    o += [(k, q) for q in shapely.get_parts(shapely.difference(p, g, grid_size=.002)) if q.geom_type == "Polygon" and q.area > .01]
-                else:
-                    o.append((k, p))
-            out = o + [(M[typ_v((a + b) / 2)], q) for q in shapely.get_parts(shapely.set_precision(g, .002))]
+    """V zářezu před tunelem vede až k ústí jen trať a po stranách dlážděný chodníček (mapa tam nechává proužky trávníku)."""
+    from koleje import tvary, typ_v
+    from stanice_tvary import ZAREZY
+    V = tvary()
+    for jm, z in ZAREZY.items():
+        s = np.linspace(z["portal"] - 24, z["portal"] + 24, 49)
+        pas = lambda e: shapely.Polygon(V.xz(np.r_[np.c_[s, V.eb(s) / 2 + e], np.c_[s, V.eb(s) / 2 - e][::-1]]))
+        g = shapely.intersection(V.vnitrek(jm), pas(8.))
+        trat = shapely.intersection(g, shapely.Polygon(V.xz(np.r_[np.c_[s, np.full(49, 1.75)], np.c_[s, V.eb(s) - 1.75][::-1]])))
+        o = []
+        for k, p in out:
+            if p.intersects(g):
+                o += [(k, q) for q in shapely.get_parts(shapely.difference(p, g, grid_size=.002)) if q.geom_type == "Polygon" and q.area > .01]
+            else:
+                o.append((k, p))
+        out = o
+        for m, q in ((M[typ_v(z["portal"] - z["smer"] * 12)], trat), (M["dlazdice"], shapely.difference(g, trat, grid_size=.002))):
+            out += [(m, r) for r in shapely.get_parts(shapely.set_precision(q, .002)) if r.geom_type == "Polygon" and r.area > .01]
     return out
 
 

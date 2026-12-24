@@ -6,7 +6,7 @@ import shapely
 
 from spolecne import BUNKA
 
-DRUH = {n: i for i, n in enumerate(["hladka", "beton", "kov", "drevo", "sklo", "cihla", "kamen", "pletivo", "tyce", "lamely", "panel", "sterk", "asfalt", "dlazba", "svitidlo", "tahokov", "plexi", "kostky", "derovana", "parketa", "trapez", "omitka", "drat"])}
+DRUH = {n: i for i, n in enumerate(["hladka", "beton", "kov", "drevo", "sklo", "cihla", "kamen", "pletivo", "tyce", "lamely", "panel", "sterk", "asfalt", "dlazba", "svitidlo", "tahokov", "plexi", "kostky", "derovana", "parketa", "trapez", "omitka", "drat", "zula"])}
 
 
 PRUHLEDNE = [DRUH[n] for n in ("sklo", "pletivo", "tyce", "tahokov", "plexi", "derovana", "drat")]
@@ -125,8 +125,9 @@ class Stavitel:
                     self.pridej([P[0], P[k], P[k + 1]], [[0, 0], [0, 1], [1, 1]], np.cross(P[k] - P[0], P[k + 1] - P[0]) / max(np.linalg.norm(np.cross(P[k] - P[0], P[k + 1] - P[0])), 1e-9), [[0, 1, 2]])
 
     def trubka(self, P, r, n=8):
-        """Trubka podél lomené čáry."""
+        """Trubka podél lomené čáry; r = poloměr, nebo poloměry v bodech."""
         P = np.asarray(P, float)
+        R, r = np.broadcast_to(np.asarray(r, float), len(P))[:, None, None], float(np.max(r))
         T = np.gradient(P, axis=0)
         T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9)
         up = np.where(np.abs(T[:, 1:2]) > .92, np.array([[1., 0, 0]]), np.array([[0, 1., 0]]))
@@ -138,7 +139,7 @@ class Stavitel:
         Y = np.cross(X, T)
         a = np.arange(n + 1) / n * 2 * np.pi
         D = X[:, None] * np.cos(a)[None, :, None] + Y[:, None] * np.sin(a)[None, :, None]
-        V = P[:, None] + D * r
+        V = P[:, None] + D * R
         L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
         i, j = np.meshgrid(np.arange(len(P) - 1), np.arange(n), indexing="ij")
         q = (i * (n + 1) + j).ravel()

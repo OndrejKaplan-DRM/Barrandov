@@ -59,7 +59,36 @@ def rovna_koruna(P, v):
     return y + max(0., float(np.percentile(v - y, 85)))
 
 
+UZKE = []
+
+
 def zem(x, z):
+    """Výška země; na tělese opěrné zdi a na rampě mezi zdmi její přesná výška (tools/uzly/uzke.py), ne metrový výškopis."""
+    y = zem_pole(x, z)
+    if not UZKE:
+        import teren
+        P = teren.uzke_pruhy()
+        UZKE.append((P, shapely.STRtree([p["g"].buffer(.12) for p in P])) if P else (P, None))
+    P, t = UZKE[0]
+    if t is None:
+        return y
+    i, j = t.query(np.atleast_1d(shapely.points(x, z)), predicate="within")
+    if len(i):
+        y, X, Z_ = np.array(y, float), np.broadcast_to(x, np.shape(y)), np.broadcast_to(z, np.shape(y))
+        v = y.reshape(-1)
+        for k in np.unique(j):
+            m = i[j == k]
+            v[m] = teren_vzorky(P[k], X.reshape(-1)[m], Z_.reshape(-1)[m])
+        y = v.reshape(np.shape(y))
+    return y
+
+
+def teren_vzorky(p, x, z):
+    import uzke
+    return uzke.vzorky(p, x, z)
+
+
+def zem_pole(x, z):
     a = np.clip(np.asarray(x, float) - X0 - .5, 0, H.shape[1] - 1.001)
     b = np.clip(np.asarray(z, float) - Z0 - .5, 0, H.shape[0] - 1.001)
     i, j = a.astype(int), b.astype(int)

@@ -285,28 +285,17 @@ def main():
     print("tunely", [(round(t[0]), round(t[1]), t[3].mean().round(1), t[4].mean().round(1)) for t in Tn])
     troleje(T, Tn)
     st = lambda n: (A[n], B[n])
-    bila, cerv, modr, oranz = (232, 232, 228), (150, 36, 34), (34, 74, 150), (226, 120, 30)
-    stanice_oblouk(T, *st("Sídliště Barrandov"), bila, trubka=(206, 92, 44), jmeno="Sídliště Barrandov")
-    stanice_oblouk(T, *st("Chaplinovo náměstí"), cerv, jmeno="Chaplinovo náměstí")
-    stanice_oblouk(T, *st("K Barrandovu"), modr, jmeno="K Barrandovu")
-    stanice_kridla(T, *st("Poliklinika Barrandov"), (24, 62, 58), (116, 190, 60), (40, 96, 150), "Poliklinika Barrandov")
-    stanice_kridla(T, *st("Geologická"), (196, 92, 24), (226, 130, 34), (150, 98, 58), "Geologická")
-    for n, b_ in (("Sídliště Barrandov", bila), ("Chaplinovo náměstí", cerv), ("K Barrandovu", modr), ("Poliklinika Barrandov", (92, 160, 70)), ("Geologická", oranz)):
-        a_, b2 = sorted((A[n] - 32, B[n] + 32)) if False else (min(A[n] - 32, B[n] - 1), max(A[n] + 1, B[n] + 32))
-        mezikolejni(T, a_, b2, b_)
+    import stanice_foto                                  # pět barevných zastávek na Barrandově podle fotografií
+    stanice_foto.Stanice(T).vse()
     konecna(T)
     for n in ("Holyně", "Náměstí Olgy Scheinpflugové", "Hlubočepy"):
         stanice_nova(T, *st(n), n)
     for n in A:
-        if n in B and n not in ("Zlíchov", "Slivenec"):
-            l = 64 if n in ("Sídliště Barrandov", "Chaplinovo náměstí", "K Barrandovu", "Poliklinika Barrandov", "Geologická") else 66
-            nastupiste(T, A[n], 1, 5.4, l if A[n] > 62 else A[n], 2 if A[n] > 5 else 0)
-            nastupiste(T, B[n], -1, 5.4, l, 2 if B[n] > 5 else 0)
+        if n in B and n not in ("Zlíchov", "Slivenec", *stanice_foto.ROZSAH):
+            nastupiste(T, A[n], 1, 5.4, 66 if A[n] > 62 else A[n], 2 if A[n] > 5 else 0)
+            nastupiste(T, B[n], -1, 5.4, 66, 2 if B[n] > 5 else 0)
     schody(T)
     lavka_pylon()
-    from koleje import clony_useky
-    for s0, s1, strana, kop, b_ in clony_useky(T.o):
-        clony(T, s0, s1, strana, dict(cervena=cerv, modra=modr, zelena=(96, 176, 92))[b_], kop=kop)
     prujezd(T)
     hlukove_steny(T)
     ploty_a_zdi(T)

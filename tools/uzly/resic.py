@@ -23,10 +23,12 @@ import podchody
 import pruchody
 import schodiste
 import schody_osm
+import uzke
 from spolecne import KOD, rucni_fasady, uloz, vystup
 from zdroje import OUT, UZLY, ZDE, Zdroje
 
 import ostrovy  # noqa: E402  (tools/gen2, cestu přidal modul zdroje)
+import stanice_tvary  # noqa: E402
 from paluby import DVORY, ZAHRADY  # noqa: E402
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
@@ -174,6 +176,12 @@ def main():
     r, p, st = schody_osm.najdi(Z, S, Z.plochy[1], ramena, dumy, vys, povrch=lambda x, z: Z.vyska(x, z, True))
     ramena, podesty = ramena + r, podesty + p
     zprava("schodiště z OSM, která technická mapa nemá:", st, "ramen", len(r), "podest", len(p))
+    from koleje import tvary                             # zastávky tramvaje mají schody, rampu a nástupiště zadané přesně
+    TV = tvary()
+    obl = shapely.union_all([TV.oblast(q) for q in (stanice_tvary.CH, stanice_tvary.KB)])
+    n0 = len(ramena)
+    ramena, podesty = [q for q in ramena if not q["obrys"].centroid.within(obl)], [q for q in podesty if not q[0].centroid.within(obl)]
+    zprava("schodů na zastávkách podle technické mapy", len(stanice_tvary.SCHODY), "místo ramen", n0 - len(ramena))
     zap, vypln, bez, cary, prekr, zakaz = [], [], [], [], [], []
 
     # --- mosty ---
@@ -245,7 +253,7 @@ def main():
     podesty = [p for p in podesty if not p[0].intersects(zar)]
     pod_stavbou = schodiste.mezipodesty(ramena, podesty, np.array([s[2] for s in S if s[0] == "stavba"], object), dumy)
     zprava("podest pod střechou nebo pergolou", len(pod_stavbou))
-    podesty += pod_stavbou
+    podesty += [p for p in pod_stavbou if not p[0].centroid.within(obl)]
     for r in ramena:
         g = r["obrys"]
         zap.append(zaplata(g, r["a"], r["d"], [(0, r["y0"] - .05), (r["L"], r["y1"] - .05)], id="schody"))
@@ -261,6 +269,16 @@ def main():
         zap.append(zaplata(g, c, (1, 0), [(-1, y), (1, y)], id="podesta"))
         prekr.append(("zpevnena", g))
         zakaz.append(g.buffer(.2))
+    presne = TV.zaplaty() + TV.rampa([p for k, _, p in S if k != "dum"])
+    for jm, g, B, y in presne:                           # zastávky a zářezy tramvaje
+        zap.append(uzke.zaplata(g, B, y, id=jm))
+        if jm in ("schody", "nástupiště"):
+            prekr.append(("zpevnena", g))
+        if jm == "záhon":
+            prekr.append(("trava", g))
+        if jm == "schody":
+            zakaz.append(g.buffer(.2))
+    zprava("přesných ploch zastávek a zářezů", len(presne))
     for d in dv:                                         # dvůr na střeše podzemní garáže: rovina, na kraji opěrná zeď
         zap.append(zaplata(d["g"], shapely.get_coordinates(d["g"].centroid)[0], (1, 0), [(-1, d["y"]), (1, d["y"])], id="dvur"))
     zprava("dvory na garážích:", [(d["id"], round(d["y"], 2)) for d in dv])

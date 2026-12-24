@@ -43,12 +43,11 @@ def priprav():
     D["p"] = np.array([s[1] for s in S], object)
     D["t"] = STRtree(D["p"])
     z = vystup("zdi.pkl")
-    from koleje import Clony, portaly, zarezy
-    po = portaly(vystup("osy.pkl"))
+    from koleje import portaly, zarezy
+    po = portaly()
     D["port"] = shapely.union_all(po).buffer(.35)         # v portálech tunelů se svislá stěna nestaví
-    D["zar"] = [(g, cKDTree(p), y, nad) for g, p, y, nad in zarezy(vystup("osy.pkl"))]
-    D["clo"] = Clony(vystup("osy.pkl"))
-    D["zl"] = np.array([q[1] for q in z] + po + D["clo"].cary(), object)
+    D["zar"] = [(g, cKDTree(p), y, nad) for g, p, y, nad in zarezy()]
+    D["zl"] = np.array([q[1] for q in z] + po, object)
     D["zt"] = STRtree(D["zl"])
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
     import teren
@@ -400,8 +399,6 @@ def slozka(t):
     W, I, mt, cx, cz, lod = t["W"], t["I"], t["mt"], t["cx"], t["cz"], t["lod"]
     hv, sek = strany(t)
     ram = shapely.box(cx, cz, cx + BUNKA, cz + BUNKA)
-    if any(c.dwithin(ram, 4.) for c in D["clo"].cary()):
-        hv = np.minimum(hv, D["clo"].mez(W[I][..., 0] + cx, W[I][..., 1] + cz))
     for g, tr, yk, nad in D["zar"]:                       # portály: před tunelem dno zářezu, nad tunelem povrch
         if g.intersects(ram):
             m = shapely.contains_xy(g, *(W[I].mean(1) + (cx, cz)).T)

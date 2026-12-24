@@ -17,7 +17,7 @@
   },
   "strom ve vozovce": {
    "hodnota": 2.0,
-   "jednotka": " z 54162",
+   "jednotka": " z 54160",
    "pravidlo": ""
   },
   "lampy ve vozovce": {
@@ -46,12 +46,12 @@
    "pravidlo": ""
   },
   "jízdní dráhy s kolem mimo vozovku": {
-   "hodnota": 1.41,
+   "hodnota": 1.388,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "jízdní dráhy celým vozidlem mimo vozovku": {
-   "hodnota": 0.336,
+   "hodnota": 0.329,
    "jednotka": " %",
    "pravidlo": "0"
   },
@@ -61,7 +61,7 @@
    "pravidlo": ""
   },
   "kraj vozovky mimo rovinu o víc než 0,25 m": {
-   "hodnota": 0.119,
+   "hodnota": 0.112,
    "jednotka": "%",
    "pravidlo": "0"
   },
@@ -124,7 +124,7 @@
    16
   ],
   "kola mimo vozovku (oblouk křižovatky)": [
-   29,
+   25,
    0
   ],
   "zlom výšky vozovky": [
@@ -136,8 +136,8 @@
    12
   ],
   "kraj vozovky v jiné výšce": [
-   30,
-   27
+   25,
+   30
   ],
   "čára šikmo k ulici": [
    85,
