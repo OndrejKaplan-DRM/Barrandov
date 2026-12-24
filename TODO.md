@@ -1,5 +1,14 @@
 # TODO: co zbývá
 
+## Kde přesně pokračovat (24. 12. 2026, 15:25)
+Zadání z 24. 12.: `docs/ZADANI.md`. Živá stránka má stav commitu 82fc4dd; všechno pod tím je jen v repu a v datech.
+1. **Přepočet domů** (`fasady5.rucne` + `jen_barvy` nad `fasady3.pkl` → `barvy.py` → `budovy.py` → `gen/pack.py`): nové barvy věžáků 169720 (pásy), 168427, syrové panely, bílé terasy 170325. Po něm prohlédnout pohled z ulice K Barrandovu na věžáky (−156, 300 směrem na severozápad) a řadu u Lamačovy.
+2. Prohlédnout nové interiéry (`node test/hra.mjs stredni vuz` ukládá snímky do `/tmp/h`), malby a rub tabulí, vysílače zblízka, stojan čerpací stanice (zmenšené písmo).
+3. `python3 tools/gen2/pocty.py`, zkoušky (`test/jednotky.py`, `test/svet.py`, `test/uzly.mjs`, `test/hra.mjs stredni`), pět sond.
+4. Aktualizovat artefakt: `python3 tools/sestav.py --cil /home/claude/w2`, porovnat s vydanou složkou a poslat jen změněné soubory.
+5. Zastávka Poliklinika a K Barrandovu znovu proti fotkám; chůze po schodištích; lesík zblízka; výkon v úsporné kvalitě.
+6. Program 2.1.0 pro Windows (větev `data`, pak `vydani`), Unreal export, skill `mesto-z-dat`, obrázek `docs/obr/sidliste.jpg`, `docs/PREDLOHY.md` a CREDITS (čtyři fotky interiérů z Wikimedia Commons).
+
 Připomínky a jejich stav: `docs/ZADANI.md`. Důvody rozhodnutí: `DECISIONS.md`. Historie: `CHANGELOG.md`.
 
 ## Co musí ověřit člověk (v sandboxu není grafika, zvuk ani Unreal)

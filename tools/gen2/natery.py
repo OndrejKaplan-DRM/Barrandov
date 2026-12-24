@@ -53,7 +53,7 @@ def mladsi(steny, rok):
 
 def zatepleny(k):
     """Stáří nátěru zatepleného domu: 0,01 = dávno, 0,09 = nedávno (do shaderu jako zlomek čísla povrchu)."""
-    return .01 + .08 * np.random.RandomState(k + 11).rand()
+    return .01 + .08 * np.random.RandomState((abs(int(k)) + 11) % 2**31).rand()
 
 
 def syrovy(pal, rucni=()):
