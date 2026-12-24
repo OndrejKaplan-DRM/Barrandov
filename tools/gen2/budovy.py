@@ -29,6 +29,7 @@ from barvy import MOZAIKA, omitka  # noqa: E402
 import vlny  # noqa: E402
 import vlozky  # noqa: E402
 import zastavba  # noqa: E402
+import strisky
 from dominanty import bez_komina  # noqa: E402
 from druh_stavby import Druhy  # noqa: E402
 from opora import chybejici, na_zdi, odlehle, ustupy  # noqa: E402
@@ -508,7 +509,10 @@ def main():
     # C: nové domy bez 3D modelu
     dmp = np.load(DATA + "vysky_dmp_05m.npy", mmap_mode="r")
     nov, novostavby = 0, []
+    volne = shapely.union_all([g for _, g in strisky.obrysy().values()]).buffer(.3)
     for p in dumy:
+        if shapely.intersection(p, volne).area > .6 * p.area:
+            continue                                     # volná střecha na sloupech, ne dům (strisky.py)
         if p.area < 9 or strecha_g.contains(p.centroid) or not (X0 + 3 < p.bounds[0] and p.bounds[2] < X1 - 3 and Z0 + 3 < p.bounds[1] and p.bounds[3] < Z1 - 3):
             continue
         j = t3.query(p, predicate="intersects")

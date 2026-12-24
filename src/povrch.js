@@ -67,14 +67,15 @@ void main(){ int id=int(vM+.5); vec4 c0=texelFetch(tMT,ivec2(id,0),0),c1=texelFe
  vec2 hu=heroUv(vP); vec3 od=texture(tOd,hu).rgb*2.; float ao=textureLod(tAO,hu,0.).r;
  vec3 b=pB(q,c1.x,c1.y,gx,gy),nn=pNR(q,c1.x,c1.y,gx,gy);
  { mat2 R=mat2(.80,.60,-.60,.80); vec2 q2=R*q*.61+3.7,x2=R*gx*.61,y2=R*gy*.61; vec3 b2=pB(q2,c3.x,c1.y,x2,y2),n2=pNR(q2,c3.x,c1.y,x2,y2); float mx=c3.y*mix(1.,smoothstep(.30,.70,vn(vP.xz*.23+c1.x*7.)),.8); b=mix(b,b2,mx); nn=mix(nn,vec3(transpose(R)*n2.xy,n2.z),mx); }
- float far=smoothstep(35.,170.,dist); b=mix(vec3(1.),b,c1.z*mix(1.,.45,far)); float skv=fbm(vP.xz*.11)*.6+vn(vP.xz*.027+3.)*.4;
+ float far=smoothstep(35.,170.,dist); b=mix(vec3(1.),b,c1.z*mix(1.,.45,far)*(c2.z>.5?mix(1.,.42,smoothstep(5.,38.,dist)):1.));          // vozovka je na uličních fotkách od pár metrů hladká
+ float skv=fbm(vP.xz*.11)*.6+vn(vP.xz*.027+3.)*.4;
  vec3 a=c0.rgb*b*(1.+(skv-.5)*c3.w); a*=mix(vec3(1.),od,c2.x); float r=c0.a,pv=c2.y,road=c2.z; float k=smoothstep(60.,8.,dist);
  // vozovka: vyjeté stopy, záplaty a zalévané spáry
  if(road>.5&&id!=28){ a*=mix(vec3(1.),pB(q,7.,1.7,gx,gy),.62*k+.08); float sp=vn(vP.xz*vec2(.9,.9)); a*=1.-.06*smoothstep(.55,.9,sp); if(id==5||id==26){ float z=vn(vP.xz*.045+11.); a*=mix(1.,.93,smoothstep(.70,.74,z)); vec2 u=vP.xz*.16+vec2(vn(vP.xz*.5),vn(vP.xz*.5+7.))*.35; float tr=abs(vn(u*1.7)-.5),kde=smoothstep(.62,.74,vn(vP.xz*.031+5.)); a*=mix(1.,.80,smoothstep(.006,.001,tr)*smoothstep(45.,15.,dist)*kde); }
   if(id==19||id==20||id==25){ vec3 as=vec3(.150,.147,.141)*b; float od_=vn(vP.xz*7.3)*.5+vn(vP.xz*23.)*.3+vn(vP.xz*1.9)*.35; a=mix(a,as,smoothstep(.62,.80,od_)*.75); r=mix(r,.86,.4); } }
  if(!svis&&(id==5||id==6||id==26)){ float bd=length(gx)+length(gy);      // stáří asfaltu podle uličních fotek: skoro hladký, ojedinělé záplaty, podélná spára, krátké přerušované trhliny
   vec2 g=vec2(17.,3.3),qz=vec2(q.x+7.3*floor(q.y/3.3),q.y),iz=floor(qz/g),lz=(fract(qz/g)-.5)*g,rz=vec2(1.1+4.6*h21(iz+7.3),.45+.75*h21(iz+3.1)); float dz=max(abs(lz.x)-rz.x,abs(lz.y)-rz.y),zap=step(.90,h21(iz+.5)); a*=mix(1.,mix(.80,1.10,h21(iz+9.9)),smoothstep(.012+bd,-.012-bd,dz)*zap); a*=mix(1.,.62,(1.-smoothstep(.010,.010+bd*1.5,abs(dz)))*zap*smoothstep(.25,.03,bd));
-  float sk1=vn(vP.xz*1.7+40.)*.7+vn(vP.xz*5.1)*.3; a*=1.-.13*smoothstep(.66,.88,sk1); a*=.94+.12*fbm(vP.xz*.33+2.);
+  float sk1=vn(vP.xz*1.7+40.)*.7+vn(vP.xz*5.1)*.3; a*=1.-.10*smoothstep(.66,.88,sk1); a*=.965+.07*fbm(vP.xz*.33+2.);
 #if SHQ>1
   float bl=smoothstep(.075,.010,bd); vec2 kz=vec2(vn(vP.xz*1.3),vn(vP.xz*1.3+17.))+.5*vec2(vn(vP.xz*4.7+3.),vn(vP.xz*4.7+31.)); float e1=hrana(vP.xz*.19+kz*.34),pr=smoothstep(.50,.62,vn(vP.xz*1.1+50.)),k1=smoothstep(.66,.74,vn(vP.xz*.031+5.)); a*=mix(1.,.66,(1.-smoothstep(.0014,.0014+bd*.19,e1))*pr*k1*bl);
 #endif

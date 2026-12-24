@@ -10,6 +10,7 @@ import numpy as np
 import shapely
 from shapely import STRtree
 
+import strisky
 from spolecne import OUT, T, X0, X1, Z0, Z1, nacti, rucni_fasady, scena, uloz, vystup
 
 YO = .12
@@ -334,6 +335,7 @@ class Drobne:
         fuel = shapely.union_all([g.buffer(25) for g, a in zip(Z.osm["plochy"], Z.osm["p_vl"]) if a.get("amenity") == "fuel"] + [shapely.Point(x, z).buffer(35) for x, z, a in Z.osm["body"] if a.get("amenity") == "fuel"])
         trat = shapely.union_all([s[2] for s in S if s[0] == "trat"]).buffer(9)
         mist, rucni = 0, {i for i, _, _ in rucni_fasady()}
+        volne = {"pristresek:%d" % k: d for k, d in strisky.STRISKY.items()}
         for u in self.uzly:
             if u["druh"] != "pristresek" or "OSM" not in u["zdroje"] or u["plocha"] < 30 or u["id"] in rucni:
                 continue
@@ -341,10 +343,10 @@ class Drobne:
             if g.centroid.within(trat) or not (X0 + 30 < g.centroid.x < X1 - 30 and Z0 + 30 < g.centroid.y < Z1 - 30):
                 continue                                 # přístřešky stanic tramvaje staví stavby.py
             m = [S[i][2] for i in t.query(g, predicate="intersects") if S[i][0] == "stavba" and S[i][2].intersection(g).area > .4 * min(S[i][2].area, g.area) and S[i][2].area > 20]
-            if m:                                        # zaměřený obrys má přednost před obkresleným
+            if m and u["id"] not in volne:               # zaměřený obrys má přednost před obkresleným
                 g = max(shapely.get_parts(shapely.union_all(m, grid_size=.01)), key=lambda q: q.area)
             dum = [S[i][2] for i in t.query(g, predicate="intersects") if S[i][0] == "dum"]
-            if dum and shapely.union_all(dum).intersection(g).area > .5 * g.area:
+            if u["id"] not in volne and dum and shapely.union_all(dum).intersection(g).area > .5 * g.area:
                 continue
             b = g.buffer(-.9)
             if b.is_empty:
@@ -358,12 +360,62 @@ class Drobne:
             zem = float(np.median(self.S.zem(X[i], Y[i]))) + .02
             if not 2.3 < top - zem < 9:
                 continue
-            pumpy = fuel.intersects(g)
+            if volne.get(u["id"]) == "houpacky":
+                self.houpacky(g)
+                continue
+            pumpy = volne.get(u["id"]) == "pumpa" or fuel.intersects(g)
             L = [l for _, l in Z.cary(g, set(SKRYTE) | {PRUCHOD})]
             O_ = [q for q in shapely.get_parts(shapely.polygonize([shapely.union_all(L, grid_size=.01)])) if .5 < q.area < 14 and g.contains(q)] if L else []
+            if pumpy and not O_:                         # ostrůvky mapa nezná: v řadě podél osy střechy, auta zastavují z obou stran
+                O_ = self.ostruvky(g)
             self.strecha(g, zem, top, pumpy, [q for q in O_ if q.area < 14])
             mist += 1
         print("přístřešků", mist)
+
+    @staticmethod
+    def ostruvky(g):
+        c = np.array(shapely.minimum_rotated_rectangle(g).exterior.coords)
+        a, b = c[1] - c[0], c[2] - c[1]
+        d, w = (a, b) if np.hypot(*a) > np.hypot(*b) else (b, a)
+        L, W = np.hypot(*d), np.hypot(*w)
+        d, w, s = d / L, w / W, c[:4].mean(0)
+        n, r = max(2, int(round(L / 8.5))), max(1, int(round(W / 10.5)))
+        o = []
+        for i in range(n):
+            for j in range(r):
+                m = s + d * ((i + .5) / n - .5) * L + w * ((j + .5) / r - .5) * W
+                q = shapely.Polygon([m + d * u * 1.6 + w * v * .55 for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]).buffer(-.25).buffer(.25, quad_segs=3)
+                if g.buffer(-1.).contains(q):
+                    o.append(q)
+        return o
+
+    def houpacky(self, g):
+        """Park u Kaskád: devět ocelových rámů do oblouku a mezi nimi houpací lavice (snímek 5 cm)."""
+        G, s, R = self.G, np.array([-516.4, 1175.]), []
+        for i in range(9):
+            a = np.radians(211 + 76 * i / 8)
+            e = np.array([np.cos(a), np.sin(a)])
+            P = []
+            for r in (15.9, 19.8):
+                q = s + e * r
+                P.append([q[0], self.zem(*q) - .1, q[1]])
+            t = [(s + e * 17.9)[0], max(P[0][1], P[1][1]) + 2.9, (s + e * 17.9)[1]]
+            R.append((e, t))
+            G.b((46, 48, 52), "kov").trubka([P[0], [P[0][0] + e[0] * .5, t[1], P[0][2] + e[1] * .5], [P[1][0] - e[0] * .5, t[1], P[1][2] - e[1] * .5], P[1]], .055)
+        for (e0, t0), (e1, t1) in zip(R[:-1], R[1:]):
+            m, d = (np.array(t0) + t1) / 2, np.array([t1[0] - t0[0], t1[2] - t0[2]])
+            L = np.hypot(*d)
+            d /= L
+            G.b((46, 48, 52), "kov").trubka([t0, t1], .05)
+            y = self.zem(m[0], m[2]) + .42
+            w = min(1.7, L - .8)
+            with self.S.zblizka():
+                G.b((150, 104, 62), "drevo").kvadr([m[0], y, m[2]], d, w, .05, .46)
+                n = np.array([-d[1], d[0]])
+                G.b((150, 104, 62), "drevo").kvadr([m[0] + n[0] * .24, y + .22, m[2] + n[1] * .24], d, w, .32, .04)
+                for u in (-1, 1):
+                    q = [m[0] + d[0] * u * w / 2, m[2] + d[1] * u * w / 2]
+                    G.b((90, 92, 96), "kov").trubka([[q[0], y, q[1]], [q[0], t0[1] / 2 + t1[1] / 2, q[1]]], .012)
 
     def strecha(self, g, zem, top, pumpy, ostr):
         G = self.G

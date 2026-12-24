@@ -83,6 +83,7 @@ k python3 bazeny.py              # zahradní bazény ze snímku
 k python3 mobiliar.py            # lavičky, koše, stojany, sloupky, tabule… z mapy, správně natočené
 k python3 tabule.py              # nápisy nad provozovnami, malby na štítech, billboardy a portály (vlastní motivy, bez značek)
 MUZE=1 N=60 k python3 ../uzly/kontrola.py
+k python3 laky.py
 k python3 auta_park.py
 k python3 pocty.py
 k node daleko.mjs                      # hrubá úroveň bez drobných trojúhelníků a bloky pro velkou dálku

@@ -18,7 +18,8 @@ def nacti_vse():
     for b, a in ((B1, A1), (B2, A2), pasy.tela()):
         B.update(b)
         A.update(a)
-    return B, A
+    import strisky
+    return strisky.uprav(B, A, pudorys)
 
 
 def nacti_b():

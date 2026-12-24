@@ -108,6 +108,15 @@
       "license": "AGPL-3.0-only",
       "source": "https://github.com/ultralytics/ultralytics",
       "modified": "jen při výrobě dat (poloha zaparkovaných aut ze snímku); model ani kód nejsou součástí programu"
+    },
+    {
+      "path": "src/post.js",
+      "what": "Křivka ACES (vstupní a výstupní matice a její lomená náhrada)",
+      "author": "Stephen Hill, BakingLab (Matt Pettineo)",
+      "license": "MIT",
+      "source": "https://github.com/TheRealMJP/BakingLab",
+      "modified": "smíchání s původním odstínem, kontrast a závoj podle uličních fotek",
+      "attribution": "ACES fit by Stephen Hill (@self_shadow), MIT"
     }
   ]
 }

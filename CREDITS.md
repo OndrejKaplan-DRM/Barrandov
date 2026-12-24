@@ -12,7 +12,8 @@ Strojově v `credits.json`. Vozidla, výdejní boxy a čerpací stanice jsou vla
 | Fotografie zastávek a tramvají na Wikimedia Commons | autoři u snímků (seznam v docs/PREDLOHY.md) | CC BY-SA, CC BY | https://commons.wikimedia.org | jen předloha pro tvary a barvy zastávek, lávek a tramvají, snímky nejsou součástí programu |
 | Rocketbox | Microsoft | MIT | https://github.com/microsoft/Microsoft-Rocketbox | postavy a jejich pohyb |
 | EZ-Tree | Daniel Greenheck | MIT | https://github.com/dgreenheck/ez-tree | tvary stromů |
-| Materiály povrchů | Poly Haven | CC0 | https://polyhaven.com | asfalt, dlažba, omítka, tráva |
+| Materiály povrchů | Poly Haven | CC0 | https://polyhaven.com | asfalt, dlažba, omítka, tráva: barva, sklon a drsnost |
+| Křivka ACES (vstupní a výstupní matice a její lomená náhrada) | Stephen Hill, BakingLab (Matt Pettineo) | MIT | https://github.com/TheRealMJP/BakingLab | filmové převedení jasů v `src/post.js` |
 | Three.js r188 | autoři three.js | MIT | https://threejs.org | vykreslování |
 | Barlow Semi Condensed | Jeremy Tribby | OFL 1.1 | https://github.com/jpt/barlow | písmo |
 | Ultralytics YOLO11s-OBB | Ultralytics | AGPL-3.0 | https://github.com/ultralytics/ultralytics | jen při výrobě dat: poloha zaparkovaných aut ze snímku; v programu není |

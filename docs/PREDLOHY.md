@@ -40,6 +40,16 @@ v aplikaci nejsou. Rozměry jsou odhad podle známých předmětů (tramvaj 2,5 
 - **52T (nátěr PID):** bílo-červené svislé bloky, černý pás oken, bílé čelo s červeným polem.
 - **T3R.P:** krémová horní polovina, červená spodní, zaoblené čelo s děleným předním sklem, kulaté světlomety, tmavý nárazník, žluté sběrače.
 
+- **Uvnitř 15T:** šedá sedadla 2 + 1 s červenými (u novějších vozů modrými) sedáky, žluté tyče, bílý klenutý strop s dvěma řadami zářivek, nad okny oblouk s plakáty, tmavá protiskluzová podlaha, displeje nad dveřmi.
+- **Uvnitř T3R.P:** laminátové sedačky v červené a šedé po stranách, uprostřed volno; žluté madlo podél oken, dřevěně hnědé obložení pod okny, oválná svítidla v ose stropu.
+
+## Obloha, světlo a stromy (měřeno na 16 slunečných a 12 zatažených snímcích)
+- **Modř za jasna:** odstín 206–213°, sytost .4–.5 nahoře, .22–.33 u obzoru; čistý fyzikální výpočet táhne do fialova (217°). Skoro nikdy není prázdná, táhnou se po ní řasy.
+- **Vyvážení bílé:** bílý věžák na slunci je na fotce neutrální (253, 252, 248), asfalt lehce chladný; stín na asfaltu je zřetelně modrý (56, 72, 93).
+- **Holé stromy:** z dálky průsvitný závoj s jemným okrajem, kosterní větve tmavší; žádné skvrny. Topol u K Barrandovu má větve vzhůru podél kmene.
+- **Koruny v srpnu pod mrakem:** zhruba poloviční jas proti asfaltu, odstín 95–100°, sytost jen .35. Začátkem října jsou stromy ještě zelené, žloutne asi sedmina.
+- **Semafory na K Barrandovu:** šedý stožár, obloukový výložník nad jízdními pruhy, černá návěstidla i ve výšce očí.
+
 ## Omítky a panely
 - Neopravené domy: šedobéžové panely s hnědými štíty, světlé spáry po 3 m, od oken a balkonů tmavé stékance. Obloha a mokrá dlažba jsou šedé, barvy syté jen na oceli zastávek.
 
@@ -48,4 +58,6 @@ Tramvajová zastávka Chaplinovo náměstí · Chaplinovo Náměstí tram stop v
 Praha - Tramvajová trať Hlubočepy - Barrandov (7924978250, 7924983448, 7925012860, 7925017646, 7925071614) · Tramvajová zastávka Poliklinika Barrandov · Barrandov, zastávka Poliklinika Barrandov, 2018 (03) ·
 Sídliště Barrandov, tramvajová trať podél Tréglovy ulice · Zastávka K Barrandovu, od severovýchodu · Zastávka K Barrandovu, lávka · Zastávka K Barrandovu, od jihozápadu nástupiště ·
 Tramvajová zastávka Geologická, nástupiště do centra · Barrandov, zastávka Sídliště Barrandov, 2010 (01) · 15T Barrandov · 52T Barrandov · Hlubočepy, Tatra T3R.P stanicuje
+Interiér tramvaje Škoda 15T · DOD vozovna Strašnice, 9328, interiér · Interior of tram T3R.P, Prague · Modřany, interiér tramvaje
 (vše commons.wikimedia.org, prohlédnuto 24. 12. 2026)
+Uliční snímky: Panoramax (panoramax.fr), CC BY-SA 4.0, 2019–2026.

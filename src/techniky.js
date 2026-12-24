@@ -15,5 +15,5 @@ export const TECHNIKY = {
 };
 /** Přenese volby (chybějící = zapnuto) do shaderů a závěrečného zpracování obrazu. */
 export function pouzij(B, st = {}) {
-  const z = k => (st[k] === false ? 0 : 1), U = B.U; U.uEfA.value.set(z('gStin'), z('gSss'), z('gLem'), z('gDrsn')); U.uEfB.value.set(z('gNorm'), z('gSum'), z('gKaus'), z('gZrc')); B.post.tech = { aces: z('gAces'), zare: z('gZare'), ao: z('gAo'), mlha: z('gMlha') };
+  const z = k => (st[k] === false ? 0 : 1), U = B.U; U.uEfA.value.set(z('gStin'), z('gSss'), z('gLem'), z('gDrsn')); U.uEfB.value.set(z('gNorm'), z('gSum'), z('gKaus'), z('gZrc')); B.post.tech = { aces: z('gAces'), zare: z('gZare'), ao: z('gAo'), mlha: z('gMlha') }; if (B.props?.bodyLamp) B.props.bodyLamp.material.uniforms.uZar.value = z('gZare');
 }

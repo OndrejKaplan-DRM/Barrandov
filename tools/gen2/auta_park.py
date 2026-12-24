@@ -45,6 +45,8 @@ def main():
         for i, (p, d) in vystup("stani.pkl").items():
             A["x"][i], A["n"][i] = round(p[0] * 10), round(-p[1] * 10)
             A["a"][i] = int(round(np.arctan2(-d[1], d[0]) % (2 * np.pi) / (2 * np.pi) * 255))
+    if os.path.exists(OUT + "laky.npy"):                 # skutečné laky místo barvy ze snímku (laky.py)
+        A["c"] = np.load(OUT + "laky.npy")
     out = [A[mekko < 3].tobytes()]
     n = 0
     for k, (uhel, svisle, podel) in AUTA.items():

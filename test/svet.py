@@ -32,11 +32,33 @@ def vybaveni():
     return bool(chybi)
 
 
+def strisky():
+    """Pod volnou střechou (čerpací stanice, stání, pergola) nesmí stát dům: stěny z modelu města ji dřív vyplnily až k zemi."""
+    sys.path.insert(0, os.path.join(R, "tools", "gen2"))
+    import numpy as np
+    import shapely
+    import strisky as st
+    from spolecne import vystup
+    OB = st.obrysy()
+    zle = {}
+    for w in vystup("budovy.pkl")["info"]:
+        m = np.array(w["ex"]) * (w["u0"] + w["sir"] / 2) + np.array(w["n"]) * w["d"]
+        for k, (_, g) in OB.items():
+            if abs(m[0] - g.centroid.x) < 40 and abs(m[1] - g.centroid.y) < 40 and g.buffer(.6).contains(shapely.Point(m)):
+                zle[k] = zle.get(k, 0) + w["sir"]
+    zle = {k: round(float(v)) for k, v in zle.items() if v > .35 * OB[k][1].length}      # přilehlý obchod se střechou sdílí kus obvodu
+    print("%s pod volnými střechami nestojí dům %s" % ("✗" if zle else "✓", zle or ""))
+    return bool(zle)
+
+
 def main():
     if "vybaveni" in sys.argv:
         return int(vybaveni())
+    if "strisky" in sys.argv:
+        return int(strisky())
     zle = subprocess.run([sys.executable, os.path.join(R, "tools", "uzly", "kontrola.py")]).returncode != 0
     zle |= vybaveni()
+    zle |= strisky()
     for s in SONDY:
         subprocess.run([sys.executable, s + ".py"], cwd=os.path.join(R, "tools", "sondy"), check=True, stdout=subprocess.DEVNULL)
     for s, co, mez, proc in MEZE:

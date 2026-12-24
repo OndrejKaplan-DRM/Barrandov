@@ -190,6 +190,8 @@ def main():
             c = barva(p, 200)                            # „orná půda“ světlá a šedá je štěrkový dvůr nebo skládka materiálu
             if c is not None and c[0] > 62 and c[1] < 4.5:
                 m = "mlat"
+        if kod == 795 and p.area < 9:                    # ochranné ostrůvky přechodů jsou dlážděné, i když je v dubnu kryje špína
+            m = "ruzova"
         m = {797: "hlina", 799: "hlina", 798: "mlat", 794: "sterk"}.get(kod, m)          # pěšiny a mlatové cesty (druhy.py, zastavba.py)
         out.append((M[m], p))
     tri = dlazba.pouzij(hriste([(s[0], *q) for s, q in zip(S, out)]), M)           # povrch hřišť a barva dlažby ze snímku

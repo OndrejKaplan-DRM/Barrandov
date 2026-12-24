@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export class Shadows {
   constructor(r, U, q) {
     this.r = r; this.U = U; this.q = q; const N = this.N = q.shadow; const d = new THREE.DepthTexture(N * 2, N * 2, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
-    this.rt = new THREE.WebGLRenderTarget(N * 2, N * 2, { depthTexture: d, depthBuffer: true, format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = true;
+    this.rt = new THREE.WebGLRenderTarget(N * 2, N * 2, { depthTexture: d, depthBuffer: true, format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = true; { const o = r.getRenderTarget(); r.initRenderTarget(this.rt); r.setRenderTarget(this.rt); r.clear(false, true, false); r.setRenderTarget(o); } // hloubka musí existovat i při spuštění v noci, jinak se nevykreslí nic
     this.c = [0, 1, 2].map(i => ({ i, r: q.casc[i], cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), key: '', t: -99, n: 0 })); U.tSh.value = d; U.uShD.value.set(q.casc[0] * .92, q.casc[1] * .9, q.casc[2] * .95, 1 / N); U.uShT.value.set(...q.casc.map(r => 2 * r / N * .9 + .015)); U.uShU.value.set(...q.casc.map(r => 1 / (2 * r))); this.f = 0; this.on = true;
   }
   update(cam, sun, force) {

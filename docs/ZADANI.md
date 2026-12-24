@@ -2,13 +2,20 @@
 
 Stav: ☐ neuděláno, ◐ rozdělané, ☑ hotové (aktualizuj při každé změně).
 
+## 24. 12. 2026, 15:33 – dvanáct grafických technik
+Každá jde v Nastavení → Techniky obrazu vypnout a porovnat; zkouška `test/obraz.mjs` ukládá dvojice bez / s.
+- ☑ Procedural Noise (skvrny, praskliny, stékance), ☑ Normal Mapping, ☑ Roughness Map (Poly Haven, CC0), ☑ Ambient Occlusion.
+- ☑ Soft Shadows (okraj podle vzdálenosti stínící hmoty; Vysoká a Ultra), ☑ Subsurface Scattering (listí, tráva, sníh, kůže).
+- ☑ Planar Reflection (hladiny, od Střední), ☑ Water Caustics (bazény, kanál, potoky), ☑ Fresnel Rim Light (postavy proti slunci).
+- ☑ Volumetric Fog (od Střední), ☑ Emissive Bloom, ☑ ACES Tone Mapping (doladěné proti sedmi uličním fotkám).
+
 ## 24. 12. 2026, 13:46 – orientační detaily („je to stále lepší a lepší“)
-- ☐ Pouliční lampy skutečných typů (na hlavních ulicích dvouramenné), ne jeden druh všude.
-- ☐ Antény na střechách: stožárky operátorů i malé domovní.
-- ◐ Barevné pruhy na komínech kotelen (hnědý vršek ze skruží hotový, ověřit u všech sedmi).
-- ☐ Cedule: směrové tabule, billboardy, označení domů.
-- ☐ Kresby a nápisy na štítech domů: na stejném místě a ve stejné velikosti vlastní malba bez textu a bez značek (loga a reklamní grafika firem se nepřekreslují).
-- ☐ Interiéry tramvají podle fotek (sedadla, madla, obrazovky, kabina už jsou, porovnat se skutečností).
+- ☑ Pouliční lampy skutečných typů (výšky ze stínů, na hlavních ulicích dvouramenné) a semafory s výložníkem na K Barrandovu.
+- ☑ Antény na střechách: stožáry operátorů i malé domovní.
+- ☑ Barevné pruhy na komínech kotelen.
+- ☑ Cedule: směrové tabule, billboardy, označení provozoven (jen druh, bez značek).
+- ☑ Kresby na štítech domů: na stejném místě a ve stejné velikosti vlastní malba bez textu (loga a reklamní grafika firem se nepřekreslují).
+- ☑ Interiéry tramvají podle fotek.
 - ☑ Zápis do deníku.
 
 ## 24. 12. 2026, 01:35 – důvěryhodnost detailů („model je už docela dobrý“, zatím neměl možnost ho projít)
