@@ -13,10 +13,30 @@ from spolecne import O, OUT
 STRISKY = {60611417: "pumpa", 383820259: "pumpa", 1045112253: "pumpa", 1240254859: "pumpa", 272781058: "pumpa", 573306487: "strecha", 1467969614: "strecha", 1451379086: "pergola", 905461176: "houpacky"}
 
 
+POVRCH = dict(pumpa="beton", strecha="asfalt", pergola="dlazdice", houpacky="mlat")
+
+
 def obrysy():
     """{číslo v OSM: (druh, obrys ve scéně)}"""
     U = {u["id"]: u for u in json.load(open(OUT + "uzly/uzly.json", encoding="utf-8"))}
     return {k: (d, shapely.from_wkt(U["pristresek:%d" % k]["obrys"])) for k, d in STRISKY.items() if "pristresek:%d" % k in U}
+
+
+OBLOUK = (-516.4, 1175.)                                  # střed kruhu, kolem kterého stojí houpačky
+
+
+def srovnej(H, x0, z0):
+    """Zem pod houpačkami je rovná jako cesta před nimi; měření povrchu tam vzalo za terén rámy (až o 5 m výš). H = výškové pole po 1 m."""
+    i, j = np.meshgrid(np.arange(int(OBLOUK[0] - 28 - x0), int(OBLOUK[0] + 28 - x0)), np.arange(int(OBLOUK[1] - 28 - z0), int(OBLOUK[1] + 28 - z0)))
+    dx, dz = i + x0 + .5 - OBLOUK[0], j + z0 + .5 - OBLOUK[1]
+    r, a = np.hypot(dx, dz), np.degrees(np.arctan2(dz, dx)) % 360
+    m = (a > 203) & (a < 296) & (r > 14.5) & (r < 25.5)
+    zaklad = float(np.median(H[j[(r < 14) & (r > 10) & (a > 203) & (a < 296)], i[(r < 14) & (r > 10) & (a > 203) & (a < 296)]]))
+    w = np.clip((r - 21.2) / 4.3, 0, 1) * 1.
+    w = np.maximum(w, np.clip((np.abs(a - 249.5) - 41) / 5.5, 0, 1))
+    n = zaklad + .02 * np.clip(r - 14.5, 0, 7)
+    H[j[m], i[m]] = (n * (1 - w) + H[j, i] * w)[m]
+    return H
 
 
 def vytaz(p, y0, y1):

@@ -348,6 +348,9 @@ class Drobne:
             dum = [S[i][2] for i in t.query(g, predicate="intersects") if S[i][0] == "dum"]
             if u["id"] not in volne and dum and shapely.union_all(dum).intersection(g).area > .5 * g.area:
                 continue
+            if volne.get(u["id"]) in ("houpacky", "pergola"):
+                getattr(self, volne[u["id"]])(g)
+                continue
             b = g.buffer(-.9)
             if b.is_empty:
                 continue
@@ -359,9 +362,6 @@ class Drobne:
             top = float(np.percentile(Z.vyska(X[i], Y[i], True), 60))
             zem = float(np.median(self.S.zem(X[i], Y[i]))) + .02
             if not 2.3 < top - zem < 9:
-                continue
-            if volne.get(u["id"]) == "houpacky":
-                self.houpacky(g)
                 continue
             pumpy = volne.get(u["id"]) == "pumpa" or fuel.intersects(g)
             L = [l for _, l in Z.cary(g, set(SKRYTE) | {PRUCHOD})]
@@ -388,6 +388,40 @@ class Drobne:
                 if g.buffer(-1.).contains(q):
                     o.append(q)
         return o
+
+    def pergola(self, g):
+        """Dřevěná pergola se stoly u parkoviště: čtyři bílé rámy, nad nimi latě, v každém ze tří polí stůl a dvě lavice (snímek 5 cm)."""
+        G = self.G
+        c = np.array(shapely.minimum_rotated_rectangle(g).exterior.coords)
+        a, b = c[1] - c[0], c[2] - c[1]
+        d, w = (a, b) if np.hypot(*a) > np.hypot(*b) else (b, a)
+        L, W, s = np.hypot(*d), np.hypot(*w), c[:4].mean(0)
+        d, w = d / L, w / W
+        y = self.zem(*s) - .12
+        B, D = (222, 222, 216), (156, 116, 74)
+        for i in range(4):
+            m = s + d * (i / 3 - .5) * (L - .3)
+            for u in (-1, 1):
+                q = m + w * u * (W / 2 - .15)
+                G.b(B, "kov").kvadr([q[0], y - .2, q[1]], d, .16, 2.85, .16)
+                self.S.prekazka(np.array([q + d * e * .1 + w * f * .1 for e, f in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]), y - 1, y + 2.7)
+            G.b(B, "kov").kvadr([m[0], y + 2.5, m[1]], w, W, .2, .14, dno=True)
+        n = int(L / .55)
+        with self.S.zblizka():
+            for i in range(n + 1):
+                m = s + d * (i / n - .5) * (L - .2)
+                G.b(D, "drevo").kvadr([m[0], y + 2.7, m[1]], w, W + .3, .09, .05, dno=True)
+            for i in range(3):
+                m = s + d * ((i + .5) / 3 - .5) * L
+                for u in (-1, 1):
+                    q = m + w * u * W * .2
+                    G.b(D, "drevo").kvadr([q[0], y + .70, q[1]], w, 1.7, .05, .78, dno=True)
+                    for e in (-1, 1):
+                        G.b((70, 72, 74), "kov").kvadr([(q + w * e * .6)[0], y, (q + w * e * .6)[1]], d, .06, .70, .06)
+                        p = q + d * e * .72
+                        G.b(D, "drevo").kvadr([p[0], y + .42, p[1]], w, 1.7, .05, .34, dno=True)
+                        for f in (-1, 1):
+                            G.b((70, 72, 74), "kov").kvadr([(p + w * f * .6)[0], y, (p + w * f * .6)[1]], d, .06, .42, .3)
 
     def houpacky(self, g):
         """Park u Kaskád: devět ocelových rámů do oblouku a mezi nimi houpací lavice (snímek 5 cm)."""

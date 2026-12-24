@@ -57,6 +57,8 @@ def main():
     roz = np.clip(roz, -.45, .45)
     t = np.clip(1 - dist / 3.2, 0, 1)
     h = np.where(zp, o2, o2 + roz[jj, ii] * t * t * (3 - 2 * t))
+    import strisky
+    h = strisky.srovnej(h, X0, Z0)
     np.save(OUT + "vyska0.npy", h.astype(np.float32))
     print("hotovo", h.shape, float(h.min()), float(h.max()), "%.0f s" % (time.time() - t0))
 

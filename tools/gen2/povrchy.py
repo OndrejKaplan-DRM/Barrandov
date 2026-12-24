@@ -152,6 +152,9 @@ def hriste(tri):
 def main():
     import dlazba
     import lesni_zem
+    import strisky
+    stani = list(strisky.obrysy().values())
+    volne = shapely.union_all([g for _, g in stani]).buffer(.3)
     sede = dlazba.asfaltove()
     S = vystup("plochy.pkl")
     L, A = osm_cesty()
@@ -190,6 +193,8 @@ def main():
             c = barva(p, 200)                            # „orná půda“ světlá a šedá je štěrkový dvůr nebo skládka materiálu
             if c is not None and c[0] > 62 and c[1] < 4.5:
                 m = "mlat"
+        if t == "dum" and volne.intersects(p) and volne.intersection(p).area > .5 * p.area:      # pod volnou střechou není podlaha domu
+            m = next(strisky.POVRCH[d] for d, g in stani if g.intersects(p))
         if kod == 795 and p.area < 9:                    # ochranné ostrůvky přechodů jsou dlážděné, i když je v dubnu kryje špína
             m = "ruzova"
         m = {797: "hlina", 799: "hlina", 798: "mlat", 794: "sterk"}.get(kod, m)          # pěšiny a mlatové cesty (druhy.py, zastavba.py)
