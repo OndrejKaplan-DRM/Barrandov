@@ -23,7 +23,8 @@ function kontejner(g, x, barva, d) {
 export class Props {
   constructor(B) { this.B = B; this.I = []; }
   async load() {
-    const { B } = this, W = B.world, U = B.U, O = this.O = await A.json('objekty.json'), T = this.T = await A.json('tram.json'); B.pm = propMat(U, B.q, false); B.pmI = propMat(U, B.q, true); B.dm = depthMat(false); B.dmI = depthMat(true); const at = (p, f = 0) => ({ x: p[0], z: -p[1], y: W.hAt(p[0], -p[1]) + f });
+    const { B } = this, W = B.world, U = B.U, O = this.O = await A.json('objekty.json'), T = this.T = await A.json('tram.json'); B.pm = propMat(U, B.q, false); B.pmI = propMat(U, B.q, true); B.dm = depthMat(false); B.dmI = depthMat(true); const VY = new Map((O.vys || []).map(v => [v[0].toFixed(2) + v[1].toFixed(2), v[2]])), at = (p, f = 0) => ({ x: p[0], z: -p[1], y: (VY.get(p[0].toFixed(2) + p[1].toFixed(2)) ?? W.hAt(p[0], -p[1])) + f }); this.at = at; // u zdí a srázů přesná výška z dat, hrubá síť by předmět zavěsila do půli stěny
+   
     this.cesty(T); this.heads = lampy(this, O, at); this.street(O, at); mobiliar(this, O, at); B.kolize?.kruhy(hriste(this, O, at)); this.oznacniky(O); this.t = 0; return this;
   }
   add(geo, items, dist, sh) { const i = new Inst(this.B, geo, items, dist, sh); this.I.push(i); return i; }

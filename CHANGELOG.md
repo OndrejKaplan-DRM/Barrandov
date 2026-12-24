@@ -2,7 +2,7 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
-## [2.1.0] – 2026-12-23
+## [2.1.0] – 2026-12-24
 
 Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti snímkům, technické mapě a laserovému měření; opravy jsou v generátoru, ne ve výsledku.
 
@@ -40,8 +40,21 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - 841 střešních oken a 55 polí slunečních panelů na šikmých střechách, 333 řad panelů na 28 plochých (Lidl, haly v Holyni, školy), dalších 46 zahradních bazénů.
 - Hustší lesy a skutečně široké koruny podle letní fotogrammetrie, keře v záhonech.
 - Symboly vozíčku na vyhrazených stáních, šrafy a další nátěr, který nezapadá do žádného vzoru.
+- Dvanáct technik obrazu, každá jde zvlášť vypnout v Nastavení: Procedural Noise, Normal Mapping, Roughness Map, Ambient Occlusion, Soft Shadows, Subsurface Scattering,
+  Planar Reflection, Water Caustics, Fresnel Rim Light, Volumetric Fog, Emissive Bloom, ACES Tone Mapping.
+- Orientační detaily: lampy podle typu a výšky změřené ze stínů, antény a satelity, vysílače na věžácích, pruhy na komínech, cedule provozoven, billboardy a malby na štítech (vlastní motivy bez značek).
+- Vnitřky tramvají 15T a T3R.P podle fotek: sedadla, madla, označovače, displeje, stanoviště řidiče, cestující.
+- Semafory pěti křižovatek se společným cyklem, stožáry s výložníkem, návěstidla pro chodce; auta i lidé jimi se řídí.
+- Čerpací stanice se střechou na sloupech, stojany a obchodem; park se závěsnými lavicemi v oblouku; pergola se stoly.
+- Větve bezlistých stromů a řasy vysoko nad mraky.
 
 ### Změněno
+- Obloha má odstín a jas změřený z uličních fotek a za jasna se otáčí s pohledem, mraky mají skutečný tvar kup; vyvážení bílé podle světlých domů na fotkách.
+- Omítky, beton, asfalt a dlažba mají špínu, stékance, záplaty a zrno; syrové panely mají spáry podle skutečného rozměru dílů.
+- Zastávky tramvaje podle fotek: přímá schodiště s podestami, svislé zdi, zábradlí v krajní barvě a výšce, rampy, přístřešky.
+- Lesík u Polikliniky je hustý podrost, skrz který není vidět a projde se jen pěšinami.
+- Tramvaje 15T a T3R.P mají skutečný tvar čela, oken a dveří.
+- Zaparkovaná auta mají skutečné barvy ze snímku (odstín dělený barvou země vedle vozu).
 - Lidí na chodnících je tolik, kolik jich v okolí bydlí; v údolí jde po cestě jen pár.
 - Přechody vedou od obrubníku k obrubníku a leží přesně na nátěru ze snímku.
 - Řady oken a stropy sousedních stěn v jedné rovině; plynulý podélný profil ulic; vozidla se drží mezi skutečnými obrubníky.
@@ -50,6 +63,8 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Tramvaj drží odstup od vozu před sebou; když ji něco zdrží, zpoždění cestou dohání a v zastávce s dlouhým nástupištěm otevře i na druhém místě.
 
 ### Opraveno
+- Při spuštění v noci se nevykreslilo nic (chyběla hloubková textura stínů); zatažená noc byla černá místo městské záře.
+- Čerpací stanice, stříšky a pergola stály jako plné betonové kvádry.
 - Popisek tlačítka Celá obrazovka ukazoval klávesu baterky; nápověda, nabídka a obsluha kláves mají jeden seznam. Uložené nastavení mimo rozsah se srovná.
 - Tramvaje podle jízdního řádu stály v sobě (839 dvojic za den, teď žádná); auta a chodci na přejezdech nevěděli o linkách 12 a 15.
 - Barevné výplně mezi okny paneláků (131 na 55 domech) a skvrnitý oranžový plášť haly ateliérů; pruhy na štítech mají skutečnou barvu místo vínové, 158 vymyšlených oken na barevných stěnách zmizelo.

@@ -23,8 +23,8 @@ OBLOUKY = {CH: ([2339.4, 2351., 2364.4, 2378., 2393.5, 2409.], -9.7, 4.7), KB: (
 ZEBRA = {CH: [(1, 2361., 2409., 4.62, 1.75), (1, 2339.5, 2353., 4.35, 1.75), (-1, 2339.5, 2353.5, -8.95, -5.75), (-1, 2360.5, 2409., -8.95, -5.75)],
          KB: [(1, 2786.2, 2815.8, 5.3, 2.05), (1, 2823.6, 2855., 5.3, 2.05), (-1, 2786.2, 2815.8, -8.45, -5.35), (-1, 2823.6, 2855., -8.45, -5.35)]}
 # listové střechy: střed s, stožár (s, e), poloviční délky přední hrany a nosníku, e přední hrany, nosníku a vrcholu oblouku na každé straně
-LISTY = {PO: dict(s=2055.4, st=(2055.3, -1.25), pred=13.4, nos=11.7, strany={1: (1.95, 3.8, 7.8), -1: (-5.6, -7.4, -10.6)}, sklo=(60, 132, 168), ocel=ZELENA, celo=TMZEL),
-         GE: dict(s=3256.3, st=(3256.4, -1.55), pred=14., nos=11.1, strany={1: (1.95, 3.5, 7.6), -1: (-5.65, -7.3, -11.5)}, sklo=(150, 164, 164), ocel=ZLUTA, celo=ZLUTA)}
+LISTY = {PO: dict(s=St.OBLOUK[PO][0], st=(2055.3, -1.25), pred=13.4, nos=St.OBLOUK[PO][1], strany={1: (1.95, *St.OBLOUK[PO][2][1]), -1: (-5.6, *St.OBLOUK[PO][2][-1])}, sklo=(60, 132, 168), ocel=ZELENA, celo=TMZEL),
+         GE: dict(s=St.OBLOUK[GE][0], st=(3256.4, -1.55), pred=14., nos=St.OBLOUK[GE][1], strany={1: (1.95, *St.OBLOUK[GE][2][1]), -1: (-5.65, *St.OBLOUK[GE][2][-1])}, sklo=(150, 164, 164), ocel=ZLUTA, celo=ZLUTA)}
 LAMPY = {PO: [2029., 2039.5, 2072.5, 2082.5], GE: [3227.5, 3237., 3276., 3285.5]}
 ROZSAH = St.ROZSAH
 
@@ -245,9 +245,7 @@ class Stanice:
         G.trubka([M + [0, 11.6, 0], M + [0, 13.4, 0]], .05, 7)
         for strana, (ef, en, ev) in L["strany"].items():
             sg = 1. if strana > 0 else -1.
-            v = abs(ev - en)
-            R = (L["nos"] ** 2 + v * v) / (2 * v)
-            zadni = lambda u: en + sg * (np.sqrt(np.maximum(R * R - u * u, 0)) - (R - v))
+            zadni = lambda u: St.zadni_oblouk(st, strana, u)
             k = 15
             un = np.linspace(-L["nos"], L["nos"], k)     # body na nosníku; žebra míří od stožáru
             q = np.abs(en - me)

@@ -342,8 +342,11 @@ def main():
     print("tunely", [(round(t[0]), round(t[1]), t[3].mean().round(1), t[4].mean().round(1)) for t in Tn])
     troleje(T, Tn)
     st = lambda n: (A[n], B[n])
+    import stanice_automaty
     import stanice_foto                                  # pět barevných zastávek na Barrandově podle fotografií
-    stanice_foto.Stanice(T).vse()
+    S = stanice_foto.Stanice(T)
+    S.vse()
+    stanice_automaty.postav(S, [st("Hlubočepy")])
     konecna(T)
     for n in ("Holyně", "Náměstí Olgy Scheinpflugové", "Hlubočepy"):
         stanice_nova(T, *st(n), n)

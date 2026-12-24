@@ -32,6 +32,38 @@ def vybaveni():
     return bool(chybi)
 
 
+def automaty():
+    """Automaty na jízdenky stojí u zadní strany přístřešku, ne u hrany nástupiště ani ve zdi (bod v mapě tam často leží); předměty z mapy nestojí v sobě."""
+    sys.path.insert(0, os.path.join(R, "tools", "gen2"))
+    import numpy as np
+    import shapely
+    import stanice_automaty as A
+    from stanice_foto import Stanice
+    from stanice_tvary import HRANA
+    from stavby_zaklad import Trat
+    T = Trat()
+    S = Stanice(T)
+    zle, M = [], A.mista(S.V, T)
+    for st, strana, s in M:
+        v, e = A.poloha(st, strana, s)
+        od = abs(e - (HRANA if strana > 0 else float(S.V.eb(np.array([v]))[0]) - HRANA))
+        p = T.bod(np.array([v]), np.array([e]))[0]
+        if od < 1.6 or S.V.nastupiste(st, strana).distance(shapely.Point(p[0], p[2])) > .5:
+            zle.append((st, strana, round(od, 1)))
+    print("%s automaty na jízdenky (%d) stojí u přístřešku %s" % ("✗" if zle or len(M) < 9 else "✓", len(M), zle or ""))
+    with open(os.path.join(os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data"), "objekty.json"), encoding="utf-8") as f:
+        O = json.load(f)
+    P = [(o[0], o[1], k) for k, L in O["mob"].items() if k not in ("sloupky", "kola", "zavory") and k[:2] != "h_" for o in L] + [(o[0], o[1], "lavicky") for o in O["lavicky"]]
+    q = np.array([p[:2] for p in P])
+    d = np.hypot(*(q[:, None] - q[None]).transpose(2, 0, 1)) + np.eye(len(q)) * 99
+    v = sorted({tuple(sorted((P[i][2], P[j][2]))) + (round(float(d[i, j]), 1), P[i][0], P[i][1]) for i, j in np.argwhere(d < .8) if i < j})
+    print("%s předměty z mapy nestojí v sobě %s" % ("✗" if v else "✓", v[:6] or ""))
+    import mobiliar
+    n = mobiliar.ze_srazu(O)                             # druhý běh už nesmí mít co posunout
+    print("%s lampy, skříně a schránky nevisí na opěrných zdech" % ("✗" if n else "✓"))
+    return bool(zle or v or n or len(M) < 9)
+
+
 def strisky():
     """Pod volnou střechou (čerpací stanice, stání, pergola) nesmí stát dům: stěny z modelu města ji dřív vyplnily až k zemi."""
     sys.path.insert(0, os.path.join(R, "tools", "gen2"))
@@ -56,9 +88,12 @@ def main():
         return int(vybaveni())
     if "strisky" in sys.argv:
         return int(strisky())
+    if "automaty" in sys.argv:
+        return int(automaty())
     zle = subprocess.run([sys.executable, os.path.join(R, "tools", "uzly", "kontrola.py")]).returncode != 0
     zle |= vybaveni()
     zle |= strisky()
+    zle |= automaty()
     for s in SONDY:
         subprocess.run([sys.executable, s + ".py"], cwd=os.path.join(R, "tools", "sondy"), check=True, stdout=subprocess.DEVNULL)
     for s, co, mez, proc in MEZE:

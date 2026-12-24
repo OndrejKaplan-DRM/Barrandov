@@ -17,10 +17,11 @@ sys.path.insert(0, "/home/claude/barrandov/gen")
 import geo  # noqa: E402
 
 import namesti  # noqa: E402
-from spolecne import X0, X1, Z0, Z1, vystup  # noqa: E402
+from spolecne import OUT, X0, X1, Z0, Z1, vystup  # noqa: E402
 from zastavky import zamerene  # noqa: E402
 
 W = "/home/claude/barrandov/web/data/"
+TRAMVAJ = np.array([(-647, 176), (-221, -84), (47, -206), (431, -240), (818, -362), (1955, -969)], float)    # zastávky: automaty na jízdenky tam staví stanice_automaty.py
 
 
 class Okoli:
@@ -85,6 +86,47 @@ def k_ceste(O, p, odstup=1.35):
     return p, uhel(v)
 
 
+def ze_srazu(J, mez=.9, dal=3.2):
+    """Předmět zaměřený na hraně opěrné zdi by visel v půli stěny: posune se na nejbližší rovné místo nahoře nebo dole."""
+    from scipy.ndimage import map_coordinates
+    H = np.load(OUT + "vyska.npy")                       # výšky platí pro středy metrových políček
+    vys = lambda x, z: map_coordinates(H, [np.asarray(z) - Z0 - .5, np.asarray(x) - X0 - .5], order=1, mode="nearest")
+    a = np.arange(8) * np.pi / 4
+    prevyseni = lambda x, z: np.ptp(vys(np.add.outer(x, .7 * np.cos(a)), np.add.outer(z, .7 * np.sin(a))), axis=1)
+    R, U = np.meshgrid(np.arange(.4, dal + .1, .2), np.arange(16) * np.pi / 8)
+    kx, kz = (R * np.cos(U)).ravel(), (R * np.sin(U)).ravel()
+    n = {}
+    for jm, L in [(k, J[k]) for k in ("lampy", "skrine", "hydranty", "lavicky", "kose")] + [("mob." + k, J["mob"][k]) for k in ("schranky", "tabule", "sloupky") if k in J["mob"]]:
+        p = np.array([[o[0], -o[1]] for o in L], float)
+        for i in np.flatnonzero(prevyseni(p[:, 0], p[:, 1]) > mez):
+            q = prevyseni(p[i, 0] + kx, p[i, 1] + kz)
+            c = np.flatnonzero(q < .35)
+            if len(c):
+                k = c[np.argmin(R.ravel()[c])]
+                L[i][0], L[i][1] = round(float(p[i, 0] + kx[k]), 2), round(float(-p[i, 1] - kz[k]), 2)
+                n[jm] = n.get(jm, 0) + 1
+    print("ze zdí a srázů posunuto", n)
+    return sum(n.values())
+
+
+def presne_vysky(J, mez=.12):
+    """Aplikace má pro předměty hrubou síť výšek po 2 m; u zdí a srázů se liší až o metry. Kde se liší o víc než mez, dostane předmět přesnou výšku: J["vys"] = [[x, n, y]]."""
+    from scipy.ndimage import map_coordinates
+    H, tr = np.load(OUT + "vyska.npy"), np.load(OUT + "trida.npy")
+    P = np.pad(H, 1, mode="edge")
+    R = ((P[:-1, :-1] + P[1:, :-1] + P[:-1, 1:] + P[1:, 1:]) / 4)[::2, ::2]            # totéž, co ukládá rastry.py
+    L = [o for k in ("lampy", "skrine", "hydranty", "lavicky", "kose", "trideny", "stozary", "sachty", "vpusti", "znacky") for o in J.get(k, ())] + [o for M in J["mob"].values() for o in M]
+    p = np.array([[o[0], -o[1]] for o in L if isinstance(o[0], (int, float))], float)
+    p = p[(p[:, 0] > X0 + 3) & (p[:, 0] < X1 - 3) & (p[:, 1] > Z0 + 3) & (p[:, 1] < Z1 - 3)]
+    a = map_coordinates(H, [p[:, 1] - Z0 - .5, p[:, 0] - X0 - .5], order=1)
+    b = map_coordinates(R, [(p[:, 1] - Z0) / 2, (p[:, 0] - X0) / 2], order=1, mode="nearest")
+    t = tr[((p[:, 1] - Z0) * 2).astype(int), ((p[:, 0] - X0) * 2).astype(int)]
+    k = np.abs(a - b) > mez
+    y = a + np.where((t == 3) | (t == 5), 0., .12)
+    J["vys"] = [[round(float(q[0]), 2), round(float(-q[1]), 2), round(float(v), 2)] for q, v in zip(p[k], y[k])]
+    print("přesných výšek předmětů", len(J["vys"]), "z", len(p), "největší rozdíl %.1f m" % np.abs(a - b).max())
+
+
 def main():
     f = W + "objekty.json"
     J = json.load(open(f, encoding="utf-8"))
@@ -108,7 +150,9 @@ def main():
             k = "kola"
         elif a == "post_box":
             k = "schranky"
-        elif a == "vending_machine" and "tickets" in t.get("vending", ""):
+        elif a == "vending_machine" and t.get("vending") == "parking_tickets":
+            k = "parkomaty"
+        elif a == "vending_machine" and "tickets" in t.get("vending", "") and min(np.hypot(*(p - q)) for q in TRAMVAJ) > 60:
             k = "automaty"
         elif a == "vending_machine" and "excrement" in t.get("vending", ""):
             k = "psi"
@@ -190,13 +234,19 @@ def main():
         pocty[k] = (len(J[k]), len(V))
         J[k] = V
     # nové druhy
-    M = {}
-    for k in ("kola", "schranky", "automaty", "psi", "nabijecky", "pitko", "stoly", "ohniste", "tabule", "rozcestniky", "bloky", "krize"):
+    M, stoji = {}, [(o[0], -o[1]) for o in L]
+    for k in ("kola", "schranky", "automaty", "parkomaty", "psi", "nabijecky", "pitko", "stoly", "ohniste", "tabule", "rozcestniky", "bloky", "krize"):
         o = []
         for p, t in nove(k, [], 1.):
             q, a = k_ceste(O, p, 1.1)
             if O.druh(q) in ("vozovka", "dum", "trat", "voda") and k != "bloky":
                 continue
+            podel = np.array([math.cos(a), -math.sin(a)])       # dva předměty ve stejném bodě mapy: druhý se posune podél cesty
+            for d in (0, 1.3, -1.3, 2.4, -2.4):
+                if min(np.hypot(q[0] + podel[0] * d - x, q[1] + podel[1] * d - z) for x, z in stoji) > 1.1 and O.druh(q + podel * d) not in ("vozovka", "dum", "trat", "voda"):
+                    q = q + podel * d
+                    break
+            stoji.append((float(q[0]), float(q[1])))
             o.append([round(float(q[0]), 1), round(float(-q[1]), 1), a] + ([max(1, min(8, int(float(t.get("capacity", 6) or 6)) // 2))] if k == "kola" else []))
         M[k] = o
     B = [p for p in zamerene(74110)] + [p for p, _ in U.get("sloupky", [])]
@@ -221,6 +271,7 @@ def main():
         o.append([round(float(q[0]), 1), round(float(-q[1]), 1), uhel(d)])
     M["zavory"] = o
     J["mob"] = M
+    ze_srazu(J)
     with open(f, "w", encoding="utf-8") as h:
         json.dump(J, h, ensure_ascii=False, separators=(",", ":"))
     print("doplněno", pocty, "nové", {k: len(v) for k, v in M.items()})
@@ -229,6 +280,10 @@ def main():
     import svisle
     svisle.main()
     hriste.main()
+    J = json.load(open(f, encoding="utf-8"))
+    presne_vysky(J)
+    with open(f, "w", encoding="utf-8") as h:
+        json.dump(J, h, ensure_ascii=False, separators=(",", ":"))
 
 
 if __name__ == "__main__":

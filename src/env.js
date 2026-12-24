@@ -5,8 +5,8 @@ const mix = (a, b, t) => a + (b - a) * t, cl = (x, a = 0, b = 1) => Math.max(a, 
 // druhy počasí: cov oblačnost, over zatažení, vis dohlednost km, mie zákal, cir řasy vysoko, rain, snow, wind m/s, base/top základna a vrchol mraků, dark
 export const POCASI = {
   jasno: { cov: .0, over: 0, vis: 46, mie: 10, cir: .55, rain: 0, snow: 0, wind: 2.2, base: 1700, top: 2300, dark: 0, dens: .8 },
-  polojasno: { cov: .40, over: .0, vis: 38, mie: 13, cir: .6, rain: 0, snow: 0, wind: 4, base: 1300, top: 2050, dark: .05, dens: 1 },
-  oblacno: { cov: .74, over: .32, vis: 28, mie: 26, cir: .4, rain: 0, snow: 0, wind: 5, base: 1050, top: 2000, dark: .3, dens: 1.15 },
+  polojasno: { cov: .40, over: .0, vis: 38, mie: 13, cir: .42, rain: 0, snow: 0, wind: 4, base: 1300, top: 2050, dark: .05, dens: 1 },
+  oblacno: { cov: .74, over: .32, vis: 28, mie: 26, cir: .3, rain: 0, snow: 0, wind: 5, base: 1050, top: 2000, dark: .3, dens: 1.15 },
   zatazeno: { cov: .96, over: .86, vis: 26, mie: 20, rain: 0, snow: 0, wind: 4, base: 900, top: 1900, dark: .28, dens: 1.2 },
   dest: { cov: .98, over: .92, vis: 7, mie: 2.6, rain: .62, snow: 0, wind: 6, base: 700, top: 2300, dark: .72, dens: 1.4 },
   bourka: { cov: 1, over: .97, vis: 4.2, mie: 3, rain: 1, snow: 0, wind: 12, base: 650, top: 4200, dark: 1, dens: 1.7, storm: 1 },

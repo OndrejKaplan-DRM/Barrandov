@@ -115,7 +115,7 @@ def main():
         cv2.imwrite(zdroj, cv2.imread(W + "impostor.webp", -1))
     T = cv2.imread(zdroj, -1)
     rad_ = T.shape[0] // C
-    hustota = float(sys.argv[1]) if len(sys.argv) > 1 else .27
+    hustota = float(sys.argv[1]) if len(sys.argv) > 1 else .22
     for k in range(DRUHY):
         b, d, o = zaklady(k)
         L, up, h = TVAR[k]

@@ -51,6 +51,19 @@ SCHODY = {
 # rozsah nástupišť ve staničení a jejich zadní okraj vpravo a vlevo (e), kde není přesný obrys
 ROZSAH = {CH: (2337.4, 2414.4), KB: (2785., 2855.), PO: (2020., 2096.), SB: (1511., 1586.), GE: (3219., 3297.)}
 ZADA = {PO: (5.7, -9.6), SB: (6.5, -9.8), GE: (6.0, -10.1)}
+# listové přístřešky: střed s, poloviční délka nosníku, e nosníku a vrcholu zadního oblouku na každé straně; dlažba sahá až k oblouku
+OBLOUK = {PO: (2055.4, 11.7, {1: (3.8, 7.8), -1: (-7.4, -10.6)}), GE: (3256.3, 11.1, {1: (3.5, 7.6), -1: (-7.3, -11.5)})}
+
+
+def zadni_oblouk(st, strana, u):
+    """e zadního oblouku přístřešku ve vzdálenosti u od středu."""
+    _, nos, k = OBLOUK[st]
+    en, ev = k[strana]
+    v = abs(ev - en)
+    R = (nos ** 2 + v * v) / (2 * v)
+    return en + (1. if strana > 0 else -1.) * (np.sqrt(np.maximum(R * R - np.square(u), 0)) - (R - v))
+
+
 # nástupiště: rozsah s a zadní hrana (s, e) po každé straně; e na levé straně je absolutní (od koleje A)
 NASTUPISTE = {
     CH: {1: [(2337.4, 4.6), (2341.7, 4.6), (2350.6, 4.4), (2351.2, 3.95), (2361.5, 3.9), (2365.2, 4.3), (2374.45, 4.35), (2374.5, 7.1), (2377.7, 7.1), (2377.75, 4.7), (2382., 4.7), (2382.1, 4.95), (2409.2, 4.92), (2410.2, 6.3), (2414.6, 6.3)],
@@ -245,7 +258,16 @@ class Tvary:
         """Půdorys nástupiště od hrany (posunuté o „od“) k zadní zdi (e absolutně)."""
         kraj = lambda v: HRANA + od if strana > 0 else float(self.eb(v)) - HRANA - od
         a, b = ROZSAH[st]
-        Z = NASTUPISTE[st][strana] if st in NASTUPISTE else [(v, ZADA[st][0 if strana > 0 else 1]) for v in np.linspace(a, b, 24)]
+        if st in NASTUPISTE:
+            Z = NASTUPISTE[st][strana]
+        else:
+            v = np.linspace(a, b, 24 if st not in OBLOUK else 96)
+            e = np.full(len(v), ZADA[st][0 if strana > 0 else 1])
+            if st in OBLOUK:
+                sg = 1. if strana > 0 else -1.
+                u = v - OBLOUK[st][0]
+                e = np.where(np.abs(u) < OBLOUK[st][1], sg * np.maximum(sg * e, sg * zadni_oblouk(st, strana, np.clip(u, -OBLOUK[st][1], OBLOUK[st][1])) + .10), e)
+            Z = list(zip(v, e))
         h = [(v, kraj(v)) for v in np.linspace(Z[-1][0], Z[0][0], 24)]
         return shapely.make_valid(shapely.Polygon(self.xz([*Z, *h]))).buffer(0)
 

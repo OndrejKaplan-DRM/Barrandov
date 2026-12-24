@@ -78,7 +78,7 @@ vec3 lit(Mat m,vec3 P,vec3 V,float gy){ vec3 L=uSun; float nl=dot(m.n,L),nv=clam
   if(uBat.w>0.){ vec3 l=uCam+vec3(0.,-.18,0.)-P; float d2=dot(l,l); l/=sqrt(d2); float q=dot(-l,uBat.xyz),k=smoothstep(.885,.985,q)*(.7+.3*smoothstep(.985,.998,q))*uBat.w/(.35+d2); c+=(m.a+m.f0*pow(max(dot(reflect(l,m.n),-V),0.),24.)*.9)*max(dot(m.n,l),0.)*vec3(1.,.95,.86)*k; }          // baterka v ruce
   return c+m.em; }
 // protisvětlo na obrysu: vlákna látky a vlasy vracejí při pohledu podél povrchu víc světla, proti slunci je z toho světlý lem
-vec3 lem(vec3 N,vec3 V,float ao){ float f=pow(1.-clamp(dot(N,V),0.,1.),4.),bk=pow(clamp(.5-.5*dot(V,uSun),0.,1.),3.); return uEfA.z*f*(uSunCol*gSh*bk*.14+amb(N)*.10*ao); }
+vec3 lem(vec3 N,vec3 V,float ao){ float f=pow(1.-clamp(dot(N,V),0.,1.),5.),bk=pow(clamp(.5-.5*dot(V,uSun),0.,1.),3.); return uEfA.z*f*(uSunCol*gSh*bk*.13+amb(N)*.09*ao); }
 vec3 faceN(vec3 n,vec3 P,vec3 V){ vec3 g=cross(dFdx(P),dFdy(P)); if(dot(g,V)<0.)g=-g; return dot(n,g)<0.?-n:n; }
 vec3 toLin(vec3 c){ return c*(c*(c*.305306011+.682171111)+.012522878); }
 `;

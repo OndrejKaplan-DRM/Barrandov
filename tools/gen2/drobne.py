@@ -183,6 +183,13 @@ class Drobne:
                         self.deska(A, u - .42, u - .20, y + 1.45, y + 1.65, .045, (232, 196, 40))
                     if L > 3.4:
                         self.zaluzie(A, L * .74, y + .55, min(1.1, L * .3), min(.9, v - 1.1))
+                    W = float(((p - shapely.get_coordinates(g.exterior)) @ nn).max())
+                    if L > 1.8 and W > 1.2 and g.area > .85 * L * W:       # větrání i na zadní stěně
+                        z = p + ex * L - nn * W
+                        yz, B = self.zem(*(z - ex * L / 2 - nn * .8)), self.ramec(z, -ex, -nn)
+                        if y1 - yz > 1.7:
+                            for f in ((.5,) if L < 3 else (.27, .73)):
+                                self.zaluzie(B, L * f, yz + (y1 - yz) * .45, min(1., L * .34), min(.62, (y1 - yz) * .28))
                     n["technika"] += 1
                 else:
                     h = min(1.96, v - .2)
