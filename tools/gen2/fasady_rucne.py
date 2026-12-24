@@ -7,6 +7,8 @@ V jednom místě podél stěny smí být v jednom dílu jen jedno okno nebo lod�
 Barvy jsou obdélníky (x od, x do, y od, y do, barva) přes sebe, "hlavni" = barva domu.
 """
 
+import numpy as np
+
 import kaskady
 import pruceli_dalsi
 import vlny
@@ -232,6 +234,19 @@ BARVY = {(164758, 0): VEZAK + [(7.6, 15.9, -9, 99, BILA)], (164758, 1): VEZAK + 
          (172230, 6): [(0, 99, -9, 99, OKR), (0, 99, 5.9, 8.5, OKR_T), (9.2, 99, -9, 99, KREM_Z), (0, 99, -9, 3.6, (.06, .065, .075)), (0, 99, 13., 99, PARTER)],
          (172230, 9): [(0, 99, -9, 99, KREM_Z), (8., 99, -9, 99, OKR), (8., 99, 5.5, 8.5, OKR_T), (0, 99, -9, 2.9, (.06, .065, .075)), (0, 99, 12.2, 99, PARTER)],
          (170483, 1): VEZ, (170483, 2): VEZ, (170483, 9): [(0, 99, -9, 99, CERVENA)], (170483, 15): [(0, 99, -9, 18.5, CERVENA), (0, 99, 18.5, 99, (.17, .08, .07))]}
+# čtyři věžáky u kotelny: východní stěny byly na leteckém snímku ve stínu a vyšly šedé; na uliční fotce (Panoramax 2025-10) je dům lososový se starorůžovými ústupky
+LOSOS, STAROR, ZLUTOR = (.46, .205, .12), (.25, .105, .09), (.74, .39, .06)
+for d_ in (170613, 170181, 169609, 169075):
+    BARVY.update({(d_, i): [(0, 99, -9, 99, LOSOS if i in (0, 1, 2, 3, 4, 7, 14, 15) else STAROR)] for i in range(19)})
+BARVY.update({(171243, i): [(0, 99, -9, 99, ZLUTOR)] for i in range(12)})      # dům s malovaným štítem vedle kotelny: na snímku přesvícený
+# věžáky u Lamačovy ulice podle uliční fotky (Panoramax 2025-09): jeden má pásy limetkové, bílé a šedé kolem celého domu (výšky ze snímku stěn), druhý je nově zateplený
+LIMET, SVETLA, SEDA_F = (.42, .55, .285), (.57, .58, .54), (.33, .32, .35)
+PRUHY = [(0, 99, -9, 99, SEDA_F), (0, 99, -9, 4.9, LIMET), (0, 99, 4.9, 6.4, SVETLA), (0, 99, 6.4, 11.8, LIMET), (0, 99, 19., 23.1, LIMET)]
+BARVY.update({(169720, i): PRUHY if i < 5 or i == 6 else [(0, 99, -9, 99, SVETLA)] for i in range(16)})
+BARVY.update({(168427, i): [(0, 99, -9, 99, SEDA_F if i in (5, 7) else (.66, .64, .61))] for i in range(16)})
+# domy, u kterých hledání spár (spary.py) našlo mříž, ale jsou zateplené nebo nové
+ZATEPLENE = {164364, 162395, 169012, 329394, 168427}
+ZDENE = {170325: (.70, .70, .68)}                         # domy s plným zděným zábradlím teras: barva
 PASY_BARVY = {(170483, -625, 262): CERVENA, (170483, -631, 247): CERVENA, (170483, -578, 287): BILA, (170483, -592, 283): BILA}      # předsazená průčelí podle středu
 # klín věže u náměstí: červený rám s lodžiemi přes dvě patra, dole světlý pás s oknem
 TMAVY = (.17, .08, .07)
@@ -240,6 +255,9 @@ for i_, a_, svetly in ((16, 3.9, (3.3, 99)), (15, 2.9, (0, 5.1))):
                              lod=[(.3, 8.1, k, k) for k in (1, 3, 5)])
 RUCNI[170483, 86] = dict(P=2.965, yp=3., barvy=[(0, 99, -9, 99, CERVENA)], okna=[])
 RUCNI[170325, 0] = RUCNI[170325, 1]      # protější průčelí téhož domu je stejné
+# západní čelo nad parkovištěm: průběžné bílé terasy přes celou šířku, pod nimi otevřený podchod se sloupy
+RUCNI[170325, "pás", 20] = dict(P=3.02, yp=.62, rezy=(10.4,), barvy=[(0, 99, -9, 10.6, BILA), (0, 99, 10.6, 99, (.16, .17, .18)), (0, .7, 10.6, 99, BILA), (4.9, 7., 10.6, 99, (.30, .15, .10)), (12.4, 13.4, 10.6, 99, (.30, .15, .10))],
+                                okna=[], lod=[(a, b, 1, 3, dict(zab=np.array(BILA), zed=1)) for a, b in ((.15, 4.4), (4.5, 8.7), (8.8, 12.95), (13.2, 16.4), (16.5, 19.7))])
 VILADOMY, USTOUPENE = (170498, 170499, 170500, 170506), 40.9      # čtyři stejné domy: písková omítka, nad touto výškou světlé ustoupené patro
 RUCNI.update(vlny.pruceli())                             # domy s vlnitými balkony
 RUCNI.update(kaskady.pruceli())
@@ -250,3 +268,14 @@ for d_ in (barva_steny(332675, TMAVE_CIHLY, lambda x, z, y: (x + 810) * (z - 578
            barva_steny(173022, (.62, .64, .60), lambda x, z, y: z > 604 and x > -592 and y > 49), barva_steny(173022, ZLUTA, lambda x, z, y: -604 < x < -555 and 560 < z < 603 and 44 < y < 46), pruceli_dalsi.barvy()):
     for k_, v_ in d_.items():
         BARVY.setdefault(k_, v_)
+
+
+def rucni_barvy():
+    """{dům: barvy zapsané ručně}: ty už jsou skutečné a sytost se jim nedopočítává (natery.syte)."""
+    o = {}
+    for (d, _), c in BARVY.items():
+        o.setdefault(d, set()).update(tuple(q[4]) for q in c)
+    for k, r in RUCNI.items():
+        if isinstance(r.get("barvy"), list):
+            o.setdefault(k[0], set()).update(tuple(q[4]) for q in r["barvy"])
+    return o

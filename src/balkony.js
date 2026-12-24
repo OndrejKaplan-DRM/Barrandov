@@ -19,9 +19,10 @@ function zaklad() {
   return { p: new Float32Array(p), o: new Float32Array(o), n: new Int8Array(n.map(v => v * 127)), d: new Float32Array(d), I: new Uint16Array(I) };
 }
 const VS = /* glsl */`in vec2 of; in float dr; in vec4 iA; in vec4 iB; uniform highp sampler2D tPal; out vec3 vP; out vec3 vN; out vec3 vQ; flat out vec3 vC; flat out vec4 vS; out float vD;
-void main(){ float w=iB.x,pr=max(iB.y,.07); vec3 l=vec3((position.x-.5)*w+of.x,position.y,position.z*pr+of.y); float a=cos(iA.w),b=sin(iA.w); vP=vec3(a*l.x+b*l.z,l.y,-b*l.x+a*l.z)+iA.xyz; vN=vec3(a*normal.x+b*normal.z,normal.y,-b*normal.x+a*normal.z); vQ=vec3(position.x*w,position.y,position.z*pr); int i=int(iB.z+.5); vC=texelFetch(tPal,ivec2(i&63,i>>6),0).rgb; vS=vec4(w,pr,iB.w,dr); vD=dr; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+void main(){ float w=iB.x,pr=max(iB.y,.07); vec3 l=vec3((position.x-.5)*w+of.x,position.y,position.z*pr+of.y); if(iB.w>199.){ if(dr<.5){ l.y=mix(-.17,.94,(position.y-.06)/.92); if(position.z>.5)l.z+=of.y<-.01?-.10:.02; } else if(dr<1.5&&!(position.y>.97&&normal.y>-.5))l.y=min(l.y,.93); } float a=cos(iA.w),b=sin(iA.w); vP=vec3(a*l.x+b*l.z,l.y,-b*l.x+a*l.z)+iA.xyz; vN=vec3(a*normal.x+b*normal.z,normal.y,-b*normal.x+a*normal.z); vQ=vec3(position.x*w,position.y,position.z*pr); int i=int(iB.z+.5); vC=texelFetch(tPal,ivec2(i&63,i>>6),0).rgb; vS=vec4(w,pr,iB.w,dr); vD=dr; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const FS = WX + /* glsl */`in vec3 vP; in vec3 vN; in vec3 vQ; flat in vec3 vC; flat in vec4 vS; in float vD; void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec3 N=normalize(vN); if(dot(N,V)<0.)N=-N; float s=fract(vS.z*.137),px=fwidth(vQ.x)+fwidth(vQ.z)+fwidth(vQ.y); Mat m; m.a=vC; m.n=N; m.r=.7; m.f0=.04; m.ao=.92; m.em=vec3(0); m.sh=1.; m.sss=0.; m.so=0.; float u=abs(vN.y)>.5?vQ.x:vQ.x+vQ.z;
- if(vD<.5){ float t=fract(vS.z*.0513); float n=max(1.,floor(vS.x/.95+.5)),j=abs(fract(u/vS.x*n+.5)-.5)*vS.x/n; 
+ if(vD<.5&&vS.z>199.){ m.a*=.90+.14*fbm(vec2(u*.8,vP.y*.5)); m.r=.9; }
+ else if(vD<.5){ float t=fract(vS.z*.0513); float n=max(1.,floor(vS.x/.95+.5)),j=abs(fract(u/vS.x*n+.5)-.5)*vS.x/n; 
   if(t<.30){ // svislé tyče
    float g=abs(fract(u/.115)-.5)*.115,e=max(px*.5,.002),a=smoothstep(.0435-e,.0435+e,g); if(px>.06)a=.30; if(a<ign(gl_FragCoord.xy)*.9+.05)discard; m.a=vec3(.42); m.r=.45; m.f0=.12; }
   else if(t<.52){ // mléčné sklo

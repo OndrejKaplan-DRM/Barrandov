@@ -22,6 +22,44 @@ from znaceni5 import orto5
 STIN = np.array([-.15, -.85])                            # kam a jak daleko padá stín na metr výšky (změřeno na strojovnách výtahů)
 
 
+# vysílače mobilních operátorů na strojovnách výtahů, jak jsou vidět na snímku 5 cm a na uličních fotkách: dům → místa po obvodu strojovny
+# (podíl šířky a hloubky od severozápadního rohu; druh 1 = dva panely, 2 = panel a mikrovlnný talíř) a počet skříní na střeše vedle
+VYSILACE = {
+    170613: ([(0, .05, 1), (0, .55, 1), (1, .12, 1), (1, .80, 1), (.92, 1, 2)], 2),
+    171766: ([(0, .45, 1), (0, .70, 1), (0, .95, 2), (1, .35, 1), (1, .60, 1), (1, .05, 2), (.12, 0, 1), (.80, 0, 1), (.12, 1, 1)], 4),
+    171296: ([(0, .10, 1), (0, .45, 1), (0, .85, 1), (1, .20, 1), (1, .55, 1), (1, .90, 1), (.45, 0, 2), (.30, 1, 1), (.75, 1, 1)], 4),
+    170181: ([(1, .10, 2), (1, .45, 1), (.96, 0, 1)], 2),
+    167694: ([(1, .02, 1), (1, .42, 1), (1, .62, 1), (1, .85, 2)], 2),
+    167519: ([(1, .12, 2), (1, .38, 1), (.86, .80, 1)], 1),
+    169720: ([(0, .10, 1), (0, .35, 1), (1, .15, 1), (.75, 1, 2)], 2),
+}
+
+
+def vysilace(B, O):
+    """Stožárky a skříně operátorů na strojovnách z VYSILACE."""
+    for b, (M, skrini) in VYSILACE.items():
+        q = max(((y, p) for p, y, k, _ in B["strechy"] if k == b and p.area < 70), key=lambda e: e[0], default=None)
+        if q is None:
+            print("vysílač: dům", b, "nemá strojovnu")
+            continue
+        y, p = q
+        r = np.array(p.minimum_rotated_rectangle.exterior.coords)[:4]
+        r = r[np.argsort(r[:, 1])]                        # dva severní rohy, dva jižní; v každé dvojici západní první
+        a, c = sorted(r[:2].tolist()), sorted(r[2:].tolist())
+        a, ex, ey = np.array(a[0]), np.array(a[1]) - a[0], np.array(c[0]) - a[0]
+        st = a + ex / 2 + ey / 2
+        for u, v, d in M:
+            x, z = a + ex * u + ey * v
+            ven = np.array([x, z]) - st
+            n = ex * np.sign(u - .5) / np.hypot(*ex) if abs(u - .5) > abs(v - .5) else ey * np.sign(v - .5) / np.hypot(*ey)
+            x, z = np.array([x, z]) + n * .12
+            O["stozar%d" % d] += [round(float(x), 2), round(float(y), 2), round(float(z), 2), round(float(np.arctan2(-ven[1], ven[0])), 2)]
+        dole = min(k_y for g, k_y, k, _ in B["strechy"] if k == b and g.area > 150 and k_y > y - 5)
+        for i in range(skrini):
+            x, z = a + ex * (.16 + .2 * i) + ey * (1 + 1.1 / np.hypot(*ey))
+            O["skrine"] += [round(float(x), 2), round(float(dole), 2), round(float(z), 2), round(float(np.arctan2(-ex[1], ex[0])), 2)]
+
+
 def hlavice(p, y, vyssi, ex):
     """Větrací hlavice a jednotky podle jejich stínů na snímku 5 cm: [(x, z, úhel, druh)]; druh 1 = jedna hlavice, 2 = dvě spojené potrubím, 3 = velká jednotka.
 
@@ -105,7 +143,7 @@ def main():
     P = np.array([s[0] for s in S], object)
     Y = np.array([s[1] for s in S])
     t = STRtree(P)
-    O = {k: [] for k in ("komin", "vylez", "antena", "parabola", "vzt", "hlavice2", "hlavice1", "hlavice2h", "hlavice1h")}
+    O = {k: [] for k in ("komin", "vylez", "antena", "parabola", "vzt", "hlavice2", "hlavice1", "hlavice2h", "hlavice1h", "stozar1", "stozar2", "skrine")}
     videno = 0
     vch = {}
     with open(W_ + "vchody.json", encoding="utf-8") as f:
@@ -180,6 +218,7 @@ def main():
         if not hr and p.area > 420 and (h < 14 or r.rand() < .3):       # obchody, školy, haly: jednotky vzduchotechniky
             for _ in range(int(min(9, p.area / 260))):
                 dej("vzt", r.uniform(-.42, .42) * L, r.uniform(-.38, .38) * W, rr=1.6)
+    vysilace(B, O)
     json.dump(O, open(W_ + "strechy_veci.json", "w"), separators=(",", ":"))
     print("střech s hlavicemi podle snímku", videno, {k: len(v) // 4 for k, v in O.items()})
 

@@ -127,6 +127,8 @@ def natery_bez_zavoje():
     c = np.array([[.246, .456, .305], [.36, .38, .38], [.68, .36, .30]])
     q = natery.syte(c)
     assert q[0, 1] / q[0, 2] > 2.4 and np.abs(q[1] / c[1] - 1).max() < .08 and q[2] @ natery.LW < .7 * (c[2] @ natery.LW), q
+    o = natery.syte(np.array([[.517, .122, .035]]))[0]         # sytý oranžový pruh na bílém štítu nesmí zčervenat ani ztmavnout
+    assert o[0] > .48 and o[1] / o[0] > .18, o
 
 
 def main():

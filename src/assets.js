@@ -1,5 +1,6 @@
 // Načítání dat: binární soubory (gzip v base64), JSON, textury přes pracovní vlákna
 import * as THREE from 'three';
+import { BALIKY } from './sestaveni.js';
 export const BASE = new URL('../data/', import.meta.url).href;
 export const st = { done: 0, total: 0, onprog: null };
 const map = n => (globalThis.__VLOZENO && globalThis.__VLOZENO[n]) || BASE + n;
@@ -21,7 +22,14 @@ const PK = new Map(); const b64 = s => { if (Uint8Array.fromBase64) return Uint8
 async function zbalicku(n) { const m = /^[cmf]_(-?\d+)_(-?\d+)\.webp$/.exec(n); if (!m) return null; const k = `b_${m[1] >> 1}_${m[2] >> 1}.txt`; let p = PK.get(k); if (!p) { p = fetch(map(k)).then(r => { if (!r.ok) throw new Error(k + ' ' + r.status); return r.text(); }).then(t => { const i = t.indexOf('\n'); return [JSON.parse(t.slice(0, i)), t, i + 1]; }); p.catch(() => PK.delete(k)); PK.set(k, p); if (PK.size > 14) PK.delete(PK.keys().next().value); } else { PK.delete(k); PK.set(k, p); } const [h, t, o] = await p, e = h[n]; if (!e) throw new Error('chybí ' + n); return b64(t.substr(o + e[0], e[1])).buffer; }
 // sklad: 1. řádek JSON {jméno: [od, délka]}, dál base64(gzip) za sebou
 export const zb64 = s => b64(s);
-export async function sklad(n) { const r = await fetch(map(n + '.txt')); if (!r.ok) throw new Error(n + ' ' + r.status); const t = await r.text(), i = t.indexOf('\n'); return { h: JSON.parse(t.slice(0, i)), t, o: i + 1 }; }
+// drobné soubory dlaždic jsou ve vydání spojené po čtveřicích a šestnáctkách do balíků (tools/sestav.py): {jméno: [balík, od, délka]}
+const BA = new Map();
+async function text(n) {
+  const b = BALIKY?.[n]; if (!b) { const r = await fetch(map(n)); if (!r.ok) throw new Error(n + ' ' + r.status); return r.text(); }
+  let p = BA.get(b[0]); if (!p) { p = fetch(map(b[0])).then(r => { if (!r.ok) throw new Error(b[0] + ' ' + r.status); return r.arrayBuffer(); }); p.catch(() => BA.delete(b[0])); BA.set(b[0], p); if (BA.size > 10) BA.delete(BA.keys().next().value); }
+  return new TextDecoder('latin1').decode(new Uint8Array(await p, b[1], b[2]));
+}
+export async function sklad(n) { const t = await text(n + '.txt'), i = t.indexOf('\n'); return { h: JSON.parse(t.slice(0, i)), t, o: i + 1 }; }
 export async function zeSkladu(s, n) { const e = s.h[n]; if (!e) return null; return new Uint8Array(await new Response(new Blob([b64(s.t.substr(s.o + e[0], e[1]))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
 export async function job(o) { const buf = await zbalicku(o.url); const w = W.reduce((a, b) => b.busy < a.busy ? b : a); w.busy++; const id = ++seq; return new Promise((a, b) => { Q.set(id, [a, b]); w.postMessage({ ...o, url: map(o.url), buf, id, s3 }, buf ? [buf] : []); }); }
 export const pending = () => Q.size;

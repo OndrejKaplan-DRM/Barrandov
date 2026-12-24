@@ -60,6 +60,8 @@ if [ "$OD" != budovy ]; then
   k python3 tin.py vse
   k python3 exp_povrch.py tin
 fi
+[ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/spary.pkl" ] || k python3 spary.py       # nezateplené paneláky podle přetmelených spár na štítech
+[ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/lampy.pkl" ] || k python3 lampy.py       # výšky a ramena lamp ze stínů
 k python3 vlozky.py               # barevné výplně mezi okny a falešná okna na sytých stěnách
 k python3 budovy.py               # okna vynechává podle dveří a vrat z předchozího běhu, proto dvakrát
 k python3 vchody2.py
@@ -79,6 +81,7 @@ k python3 ../uzly/predmety.py
 k python3 zastavky.py oznacniky
 k python3 bazeny.py              # zahradní bazény ze snímku
 k python3 mobiliar.py            # lavičky, koše, stojany, sloupky, tabule… z mapy, správně natočené
+k python3 tabule.py              # nápisy nad provozovnami, malby na štítech, billboardy a portály (vlastní motivy, bez značek)
 MUZE=1 N=60 k python3 ../uzly/kontrola.py
 k python3 auta_park.py
 k python3 pocty.py

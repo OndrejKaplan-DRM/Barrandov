@@ -30,6 +30,27 @@ def udaje(cil):
     return d
 
 
+def balit(cil):
+    """Drobné soubory dlaždic (stavby po 4×4, povrch po 2×2) spojí do balíků: méně požadavků při načítání a méně souborů k nahrání. Rejstřík jde do sestaveni.js."""
+    D, B, R = os.path.join(cil, "data"), {}, {}
+    for f in sorted(os.listdir(D)):
+        m = re.match(r"^([sp])_(-?\d+)_(-?\d+)\.txt$", f)
+        if m:
+            q = 4 if m[1] == "s" else 2
+            B.setdefault("%s%d_%d.txt" % (m[1].upper(), int(m[2]) // q, int(m[3]) // q), []).append(f)
+    for b, F in B.items():
+        o = b""
+        for f in F:
+            t = open(os.path.join(D, f), "rb").read()
+            R[f] = [b, len(o), len(t)]
+            o += t
+            os.remove(os.path.join(D, f))
+        open(os.path.join(D, b), "wb").write(o)
+    open(os.path.join(cil, "js", "sestaveni.js"), "a", encoding="utf-8").write("export const BALIKY = %s;\n" % json.dumps(R, separators=(",", ":")))
+    print("dlaždic", len(R), "v balících", len(B))
+    return len(R) - len(B)
+
+
 def otisky(cil, d):
     """BUILD.json: SHA-256 všech souborů, aby šlo poznat pozměněnou nebo neúplnou kopii."""
     F = {}
@@ -72,6 +93,7 @@ def main():
             continue
         shutil.copy(os.path.join(a.data, f), os.path.join(a.cil, "data"))
         n += 1
+    n -= balit(a.cil)
     otisky(a.cil, d)
     F = [(os.path.relpath(os.path.join(r, x), a.cil), os.path.getsize(os.path.join(r, x))) for r, _, q in os.walk(a.cil) for x in q]
     print("souborů", len(F), "z toho dat", n, "celkem %.1f MB" % (sum(s for _, s in F) / 1e6), "největší %s %.1f MB" % max(((f, s / 1e6) for f, s in F), key=lambda x: x[1]))

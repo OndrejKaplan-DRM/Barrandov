@@ -24,6 +24,14 @@ function hlavice(n, c) {
 }
 const komin = () => new Geo().set([.46, .465, .46], [.5, .2]).cyl(.085, .085, .55, 9, 0, 0, 0, false).cyl(.15, .04, .09, 9, 0, .60, 0).set([.30, .30, .29], [.8]).cyl(.17, .12, .06, 9);
 const vylez = () => new Geo().set([.34, .34, .33], [.8]).box(1.05, .38, 1.05).set([.42, .43, .44], [.35, .3]).box(1.12, .05, 1.12, 0, .38, 0).set([.20, .24, .27], [.1, .1]).box(.86, .02, .86, 0, .43, 0);
+// stožárek mobilního operátora na hraně strojovny: trubka, panelové antény ven (+x), pod nimi jednotky a kabely; druh 2 má místo druhého panelu mikrovlnný talíř
+function stozarek(druh) {
+  const g = new Geo().set([.42, .43, .44], [.45, .3]).cyl(.05, .045, 4.7, 8, 0, -1.4, 0); for (const y of [-1.1, -.3]) g.box(.26, .05, .10, -.10, y, 0);
+  const panel = (ry, x) => { g.at(0, 0, 0, ry).set([.60, .61, .61], [.55, .04]).box(.13, 2.05, .30, x, 1.12, 0).set([.42, .43, .44], [.45, .3]); for (const y of [1.35, 2.9]) g.box(x, .05, .06, x / 2, y, 0); g.set([.50, .51, .51], [.6]).box(.16, .48, .32, x - .06, .42, 0).set([.03, .03, .035], [.7]).tube([[x, 1.12, .05], [x * .7, .98, .04], [x * .5, .9, .02]], .018, 5).at(); };
+  panel(druh === 1 ? .62 : .2, .30); if (druh === 1) panel(-.62, .30); else g.at(0, 0, 0, -1.1).set([.62, .63, .63], [.5, .04]).at(.30, 2.3, .34, -1.1, 0, -Math.PI / 2).cyl(.31, .31, .22, 16).at();
+  return g.set([.03, .03, .035], [.7]).tube([[.05, .4, .03], [.07, -.5, .03], [.06, -1.4, .03]], .025, 5);
+}
+function skrinka() { return new Geo().set([.55, .56, .56], [.5, .06]).box(.72, 1.55, .72, 0, .28, 0).set([.42, .43, .43], [.55, .06]).box(.62, 1.35, .02, 0, .38, .37).box(.80, .05, .80, 0, 1.83, 0).set([.30, .31, .31], [.6, .2]).box(.95, .10, .95, 0, .18, 0).box(.10, .18, .95, -.38, 0, 0).box(.10, .18, .95, .38, 0, 0); }
 function antena() { const g = new Geo().set([.40, .41, .42], [.45, .3]).cyl(.022, .018, 3.4, 6); for (const [y, l, n, s] of [[3.25, 1.15, 9, .20], [2.55, .85, 6, .34]]) { g.box(l, .014, .014, l * .32, y, 0); for (let i = 0; i < n; i++) g.box(.008, .008, s * (1 - i * .035) * 2, -.12 * l + i * l / n, y + .012, 0); } return g.set([.25, .25, .25], [.8]).box(.5, .10, .5, 0, 0, 0); }
 const vzt = () => new Geo().set([.52, .53, .54], [.45, .15]).box(2.2, 1.05, 1.3, 0, .18, 0).set([.10, .10, .105], [.8]).box(.02, .8, 1.05, 1.105, .3, 0).cyl(.38, .38, .10, 16, -.45, 1.23, 0).set([.45, .46, .47], [.4, .2]).box(.9, .45, .5, -1.5, .3, 0).set([.18, .18, .18], [.8]).box(2.1, .18, .1, 0, 0, .55).box(2.1, .18, .1, 0, 0, -.55);
 
@@ -43,6 +51,6 @@ export async function zivot(B) {
   for (const s of [2.6, 3.2, 3.9]) { const g = markyza(); for (let i = 0; i < g.p.length; i += 3) g.p[i] *= s - .15; add(g, T.ma.filter(m => Math.abs(m.sir - s) < .35), 140, false); }
   const S = await A.json('strechy_veci.json'), at = q => { const o = []; for (let i = 0; i < q.length; i += 4) o.push({ x: q[i], y: q[i + 1], z: q[i + 2], a: q[i + 3] }); return o; };
   for (const [k, n, c] of [['hlavice2', 2, 0xa7adb0], ['hlavice1', 1, 0xa7adb0], ['hlavice2h', 2, 0x7d4a38], ['hlavice1h', 1, 0x7d4a38]]) if (S[k]?.length) add(hlavice(n, c), at(S[k]), 300, false);
-  add(komin(), at(S.komin), 260, false); add(vylez(), at(S.vylez), 260, false); add(antena(), at(S.antena), 300, false); add(parabola(.45), at(S.parabola).map(t => ({ ...t, y: t.y + .75 })), 240, false); add(vzt(), at(S.vzt), 320, true);
+  add(komin(), at(S.komin), 260, false); add(vylez(), at(S.vylez), 260, false); add(antena(), at(S.antena), 420, false); if (S.stozar1) { add(stozarek(1), at(S.stozar1), 900, true); add(stozarek(2), at(S.stozar2), 900, true); add(skrinka(), at(S.skrine), 420, true); } add(parabola(.45), at(S.parabola).map(t => ({ ...t, y: t.y + .75 })), 240, false); add(vzt(), at(S.vzt), 320, true);
   let lp = null, t = 0; return { I, pocty: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, v.flat().length])), update(cam, dt) { t -= dt; if (lp && t > 0 && lp.distanceToSquared(cam.position) < 36) return; t = 2; (lp ??= new THREE.Vector3()).copy(cam.position); for (const i of I) i.update(lp, 1); } };
 }

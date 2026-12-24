@@ -23,6 +23,7 @@ from budovy_data import Sit, Tab, vyvoz  # noqa: E402
 from budovy0 import dle_pudorysu, nacti_vse, orientuj, pudorys  # noqa: E402
 import hmoty  # noqa: E402
 import strechy_barvy  # noqa: E402
+import fasady_rucne
 import natery
 from barvy import MOZAIKA, omitka  # noqa: E402
 import vlny  # noqa: E402
@@ -183,7 +184,9 @@ def main():
         h_, b_ = D[k]["at"].get("DUM"), omitka(*bar[k]) if k in typ_b and k in bar else omitky.get(k)
         if h_ is not None and b_ is not None and D[k]["p"].area > celky.get(h_, (0,))[0]:
             celky[h_] = D[k]["p"].area, b_
-    bar = {k: (J, natery.syte(pal)) for k, (J, pal) in bar.items()}
+    ruc = fasady_rucne.rucni_barvy()
+    cteni = {k: pal for k, (_, pal) in bar.items()}
+    bar = {k: (J, natery.syte(pal, ruc.get(k, ()))) for k, (J, pal) in bar.items()}
     omitky = {k: natery.syte(np.array(v)[None])[0] for k, v in omitky.items() if v is not None}
     celky = {k: (a_, natery.syte(np.array(v)[None])[0]) for k, (a_, v) in celky.items()}
     trnu, slito, obraceno = 0, 0, []
@@ -192,6 +195,11 @@ def main():
     roky = {**vystup("ruian_rok.pkl"), **zastavba.domy()[2]}                       # {dům: (rok dokončení, podlaží, bytů)} z RÚIAN
     holy = natery.holy_panel({k: (D[k]["p"], D[k]["ymax"] - D[k]["ymin"], *bar[k]) for k in ids if k in typ_b and k in bar and k not in pryc
                               and k < 700000 and ((roky.get(k) or (None,))[0] or 1980) < 1994})
+    if os.path.exists(OUT + "spary.pkl"):                    # štíty, na kterých snímek ukázal přetmelené spáry (spary.py)
+        nove = {k for k in vystup("spary.pkl") if k in bar and k in typ_b} - holy - fasady_rucne.ZATEPLENE
+        holy = (holy | nove) - fasady_rucne.ZATEPLENE
+        print("nezateplené podle spár na štítu navíc:", sorted(nove))
+    bar.update({k: (bar[k][0], natery.syrovy(cteni[k], ruc.get(k, ()))) for k in holy})
     novych = 0
     for n, k in enumerate(ids):
         if k in pryc:
@@ -205,6 +213,7 @@ def main():
         dum_, nas = d["at"].get("DUM"), d["at"].get("NASTAVBA")
         if nas == "pas":                                 # předsazené průčelí (pasy.py) má vlastní snímky a stojí na zemi: kreslí se jako dům
             dum_, nas = d["at"]["NAD"], None
+        dz_ = d["at"].get("NAD", k) if dum_ is None else dum_      # dům, ke kterému díl patří
         r = np.random.RandomState((k if dum_ is None else 7000 + abs(dum_)) % 2**31)
         kod = d["at"].get("KOD_label") or ""
         q = B[k] if k in ids_a else dle_pudorysu(orientuj(B[k])[0], p)    # stěny modelu mimo sídliště míří většinou dovnitř
@@ -235,7 +244,7 @@ def main():
                 pal = np.where((np.abs(pal - hlavni).max(1) < 1e-6)[:, None], h_, pal)
                 hlavni = h_
             pi = np.array([T.barva(x_) for x_ in pal])
-            styl = STYL["panel"] if k in holy and vyska_d > 13 else STYL["omitka"]
+            styl = STYL["panel"] if k in holy and vyska_d > 13 else NOVY if natery.mladsi(typ_b[k], (roky.get(dz_) or (None,))[0]) else natery.zatepleny(dz_)
         else:
             hlavni = OMITKY[r.randint(len(OMITKY))] * r.uniform(.9, 1.05)
             styl = STYL["omitka"]
@@ -404,6 +413,9 @@ def main():
                             mk |= 1 << kk
                         if mk:
                             zb = l.get("zab")
+                            zed_ = l.get("zed") or dz_ in fasady_rucne.ZDENE and zb is None      # plné zděné zábradlí v barvě domu
+                            if zed_ and zb is None:
+                                zb = fasady_rucne.ZDENE[dz_]
                             vic = np.ndim(zb) == 2       # každé patro má jinou barvu zábradlí (Kaskády)
                             zi = T.barva(np.clip(np.mean(zb, 0) if vic else zb, .05, .8)) if zb is not None else 5
                             pr = float(np.clip(l["hi"], 0, .9)) if l["hi"] > .2 else 0.
@@ -413,7 +425,7 @@ def main():
                                     xl = (l["x0"] + l["x1"]) / 2
                                     b2 = ex * (u0 + xl) + np.array([n3[0], n3[2]]) * float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
                                     lodz.append([b2[0], y1 - yp - kk * P, b2[1], float(np.arctan2(n3[0], n3[2])), min(sir, l["x1"]) - max(0, l["x0"]), pr,
-                                                 T.barva(np.clip(zb[min(max(kk - l["prvni"], 0), len(zb) - 1)], .05, .8)) if vic else zi, (k * 7 + iw) % 97])
+                                                 T.barva(np.clip(zb[min(max(kk - l["prvni"], 0), len(zb) - 1)], .05, .8)) if vic else zi, 200 if zed_ else (k * 7 + iw) % 97])
                     nad_zemi(O_, yp, P, y1, m, ex, sir)
                     bez_oken(O_, dvr, yp, P)
                     O_.sort(key=lambda o: o[0])

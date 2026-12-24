@@ -203,10 +203,11 @@ def rucni(b, i, r):
                     o["patra"] |= 1 << k
                 else:
                     q["okna"].append(dict(x0=a, x1=c, r=r_, h=h, m=[9.] * q["nk"], vid=[1.] * q["nk"], patra=1 << k))
-        for a, c, k0, k1, *bal in r.get("lod", ()):      # pátá položka = barva zábradlí balkonu, který stojí před zdí
+        for a, c, k0, k1, *bal in r.get("lod", ()):      # pátá položka = barva zábradlí balkonu, který stojí před zdí; slovník = vlastnosti lodžie
             K = [k + posun for k in range(k0, k1 + 1) if od <= r["yp"] + k * P - 1.2 < do and k + posun < q["nk"]]
             if K:
-                q["lod"].append(dict(x0=a, x1=c, lo=-1.4, hi=.9 if bal else .1, vid=[1.] * q["nk"], zab=np.array(bal[0]) if bal else None, prvni=k0 + posun, patra=sum(1 << k for k in K)))
+                vl = bal[0] if bal and isinstance(bal[0], dict) else dict(zab=np.array(bal[0]), hi=.9) if bal else {}
+                q["lod"].append({**dict(x0=a, x1=c, lo=-1.4, hi=.1, vid=[1.] * q["nk"], zab=None, prvni=k0 + posun, patra=sum(1 << k for k in K)), **vl})
         out.append((m, q))
     return out
 

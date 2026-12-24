@@ -23,17 +23,48 @@ def pestrost(c):
     return np.abs(l - l.mean(-1, keepdims=True)).max(-1)
 
 
-def syte(pal):
-    """Paleta lineárních barev s vrácenou sytostí; šedé a bílé stěny se nemění (jen vyvážení bílé)."""
+def syte(pal, rucni=()):
+    """Paleta lineárních barev s vrácenou sytostí; šedé a bílé stěny se nemění (jen vyvážení bílé), barvy zapsané ručně vůbec."""
     c = np.maximum(np.asarray(pal, float) * BILA, .008)
     y = c @ LW
     ch = pestrost(c)
-    g = 1 + 1.15 * hk(.15, .32, ch) * (1 - .45 * hk(.35, .95, ch))
+    jasne = hk(.85, 1.35, ch)                                 # sytý pruh na bílé stěně (oranžový, červený) přečetla textura skoro správně
+    g = 1 + 1.15 * hk(.15, .32, ch) * (1 - .45 * hk(.35, .95, ch)) * (1 - .82 * jasne)
     q = (c / y[:, None]) ** g[:, None]
-    cerv = hk(.28, .50, (c[:, 0] - c[:, 1]) / c[:, 0]) * hk(.12, .30, ch)       # cihlové, starorůžové a oranžové stěny vyšly na leteckém snímku na slunci dvakrát světlejší
+    cerv = hk(.28, .50, (c[:, 0] - c[:, 1]) / c[:, 0]) * hk(.12, .30, ch) * (1 - jasne)       # cihlové, starorůžové a oranžové stěny vyšly na leteckém snímku na slunci dvakrát světlejší
     q *= (y * (1 - .48 * cerv) / (q @ LW))[:, None]
     q[:, 2] *= np.where((q[:, 1] > q[:, 0] * 1.25) & (q[:, 1] > q[:, 2] * 1.2), .5, 1)      # do zelené se modrá ze vzduchu přimíchá nejvíc
-    return np.clip(q * np.minimum(1, STROP / q.max(1))[:, None], .012, STROP)
+    q = np.clip(q * np.minimum(1, STROP / q.max(1))[:, None], .012, STROP)
+    for r in rucni:
+        m = np.abs(np.asarray(pal, float) - r).max(1) < 1e-6
+        q[m] = r
+    return q
+
+
+def mladsi(steny, rok):
+    """Dům z doby po panelácích: patro má aspoň 2,9 m (panelové 2,8 m). Rok sám nestačí, v registru mají i paneláky z 80. let rok 2000."""
+    P = [(w["sir"] * w["vys"], w["P"]) for w in steny.values() if len(w["okna"]) and w.get("sir") and w.get("vys", 0) > 6 and w["P"] < 3.4]
+    if not P or rok is not None and rok < 1995:
+        return False
+    P.sort(key=lambda a: a[1])
+    c = np.cumsum([a for a, _ in P])
+    return P[int(np.searchsorted(c, c[-1] / 2))][1] >= (2.88 if rok else 2.93)
+
+
+def zatepleny(k):
+    """Stáří nátěru zatepleného domu: 0,01 = dávno, 0,09 = nedávno (do shaderu jako zlomek čísla povrchu)."""
+    return .01 + .08 * np.random.RandomState(k + 11).rand()
+
+
+def syrovy(pal, rucni=()):
+    """Nezateplený panel: na snímku stěny je na slunci přepálený do béžova a ve stínu skoro černý. Skutečná odrazivost podle uliční fotky
+    pod mrakem (věžák 170246: průčelí .28, hnědý štít .12) leží v užším rozsahu; poměr složek přečetl snímek správně, sytost se nepřidává."""
+    o = np.array(pal, float)
+    for i, c in enumerate(o):
+        L = float(c @ (.2126, .7152, .0722))
+        if L > .02 and not any(np.abs(np.asarray(r) - c).max() < .004 for r in rucni):
+            o[i] = np.clip(c * (.276 * (L / .597) ** .44 / L), .03, .5)
+    return o
 
 
 def holy_panel(domy, soused=.8):
