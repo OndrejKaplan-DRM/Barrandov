@@ -19,8 +19,8 @@ from exp_povrch import sklad  # noqa: E402
 from plochy import cary  # noqa: E402
 from spolecne import OUT, X0, X1, Z0, Z1, uloz, vystup  # noqa: E402
 from stavby_mosty import MOSTOVKA, estakady, mosty  # noqa: E402
-from stavby_stanice import konecna, lavka_pylon, mezikolejni, nastupiste, schody, stanice_kridla, stanice_nova, stanice_oblouk  # noqa: E402
-from stavby_trat import clony, koleje, troleje, tunel_osa, tunely, vlakove_koleje  # noqa: E402
+from stavby_stanice import konecna, lavka_pylon, nastupiste, schody, stanice_nova  # noqa: E402
+from stavby_trat import koleje, troleje, tunel_osa, tunely, vlakove_koleje  # noqa: E402
 from stavby_zaklad import CEDULE, G, KOL, POCH, Trat, UZ, W, koruna, plot, prekazka, rovna_koruna, zabradli_trubky, zed, zem  # noqa: E402
 from stavitel import zabal  # noqa: E402
 import brany  # noqa: E402
@@ -56,11 +56,46 @@ def mimo_trat(l, nejmin=.8):
     return [q for q in shapely.get_parts(shapely.difference(l, GAB[0])) if q.geom_type == "LineString" and q.length > nejmin]
 
 
+def zerava_stena(P, y, e, h):
+    """Protihluková stěna podél Tréglovy: sokl 0,8 m, žebra tvaru ploutve, sklo; e = strana od trati."""
+    zed(P, y - .4, y + .8, .42, (186, 183, 172), rimsa=False)
+    l = LineString(P)
+    n = max(1, int(round(l.length / 1.2)))
+    u = np.linspace(0, l.length, n + 1)
+    Q = shapely.get_coordinates(shapely.line_interpolate_point(l, u))
+    Y = np.interp(u, np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))], y) + .8
+    D = np.gradient(Q, axis=0) if n else np.array([[1., 0.]])
+    D /= np.maximum(np.linalg.norm(D, axis=1, keepdims=True), 1e-9)
+    N = np.c_[-D[:, 1], D[:, 0]]                         # ke koleji
+    from koleje import tvary
+    s = tvary().st(*Q.T)
+    N *= np.sign(((tvary().T.bod(s, 0.)[:, [0, 2]] - Q) * N).sum(1).mean())
+    t = np.linspace(0, 1, 6)
+    zad = .08 - .30 * t ** 2 * (h - .8) / 3 * -1.        # zadní hrana ploutve se vyklání ke koleji
+    pred = zad + .42 * (1 - t) ** .8 + .03
+    bod = lambda i, o, k: np.array([Q[i, 0] + N[i, 0] * o, Y[i] + (h - .8) * t[k], Q[i, 1] + N[i, 1] * o])
+    G.b((228, 230, 226), "hladka")
+    for i in range(n + 1):
+        for k in range(5):
+            G.ctyr(bod(i, zad[k], k), bod(i, pred[k], k), bod(i, pred[k + 1], k + 1), bod(i, zad[k + 1], k + 1))
+    G.b((158, 196, 178), "plexi")
+    A = np.array([[bod(i, zad[k] + .05, k) for k in range(6)] for i in range(n + 1)])
+    for k in range(5):
+        G.ctyrky(A[:-1, k], A[1:, k], A[1:, k + 1], A[:-1, k + 1])
+    G.b((120, 168, 120), "kov")
+    for k in (2, 4):
+        G.trubka(A[:, k], .022, 5)
+    prekazka(Q, Y - 1, Y + h)
+
+
 def hlukove_steny(T):
     """Protihlukové stěny (IPR, výška v datech) podle místa: průsvitné u trati, dřevěné a betonové jinde."""
     O = json.load(open(W + "objekty.json"))
     n = 0
+    from koleje import tvary
+    from stanice_tvary import ZAREZY
     from velke import podle_snimku
+    zar = shapely.union_all([tvary().vnitrek(jm) for jm in ZAREZY]).buffer(3.2)      # tam mapa hluku kreslí obklad zářezu
     for w in O["hluk"]:
         P = np.array(w[2], float) * [1, -1]
         if podle_snimku(stavby_zaklad, P):       # stěny u K Barrandovu mají vlastní tvar
@@ -70,28 +105,14 @@ def hlukove_steny(T):
         l = LineString(P)
         if l.length < 3:
             continue
-        for l in mimo_trat(l, 2.):
+        for l in [q for v in shapely.get_parts(shapely.difference(l, zar)) if v.length > 2 for q in mimo_trat(v, 2.)]:
             P = shapely.get_coordinates(shapely.segmentize(l, 4.))
             s, e, d = T.stan(P[len(P) // 2])
             y = zem(P[:, 0], P[:, 1]) + .1
             n += 1
             yk = koruna(P, y, True, .3)
-            if d < 12 and 1560 < s < 2130:               # průsvitné zelené panely s vodorovnými vlákny na betonovém soklu, sloupky mírně vykloněné
-                zed(P, y - .4, y + .5, .3, (150, 146, 136), rimsa=True)
-                D = np.gradient(P, axis=0)
-                D /= np.maximum(np.linalg.norm(D, axis=1, keepdims=True), 1e-9)
-                k = np.c_[-D[:, 1], D[:, 0]] * (.22 if e > 0 else -.22)
-                hh = max(h, 3.4)
-                a, b = np.c_[P[:, 0], y + .56, P[:, 1]], np.c_[P[:, 0] + k[:, 0], y + hh, P[:, 1] + k[:, 1]]
-                c = a + (b - a) * .5
-                G.b((132, 196, 168), "plexi")
-                for u, v in ((a, c), (c, b)):
-                    G.ctyrky(u[:-1], u[1:], v[1:], v[:-1])
-                for q0, q1 in zip(a, b):
-                    G.b((158, 164, 160), "kov").trubka([q0 - [0, .3, 0], q1 + (q1 - q0) * .015], .062, 7)
-                G.trubka(b, .035, 6)
-                G.trubka(c, .028, 5)
-                G.trubka(a, .03, 5)
+            if d < 12 and 1560 < s < 2130:               # betonový sokl, na něm bílá zahnutá žebra po 1,2 m nakloněná ke koleji a za nimi zelenavé sklo
+                zerava_stena(P, y, e, max(h, 3.6))
             elif d < 14 and 2830 < s < 3200:
                 zed(P, y - .4, yk + h, .18, (74, 58, 46), "drevo", rimsa=False)
             else:

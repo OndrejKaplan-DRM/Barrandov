@@ -132,6 +132,10 @@ def zlutost(P, krok=8):
     return np.interp(np.arange(len(P)), i, np.median(np.stack([np.roll(v, 1), v, np.roll(v, -1)]), 0))
 
 
+# úseky, kde snímek ruší stíny přístřešků a svah zářezu; ověřeno na fotografiích a narovnaném snímku (staničení koleje A)
+PRESNE = [(2296, 2331.5, "travnata_trat"), (2331.5, 2337.4, "koleje_panel"), (2337.4, 2414.6, "koleje_kostky"), (2414.6, 2524, "travnata_trat")]
+
+
 def main():
     from koleje import typ_tabulka
     O = vystup("osy.pkl")
@@ -173,6 +177,9 @@ def main():
             d[:i][np.isin(d[:i], ["sterk", "travnata_trat"])] = "trat_asfalt" if (hl == "trat_asfalt").sum() > len(hl) / 2 else "koleje_panel"
             if (len(d) - i) * .5 > 75:
                 d[i:] = d[i - 1]
+        if k in "AB":
+            for a, b, t in PRESNE:
+                d[(sa >= a) & (sa < b)] = t
         out[k] = (s, d)
         z = np.r_[0, np.flatnonzero(d[1:] != d[:-1]) + 1, len(d)]
         print(k, "úseků", len(z) - 1, {t: round(float((d == t).sum() * .5)) for t in np.unique(d.astype(str))}, "změna proti tabulce %.0f m" % (.5 * (d != tab).sum()))

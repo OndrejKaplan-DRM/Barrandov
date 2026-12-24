@@ -14,7 +14,7 @@ from stavby_zaklad import G, plot, pochozi, useky, zblizka, zed, zem
 
 # --- mosty ---------------------------------------------------------------------------
 MOSTY_PESI = {1000163, 1000172, 1000175, 1000170, 1000131}
-LAVKY = {1000163: ((166, 188, 178), (208, 206, 198)), 1000175: ((178, 86, 64), (188, 112, 90))}      # barva zábradlí a římsy podle snímku 5 cm
+LAVKY = {1000163: ((166, 188, 178), (208, 206, 198)), 1000175: ((166, 30, 36), (190, 172, 144)), 1000172: ((226, 228, 226), (206, 206, 200))}      # barva zábradlí a římsy podle snímku 5 cm a fotografií
 TRAMVAJ = (1000174, 1000198)                             # estakády tramvaje do Hlubočep
 ZLAB, SLUZEBNI = 3.7, -.42                               # zídka žlabu od osy trati, služební chodník proti temeni kolejnice
 
@@ -147,11 +147,37 @@ def zabradli_mostu(k, V, N=[]):
                             G.b((226, 228, 228), "kov").trubka([[q[0], y - .25, q[1]], [q[0], y + .6, q[1]], [q[0], y + 1.15, q[1]]], .04, 7)
                         for hh, rr in ((1.16, .035), (.95, .014), (.74, .014), (.53, .014), (.32, .014), (.12, .014)):
                             G.trubka(np.c_[R[:, 0], Y + hh, R[:, 1]], rr, 6)
+                    elif k in (1000175, 1000172):
+                        zabradli_lavky(Q, vy(*Q.T) + .10, LAVKY[k][0], sklo=k == 1000172)
                     else:
                         ba = LAVKY[k][0] if k in LAVKY else (128, 140, 148) if pesi else (112, 124, 134)
                         plot(Q, 1.1, "tyce", ba, y=lambda x, z: vy(x, z))
                         Y = vy(*Q.T)
                         G.b(ba if k in LAVKY else (136, 146, 152), "kov").trubka(np.c_[Q[:, 0], Y + 1.12, Q[:, 1]], .035, 7)
+
+
+def zabradli_lavky(Q, y, barva, sklo=False):
+    """Zábradlí z ploché oceli podle fotografií: sloupky po 2,4 m s náběhem, silná horní trubka, svislé tyče (Chaplinovo náměstí) nebo sklo a pruty (K Barrandovu)."""
+    l = LineString(Q)
+    n = max(1, int(round(l.length / (1.9 if sklo else 2.4))))
+    R = shapely.get_coordinates(shapely.line_interpolate_point(l, np.linspace(0, l.length, n + 1)))
+    Y = np.interp(np.linspace(0, l.length, n + 1), np.r_[0, np.cumsum(np.hypot(*np.diff(Q, axis=0).T))], y)
+    G.b(barva, "kov")
+    for i, (q, v) in enumerate(zip(R, Y)):
+        d = R[min(i + 1, n)] - R[max(i - 1, 0)]
+        d = d / max(np.hypot(*d), 1e-9)
+        G.kvadr([q[0], v - .05, q[1]], d, .05, 1.22, .11)
+        G.kvadr([q[0], v - .05, q[1]], d, .05, .34, .17)
+    T = lambda h, r, b=barva: G.b(b, "kov").trubka(np.c_[R[:, 0], Y + h, R[:, 1]], r, 8)
+    if sklo:
+        T(1.16, .034, (196, 198, 200))
+        for h in (.16, .36, .56, .76, .96):
+            T(h, .010)
+        G.b((150, 190, 186), "sklo").ctyrky(*(np.c_[R[a, 0], Y[a] + h, R[a, 1]] for a, h in ((slice(0, -1), .10), (slice(1, None), .10), (slice(1, None), .88), (slice(0, -1), .88))))
+        return
+    for h, r in ((1.17, .045), (.66, .024), (.10, .024)):
+        T(h, r)
+    plot(Q, 1.08, "tyce", barva, y=lambda x, z: np.interp(shapely.line_locate_point(l, shapely.points(x, z)), np.r_[0, np.cumsum(np.hypot(*np.diff(Q, axis=0).T))], y) + .05)
 
 
 def estakady(T):

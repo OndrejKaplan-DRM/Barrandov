@@ -14,6 +14,7 @@ from scipy.spatial import cKDTree
 
 import koruny_leto as KL
 import kulisy_film
+import lesy
 from spolecne import DATA, OUT, T, X0, X1, Z0, Z1, nacti, scena, uloz_json, vystup
 from telesa import Telesa
 
@@ -266,6 +267,9 @@ def main():
             n = KL.dopln(x, z, r, HL, K & kde, zak, mez)
             x, z, v, r = (np.r_[a, b] for a, b in zip((x, z, v, r), n))
             con, zel = np.r_[con, np.zeros(len(n[0]), bool)], np.r_[zel, .35 + .4 * gl.random(len(n[0]))].astype(np.float32)
+    cesty = np.isin(tr, [T["vozovka"], T["chodnik"], T["parkoviste"], T["trat"], T["dum"]])
+    dcc_ = dal(cesty)
+    x, z, v, r, con, zel = lesy.zahusti(x, z, v, r, con, zel, les, K, HL, zak, dcc_, np.random.default_rng(21))
     i, j = KL.znacky(x, z, h, w)
     les_ = les[j, i]
     # jehličnan má větve až k zemi: u cesty a u zdi je koruna jen tak široká, kolik je místa; listnáč nesahá do domu
@@ -307,6 +311,7 @@ def main():
     o.tofile(W + "okolni.bin")
     # keře a živé ploty: souvislé plochy 0,5–2,4 m
     kd = dal(tr == T["dum"]) / 2
+    K_les = K
     K = ((C2 > 1.0) | (L > 1.3) | (C2 > .6) & (kd < 13)) & (C2 < 2.8) & (L < 2.8) & ~cesty & (tr != T["pole"]) & (cv2.dilate((HL > 3).astype(np.uint8), np.ones((3, 3), np.uint8)) == 0)
     K = cv2.morphologyEx(K.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
     k = np.zeros_like(K)
@@ -329,8 +334,19 @@ def main():
     r = np.zeros(len(rk), b.dtype)
     for q, (x_, z_, v_) in zip(r, rk):
         q["x"], q["n"], q["h"], q["t"] = round(x_ * 10), round(-z_ * 10), min(255, round(v_ * 100)), rng.integers(0, 256)
-    b = np.concatenate([b, r])
+    p, ne = lesy.podrost(les, zak, K_les, dcc_, np.random.default_rng(22))
+    q = np.zeros(len(p), b.dtype)
+    q["x"], q["n"], q["h"], q["t"] = np.round(p[:, 0] * 10), np.round(-p[:, 1] * 10), np.round(p[:, 2] * 100), rng.integers(0, 256, len(p))
+    b = np.concatenate([b, r, q])
     b.tofile(W + "kere.bin")
+    # okraj lesa je vidět i z dálky, kam jednotlivé keře nedosáhnou: každý třetí keř okraje jde mezi okolní stromy (koruna širší než vysoká)
+    p = p[:ne][::3]
+    q = np.zeros(len(p), dt)
+    q["x"], q["n"] = np.round(p[:, 0] * 10), np.round(-p[:, 1] * 10)
+    q["y"] = np.round(np.asarray(H)[np.clip((p[:, 1] - Z0).astype(int), 0, H.shape[0] - 1), np.clip((p[:, 0] - X0).astype(int), 0, H.shape[1] - 1)] * 50)
+    q["h"], q["r"] = np.round(p[:, 2] * 1.25 * 6).astype(int) // 2 * 2, np.clip(np.round(p[:, 2] * 1.05 * 20), 0, 255)
+    o = np.concatenate([o, q])
+    o.tofile(W + "okolni.bin")
     uloz_json("pocty_stromy.json", dict(stromy=int(bl.sum()) + len(o), kere=len(b)))
     print("jednotlivě", int(bl.sum()), "v dávkách", len(o), "keřů", len(b))
 

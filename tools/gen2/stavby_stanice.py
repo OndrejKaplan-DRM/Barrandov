@@ -22,65 +22,6 @@ def prihrada(P, N, w=.55, r=.022, barva=(224, 226, 226)):
             G.trubka([u[i], v[i + 1]] if i % 2 else [v[i], u[i + 1]], r, 4)
 
 
-def stanice_oblouk(T, sa, sb, barva, nosnik=(224, 226, 226), trubka=None, jmeno=""):
-    """Zastávka s obloukovými přístřešky: žebra, sklo, příhradové nosníky, velké děrované oblouky nad kolejemi."""
-    for strana, sx in ((1, sa), (-1, sb)):
-        s0, s1 = sx - 30, sx - 2 if strana > 0 else sx + 28
-        if strana < 0:
-            s0, s1 = sx + 2, sx + 30
-        eb = lambda v: float(np.interp(v, T.s, T.eb))
-        def prof(v, u):
-            """Tvar žebra: u 0–1 od paty vzadu přes hřbet k okraji nástupiště."""
-            th = np.pi * (1.02 - .80 * u)                # od zadní paty nahoru dopředu
-            e = 4.25 + 1.75 * -np.cos(th)
-            h = .32 + 3.15 * np.sin(np.clip(th, 0, np.pi)) ** .62
-            e = 5.55 - 3.35 * u ** 1.25
-            h = .32 + 3.05 * np.sin(np.pi / 2 * min(1, u * 1.75)) - .30 * max(0, u - .57) ** 1.4 * 2
-            e = e + .45 * np.sin(np.pi * min(1, u * 1.6)) * (1 - u)
-            return (e if strana > 0 else eb(v) - e), h
-        S = np.arange(s0, s1 + .1, 2.55)
-        U = np.linspace(0, 1, 13)
-        for v in S:
-            q = np.array([T.bod(v, *prof(v, u)) for u in U])
-            G.b(barva, "kov").trubka(q, .075, 7)
-        q = np.array([[T.bod(v, *prof(v, u)) for u in U] for v in S])
-        G.b((176, 200, 204) if barva[2] >= barva[0] else (196, 196, 190), "sklo")
-        for a in range(len(S) - 1):
-            for k in range(len(U) - 1):
-                if k == 0:
-                    continue
-                A, B, C, D = q[a, k], q[a + 1, k], q[a + 1, k + 1], q[a, k + 1]
-                G.ctyr(A, B, C, D)
-        for k in (4, 8, 12):
-            G.b(trubka if trubka and k == 12 else barva, "kov").trubka(q[:, k], .15 if trubka and k == 12 else .035, 8)
-        # lavičky
-        for v in np.arange(s0 + 3, s1 - 2, 5.1):
-            c = T.bod(v, (4.75 if strana > 0 else eb(v) - 4.75), .72)
-            tt = [np.interp(v, T.s, T.t[:, 0]), np.interp(v, T.s, T.t[:, 1])]
-            G.b((140, 142, 144), "tahokov").kvadr(c, tt, 2.4, .05, .45, dno=True)
-            for u in (-.9, .9):
-                G.b((110, 112, 114), "kov").kvadr(c + np.array([tt[0] * u, -.4, tt[1] * u]), tt, .06, .4, .36)
-        e = 1.75 if strana > 0 else None
-        P = np.array([T.bod(v, (1.9 if strana > 0 else eb(v) - 1.9), 4.55) for v in np.arange(s0 - 3, s1 + 3.1, 1.2)])
-        N = np.array([[np.interp(v, T.s, T.n[:, 0]), np.interp(v, T.s, T.n[:, 1])] for v in np.arange(s0 - 3, s1 + 3.1, 1.2)])
-        prihrada(P, N, barva=nosnik)
-        c = T.bod(s1 - 4 if strana > 0 else s0 + 4, (5.0 if strana > 0 else eb(s0) - 5.0), 0)
-        tt = np.array([np.interp(sx, T.s, T.t[:, 0]), np.interp(sx, T.s, T.t[:, 1])]) * strana
-        for v in (s0 + 4, (s0 + s1) / 2, s1 - 4):
-            c = T.bod(v, (3.1 if strana > 0 else eb(v) - 3.1), 2.92)
-            CEDULE.append(dict(t=jmeno, p=c.round(2).tolist(), a=round(float(np.arctan2(-tt[0], -tt[1])), 3), d="zastavka"))
-    # velké oblouky přes obě koleje: plnostěnný pás s kruhovými otvory
-    m = (sa - 16 + sb + 16) / 2
-    for v in np.arange(m - 21, m + 21.1, 10.5):
-        eb = float(np.interp(v, T.s, T.eb))
-        a, b = eb - 5.9, 5.9
-        th = np.linspace(np.pi * 1.0, 0, 27)
-        P = np.array([T.bod(v, (a + b) / 2 + (b - a) / 2 * np.cos(t) * (1 + .05 * np.sin(t)), .2 + 6.1 * np.sin(t) ** .72 if np.sin(t) > 0 else .2) for t in th])
-        t3 = np.array([np.interp(v, T.s, T.t[:, 0]), 0, np.interp(v, T.s, T.t[:, 1])])
-        oblouk_der(P, t3, barva)
-        G.b((90, 94, 98), "kov").kvadr(T.bod(v, eb / 2, 5.95), [1, 0], .32, .2, .32, dno=True)
-
-
 def oblouk_der(P, t3, barva, w=.40, s=.20):
     """Oblouk z plechu: stojina s kruhovými otvory a dvě pásnice."""
     q = np.gradient(P, axis=0)
@@ -184,63 +125,6 @@ def lavka_pylon():
             f = V[int(st.nearest(shapely.Point(h)))][2]
             G.trubka([[top[0], yt - .4 - .12 * (k % 14), top[1]], [h[0], float(f(h[0], h[1])) + .1, h[1]]], .022, 5)
         k += 1
-
-
-def mezikolejni(T, s0, s1, barva):
-    """Zábradlí mezi kolejemi u zastávky."""
-    with zblizka():
-        s = np.arange(s0, s1 + .1, 2.4)
-        P = np.array([T.bod(v, float(np.interp(v, T.s, T.eb)) / 2, 0.) for v in s])
-        for q in P:
-            G.b(barva, "kov").trubka([q - [0, .2, 0], q + [0, 1.05, 0]], .055, 7)
-        G.b((206, 208, 210), "kov").trubka(P + [0, 1.08, 0], .042, 7)
-
-
-def stanice_kridla(T, sa, sb, sloup, trm, strecha, jmeno=""):
-    """Zastávka se šikmými sloupy, křídlovými střechami a prostředním stožárem s lany."""
-    m = (sa - 15 + sb + 15) / 2
-    eb = float(np.interp(m, T.s, T.eb))
-    vr = T.bod(m, eb / 2, 0)
-    G.b(trm, "kov").trubka([vr - [0, .3, 0], vr + [0, 6, 0], vr + [0, 11.5, 0]], .17, 10)
-    G.trubka([vr + [0, 11.5, 0], vr + [0, 13.2, 0]], .06, 7)
-    for strana, sx in ((1, sa), (-1, sb)):
-        s0, s1 = (sx - 27, sx - 3) if strana > 0 else (sx + 3, sx + 27)
-        E = lambda v, e: e if strana > 0 else float(np.interp(v, T.s, T.eb)) - e
-        c = (s0 + s1) / 2
-        for u in (-6.5, 6.5):
-            G.b(sloup, "kov")
-            a, b = T.bod(c + u * .86, E(c, 3.9), .1), T.bod(c + u, E(c, 3.3), 3.25)
-            G.trubka([a, b], .14, 9)
-            G.b(trm, "kov").trubka([T.bod(c + u, E(c, 5.6), 3.75), b, T.bod(c + u, E(c, 1.6), 3.0)], .08, 7)
-        # deska střechy: mírně prohnuté křídlo
-        X = np.linspace(-9.5, 9.5, 11)
-        Q = lambda u, e, h: T.bod(c + u, E(c, e), h + .28 * (u / 9.5) ** 2)
-        for a, b in zip(X[:-1], X[1:]):
-            for (e0, h0), (e1, h1) in (((1.5, 3.08), (3.4, 3.42)), ((3.4, 3.42), (5.8, 3.92))):
-                G.b(strecha, "plexi")
-                p = [Q(a, e0, h0), Q(b, e0, h0), Q(b, e1, h1), Q(a, e1, h1)]
-                G.ctyr(*(p if strana < 0 else p[::-1]))
-        for e, h in ((1.5, 3.08), (5.8, 3.92), (3.4, 3.42)):
-            G.b(trm, "kov").trubka([Q(u, e, h) for u in X], .06, 7)
-        for u in X[::2]:
-            G.trubka([Q(u, 1.5, 3.06), Q(u, 3.4, 3.40), Q(u, 5.8, 3.90)], .045, 6)
-            G.b((70, 74, 76), "drat").trubka([Q(u, 2.2, 3.25), vr + [0, 11., 0]], .010, 4)
-            G.b(trm, "kov")
-        # lampy: vodorovná ramena s koulí
-        for v in (s0 - 3, s1 + 3):
-            a = T.bod(v, E(v, 5.2), 0)
-            G.b(trm, "kov").trubka([a, a + [0, 5.2, 0]], .07, 8)
-            t_ = T.bod(v, E(v, 1.9), 4.2)
-            G.trubka([T.bod(v, E(v, 6.2), 3.95), T.bod(v, E(v, 5.2), 4.0), t_], .05, 6)
-            G.b((238, 240, 236), "svitidlo").kvadr(T.bod(v, E(v, 2.6), 3.74), [1, 0], .30, .30, .30, dno=True)
-        # zadní stěna a lavička
-        P = [T.bod(c + u, E(c, 5.0), .3) for u in (-5, 5)]
-        G.b((190, 206, 206), "sklo").ctyr(P[0], P[1], P[1] + [0, 2.1, 0], P[0] + [0, 2.1, 0])
-        tt = [np.interp(c, T.s, T.t[:, 0]), np.interp(c, T.s, T.t[:, 1])]
-        G.b((120, 84, 52), "drevo").kvadr(T.bod(c, E(c, 4.6), .72), tt, 5.4, .06, .42, dno=True)
-        tt = np.array(tt) * strana
-        for v in (s0 + 2, s1 - 2):
-            CEDULE.append(dict(t=jmeno, p=T.bod(v, E(v, 3.0), 2.75).round(2).tolist(), a=round(float(np.arctan2(-tt[0], -tt[1])), 3), d="zastavka"))
 
 
 def pristresek(T, c, E, hor, l=12., sirka=2.3):

@@ -6,7 +6,7 @@ import shapely
 
 from spolecne import BUNKA
 
-DRUH = {n: i for i, n in enumerate(["hladka", "beton", "kov", "drevo", "sklo", "cihla", "kamen", "pletivo", "tyce", "lamely", "panel", "sterk", "asfalt", "dlazba", "svitidlo", "tahokov", "plexi", "kostky", "derovana", "parketa", "trapez", "omitka", "drat", "zula"])}
+DRUH = {n: i for i, n in enumerate(["hladka", "beton", "kov", "drevo", "sklo", "cihla", "kamen", "pletivo", "tyce", "lamely", "panel", "sterk", "asfalt", "dlazba", "svitidlo", "tahokov", "plexi", "kostky", "derovana", "parketa", "trapez", "omitka", "drat", "zula", "zamkova", "plachta"])}
 
 
 PRUHLEDNE = [DRUH[n] for n in ("sklo", "pletivo", "tyce", "tahokov", "plexi", "derovana", "drat")]
@@ -152,8 +152,8 @@ class Stavitel:
             m = (I[:, 0] // (n + 1) >= s) & (I[:, 0] // (n + 1) < e)
             self.pridej(V[s:e + 1].reshape(-1, 3), UV[s * (n + 1):(e + 1) * (n + 1)], D[s:e + 1].reshape(-1, 3), I[m] - s * (n + 1))
 
-    def deska(self, p, y, dolu=None, meritko=1.):
-        """Vodorovná deska z polygonu (x, z) ve výšce y; dolu = tloušťka (přidá boky a spodek)."""
+    def deska(self, p, y, dolu=None, meritko=1., uv=None):
+        """Vodorovná deska z polygonu (x, z) ve výšce y; dolu = tloušťka (přidá boky a spodek); uv = vlastní souřadnice vzoru f(x, z)."""
         for q in shapely.get_parts(p):
             if q.geom_type != "Polygon" or q.area < 1e-3:
                 continue
@@ -168,7 +168,7 @@ class Stavitel:
             V = a.reshape(-1, 2)
             Y = f(V[:, 0], V[:, 1])
             I = np.arange(len(V)).reshape(-1, 3)
-            self.pridej(np.c_[V[:, 0], Y, V[:, 1]], V * meritko, [0, 1, 0], I)
+            self.pridej(np.c_[V[:, 0], Y, V[:, 1]], V * meritko if uv is None else uv(V[:, 0], V[:, 1]), [0, 1, 0], I)
             if dolu:
                 self.pridej(np.c_[V[:, 0], Y - dolu, V[:, 1]], V * meritko, [0, -1, 0], I[:, ::-1])
                 for r in [q.exterior, *q.interiors]:

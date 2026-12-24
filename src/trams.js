@@ -138,13 +138,13 @@ export class Trams {
     for (const v of this.list) {
       const c = this.at(v.k, v.s - 15); if (!c) continue;
       const uv = this.skryt === v.id; if ((c.x - P.x) ** 2 + (c.z - P.z) ** 2 > 1900 * 1900) continue;
-      const load = v.loop ? 0 : v.trip.l > 90 ? .15 : plno, dily = [];
+      const load = v.loop ? 0 : v.trip.l > 90 ? .15 : plno, dily = [], led = F.led.radek(String(v.trip.l ?? ''), this.T.cile[v.trip.h] || '');
       this.parts(v).forEach(([k, f, b, r], i) => {
         const a = this.at(v.k, v.s - f + b), q = this.at(v.k, v.s - f - b); if (!a || !q) return;
         if (a.t === 'T' && q.t === 'T' && P.y > a.y + 7) return;
         const dx = a.x - q.x, dz = a.z - q.z, ang = Math.atan2(-dz, dx), h = Math.hypot(dx, dz), x = (a.x + q.x) / 2, y = (a.y + q.y) / 2, z = (a.z + q.z) / 2, pt = Math.atan2(a.y - q.y, h);
         if (uv) { dily.push([k, i, x, y, z, ang, pt, { lide: v.trip.car || i + 1, load }]); return; }
-        F.add(k, x, y, z, ang + (r ? Math.PI : 0), [1, 1, 1], (i === 0 ? 1 : 2) + (v.brk && i ? 2 : 0), r ? -pt : pt, hsh(v.id, i), load, true, v.open * (r ? -1 : 1));
+        F.add(k, x, y, z, ang + (r ? Math.PI : 0), [led, F.led.N, 1], (i === 0 ? 1 : 2) + (v.brk && i ? 2 : 0), r ? -pt : pt, hsh(v.id, i), load, true, v.open * (r ? -1 : 1));
       });
       if (uv && dily.length) this.B.interier.tramvaj(v, dily);
     }
