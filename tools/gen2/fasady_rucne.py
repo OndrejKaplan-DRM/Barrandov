@@ -244,6 +244,11 @@ LIMET, SVETLA, SEDA_F = (.42, .55, .285), (.57, .58, .54), (.33, .32, .35)
 PRUHY = [(0, 99, -9, 99, SEDA_F), (0, 99, -9, 4.9, LIMET), (0, 99, 4.9, 6.4, SVETLA), (0, 99, 6.4, 11.8, LIMET), (0, 99, 19., 23.1, LIMET)]
 BARVY.update({(169720, i): PRUHY if i < 5 or i == 6 else [(0, 99, -9, 99, SVETLA)] for i in range(16)})
 BARVY.update({(168427, i): [(0, 99, -9, 99, SEDA_F if i in (5, 7) else (.66, .64, .61))] for i in range(16)})
+# dva domy na začátku Lamačovy: stinná strana má na snímku stěn barvy slité do šedé, uliční fotka ukazuje vínovou atiku, sokl a pole s dvojitými okny
+SEDA_L, VINOVA = (.36, .355, .345), (.155, .036, .035)
+for k_, v_ in {(169841, 3): [(0, 3.1, 16.8), (3.1, 99, 19.6)], (169841, 4): [(0, 3., 19.6), (3., 99, 16.8)], (169841, 5): [(0, 99, 19.6)], (169841, 6): [], (169841, 7): [(0, 99, 16.8)],
+               (169940, 3): [(0, 2.6, 19.4)], (169940, 4): [(0, 4.85, 3.), (4.85, 99, 16.5)], (169940, 5): [(0, 3.6, 19.4), (3.6, 99, 16.5)], (169940, 6): [(0, 99, 16.5)]}.items():
+    BARVY[k_] = [(0, 99, -9, 99, SEDA_L), (0, 99, -9, .55, VINOVA)] + [(a, b, y, 99, VINOVA) for a, b, y in v_]
 # domy, u kterých hledání spár (spary.py) našlo mříž, ale jsou zateplené nebo nové
 ZATEPLENE = {164364, 162395, 169012, 329394, 168427}
 ZDENE = {170325: (.70, .70, .68)}                         # domy s plným zděným zábradlím teras: barva

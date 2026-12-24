@@ -413,8 +413,8 @@ def main():
                             mk |= 1 << kk
                         if mk:
                             zb = l.get("zab")
-                            zed_ = l.get("zed") or dz_ in fasady_rucne.ZDENE and zb is None      # plné zděné zábradlí v barvě domu
-                            if zed_ and zb is None:
+                            zed_ = l.get("zed") or dz_ in fasady_rucne.ZDENE      # plné zděné zábradlí v barvě domu
+                            if zed_ and dz_ in fasady_rucne.ZDENE:
                                 zb = fasady_rucne.ZDENE[dz_]
                             vic = np.ndim(zb) == 2       # každé patro má jinou barvu zábradlí (Kaskády)
                             zi = T.barva(np.clip(np.mean(zb, 0) if vic else zb, .05, .8)) if zb is not None else 5

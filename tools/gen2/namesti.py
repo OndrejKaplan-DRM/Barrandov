@@ -279,6 +279,32 @@ class Namesti:
                 for w in q:
                     G.trubka([w - [0, .95, 0], w], .02, 6)
 
+    def okraje(self):
+        """Obruby mezi stavbou a terénem: terén začíná až na kraji půdorysu a leží o pár centimetrů výš; bez svislé plochy je tou spárou vidět obloha."""
+        G = self.G.b(BETON, "beton")
+        f = np.arange(0., 360.1, 7.5)
+        for p in V_TERASE:                               # trávník se stromem v terase
+            for r, y0 in ((2.03, TERASA - .1), (1.90, TERASA)):
+                self.pas(p, r, r, y0, TERASA + .15, f)
+            self.pas(p, 1.90, 2.03, TERASA + .15, TERASA + .15, f)
+        kraj = ((L, lambda a: np.full(len(a), R_TER), -9., 212., lambda a: np.full(len(a), TERASA)), (C, vnejsi, OD, 54., prstenec), (C, vnejsi, 183., DO, prstenec))
+        for c, R, a0, a1, vy in kraj:
+            a = np.linspace(a0, a1, int((a1 - a0) / 3) + 1)
+            self.lem(bod(c, R(a), a), bod(c, R(a) + 1, a) - bod(c, R(a), a), vy(a))
+        a = np.linspace(OD, DO, 91)                      # prstenec končí svislou hranou: schody pod ním začínají o 6 cm níž
+        self.pas(C, vnejsi(a), vnejsi(a), prstenec(a) - .3, prstenec(a), a)
+        P, N, vrch, _, na = schodiste()
+        self.lem(P[na:] + N[na:] * 1.75, N[na:], vrch[na:])      # nad schody mezi oběma náměstími
+
+    def lem(self, P, ven, dole):
+        """Nízká obruba podél kraje stavby; dlažba terénu za ní leží až o 14 cm výš, než je výška terénu."""
+        nahore = np.maximum(dole, self.zem(*(P + ven * .45).T) + .135) + .012
+        b = lambda d, y: np.c_[P[:, 0] + ven[:, 0] * d, y, P[:, 1] + ven[:, 1] * d]
+        self.G.b(SVETLA, "beton")
+        for A, B in ((b(-.02, dole - .1), b(-.02, nahore)), (b(-.02, nahore), b(.16, nahore)), (b(.16, nahore), b(.16, nahore - .2))):
+            self.G.ctyrky(A[:-1], A[1:], B[1:], B[:-1])
+            self.G.ctyrky(A[:-1], B[:-1], B[1:], A[1:])
+
     def kasna(self):
         """Nádrž s tmavým rámem a světlou přepadovou hranou na jihu."""
         G, a = self.G, KASNA
@@ -324,6 +350,7 @@ class Namesti:
     def vse(self):
         self.prstence()
         self.terasa()
+        self.okraje()
         self.kasna()
         self.drobnosti()
         print("Trnkovo náměstí: stupně, kanál, terasa, kašna")

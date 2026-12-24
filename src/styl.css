@@ -66,3 +66,5 @@ body.dotyk #joy,body.dotyk #vys{display:flex}body.dotyk.jede #joy,body.dotyk.jed
 /* telefon: karta uhne ovladači pohybu */
 @media (max-height:520px){body.dotyk:not(.jede) #karta{left:140px;width:min(320px,calc(100vw - 230px))}}
 @media (max-width:900px) and (min-height:521px){body.dotyk:not(.jede) #karta.on~#joy,body.dotyk:not(.jede) #karta.on~#vys{opacity:.0;pointer-events:none}}
+.tech{margin-top:10px;border-top:1px solid rgba(246,242,233,.16);padding-top:4px}.tech summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}.tech summary:after{content:"+";margin-left:auto;font-size:22px;font-weight:400}.tech[open] summary:after{content:"\2212"}
+.pre small{display:block;font-size:13px;line-height:1.35;opacity:.72;font-weight:400}

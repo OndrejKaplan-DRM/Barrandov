@@ -20,8 +20,23 @@ MEZE = [
 ]
 
 
+# vybavení ulic skládá několik kroků do jednoho souboru: samostatně puštěný krok jednou smazal, co přidaly další (hřiště, lavičky a 534 značek chybělo i ve vydané stránce)
+VYBAVENI = dict(lampy=1300, lavicky=250, kose=90, prechody=200, semafory=15, busstop=30, znacky=450, vchody=30, tabule=4, mob=30)
+
+
+def vybaveni():
+    with open(os.path.join(os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data"), "objekty.json"), encoding="utf-8") as f:
+        O = json.load(f)
+    chybi = {k: (len(O.get(k, ())), n) for k, n in VYBAVENI.items() if len(O.get(k, ())) < n}
+    print("%s vybavení ulic je celé %s" % ("✗" if chybi else "✓", chybi or ""))
+    return bool(chybi)
+
+
 def main():
+    if "vybaveni" in sys.argv:
+        return int(vybaveni())
     zle = subprocess.run([sys.executable, os.path.join(R, "tools", "uzly", "kontrola.py")]).returncode != 0
+    zle |= vybaveni()
     for s in SONDY:
         subprocess.run([sys.executable, s + ".py"], cwd=os.path.join(R, "tools", "sondy"), check=True, stdout=subprocess.DEVNULL)
     for s, co, mez, proc in MEZE:

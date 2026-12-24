@@ -24,7 +24,7 @@ const FS = WX + /* glsl */`in vec3 vP; in vec3 vN; in vec3 vQ; flat in vec3 vC; 
  if(vD<.5&&vS.z>199.){ m.a*=.90+.14*fbm(vec2(u*.8,vP.y*.5)); m.r=.9; }
  else if(vD<.5){ float t=fract(vS.z*.0513); float n=max(1.,floor(vS.x/.95+.5)),j=abs(fract(u/vS.x*n+.5)-.5)*vS.x/n; 
   if(t<.30){ // svislé tyče
-   float g=abs(fract(u/.115)-.5)*.115,e=max(px*.5,.002),a=smoothstep(.0435-e,.0435+e,g); if(px>.06)a=.30; if(a<ign(gl_FragCoord.xy)*.9+.05)discard; m.a=vec3(.42); m.r=.45; m.f0=.12; }
+   float d0=.0575-abs(fract(u/.115)-.5)*.115,pw=max(px,.001),a=mix(clamp((.008-d0)/pw+.5,0.,1.)*min(1.,.016/pw),.14,smoothstep(.03,.07,px)); if(a<ign(gl_FragCoord.xy)*.94+.03)discard; m.a=vec3(.42); m.r=.45; m.f0=.12; }
   else if(t<.52){ // mléčné sklo
    vec3 R=reflect(-V,N); float F=.05+.95*pow(clamp(1.-dot(V,N),0.,1.),5.); m.a=mix(vC,vec3(.62,.66,.66),.6); m.r=.25; m.a*=1.-.5*(1.-smoothstep(.012,.012+px,j)); }
   else { m.a*=1.-.35*(1.-smoothstep(.006,.006+px,j)); m.a*=.94+.1*fbm(vP.xz*.7+vP.y); } }

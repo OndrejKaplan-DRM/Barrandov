@@ -119,6 +119,10 @@ def main():
             L.append(o)
         O[k] = L
     print("ze zdí domů ven", zdi)
+    if os.path.exists(W + "objekty.json"):                # mobiliář, značky, cedule a počty doplňují pozdější kroky: samostatné spuštění tohoto skriptu je nesmí smazat
+        with open(W + "objekty.json", encoding="utf-8") as f:
+            for k, v in json.load(f).items():
+                O.setdefault(k, v)
     json.dump(O, open(W + "objekty.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("lamp na stožáru trolejí vynecháno", dvoj)
     print("posunuto", n, "vynecháno", pryc, "z vozovky na kraj", ven, "z jízdního pruhu pryč", ze_silnice)

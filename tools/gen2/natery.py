@@ -10,6 +10,7 @@ from shapely import STRtree
 
 LW = np.array([.2126, .7152, .0722])
 BILA = np.array([1.05, 1.0, .94])                        # vyvážení bílé letecké textury podle šedých stěn na fotkách
+BILA_N = np.array([1.01, 1., .975])
 STROP = .80                                              # víc světla než čerstvá bílá žádný nátěr neodrazí
 
 
@@ -25,7 +26,8 @@ def pestrost(c):
 
 def syte(pal, rucni=()):
     """Paleta lineárních barev s vrácenou sytostí; šedé a bílé stěny se nemění (jen vyvážení bílé), barvy zapsané ručně vůbec."""
-    c = np.maximum(np.asarray(pal, float) * BILA, .008)
+    c0 = np.maximum(np.asarray(pal, float), .008)
+    c = c0 * (BILA_N + (BILA - BILA_N) * hk(.02, .12, pestrost(c0))[:, None])      # bílá omítka je na uličních fotkách neutrální, teplý posun patří jen barvám
     y = c @ LW
     ch = pestrost(c)
     jasne = hk(.85, 1.35, ch)                                 # sytý pruh na bílé stěně (oranžový, červený) přečetla textura skoro správně

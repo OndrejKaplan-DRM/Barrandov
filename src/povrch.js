@@ -13,8 +13,8 @@ const MT = [
   ['les', .108, .079, .046, .95, 10, 2, 1, 1.2, .22, 0, 0, .1, 11, .5, 1, .6], // listí: letní snímek ukazuje koruny, ne zem, proto skoro bez jeho odstínu
   ['pole', .16, .115, .07, .95, 19, 3, 1, 1.2, 1, 0, 0, .1, 9, .35, 1, .5],
   ['hlina', .17, .125, .08, .94, 19, 3, 1, 1, .7, .3, 0, 0, 7, .3, 1, .5],
-  ['asfalt', .168, .166, .161, .86, 1, 4.04, .9, .5, .7, 1, 1, 0, 23, .22, 1, .3],
-  ['chodnik', .216, .211, .201, .88, 1, 4.04, .8, .5, .7, 1, 0, 0, 23, .25, 1, .3],
+  ['asfalt', .168, .166, .161, .79, 1, 4.04, .9, .5, .7, 1, 1, 0, 23, .22, 1, .3],
+  ['chodnik', .216, .211, .201, .82, 1, 4.04, .8, .5, .7, 1, 0, 0, 23, .25, 1, .3],
   ['ikona', .235, .228, .212, .85, 2, 1.92, 1, 1, .5, 1, 0, 0, 2, 0, 0, .25],
   ['parketa', .235, .215, .195, .85, 3, 2.4, 1, 1, .6, 1, 0, 0, 3, 0, 0, .25],
   ['dlazdice', .27, .26, .24, .85, 4, 2, .8, .8, .5, 1, 0, 0, 4, 0, 0, .3],
@@ -55,7 +55,8 @@ void main(){ vec4 w=modelMatrix*vec4(position.xyz,1.); vP=w.xyz; vec2 n=nr.xy; v
 // vzorek povrchu: barva (průměr 1) a normála v rovině
 export const VZOR = /* glsl */`uniform sampler2DArray tPB,tPN;
 vec3 pB(vec2 p,float l,float s,vec2 x,vec2 y){ return textureGrad(tPB,vec3(p/s,l),x/s,y/s).rgb*5.5556; }
-vec2 pN(vec2 p,float l,float s,vec2 x,vec2 y){ return textureGrad(tPN,vec3(p/s,l),x/s,y/s).rg*2.-1.; }
+vec3 pNR(vec2 p,float l,float s,vec2 x,vec2 y){ vec3 t=textureGrad(tPN,vec3(p/s,l),x/s,y/s).rgb*2.-1.; return vec3(t.xy*uEfB.x,t.z*uEfA.w); }      // sklon povrchu a odchylka drsnosti
+vec2 pN(vec2 p,float l,float s,vec2 x,vec2 y){ return pNR(p,l,s,x,y).xy; }
 `;
 // hranice nepravidelných buněk (Worley): malé číslo = trhlina
 const TRHLINY = /* glsl */`float hrana(vec2 p){ vec2 i=floor(p),f=fract(p); float a=8.,b=8.; for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ vec2 g=vec2(x,y),d=g+h22(i+g)-f; float l=dot(d,d); if(l<a){ b=a; a=l; } else if(l<b)b=l; } return sqrt(b)-sqrt(a); }
@@ -64,8 +65,8 @@ const PF = VZOR + WX + TRHLINY + /* glsl */`in vec3 vP; in vec3 vN; flat in floa
 void main(){ int id=int(vM+.5); vec4 c0=texelFetch(tMT,ivec2(id,0),0),c1=texelFetch(tMT,ivec2(id,1),0),c2=texelFetch(tMT,ivec2(id,2),0),c3=texelFetch(tMT,ivec2(id,3),0);
  vec3 V=uCam-vP; float dist=length(V); V/=dist; vec3 N=normalize(vN); bool svis=N.y<.35; vec2 q=svis?vec2(dot(vP.xz,normalize(vec2(-N.z,N.x)+1e-5)),vP.y):vP.xz; float cs=cos(vA),sn=sin(vA); vec2 T=vec2(cs,sn); if(!svis)q=vec2(dot(q,T),dot(q,vec2(-sn,cs))); vec2 gx=dFdx(q),gy=dFdy(q);
  vec2 hu=heroUv(vP); vec3 od=texture(tOd,hu).rgb*2.; float ao=textureLod(tAO,hu,0.).r;
- vec3 b=pB(q,c1.x,c1.y,gx,gy); vec2 nn=pN(q,c1.x,c1.y,gx,gy);
- { mat2 R=mat2(.80,.60,-.60,.80); vec2 q2=R*q*.61+3.7,x2=R*gx*.61,y2=R*gy*.61; vec3 b2=pB(q2,c3.x,c1.y,x2,y2); vec2 n2=pN(q2,c3.x,c1.y,x2,y2); float mx=c3.y*mix(1.,smoothstep(.30,.70,vn(vP.xz*.23+c1.x*7.)),.8); b=mix(b,b2,mx); nn=mix(nn,transpose(R)*n2,mx); }
+ vec3 b=pB(q,c1.x,c1.y,gx,gy),nn=pNR(q,c1.x,c1.y,gx,gy);
+ { mat2 R=mat2(.80,.60,-.60,.80); vec2 q2=R*q*.61+3.7,x2=R*gx*.61,y2=R*gy*.61; vec3 b2=pB(q2,c3.x,c1.y,x2,y2),n2=pNR(q2,c3.x,c1.y,x2,y2); float mx=c3.y*mix(1.,smoothstep(.30,.70,vn(vP.xz*.23+c1.x*7.)),.8); b=mix(b,b2,mx); nn=mix(nn,vec3(transpose(R)*n2.xy,n2.z),mx); }
  float far=smoothstep(35.,170.,dist); b=mix(vec3(1.),b,c1.z*mix(1.,.45,far)); float skv=fbm(vP.xz*.11)*.6+vn(vP.xz*.027+3.)*.4;
  vec3 a=c0.rgb*b*(1.+(skv-.5)*c3.w); a*=mix(vec3(1.),od,c2.x); float r=c0.a,pv=c2.y,road=c2.z; float k=smoothstep(60.,8.,dist);
  // vozovka: vyjeté stopy, záplaty a zalévané spáry
@@ -86,7 +87,7 @@ void main(){ int id=int(vM+.5); vec4 c0=texelFetch(tMT,ivec2(id,0),0),c1=texelFe
  bool zel=id==0||id==1||id==2||id==22; if(zel&&id!=2)a=mix(a,seasonG(a,vP.xz),.75); if(id==2){ float f=dot(a,vec3(.3,.6,.1)); a=mix(f*vec3(1.30,1.0,.56),f*vec3(.85,1.20,.46),smoothstep(.40,.66,skv)*step(uSeason,2.6)); }
  if(id==22){ float z=vn(vP.xz*.8+3.)*.5+vn(vP.xz*2.9)*.3+vn(vP.xz*7.)*.2*k+.1*(1.-k),l=dot(a,vec3(.3,.6,.1)); a=mix(a,l*mix(vec3(1.42,1.02,.46),vec3(1.30,1.16,.42),smoothstep(.5,.7,vn(vP.xz*.5+8.)))*(.80+.45*z),smoothstep(.50,.74,z)*.55); }          // rozchodníky mezi kolejemi: zelená s rezavými polštáři
  vec3 nt=svis?vec3(nn.x*normalize(vec2(-N.z,N.x)+1e-5).x,nn.y,nn.x*normalize(vec2(-N.z,N.x)+1e-5).y):vec3(T.x*nn.x+sn*nn.y,0.,T.y*nn.x-cs*nn.y); N=normalize(N+nt*c1.w*k*.9);
- Mat m; m.a=max(a,vec3(.004)); m.n=N; m.r=r; m.f0=.04; m.ao=(ao*.94+.06)*mix(1.,clamp(dot(b,vec3(.33))*.5+.55,.6,1.),k); m.em=vec3(0); m.sh=1.; m.sss=c2.w; m.so=0.; float rf; wx(m,vP,pv,road,smoothstep(.985,.9995,normalize(vN).y),rf); vec3 c=lit(m,vP,V,vP.y); fin(c,vP,rf); }`;
+ Mat m; m.a=max(a,vec3(.004)); m.n=N; m.r=r; m.f0=.04; m.ao=(ao*.94+.06)*mix(1.,clamp(dot(b,vec3(.33))*.5+.55,.6,1.),k); m.em=vec3(0); m.sh=1.; m.sss=c2.w; m.so=0.; float rf; wx(m,vP,pv,road,smoothstep(.985,.9995,normalize(vN).y),rf); m.r=clamp(m.r+nn.z*mix(.55,.95,pv)*k*(1.-min(rf*1.4,1.)),.05,1.); vec3 c=lit(m,vP,V,vP.y); fin(c,vP,rf); }`;
 
 const S3 = new THREE.Vector3(1 / 500, 1 / 200, 1 / 500);
 export function geom(g) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.P, 4)); b.setAttribute('nr', new THREE.BufferAttribute(g.N, 4, true)); b.setIndex(new THREE.BufferAttribute(g.I, 1)); b.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9); return b; }
@@ -95,9 +96,9 @@ export class Povrch {
   constructor(W) { this.W = W; this.q = W.q; this.U = W.U; this.cells = new Map(); this.bl = new Map(); this.nacita = 0; }
   async load() {
     const [j, b, vj] = await Promise.all([A.json('povrch.json'), A.bin('povrch2.bin'), A.json('povrchy.json')]); this.j = j; const S = vj.S, n = vj.vrstvy.length, half = this.q.tex < 1 ? 1 : 0;
-    const [tb, tod, nm] = await Promise.all([A.pages('povB', Math.ceil(n / 4), S, half, n), A.raw('odstin.webp'), A.raw('povN.webp', half)]);
-    tb.wrapS = tb.wrapT = THREE.RepeatWrapping; tb.anisotropy = this.q.aniso; const N = vj.N >> half, L = new Uint8Array(N * N * 2 * n), w = nm.w; for (let k = 0; k < n * 2; k++) { const ox = (k % 8) * N, oy = (k >> 3) * N, l = (k >> 1) * N * N * 2 + (k & 1); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) L[l + (y * N + x) * 2] = nm.d[((oy + y) * w + ox + x) * 4]; }
-    const tn = new THREE.DataArrayTexture(L, N, N, n); tn.format = THREE.RGFormat; tn.unpackAlignment = 1; tn.wrapS = tn.wrapT = THREE.RepeatWrapping; tn.generateMipmaps = true; tn.minFilter = THREE.LinearMipmapLinearFilter; tn.magFilter = THREE.LinearFilter; tn.anisotropy = this.q.aniso; tn.needsUpdate = true; A.uvolni(tn);
+    const [tb, tod, nm, rm] = await Promise.all([A.pages('povB', Math.ceil(n / 4), S, half, n), A.raw('odstin.webp'), A.raw('povN.webp', half), A.raw('povR.webp', half)]);
+    tb.wrapS = tb.wrapT = THREE.RepeatWrapping; tb.anisotropy = this.q.aniso; const N = vj.N >> half, L = new Uint8Array(N * N * 4 * n).fill(255), vrstva = (im, k, l) => { const ox = (k % 8) * N, oy = (k >> 3) * N, w = im.w; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) L[l + (y * N + x) * 4] = im.d[((oy + y) * w + ox + x) * 4]; }; for (let k = 0; k < n; k++) { const l = k * N * N * 4; vrstva(nm, k * 2, l); vrstva(nm, k * 2 + 1, l + 1); vrstva(rm, k, l + 2); }      // sklon X, sklon Y, drsnost
+    const tn = new THREE.DataArrayTexture(L, N, N, n); tn.format = THREE.RGBAFormat; tn.wrapS = tn.wrapT = THREE.RepeatWrapping; tn.generateMipmaps = true; tn.minFilter = THREE.LinearMipmapLinearFilter; tn.magFilter = THREE.LinearFilter; tn.anisotropy = this.q.aniso; tn.needsUpdate = true; A.uvolni(tn);
     const od = new THREE.DataTexture(tod.d, tod.w, tod.h, THREE.RGBAFormat); od.generateMipmaps = true; od.minFilter = THREE.LinearMipmapLinearFilter; od.magFilter = THREE.LinearFilter; od.needsUpdate = true;
     this.T = { tPB: { value: tb }, tPN: { value: tn }, tOd: { value: od }, tMT: { value: tabulka() } }; this.m = mat(this.U, PV, PF, this.T, { defines: { SHQ: this.q.shq } });
     const u8 = new Uint8Array(b); for (const [i, jj, o, y0, y1] of j.bunky) { const g = rozbal(u8, o), x = i * BUNKA, z = jj * BUNKA, m = new THREE.Mesh(geom(g), this.m); m.matrixAutoUpdate = false; m.matrix.makeScale(S3.x, S3.y, S3.z).setPosition(x, -32768 / 200, z); m.matrixWorld.copy(m.matrix); m.frustumCulled = false; m.renderOrder = 5; this.W.scene.add(m);

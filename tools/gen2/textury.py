@@ -1,6 +1,7 @@
 """Skenované povrchy Poly Haven (CC0) → pole vrstev: barva 1024 px (stránky 2×2) a normály 512 px (šedé dlaždice X a Y)."""
 import json
 import os
+import sys
 import urllib.request as u
 
 import cv2
@@ -28,7 +29,7 @@ def mapy(n):
     nacti("https://api.polyhaven.com/files/" + n, fn)
     f = json.load(open(fn))
     o = {}
-    for k, a in {"diff": ("Diffuse", "diffuse", "col", "Color", "coll1"), "nor": ("nor_gl",), "ao": ("AO", "ao")}.items():
+    for k, a in {"diff": ("Diffuse", "diffuse", "col", "Color", "coll1"), "nor": ("nor_gl",), "ao": ("AO", "ao"), "rough": ("Rough", "rough", "Roughness")}.items():
         for x in a:
             if x in f and "1k" in f[x]:
                 t = f[x]["1k"]
@@ -65,6 +66,29 @@ def parketa():
     q = 2 * 2.4 / n
     N_ = np.stack([-dx / q, dy / q, np.ones_like(h)], -1)
     return lin, N_ / np.linalg.norm(N_, axis=-1, keepdims=True)
+
+
+def drsnost():
+    """povR.webp: odchylka drsnosti od průměru vrstvy (0,5 = průměr), dlaždice 512 px po osmi; průměrnou drsnost drží tabulka materiálů."""
+    R = []
+    for n in VRSTVY:
+        m = mapy(n)
+        if "rough" not in m:
+            print("bez mapy drsnosti:", n)
+            R.append(np.full((N, N), 128, np.uint8))
+            continue
+        q = cv2.resize(cv2.imread(m["rough"], 0), (N, N), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+        if n == "herringbone_pavement_02":               # vlastní parketa má jiné rozměry: drsnost z jejího odstínu (tmavá spára je hrubá)
+            a = cv2.resize(parketa()[0].astype(np.float32).mean(-1), (N, N), interpolation=cv2.INTER_AREA)
+            q = .75 - .25 * (a / a.mean() - 1)
+        z = float(np.clip(.06 / max(q.std(), 1e-3), 1, 5))          # skoro stejnoměrné mapy zesílit, ať je rozdíl zrn a spár znát
+        R.append(np.clip(((q - q.mean()) * z + .5) * 255, 0, 255).astype(np.uint8))
+        print(n, "drsnost %.2f ± %.2f" % (q.mean(), q.std()), flush=True)
+    while len(R) % 8:
+        R.append(np.full((N, N), 128, np.uint8))
+    fn = W + "povR.webp"
+    cv2.imwrite(fn, np.vstack([np.hstack(R[i:i + 8]) for i in range(0, len(R), 8)]), [cv2.IMWRITE_WEBP_QUALITY, 80])
+    print("povR.webp %.2f MB" % (os.path.getsize(fn) / 1e6))
 
 
 def main():
@@ -114,4 +138,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    drsnost() if "drsnost" in sys.argv else (main(), drsnost())

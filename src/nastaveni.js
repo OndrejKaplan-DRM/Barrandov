@@ -1,4 +1,5 @@
 // Nastavení aplikace: jedno schéma (výchozí hodnota, popisek, rozsah) a z něj čtení, uložení, návrat k výchozím hodnotám i panel v ui.js
+import { TECHNIKY } from './techniky.js';
 const KEY = 'barrandov.v1';
 /** v = výchozí, n = popisek v panelu, od/do/krok = posuvník, j = jednotka, z = zaškrtávátko pod posuvníky, nove = neukládá se */
 export const SCHEMA = {
@@ -13,11 +14,12 @@ export const SCHEMA = {
   srazky: { v: true, n: 'Auta a tramvaje tě mohou srazit', z: true },
   nazvy: { v: false, n: 'Názvy ulic a zastávek', z: true },
   fps: { v: false, n: 'Snímky za sekundu', z: true },
+  ...Object.fromEntries(Object.entries(TECHNIKY).map(([k, [n, t]]) => [k, { v: true, n, t }])),
   zvuk: { v: true }, rych: { v: 1 }, poc: { v: 'polojasno' }, obd: { v: 'auto' }, pauza: { v: false, nove: true }
 };
 const K = Object.entries(SCHEMA);
 export const vychozi = () => Object.fromEntries(K.map(([k, q]) => [k, q.v]));
-export const POSUVNIKY = K.filter(([, q]) => q.krok), PREPINACE = K.filter(([, q]) => q.z), PLATNE = K.filter(([, q]) => q.n && !q.nove).map(([k]) => k);
+export const POSUVNIKY = K.filter(([, q]) => q.krok), PREPINACE = K.filter(([, q]) => q.z), VOLBY_OBRAZU = K.filter(([, q]) => q.t), PLATNE = K.filter(([, q]) => q.n && !q.nove).map(([k]) => k);
 /** Uložené nastavení doplněné o výchozí hodnoty; neplatná hodnota se nahradí, číslo se vejde do rozsahu. */
 export function nacti() {
   let u = {}; try { u = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* první spuštění nebo zakázané úložiště: výchozí nastavení */ }

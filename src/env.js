@@ -4,8 +4,8 @@ import { astro, transmit, pragueOffset } from './sky.js';
 const mix = (a, b, t) => a + (b - a) * t, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 // druhy počasí: cov oblačnost, over zatažení, vis dohlednost km, mie zákal, rain, snow, wind m/s, base/top základna a vrchol mraků, dark
 export const POCASI = {
-  jasno: { cov: .0, over: 0, vis: 46, mie: 30, rain: 0, snow: 0, wind: 2.2, base: 1700, top: 2300, dark: 0, dens: .8 },
-  polojasno: { cov: .40, over: .0, vis: 38, mie: 30, rain: 0, snow: 0, wind: 4, base: 1300, top: 2050, dark: .05, dens: 1 },
+  jasno: { cov: .0, over: 0, vis: 46, mie: 17, rain: 0, snow: 0, wind: 2.2, base: 1700, top: 2300, dark: 0, dens: .8 },
+  polojasno: { cov: .40, over: .0, vis: 38, mie: 22, rain: 0, snow: 0, wind: 4, base: 1300, top: 2050, dark: .05, dens: 1 },
   oblacno: { cov: .74, over: .32, vis: 28, mie: 26, rain: 0, snow: 0, wind: 5, base: 1050, top: 2000, dark: .3, dens: 1.15 },
   zatazeno: { cov: .96, over: .86, vis: 26, mie: 20, rain: 0, snow: 0, wind: 4, base: 900, top: 1900, dark: .28, dens: 1.2 },
   dest: { cov: .98, over: .92, vis: 7, mie: 2.6, rain: .62, snow: 0, wind: 6, base: 700, top: 2300, dark: .72, dens: 1.4 },
@@ -26,7 +26,7 @@ export class Env {
     // přímé světlo prochází oblačností
     const direct = Math.pow(1 - w.over, 2.2) * (1 - .0 * w.cov), day = ss(-.10, .12, s.y); this.sunTrue = [t0[0], t0[1], t0[2]].map(v => v * 20 * sunVis);
     const se = Math.max(0, s.y), skyI = 1.9 * Math.pow(Math.max(0, Math.sin(cl((Math.asin(cl(s.y, -1, 1)) + .11) / 1.68, 0, 1) * Math.PI / 2)), 1.15) * (1 + w.over * .1), moonE = A.moon.y > 0 ? 6e-5 * Math.pow(A.phase, 1.6) * ss(0, .25, A.moon.y) * (1 - w.over) : 0;
-    const Ec = this.sunTrue[1] * se + skyI * 3, Eo = Ec * mix(.40, .13, w.dark), Eh = mix(this.sunTrue[1] * se * direct + skyI * 3, Eo, w.over); this.ovc = [.985, 1, 1.035].map(v => v * Eo * 9 / 7 / Math.PI); const nightL = 3.6e-4 * (1 + .55 * this.snowC), avg = Eh * .17 / Math.PI + nightL + moonE * .1; const tl = Math.log10(avg), key = mix(.045, .185, ss(-3.7, -.9, tl)) * mix(1, .64, w.over); let e = key / avg; this.exp = this.exp === null || this.jump ? e : Math.exp(mix(Math.log(this.exp), Math.log(e), 1 - Math.exp(-dt * 1.6))); this.jump = false; const E = this.exp;
+    const Ec = this.sunTrue[1] * se + skyI * 3, Eo = Ec * mix(.40, .13, w.dark), Eh = mix(this.sunTrue[1] * se * direct + skyI * 3, Eo, w.over); this.ovc = [1, 1, 1.02].map(v => v * Eo * 1.4 / Math.PI); const nightL = 3.6e-4 * (1 + .55 * this.snowC), avg = Eh * .17 / Math.PI + nightL + moonE * .1; const tl = Math.log10(avg), key = mix(.045, .185, ss(-3.7, -.9, tl)) * mix(1, .64, w.over); let e = key / avg; this.exp = this.exp === null || this.jump ? e : Math.exp(mix(Math.log(this.exp), Math.log(e), 1 - Math.exp(-dt * 1.6))); this.jump = false; const E = this.exp;
     this.night = 1 - ss(-.09, .035, s.y - w.over * .02 - w.dark * .035);
     // noc: když slunce zapadne, svítí měsíc
     let L0 = s, C = this.sunTrue.map(v => v * direct); this.flash = Math.max(0, this.flash - dt * (3 + 9 * Math.random())); if (w.storm > .5) { this.nextFlash -= vdt; if (this.nextFlash < 0) { this.flash = .6 + Math.random() * .8; this.flash2 = .12; this.nextFlash = 5 + Math.random() * 16; this.onFlash?.(700 + Math.random() * 4200); } } if (this.flash2 > 0 && (this.flash2 -= dt) <= 0 && Math.random() < .7) this.flash = Math.max(this.flash, .9);
