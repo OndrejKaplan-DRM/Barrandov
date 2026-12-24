@@ -174,6 +174,34 @@ def soustavy(R, F, vyska):
     return podesty
 
 
+def mezipodesty(R, podesty, stavby, dumy):
+    """Podesty mezi dvěma rameny jednoho běhu, které mapa překryla střechou nebo pergolou (kód stavby).
+
+    Jinde mezeru mezi rameny vyplní terén ve výšce jejich konců; pod stavbou se terén nekreslí a na nástupišti zbyla díra.
+    """
+    K = []
+    for i, r in enumerate(R):
+        d = np.asarray(r["b"], float) - r["a"]
+        d /= max(np.hypot(*d), 1e-9)
+        K += [(i, np.asarray(r["a"], float), -d, r["w"], r["y0"]), (i, np.asarray(r["b"], float), d, r["w"], r["y1"])]
+    if not K:
+        return []
+    ts, td, hot = STRtree(stavby), STRtree(dumy), shapely.union_all([g for g, _ in podesty])
+    podil = lambda t, P, g: sum(P[k].intersection(g).area for k in t.query(g, predicate="intersects")) / g.area
+    out = []
+    for a, b in cKDTree(np.array([k[1] for k in K])).query_pairs(4.8):
+        (i, p, d, w, y), (j, q, e, v, u) = K[a], K[b]
+        g = q - p
+        n = np.array([-d[1], d[0]])
+        if i == j or d @ e > -.95 or abs(y - u) > .3 or not .25 < g @ d < 4.6 or abs(g @ n) > .8:
+            continue
+        n *= min(w, v) / 2
+        g = shapely.Polygon([p - n, p + n, q + n, q - n]).buffer(0)
+        if g.area > .3 and podil(ts, stavby, g) > .2 and podil(td, dumy, g) < .2 and g.intersection(hot).area < .3 * g.area:
+            out.append((g, (y + u) / 2))
+    return out
+
+
 def pocet(L, dh):
     """Kolik stupňů má rameno délky L s převýšením dh: 16,3 cm na výšku, aspoň 24 cm na hloubku."""
     return max(1, min(int(round(dh / .163)), int(L / .24)))

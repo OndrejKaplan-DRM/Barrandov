@@ -53,8 +53,8 @@ def priprav():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
     import teren
     r = teren.reseni()                            # záplaty výšek: rampy podchodů, schodiště, podesty (tools/uzly)
-    D["zap"], D["vz"] = r["zaplaty"], teren.vyska_zaplaty
-    D["zapt"] = STRtree([z["g"] for z in r["zaplaty"]])
+    D["zap"], D["vz"] = teren.uzke_pruhy() + r["zaplaty"], teren.vyska_zaplaty
+    D["zapt"] = STRtree([z["g"] for z in D["zap"]])
     D["bez"] = shapely.union_all(r["bez_steny"])
     shapely.prepare(D["bez"])
     D["zl"] = np.concatenate([D["zl"], np.array([p for c in r["cary"] for p in shapely.get_parts(c)], object)])

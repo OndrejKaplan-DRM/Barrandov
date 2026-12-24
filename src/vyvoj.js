@@ -1,10 +1,10 @@
 // Odkaz na místo (klávesa J) a vývojářský režim (#dev): souřadnice, směr, snímky za sekundu, počty kreslení
 const $ = s => document.querySelector(s), z = v => Math.round(v * 10) / 10;
-export const odkaz = kam => `#m=${[kam.p.x, kam.p.y, kam.p.z, kam.yaw * 57.2958, kam.pitch * 57.2958].map(z).join(',')}`;
+export const odkaz = kam => `#m=${[kam.p.x, kam.p.y, kam.p.z, kam.yaw * 180 / Math.PI, kam.pitch * 180 / Math.PI].map(z).join(',')}`;
 /** Místo z adresy (#m=x,y,z,směr,sklon) nebo null. */
 export function zOdkazu() {
   const m = /[#&]m=([-\d.,]+)/.exec(location.hash), a = m && m[1].split(',').map(Number);
-  return a && a.length >= 5 && a.slice(0, 5).every(Number.isFinite) ? { p: a.slice(0, 3), y: a[3] / 57.2958, i: a[4] / 57.2958 } : null;
+  return a && a.length >= 5 && a.slice(0, 5).every(Number.isFinite) ? { p: a.slice(0, 3), y: a[3] * Math.PI / 180, i: a[4] * Math.PI / 180 } : null;
 }
 export function kopiruj(ui, kam) {
   const t = odkaz(kam); ui.msg('Místo ' + t.slice(3), 'Kopírovat', () => ui.msg('Odkaz na místo: ' + t), 6000);

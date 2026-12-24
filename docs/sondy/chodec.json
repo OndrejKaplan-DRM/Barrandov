@@ -41,12 +41,12 @@
    "pravidlo": ""
   },
   "zaměřený strom má v modelu protějšek do 2,5 m": {
-   "hodnota": 76.125,
+   "hodnota": 76.072,
    "jednotka": "%",
    "pravidlo": ""
   },
   "zaměřených stromů, které už nestojí": {
-   "hodnota": 24.934,
+   "hodnota": 24.987,
    "jednotka": "%",
    "pravidlo": "výškový model povrchu"
   },
@@ -56,12 +56,12 @@
    "pravidlo": "0"
   },
   "porost zakrytý korunami": {
-   "hodnota": 93.728,
+   "hodnota": 93.831,
    "jednotka": " %",
    "pravidlo": "> 90"
   },
   "koruny mimo porost": {
-   "hodnota": 9.177,
+   "hodnota": 9.169,
    "jednotka": " %",
    "pravidlo": "< 15"
   },
@@ -144,7 +144,7 @@
    0
   ],
   "překážka na ose cesty: strom": [
-   2,
+   1,
    0
   ],
   "překážka na ose cesty: lampa": [
@@ -152,7 +152,7 @@
    0
   ],
   "vchod bez cesty": [
-   17,
+   18,
    15
   ],
   "vchod míří do zdi": [
@@ -161,7 +161,7 @@
   ],
   "vchod daleko od sítě cest": [
    52,
-   653
+   654
   ],
   "dům bez vchodu": [
    24,
@@ -176,7 +176,7 @@
    9
   ],
   "cesta přes plot bez branky": [
-   62,
+   64,
    0
   ],
   "zaměřený strom v modelu chybí": [
@@ -184,8 +184,8 @@
    39
   ],
   "porost bez stromu": [
-   289,
-   173
+   270,
+   166
   ],
   "trasa mimo síť cest": [
    9,

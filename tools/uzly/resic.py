@@ -243,6 +243,9 @@ def main():
     # --- schodiště: rovina těsně pod stupni ---
     ramena = [r for r in ramena if not r["obrys"].intersects(zar)]
     podesty = [p for p in podesty if not p[0].intersects(zar)]
+    pod_stavbou = schodiste.mezipodesty(ramena, podesty, np.array([s[2] for s in S if s[0] == "stavba"], object), dumy)
+    zprava("podest pod střechou nebo pergolou", len(pod_stavbou))
+    podesty += pod_stavbou
     for r in ramena:
         g = r["obrys"]
         zap.append(zaplata(g, r["a"], r["d"], [(0, r["y0"] - .05), (r["L"], r["y1"] - .05)], id="schody"))

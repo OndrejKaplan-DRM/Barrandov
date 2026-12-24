@@ -12,6 +12,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 from shapely import STRtree
 
+import uzke  # noqa: E402
 from zdroje import OUT, UZLY, X0, Z0, vystup  # noqa: I001 (zdroje přidá cestu ke gen2)
 from spolecne import T  # noqa: E402
 
@@ -19,6 +20,11 @@ from spolecne import T  # noqa: E402
 def reseni():
     with open(UZLY + "reseni.pkl", "rb") as f:
         return pickle.load(f)
+
+
+def uzke_pruhy():
+    """Záplaty z uzke.py (tělesa zdí, chodníky mezi zdmi, plochy u schodů); prázdné, dokud neběžel."""
+    return vystup("uzly/uzke.pkl") if os.path.exists(UZLY + "uzke.pkl") else []
 
 
 def body(g):
@@ -53,6 +59,8 @@ def vypln(H, g):
 
 def vyska_zaplaty(z, x, zz, H=None):
     """Výška záplaty v bodech; H = funkce základního pole pro plynulé napojení."""
+    if z["druh"] == "body":
+        return uzke.vzorky(z, x, zz)
     u = (np.asarray(x) - z["o"][0]) * z["e"][0] + (np.asarray(zz) - z["o"][1]) * z["e"][1]
     y = np.interp(u, z["u"], z["y"])
     if z["druh"] == "navaz":

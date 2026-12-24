@@ -19,7 +19,6 @@ TRAMVAJ = (1000174, 1000198)                             # estakády tramvaje do
 ZLAB, SLUZEBNI = 3.7, -.42                               # zídka žlabu od osy trati, služební chodník proti temeni kolejnice
 
 
-
 def mosty():
     B = defaultdict(list)
     kolej = set()
@@ -27,7 +26,6 @@ def mosty():
         B[a["ID_BUD"]].append((p, q))
         if a.get("DRUH") == "rail":
             kolej.add(a["ID_BUD"])
-    tr = [s for s in vystup("plochy.pkl") if s[0] in ("trat",)]
     pocet = 0
     for k, F in B.items():
         c = np.concatenate([p for p, _ in F])
@@ -73,7 +71,6 @@ def mosty():
                     V = t_.reshape(-1, 2)
                     G.pridej(np.c_[V[:, 0], f(V[:, 0], V[:, 1]) - (.03 if vrch else 0), V[:, 1]], V, [0, -1, 0], np.arange(len(V)).reshape(-1, 3))
                 else:                                    # svislá stěna: oboustranně
-                    e = r[1] - r[0]
                     G.b((172, 169, 162), "beton")
                     ex = np.array([-n[2], 0, n[0]]) if np.hypot(n[0], n[2]) > 1e-6 else np.array([1., 0, 0])
                     ex /= np.linalg.norm(ex)
@@ -95,7 +92,18 @@ STR = {}
 MOSTOVKA = []
 
 
-def zabradli_mostu(k, V):
+def nastupy():
+    """Hrany schodišť, kterými se vstupuje na mostovku: (pás půl metru na obě strany od prvního a posledního stupně, výška)."""
+    P, Y = [], []
+    for r in vystup("uzly/reseni.pkl")["ramena"]:
+        for q, y in ((r["a"], r["y0"]), (r["b"], r["y1"])):
+            e, d = np.asarray(r["e"]) * (r["w"] / 2 + .05), np.asarray(r["d"]) * .5
+            P.append(Polygon([q - e - d, q + e - d, q + e + d, q - e + d]))
+            Y.append(y)
+    return STRtree(P), np.array(Y)
+
+
+def zabradli_mostu(k, V, N=[]):
     """Zábradlí po volných okrajích mostovky; kde navazuje chodník nebo silnice, okraj zůstane volný."""
     U = shapely.union_all([p.buffer(.03) for _, p, _ in V]).buffer(-.03)
     st = STRtree([p for _, p, _ in V])
@@ -103,6 +111,8 @@ def zabradli_mostu(k, V):
     def vy(x, z):
         j = st.nearest(shapely.points(x, z))
         return np.array([V[a][2](u, w) for a, u, w in zip(np.atleast_1d(j), np.atleast_1d(x), np.atleast_1d(z))])
+    if not N:
+        N.append(nastupy())
     pesi = k in MOSTY_PESI
     if k in TRAMVAJ:
         return                                           # kraj má podle skutečnosti (estakady)
@@ -118,6 +128,8 @@ def zabradli_mostu(k, V):
             n = np.c_[d[:, 1], -d[:, 0]] / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
             n *= -np.where(shapely.contains_xy(g, *(m + n * .1).T), 1, -1)[:, None]
             volno = vy(*m.T) - zem(*(m + n * .9).T) > .55
+            i, j = N[0][0].query(shapely.points(m), predicate="within")       # kde na hranu navazují schody, tam zábradlí není
+            volno[i[np.abs(vy(*m[i].T) - N[0][1][j]) < .4]] = False
             for a, b, v in useky(volno):
                 if not v or b - a < 2:
                     continue

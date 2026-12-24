@@ -46,6 +46,7 @@ if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   k python3 zastavky.py zalivy     # dlážděné zálivy autobusů
   k python3 svrsek.py plocha       # trať i tam, kde ji technická mapa ještě nemá
   k python3 vyska.py
+  N=2 k python3 zdi_navic.py       # opěrné zdi, které mapa nevede jako zeď (skok výškopisu na zaměřené hraně)
   N=12 k python3 koleje.py         # osy, niveleta, povrch trati ze snímku (svrsek.py)
   k python3 ulice_vyska.py         # vozovky bez vln: plynulý podélný profil, příčný sklon do 6 %
 fi
@@ -67,6 +68,7 @@ k python3 domy_uvnitr.py          # druhy domů, byty na patře, dispozice a gar
 k python3 strecha_veci.py
 k python3 kominy.py              # komíny na šikmých střechách z povrchu fotogrammetrie (kreslí stavby.py)
 k python3 stresni_okna.py        # střešní okna a sluneční panely na šikmých střechách ze snímku 5 cm (kreslí stavby.py)
+k python3 ploche_panely.py       # řady slunečních panelů na plochých střechách (kreslí stresni_okna.py)
 k python3 rastry.py
 k python3 stavby.py
 k python3 vlaky.py               # jízdy vlaků po osách kolejí, které uložily stavby.py; přejezdy

@@ -17,17 +17,17 @@
   },
   "strom ve vozovce": {
    "hodnota": 2.0,
-   "jednotka": " z 54859",
+   "jednotka": " z 54162",
    "pravidlo": ""
   },
   "lampy ve vozovce": {
    "hodnota": 2.0,
-   "jednotka": " z 1294",
+   "jednotka": " z 1292",
    "pravidlo": ""
   },
   "skrine ve vozovce": {
-   "hodnota": 1.0,
-   "jednotka": " z 682",
+   "hodnota": 2.0,
+   "jednotka": " z 680",
    "pravidlo": ""
   },
   "lavicky ve vozovce": {
@@ -36,8 +36,8 @@
    "pravidlo": ""
   },
   "kose ve vozovce": {
-   "hodnota": 0.0,
-   "jednotka": " z 107",
+   "hodnota": 1.0,
+   "jednotka": " z 108",
    "pravidlo": ""
   },
   "stozary ve vozovce": {
@@ -46,12 +46,12 @@
    "pravidlo": ""
   },
   "jízdní dráhy s kolem mimo vozovku": {
-   "hodnota": 1.37,
+   "hodnota": 1.41,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "jízdní dráhy celým vozidlem mimo vozovku": {
-   "hodnota": 0.317,
+   "hodnota": 0.336,
    "jednotka": " %",
    "pravidlo": "0"
   },
@@ -108,6 +108,10 @@
    0
   ],
   "skrine ve vozovce": [
+   2,
+   0
+  ],
+  "kose ve vozovce": [
    1,
    0
   ],
@@ -116,11 +120,11 @@
    2
   ],
   "kola mimo vozovku (pruh)": [
-   145,
+   144,
    16
   ],
   "kola mimo vozovku (oblouk křižovatky)": [
-   19,
+   29,
    0
   ],
   "zlom výšky vozovky": [

@@ -95,9 +95,22 @@ def vlozky_deli_okno():
     assert [(q["x0"], q["x1"], "vlozka" in q) for q in g] == [(0., 1., False), (2., 3., False), (4., 5., False), (3., 4., True)]
 
 
+def bila_ve_stinu_neni_kremova():
+    """barvy.teple: stěna modravá i před odečtem oblohy je bílá ve stínu, krémová a červená zůstanou; barvy.stromy_ve_stinu: tmavá stinná stěna je zeleň před zdí."""
+    from barvy import stromy_ve_stinu, teple
+    P = np.log([[.70, .70, .69], [.72, .60, .40], [.45, .10, .06], [.02, .03, .02]])
+    s = lambda rgb, slunce: dict(pole=np.tile(np.array(rgb, float), (6, 6, 1)), vaha=np.ones((6, 6)), slunce=slunce)
+    S = {0: s([.62, .62, .66], 1.), 1: s([.18, .23, .31], 0.), 2: s([.21, .20, .18], 0.), 3: s([.10, .075, .115], 0.)}      # osluněná bílá, táž ve stínu, krémová a červená ve stínu
+    J, Q = teple(S, {i: np.full((6, 6), k, np.uint8) for i, k in enumerate((0, 1, 1, 2))}, P)
+    assert [int(np.median(J[i])) for i in range(4)] == [0, 0, 1, 2] and len(Q) == 4
+    V = stromy_ve_stinu(S, {0: np.zeros((6, 6), np.uint8), 1: np.full((6, 6), 3, np.uint8)}, np.exp(P))
+    assert (V[1] == 0).all()
+
+
 def main():
     zle = 0
-    for f in (hmoty_na_milimetr, osa_u_domu, stin_neni_oranzovy, omitka_neni_okno, tri_steny_v_rovine, dlouha_stena_zustane_cela, kliny_jsou_jedna_stena, vlozky_deli_okno):
+    for f in (hmoty_na_milimetr, osa_u_domu, stin_neni_oranzovy, omitka_neni_okno, tri_steny_v_rovine, dlouha_stena_zustane_cela, kliny_jsou_jedna_stena, vlozky_deli_okno,
+              bila_ve_stinu_neni_kremova):
         try:
             f()
             print("✓", f.__name__)

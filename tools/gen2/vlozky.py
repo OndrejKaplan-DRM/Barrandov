@@ -17,8 +17,8 @@ from barvy import globalne
 from spolecne import DATA, uloz, vystup
 
 RES = fasada.RES
-MOZAIKA = {173869}                                       # hala ateliérů s oranžovým skvrnitým pláštěm
-PLAST = np.array([.47, .115, .040])                       # jeho průměrná barva, vzor kreslí shader (src/domy.js, styl 8)
+RAMPA = np.array([.150, .155, .160])                     # krčky nakládacích ramp na nich (12,5 m) mají šedý plech
+PLAST = np.array([.47, .115, .040])                       # průměrná barva pláště domů MOZAIKA, vzor kreslí shader (src/domy.js, styl 8)
 NEJMENSI, SKLO = .4, .35                                 # nejužší uznaná vložka a nejužší sklo, které má smysl kreslit [m]
 
 

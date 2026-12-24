@@ -23,7 +23,7 @@ from budovy_data import Sit, Tab, vyvoz  # noqa: E402
 from budovy0 import dle_pudorysu, nacti_vse, orientuj, pudorys  # noqa: E402
 import hmoty  # noqa: E402
 import strechy_barvy  # noqa: E402
-from barvy import omitka  # noqa: E402
+from barvy import MOZAIKA, omitka  # noqa: E402
 import vlny  # noqa: E402
 import vlozky  # noqa: E402
 import zastavba  # noqa: E402
@@ -92,7 +92,7 @@ def main():
                 dvere[kl] = dvere.get(kl, []) + v
     typ_b, vl_ = defaultdict(dict), vystup("vlozky.pkl")
     for (b, i), r in fas.items():
-        typ_b[b][i] = vlozky.uprav(r, vl_.get((b, i)), b in vlozky.MOZAIKA)
+        typ_b[b][i] = vlozky.uprav(r, vl_.get((b, i)), b in MOZAIKA)
     # domy, jejichž stěny určují snímky; malý dům, ze kterého se čte jen barva omítky, má čistší stěny z půdorysu
     ids_a = {int(f.split("/")[-1][:-4]) for f in glob.glob(DATA + "fas/*.pkl")} - {k for k in omitky if k not in typ_b}
     # půdorysy všech 3D domů
@@ -216,9 +216,12 @@ def main():
         slito += slouc(zd, typ_b[k] if je_a else None)
         if je_a:
             J, pal = bar[k]
+            hlavni = omitka(J, pal)
+            if dum_ in bar and hlavni.max() < .15 and omitka(*bar[dum_]).min() > .3:      # předsazená část přečtená jen v hlubokém stínu dvora: omítka celého domu
+                h_ = omitka(*bar[dum_])
+                pal = np.where((np.abs(pal - hlavni).max(1) < 1e-6)[:, None], h_, pal)
+                hlavni = h_
             pi = np.array([T.barva(x_) for x_ in pal])
-            pl = np.bincount(np.concatenate([x_.ravel() for x_ in J.values()]), minlength=len(pal))
-            hlavni = pal[pl.argmax()]
             ch = np.abs(np.log(hlavni) - np.log(hlavni).mean()).max()
             lum = hlavni @ [.2126, .7152, .0722]
             styl = STYL["panel"] if ch < .20 and .10 < lum < .40 and vyska_d > 13 else STYL["omitka"]
@@ -405,8 +408,8 @@ def main():
                     if styl == 1 and not O_:
                         sp = list(np.arange(3.6, sir - 1, 3.6))
                     st_ = styl
-                    if k in vlozky.MOZAIKA and np.divide(*T.stred(pole)[[0, 2]]) > 1.45:      # skvrnitý plášť, i na stěně čtené ve stínu
-                        st_, pole = 8, np.full_like(pole, T.barva(vlozky.PLAST))
+                    if k in MOZAIKA and np.divide(*T.stred(pole)[[0, 2]]) > 1.45:      # skvrnitý plášť, i na stěně čtené ve stínu
+                        st_, pole = (8, np.full_like(pole, T.barva(vlozky.PLAST))) if sir > 13.5 else (STYL["plech"], np.full_like(pole, T.barva(vlozky.RAMPA)))
                     pid = T.panel(sir, y1 - y0, P, yp, nk, st_, O_, pole, spary=sp)
                     if ij == iw:
                         info.append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=1, okna=[o[:9] for o in O_]))

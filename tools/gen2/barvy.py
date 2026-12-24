@@ -169,9 +169,11 @@ def bez_nadechu(o, m, k):
 
 
 MODRE = (165435,)                                        # světle modré domy ověřené pohledem
+MOZAIKA = {173869}                                       # hala ateliérů s oranžovým skvrnitým pláštěm
+TMAVE = (171337,)                                        # otevřený přístřešek: tmavé průčelí je skutečné, ne koruny stromů
 
 
-def dum(S, foto=None, modry=False, hladit=False):
+def dum(S, foto=None, modry=False, hladit=False, skvrnity=False):
     O, hl = {}, {}
     for i, r in S.items():
         o = stena(r)
@@ -303,19 +305,22 @@ def dum(S, foto=None, modry=False, hladit=False):
     if not modry:
         P = nedolozene(P, I, {i for i, r in S.items() if r["slunce"] > .6})
     P = cervene(P, I, {i for i, r in S.items() if r["slunce"] > .6})
+    if not skvrnity:
+        I, P = teple(S, I, P)
     return I, np.exp(syte(S, I, skutecne(P, I, foto or {})))
 
 
 def nedolozene(P, I, slunne):
     """Tyrkysová, modrá a šedozelená, kterou dům nemá na žádné osluněné stěně, je světlo oblohy a lesa ve stínu: dostane barvu omítky domu."""
     P = P.copy()
-    stud = (P[:, 0] - P[:, 1] < -.10) & (P[:, 2] - P[:, 1] > -.17)
+    stud = (P[:, 0] - P[:, 1] < -.10) & (P[:, 2] - P[:, 1] > -.24)
     n = np.array([[(x == j).sum() for i, x in I.items() if (i in slunne) == s] for s in (0, 1) for j in range(len(P))], object)
     n = np.array([sum(q) for q in n], float).reshape(2, -1)
     dolozeno = n[1] / np.maximum(n.sum(0), 1)
-    zakl = next((P[j] for j in np.argsort(-n.sum(0)) if not stud[j]), None)
-    for j in np.flatnonzero(stud & (dolozeno < .08)):
-        k = [m for m in np.flatnonzero(stud) if dolozeno[m] > .3]
+    zakl = next((P[j] for j in np.argsort(-(n[1] + .15 * n[0])) if not stud[j]), None)       # omítka podle slunce: ve stínu vychází krémová i z šedé
+    mez = float(np.clip(.4 * n[1].sum() / max(n.sum(), 1), .08, .2))      # skutečná barva je na slunci zhruba tak často jako celý dům
+    for j in np.flatnonzero(stud & (dolozeno < mez)):
+        k = [m for m in np.flatnonzero(stud) if dolozeno[m] > .3 and (dolozeno[j] < .08 or abs(P[m].mean() - P[j].mean()) < .45)]
         if k:                                            # dům studenou barvu opravdu má, ve stínu jen vypadá sytější
             P[j] = P[min(k, key=lambda m: abs(P[m].mean() - P[j].mean()))]
         elif zakl is not None and abs(zakl.mean() - P[j].mean()) < .6:
@@ -338,6 +343,33 @@ def cervene(P, I, slunne):
         if j not in vzor and (d[j] < .2 or b[j] > .2) and abs(P[k].mean() - P[j].mean()) < 1.1 and abs(P[k, 0] - P[k, 1] - P[j, 0] + P[j, 1]) < .7:
             P[j] = P[k]
     return P
+
+
+def teple(S, I, P):
+    """Krémová, růžová a okrová na stěně, která je na snímku i před odečtem oblohy modravá, je bílá nebo šedá ve stínu: pole dostanou omítku domu.
+    Skutečně krémová stěna má ve stínu červenou aspoň vyrovnanou s modrou, bílá je o třetinu modřejší. Stín posouvá barvu po ose denního světla
+    (log R/G ≈ 0,55 · log R/B); co se od ní odchyluje k červené, je červená stěna v hlubokém stínu."""
+    n = np.zeros(len(P))
+    for i, x in I.items():
+        n += np.bincount(x.ravel(), minlength=len(P)) * (1. if S[i]["slunce"] > .6 else .15)
+    t = P[:, 0] - P[:, 2]
+    bile = [j for j in np.argsort(-n) if abs(t[j]) < .2 and n[j] > 0]
+    I, P = dict(I), list(P)
+    for i, x in I.items():
+        p = np.log(np.maximum(S[i]["pole"][:len(x)], .01))
+        vidi = np.isfinite(p[..., 0]) & (np.nan_to_num(S[i]["vaha"])[:len(x)] > .3)
+        for k in np.flatnonzero((t > .3) & (np.bincount(x.ravel(), minlength=len(t)) > 0)):
+            m = (x[:len(p)] == k) & vidi
+            rb, rg = np.median(p[m][:, [0]] - p[m][:, [2, 1]], 0) if m.sum() > 7 else (0., 0.)
+            if rb > -.25 or rg - .55 * rb > .085:
+                continue
+            j = next((j for j in bile if abs(P[j].mean() - P[k].mean()) < .6), None)
+            if j is None:                                # dům žádnou neutrální barvu podobného jasu nemá
+                j = len(P)
+                bile.append(j)
+                P.append(P[k].mean() + np.array([.02, 0., -.02]))
+            I[i] = x = np.where(x == k, j, x).astype(np.uint8)
+    return I, np.array(P)
 
 
 def syte(S, I, P):
@@ -497,12 +529,26 @@ def osluneni(b, S):
     return S
 
 
+def stromy_ve_stinu(S, I, P):
+    """Stinná stěna přečtená z větší části jako tmavá, když má dům jinde světlou omítku, jsou koruny stromů před zdí (dům 176305 měl celé křídlo černé)."""
+    jas = np.asarray(P, float) @ LW
+    h = int(np.abs(np.asarray(P, float) - omitka(I, P)).sum(1).argmin())
+    if jas[h] < .25:
+        return I
+    I = dict(I)
+    for i, r in S.items():
+        if i in I and r["slunce"] < .35 and (jas[I[i][1::2]] < .05).mean() > .5:
+            I[i] = np.where(jas[I[i]] < .05, h, I[i]).astype(np.uint8)
+    return I
+
+
 def jeden(a):
     a = (a[0], osluneni(a[0], a[1]), *a[2:])
-    V = dum(a[1], a[2], a[0] in MODRE, len(a) > 3 and a[3])
+    V = dum(a[1], a[2], a[0] in MODRE, len(a) > 3 and a[3], a[0] in MOZAIKA)
     if V:                                                # žádná omítka neodráží víc než 76 %
         P = np.asarray(V[1], float)
-        V = (V[0], P * np.minimum(1, .76 / np.maximum(P.max(1, keepdims=True), 1e-6)))
+        P = P * np.minimum(1, .76 / np.maximum(P.max(1, keepdims=True), 1e-6))
+        V = (V[0] if a[0] in TMAVE else stromy_ve_stinu(a[1], V[0], P), P)
     # stěna celá z lodžií nemá volnou zeď, ze které by se dala přečíst barva; bez barvy by se nakreslila slepá
     bez = {i: r["pole"].shape[:2] for i, r in a[1].items() if (r["okna"] or r["lod"]) and not (V and i in V[0])}
     if bez:

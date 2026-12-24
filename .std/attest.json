@@ -6,5 +6,12 @@
     },
     "date": "2026-12-22",
     "note": "CI Windows 22. 12. 2026, ci-snimek.json: 2 002 064 trojúhelníků, nad mezí 1 500 tisíc"
+  },
+  "D2": {
+    "value": {
+      "cycle_growth_pct": 3.2
+    },
+    "date": "2026-12-24",
+    "note": "test/cyklus.mjs, 4 cykly po zahřátí, 7 míst × 4 režimy × 4 počasí, SwiftShader, 2026-12-24"
   }
 }

@@ -3,6 +3,7 @@
 Každá rovina střechy se narovná do směru okapu a spádu. Na barevné krytině je okno i panel kus bez její barvy (šedomodrý obdélník), na šedé
 kus modřejší nebo tmavší. Stín komína barvu krytiny drží, proto nestačí tmavost. Výstup stresni_okna.pkl: okna [(x, z, y, ex, ez, spád, šířka,
 výška)] a panely [totéž]; x, z, y je střed obdélníku na rovině střechy, (ex, ez) směr okapu, rozměry jsou skutečné (po spádu). Kreslí stavby.py.
+Panely na plochých střechách hledá ploche_panely.py, kreslí se tady: řady na nízké konstrukci se sklonem k jihu, jinak ke straně, kam řada míří.
 """
 import sys
 from multiprocessing import Pool
@@ -158,7 +159,36 @@ class StresniOkna:
                     for j in range(nv):
                         G.b((26, 31, 46), "kov")
                         self.pole(q, w / nu - .03, h / nv - .03, .04, .12, (i + .5) * w / nu - w / 2, (j + .5) * h / nv - h / 2)
-        return len(D["okna"]), len(D["panely"])
+        ploche = vystup("ploche_panely.pkl")
+        for q in ploche:
+            self.rada(*q[:7])
+        return len(D["okna"]), len(D["panely"]), len(ploche)
+
+    def rada(self, x, z, y, ex, ez, w, h):
+        """Jedna řada panelů na ploché střeše se sklonem 10° k jihu: tmavá deska a zadní plech jsou vidět i zdálky, světlé rámy modulů jen zblízka."""
+        if ex > 0 or ex == 0 and ez > 0:                 # spád míří po (ez, −ex): k jihu (+z) musí být ex záporné
+            ex, ez = -ex, -ez
+        G, t = self.S.G, np.tan(np.radians(10.))
+        pruhu = max(1, round(h / 2.1))                   # hluboké pole jsou mírné stříšky za sebou, jinak by zadní hrana trčela metr nad střechu
+        hp = h / pruhu
+        nv = 2 if hp > 1.45 else 1                       # dva moduly naležato nad sebou, jinak jeden
+        nu = max(1, round(w / (1.72 if nv == 2 or hp < 1.2 else 1.03)))
+        c = np.cos(np.radians(10.))
+        for k in range(pruhu):
+            o = (k + .5) * hp - h / 2
+            q = (x + ez * o, z - ex * o, y + .14 + hp / 2 * t, ex, ez, 10.)
+            G.b((25, 30, 45), "kov")
+            self.pole(q, w, hp / c, 0., .05)
+            G.b((150, 153, 156), "kov")                  # zadní plech od střechy k horní hraně, z obou stran
+            a, b = ((q[0] + s * ex * w / 2 - ez * hp / 2, q[1] + s * ez * w / 2 + ex * hp / 2) for s in (-1, 1))
+            for p, r in ((a, b), (b, a)):
+                G.ctyr(*(np.array(v) for v in ((p[0], y, p[1]), (r[0], y, r[1]), (r[0], y + .15 + hp * t, r[1]), (p[0], y + .15 + hp * t, p[1]))))
+            with self.S.zblizka():
+                G.b((158, 162, 168), "kov")
+                for i in range(nu + 1):
+                    self.pole(q, .035, hp / c, None, .062, i * w / nu - w / 2)
+                for j in range(nv + 1):
+                    self.pole(q, w, .035, None, .062, 0., (j * hp / nv - hp / 2) / c)
 
 
 def main():

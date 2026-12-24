@@ -37,7 +37,7 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Tilleho náměstí: kruhové stupně, vodní kanál s mostky, kašna, terasa s hvězdou, lavičky kolem stromů.
 - Skutečná průčelí i mimo jádro sídliště: 407 větších domů má okna, lodžie a barvy ze snímků stěn, 1 552 rodinných domů a garáží skutečnou barvu omítky.
 - 33 domů a 62 menších hmot, které mapa nezná, ale ve výškách a na snímku stojí; 133 dvorů s trávou a dlažbou místo betonu.
-- 841 střešních oken a 55 polí slunečních panelů na šikmých střechách, dalších 46 zahradních bazénů.
+- 841 střešních oken a 55 polí slunečních panelů na šikmých střechách, 333 řad panelů na 28 plochých (Lidl, haly v Holyni, školy), dalších 46 zahradních bazénů.
 - Hustší lesy a skutečně široké koruny podle letní fotogrammetrie, keře v záhonech.
 - Symboly vozíčku na vyhrazených stáních, šrafy a další nátěr, který nezapadá do žádného vzoru.
 
@@ -53,8 +53,10 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Popisek tlačítka Celá obrazovka ukazoval klávesu baterky; nápověda, nabídka a obsluha kláves mají jeden seznam. Uložené nastavení mimo rozsah se srovná.
 - Tramvaje podle jízdního řádu stály v sobě (839 dvojic za den, teď žádná); auta a chodci na přejezdech nevěděli o linkách 12 a 15.
 - Barevné výplně mezi okny paneláků (131 na 55 domech) a skvrnitý oranžový plášť haly ateliérů; pruhy na štítech mají skutečnou barvu místo vínové, 158 vymyšlených oken na barevných stěnách zmizelo.
+- Černá, nazelenalá, krémová a růžová průčelí tam, kde je na snímku stín stromu nebo oblohy (147 stěn na 98 domech): bílé domy jsou bílé i na stinné straně, šedá škola není žlutá.
 - Okna, která na stěně končila šikmým řezem (1 527 klínů stěn sloučených se sousedním), a větve stromů trčící ze zdí (446 stromů stálo uvnitř domů).
 - Díry ve stěnách: mezi sekcemi paneláků chyběly štíty a 2 077 stupňů střech mířilo opačně, takže bylo z výšky vidět skrz dům.
+- Opěrné zdi, které mapa nevede jako zeď (81 zdí, 3,9 km): u nástupišť na Chaplinově náměstí lezla dlažba po stěně jako záclona. Pět podest pod pergolou, kde byla díra, a zábradlí lávky, které přehradilo horní konec schodů.
 - Terén u zdí domů bez příkopů, okna v ustoupených patrech a žádné okno přes okno, zem pod vysokými mosty není dlažba, kolejnice v dlažbě nemizí.
 - Záhony a trávníky mezi stáním a u domů (1,1 ha), které byly zalité asfaltem, protože hlína v dubnu vypadá jako starý asfalt; podle letního snímku.
 - Lesní a polní cesty jsou jeden pás štěrku nebo hlíny po skutečné ose, ne parcela asfaltu a vedle ní pěšina.
