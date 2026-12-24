@@ -53,6 +53,7 @@ fi
 if [ "$OD" != budovy ]; then
   k python3 potoky.py              # hladiny a koryta potoků podle výškopisu
   k python3 ../uzly/teren.py
+  k python3 ../uzly/uzke.py        # terén kolem zdí, schodišť a ramp: každá zeď má svislé boky
   [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/dlazba_rastr.npy" ] && k python3 dlazba.py -r || k python3 dlazba.py   # barva dlažby ze snímku
   k python3 hriste_povrch.py       # písek, guma, tráva a tartan hřišť a sportovišť ze snímku
   k python3 povrchy.py

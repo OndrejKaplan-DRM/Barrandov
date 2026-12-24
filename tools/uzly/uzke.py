@@ -40,6 +40,8 @@ def obvod(p, krok=.8):
 def vzorky(z, x, zz):
     """Výška z nejbližších vzorků (váha klesá se čtvercem vzdálenosti)."""
     d, k = z["strom"].query(np.c_[np.ravel(x), np.ravel(zz)], k=min(4, len(z["y"])))
+    if not len(d):
+        return np.zeros(np.shape(x))
     d, k = d.reshape(len(d), -1), k.reshape(len(k), -1)
     w = 1 / (d * d + .01)
     return ((z["y"][k] * w).sum(1) / w.sum(1)).reshape(np.shape(x))
@@ -102,6 +104,16 @@ def pole(H, x0, z0, y0=0., krok=1.):
     return f
 
 
+def pasmo_zastavek():
+    """Kde mají zastávky tramvaje vlastní zdi (stanice_foto.py): těleso z technické mapy by z nakloněného obkladu vyčnívalo."""
+    import koleje
+    import stanice_tvary as St
+    V = koleje.tvary()
+    L = [shapely.LineString(V.xz(w["cara"])).buffer(.35) for w in St.ZULA]
+    L += [V.vnitrek(jm).boundary.buffer(2.) for jm in St.ZAREZY] + [V.schody(jm)["obrys"].buffer(1.1) for jm in St.SCHODY]
+    return shapely.union_all(L)
+
+
 def main():
     from teren import reseni
     R, S = reseni(), vystup("plochy.pkl")
@@ -114,7 +126,9 @@ def main():
     vyh = [r["obrys"].buffer(-.03) for r in R["ramena"]] + [g.buffer(-.03) for g, _ in R["podesty"]] + [m["mostovka"] for m in R["mosty"]]
     B = u_schodu(st, R["ramena"])
     hot = {b["g"].wkb for b in B}
-    C = zdi([p for p in zdi_ if p.wkb not in hot], hotovy, vyh)
+    kde = pasmo_zastavek()
+    zdi_ = [q for p in zdi_ if p.wkb not in hot for q in (shapely.get_parts(p.difference(kde)) if p.intersects(kde) else [p]) if q.geom_type == "Polygon"]
+    C = zdi(zdi_, hotovy, vyh)
     uloz("uzly/uzke.pkl", B + C)
     print("ploch u schodů", len(B), "těles zdí", len(C), "%.0f m2" % sum(c["g"].area for c in C))
 

@@ -138,7 +138,7 @@ def na_teren(osy):
             print("niveleta", k, "podle dnešního terénu na", int((np.abs(d * w) > .5).sum()), "m, nejvíc %.1f m" % np.abs(d * w).max())
     for k, (a, b) in {**smycky.SMYCKY, **smycky.DALSI}.items():          # smyčka navazuje na příjezd a odjezd
         if k in osy:
-            o, q = osy[k], np.linspace(0, 1, len(osy[k]["y"]))
+            o = osy[k]
             u, v = osy[a]["y"][-1] - o["y"][0], osy[b]["y"][0] - o["y"][-1]
             o["y"] = o["y"] + u * np.clip(1 - o["s"] / 40, 0, 1) + v * np.clip(1 - (o["s"][-1] - o["s"]) / 40, 0, 1)
 
@@ -306,7 +306,6 @@ def vysky(osy):
         p = np.c_[np.interp(s, o["s"], o["P"][:, 0]), np.interp(s, o["s"], o["P"][:, 1])]
         i = np.clip(np.searchsorted(o["s"], s), 0, len(o["s"]) - 1)
         tt = np.array([str(x) for x in o["t"]])[i]
-        sa = A["s"][ta.query(p)[1]]
         Q.append(p)
         Y.append(np.interp(s, o["s"], o["y"]))
         D.append(np.array([DELTA[typ_v(v, k)] for v in s]))

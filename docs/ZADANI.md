@@ -3,13 +3,13 @@
 Stav: ☐ neuděláno, ◐ rozdělané, ☑ hotové (aktualizuj při každé změně).
 
 ## 24. 12. 2026, 01:35 – důvěryhodnost detailů („model je už docela dobrý“, zatím neměl možnost ho projít)
-- ☐ Schody dolů na nástupiště u Tilleho náměstí jsou divné, most tam má jiné zábradlí než ve skutečnosti.
+- ◐ Schody dolů na nástupiště u Tilleho náměstí jsou divné, most tam má jiné zábradlí než ve skutečnosti.
 - ◐ Chaplinovo náměstí: prohnutá zeď místo svislé a v ní zanořený automat na lístky („odchlíplá tapeta“).
-- ☐ Najít fotky těchto veřejných míst a podle nich složit zábradlí a schodiště: nejprostší tvar, nejvýš jeden dva zlomy, po stranách zeď nebo zábradlí.
-- ☐ Drobné detaily: styl, poloha a výška zábradlí.
-- ☐ Lesík u zastávky Poliklinika Barrandov: hustý, neprůhledný a hůř prostupný, teď vypadá jako sad v moderním parku.
-- ☐ Tramvaje: okna, dveře a tvar podle fotek skutečných vozů.
-- ☐ Povrchy: šeď, patina, nepravidelnost, hrubé zrno, reliéf, zašlost, špína. Město teď vypadá vyřezané z mramoru a vápence.
+- ☑ Najít fotky těchto veřejných míst a podle nich složit zábradlí a schodiště: nejprostší tvar, nejvýš jeden dva zlomy, po stranách zeď nebo zábradlí.
+- ◐ Drobné detaily: styl, poloha a výška zábradlí.
+- ◐ Lesík u zastávky Poliklinika Barrandov: hustý, neprůhledný a hůř prostupný, teď vypadá jako sad v moderním parku.
+- ☑ Tramvaje: okna, dveře a tvar podle fotek skutečných vozů.
+- ◐ Povrchy: šeď, patina, nepravidelnost, hrubé zrno, reliéf, zašlost, špína. Město teď vypadá vyřezané z mramoru a vápence.
 
 ## 23. 12. 2026, 20:26 – srážky („koukám na obrázky, docela dobrý“)
 - ☑ Zavřenými dveřmi tramvaje (a autobusu) se nedá projít, zvenku ani zevnitř; otevřenými se nastupuje a vystupuje prostě chůzí.

@@ -33,9 +33,9 @@ def rozhod(kde, odstup, rng, obs=None):
 
 
 def pasmo(les, zak, K, dc):
-    """Kde se les zahušťuje: souvislý les s korunami do 48 m od cest a zástavby, mimo cesty."""
+    """Kde se les zahušťuje: souvislý les s korunami do 26 m od cest a zástavby, mimo cesty."""
     husto = cv2.boxFilter((les & K).astype(np.float32), -1, (31, 31)) > .42
-    return les & husto & ~zak & (dc < 96)
+    return les & husto & ~zak & (dc < 52)
 
 
 def zahusti(x, z, v, r, con, zel, les, K, HL, zak, dc, rng):
@@ -49,7 +49,7 @@ def zahusti(x, z, v, r, con, zel, les, K, HL, zak, dc, rng):
     for a, b in zip(j[v_lese].tolist(), i[v_lese].tolist()):
         cv2.circle(obs, (b, a), 4, 1, -1)
     n = sum_pole(h, w, 26, rng)
-    kj, ki = rozhod(F & (HL > 2.4), 4.2 + 4.6 * n, rng, obs)
+    kj, ki = rozhod(F & (HL > 2.4), 4.6 + 4.8 * n, rng, obs)
     vr = cv2.dilate(HL, np.ones((5, 5), np.uint8))[kj, ki]
     u = rng.random(len(kj))
     nizky = u < .34
@@ -70,10 +70,10 @@ def podrost(les, zak, K, dc, rng):
     e = cv2.distanceTransform(np.pad(F, 1)[1:-1, 1:-1].astype(np.uint8), cv2.DIST_L2, 5) / 2     # metry od okraje porostu
     n = sum_pole(h, w, 18, rng)
     okraj = F & (e > .5) & (e < 5.5 + 3 * n)
-    a, b = rozhod(okraj, 2.0 + 1.4 * n, rng)
+    a, b = rozhod(okraj & (dc < 60), 2.8 + 1.8 * n, rng)
     hv = np.clip(1.15 + 1.35 * rng.random(len(a)) + .25 * np.minimum(e[a, b], 3), .9, 2.55)
     m = sum_pole(h, w, 11, rng) * .6 + .4 * n
-    c, d = rozhod(F & (e >= 5) & (m > .53), 2.4 + 1.8 * n, rng)
+    c, d = rozhod(F & (e >= 5) & (m > .56) & (dc < 50), 3.4 + 2.6 * n, rng)
     hu = np.clip(.45 + 1.5 * rng.random(len(c)) ** 1.6, .4, 2.0)
     print("podrost: okraj", len(a), "uvnitř", len(c))
     j, i, v = np.r_[a, c], np.r_[b, d], np.r_[hv, hu]

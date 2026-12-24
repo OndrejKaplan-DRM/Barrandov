@@ -48,6 +48,9 @@ SCHODY = {
                                           prava=[(2835.43, 6.0), (2834.91, 5.83), (2832.74, 7.45), (2830.37, 8.77), (2823.69, 11.65)], podesty=[(.0, .06), (.30, .42), (.66, .78)])], rohy=[], horni=(2824.7, 18.4), pata=2837.),
 }
 
+# rozsah nástupišť ve staničení a jejich zadní okraj vpravo a vlevo (e), kde není přesný obrys
+ROZSAH = {CH: (2337.4, 2414.4), KB: (2785., 2855.), PO: (2020., 2096.), SB: (1511., 1586.), GE: (3219., 3297.)}
+ZADA = {PO: (5.7, -9.6), SB: (6.5, -9.8), GE: (6.0, -10.1)}
 # nástupiště: rozsah s a zadní hrana (s, e) po každé straně; e na levé straně je absolutní (od koleje A)
 NASTUPISTE = {
     CH: {1: [(2337.4, 4.6), (2341.7, 4.6), (2350.6, 4.4), (2351.2, 3.95), (2361.5, 3.9), (2365.2, 4.3), (2374.45, 4.35), (2374.5, 7.1), (2377.7, 7.1), (2377.75, 4.7), (2382., 4.7), (2382.1, 4.95), (2409.2, 4.92), (2410.2, 6.3), (2414.6, 6.3)],
@@ -214,12 +217,36 @@ class Tvary:
         del pata
         return dict(stupne=stupne, podesty=podesty, obrys=obrys, y0=y0, y1=y1, vyska_stupne=(y1 - y0) / n)
 
+    def trasa(self, jm):
+        """Osa schodiště zdola nahoru pro zkoušku chodce: [(x, z)], výška dole a nahoře."""
+        r = self.schody(jm)
+        c = [q.mean(0) for q, _ in r["stupne"]]
+        t = [c[0] - (c[1] - c[0]) / np.hypot(*(c[1] - c[0])) * 1.1]
+        for i, p in enumerate(c):
+            if i and np.hypot(*(p - c[i - 1])) > 1.1:    # mezi běhy leží podesta
+                m = min((g for g, _ in r["podesty"]), key=lambda g: g.distance(shapely.Point((p + c[i - 1]) / 2)))
+                t += [c[i - 1], np.array(m.centroid.coords[0])]
+            if i % 5 == 0:
+                t.append(p)
+        return [*t, c[-1], self.xz([SCHODY[jm]["horni"]])[0]], r["y0"], r["y1"]
+
+    def trasa_rampy(self):
+        R = RAMPA
+        s = np.r_[R["od"] - 1.2, np.arange(R["od"] + 2, R["do"], 6.), R["do"] + .6]
+        return [self.xz([(v, R["bod"][1])])[0] for v in s], float(self.rampa_y(R["od"])), float(self.rampa_y(R["do"]))
+
     # --- záplaty výšek pro síť povrchu ---
-    def nastupiste(self, st, strana):
-        """Půdorys nástupiště od hrany k zadní zdi (e absolutně)."""
-        Z = NASTUPISTE[st][strana]
-        s = [Z[0][0], Z[-1][0]]
-        h = [(v, HRANA + .30 if strana > 0 else float(self.eb(v)) - HRANA - .30) for v in np.linspace(s[1], s[0], 20)]
+    def sklon(self, st, s):
+        """Výška nástupiště nad kolejí: rovné, na obou koncích rampa 2,6 m."""
+        a, b = ROZSAH[st]
+        return np.clip(np.minimum(s - a, b - s) / 2.6, 0, 1) * (VYSKA - .02) + .02
+
+    def nastupiste(self, st, strana, od=.30):
+        """Půdorys nástupiště od hrany (posunuté o „od“) k zadní zdi (e absolutně)."""
+        kraj = lambda v: HRANA + od if strana > 0 else float(self.eb(v)) - HRANA - od
+        a, b = ROZSAH[st]
+        Z = NASTUPISTE[st][strana] if st in NASTUPISTE else [(v, ZADA[st][0 if strana > 0 else 1]) for v in np.linspace(a, b, 24)]
+        h = [(v, kraj(v)) for v in np.linspace(Z[-1][0], Z[0][0], 24)]
         return shapely.make_valid(shapely.Polygon(self.xz([*Z, *h]))).buffer(0)
 
     def vzorky(self, g, y, krok=.5):
@@ -233,10 +260,10 @@ class Tvary:
         """[(jméno, polygon, body, výšky)]: výška pole pod povrchem (chodník k ní přidává obrubník 12 cm)."""
         O = []
         ys = lambda d: lambda x, z: self.kolej(self.st(x, z)) + d
-        for st in NASTUPISTE:
+        for st in ROZSAH:                                # povrch nástupiště kreslí stanice_foto.py, síť terénu leží 5 cm pod ním
             for strana in (1, -1):
-                g = self.nastupiste(st, strana)
-                O.append(("nástupiště", g, *self.vzorky(g, ys(VYSKA - .12 - .03))))
+                g = self.nastupiste(st, strana, .03)
+                O.append(("nástupiště", g, *self.vzorky(g, lambda x, z, st=st: self.kolej(self.st(x, z)) + self.sklon(st, self.st(x, z)) - .12 - .05)))
         for jm in ZAREZY:
             g = self.vnitrek(jm)
             s = np.array([self.T.stan(p)[0] for p in shapely.get_coordinates(g)])
@@ -268,6 +295,12 @@ class Tvary:
         O = [("rampa", g[0], *self.vzorky(g[0], lambda x, z: self.rampa_y(self.st(x, z))))]
         p = shapely.Point(self.xz([(RAMPA["bod"][0], 4.2)])[0])      # zídka vedle rampy: staví ji stanice_foto.py, terén pod ní nesmí vyčnívat
         return O + [("zídka", q, *self.vzorky(q, lambda x, z: self.rampa_y(self.st(x, z)) - .4)) for q in plochy if q.contains(p)]
+
+    def bez_nateru(self):
+        """Nástupiště, zářezy a rampa: čáry odečtené ze snímku tam jsou jen stíny a obrubníky."""
+        s = np.linspace(RAMPA["od"], RAMPA["do"] + 6, 30)
+        r = shapely.Polygon(self.xz(np.r_[np.c_[s, np.full(30, 3.9)], np.c_[s, np.full(30, 7.6)][::-1]]))
+        return shapely.union_all([r, *(self.nastupiste(st, k) for st in ROZSAH for k in (1, -1)), *(self.vnitrek(jm) for jm in ZAREZY)])
 
     def oblast(self, st, okraj=1.):
         """Obdélník zastávky: uvnitř neplatí schody z OpenStreetMap."""

@@ -26,8 +26,7 @@ ZEBRA = {CH: [(1, 2361., 2409., 4.62, 1.75), (1, 2339.5, 2353., 4.35, 1.75), (-1
 LISTY = {PO: dict(s=2055.4, st=(2055.3, -1.25), pred=13.4, nos=11.7, strany={1: (1.95, 3.8, 7.8), -1: (-5.6, -7.4, -10.6)}, sklo=(60, 132, 168), ocel=ZELENA, celo=TMZEL),
          GE: dict(s=3256.3, st=(3256.4, -1.55), pred=14., nos=11.1, strany={1: (1.95, 3.5, 7.6), -1: (-5.65, -7.3, -11.5)}, sklo=(150, 164, 164), ocel=ZLUTA, celo=ZLUTA)}
 LAMPY = {PO: [2029., 2039.5, 2072.5, 2082.5], GE: [3227.5, 3237., 3276., 3285.5]}
-ROZSAH = {CH: (2337.4, 2414.4), KB: (2785., 2855.), PO: (2020., 2096.), SB: (1511., 1586.), GE: (3219., 3297.)}
-ZADA = {PO: (5.7, -9.6), SB: (6.5, -9.8), GE: (6.0, -10.1)}   # zadní okraj nástupiště vpravo a vlevo
+ROZSAH = St.ROZSAH
 
 
 def plocha_ocel(P, t3, w, s):
@@ -81,11 +80,8 @@ class Stanice:
         s = np.unique(np.r_[np.arange(s0, s1, 2.), s0 + 2.6, s1 - 2.6, s1])
         sm = 1. if strana > 0 else -1.
         kraj = lambda v, o: (np.zeros(len(v)) if strana > 0 else V.eb(v)) + sm * o
-        sklon = lambda v: np.minimum(VYSKA, np.minimum(v - s0, s1 - v) / 2.6 * (VYSKA - .02) + .02)
-        if st in St.NASTUPISTE:
-            g = V.nastupiste(st, strana)
-        else:
-            g = shapely.Polygon(V.xz(np.r_[np.c_[s, kraj(s, HRANA + .3)], np.c_[s, np.full(len(s), ZADA[st][0 if strana > 0 else 1])][::-1]])).buffer(0)
+        sklon = lambda v: V.sklon(st, v)
+        g = V.nastupiste(st, strana)
         f = lambda x, z: V.kolej(V.st(x, z)) + sklon(V.st(x, z))
         se = lambda x, z: np.c_[(q := V.st(x, z)), ((np.c_[x, z] - T.bod(q, 0.)[:, [0, 2]]) * np.c_[np.interp(q, T.s, T.n[:, 0]), np.interp(q, T.s, T.n[:, 1])]).sum(1)]
         G.b({PO: (134, 146, 138), GE: (158, 150, 128)}.get(st, DLAZBA), "zamkova").deska(shapely.segmentize(g, 2.6), f, uv=se)      # řady kamenů podél hrany
@@ -179,8 +175,14 @@ class Stanice:
         S = np.linspace(a, b, n + 1)
         Q = np.array([T.bod(np.full(len(K), v), zad + sm * K[:, 0], K[:, 1] + VYSKA) for v in S])
         G.b(BARVA[st], "kov")
+        sire = np.interp(np.arange(len(K)), [0, 6, 15, len(K) - 1], [.17, .15, .13, .05])
         for v, q in zip(S, Q):
-            plocha_ocel(q, self.smer(v), np.interp(np.arange(len(K)), [0, 6, 15, len(K) - 1], [.17, .15, .13, .05]), .085)
+            plocha_ocel(q, self.smer(v), sire, .085)
+        k = np.gradient(K, axis=0)                       # sklo leží na žebrech zvenku, zdola jsou žebra vidět celá
+        k = np.c_[-k[:, 1], k[:, 0]] / np.linalg.norm(k, axis=1, keepdims=True)
+        k *= np.sign(((K - [D / 2, 1.3]) * k).sum(1, keepdims=True))
+        K2 = K + k * (sire[:, None] / 2 + .02)
+        Q2 = np.array([T.bod(np.full(len(K), v), zad + sm * K2[:, 0], K2[:, 1] + VYSKA) for v in S])
         roof = np.flatnonzero(K[:, 1] > 2.3)[0]
         sk = [(roof, len(K) - 4, (126, 134, 142) if st == CH else (120, 160, 180), "plexi")]
         if st == CH:
@@ -188,7 +190,7 @@ class Stanice:
         for i0, i1, barva, druh in sk:
             G.b(barva, druh)
             for i in range(i0, i1):
-                G.ctyrky(Q[:-1, i], Q[1:, i], Q[1:, i + 1], Q[:-1, i + 1])
+                G.ctyrky(Q2[:-1, i], Q2[1:, i], Q2[1:, i + 1], Q2[:-1, i + 1])
         G.b(BARVA[st], "kov")
         for i in (roof, (roof + len(K)) // 2, len(K) - 4):
             G.trubka(Q[:, i], .03, 6)
@@ -397,7 +399,7 @@ class Stanice:
         z2 = np.where(H - c1 > k2 + .75, k2, H + 9)
         pruh(np.minimum(z2, H), np.minimum(z2 + .48, H), .014)
         R = kde(H) + [0, .10, 0]
-        G.b(trubka, "kov").trubka(R, .105, 10)
+        G.b(trubka, "kov").trubka(hladce(R, 3), .105, 10)
         with zblizka():
             for m in range(n):
                 hd = PREKLAD if us[m] else 0.

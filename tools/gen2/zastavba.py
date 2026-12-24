@@ -85,7 +85,6 @@ def blizko(tab, c, d=9.):
 
 def nove_domy(S):
     """Seznam nových domů: dict(p půdorys, n podlaží nebo None, h výška, druh, rok, byty, id)."""
-    f = OUT + "nove_domy.pkl"
     N, W, _ = geo.osm()
     D3 = np.array(list(pudorysy3d().values()), object)
     H = np.concatenate([shapely.make_valid(D3), np.array([s[2] for s in S if s[0] in ("dum", "stavba")], object)])

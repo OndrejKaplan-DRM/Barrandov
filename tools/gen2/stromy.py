@@ -118,6 +118,17 @@ def osy_cest(h, w):
     return o > 0
 
 
+def zastavky(h, w):
+    """Nástupiště, zářezy, rampa a schodiště tramvajových zastávek: nic tu neroste."""
+    import koleje
+    import stanice_tvary as St
+    V = koleje.tvary()
+    g = shapely.union_all([V.bez_nateru().buffer(.6)] + [V.schody(jm)["obrys"].buffer(.8) for jm in St.SCHODY])
+    m = np.zeros((h, w), np.uint8)
+    cv2.fillPoly(m, [np.round((shapely.get_coordinates(p.exterior) - [X0, Z0]) * 32).astype(np.int32) for p in shapely.get_parts(g)], 1, cv2.LINE_8, 4)
+    return m > 0
+
+
 def prujezd(h, w):
     """Průjezdný průřez tramvaje mimo tunely (2,5 m od osy): odsud pryč i kmeny ze zaměření."""
     o = np.zeros((h, w), np.uint8)
@@ -220,7 +231,8 @@ def main():
     uloz_json("stromy_rok.json", st)
     i, j = np.clip(((x - X0) * 2).astype(int), 0, w - 1), np.clip(((z - Z0) * 2).astype(int), 0, h - 1)
     # kmen nestojí na vozovce, na jejím obrubníku, v domě ani uprostřed cesty: posunout do nejbližší zeleně (do 3,5 m); zaměřené kmeny zůstávají
-    tvrde = voz | (m > 0) | prujezd(h, w)
+    zast = zastavky(h, w)
+    tvrde = voz | (m > 0) | prujezd(h, w) | zast
     zak = tvrde | np.isin(tr, [T[k] for k in ("chodnik", "zpevnena", "mlat", "hriste") if k in T]) | osy_cest(h, w)
     kraj = cv2.distanceTransform((~voz).astype(np.uint8), cv2.DIST_L2, 5) / 2
     d2, l, k = nejblizsi(~zak & (kraj > .8))
@@ -338,9 +350,10 @@ def main():
     q = np.zeros(len(p), b.dtype)
     q["x"], q["n"], q["h"], q["t"] = np.round(p[:, 0] * 10), np.round(-p[:, 1] * 10), np.round(p[:, 2] * 100), rng.integers(0, 256, len(p))
     b = np.concatenate([b, r, q])
+    b = b[~zast[np.clip((-b["n"] / 10 - Z0) * 2, 0, h - 1).astype(int), np.clip((b["x"] / 10 - X0) * 2, 0, w - 1).astype(int)]]
     b.tofile(W + "kere.bin")
-    # okraj lesa je vidět i z dálky, kam jednotlivé keře nedosáhnou: každý třetí keř okraje jde mezi okolní stromy (koruna širší než vysoká)
-    p = p[:ne][::3]
+    # okraj lesa je vidět i z dálky, kam jednotlivé keře nedosáhnou: každý čtvrtý keř okraje jde mezi okolní stromy (koruna širší než vysoká)
+    p = p[:ne][::4]
     q = np.zeros(len(p), dt)
     q["x"], q["n"] = np.round(p[:, 0] * 10), np.round(-p[:, 1] * 10)
     q["y"] = np.round(np.asarray(H)[np.clip((p[:, 1] - Z0).astype(int), 0, H.shape[0] - 1), np.clip((p[:, 0] - X0).astype(int), 0, H.shape[1] - 1)] * 50)

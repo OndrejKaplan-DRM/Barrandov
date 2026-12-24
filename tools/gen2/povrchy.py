@@ -159,13 +159,15 @@ def main():
         m = {"trava": "trava", "les": "les", "pole": "pole", "vozovka": "asfalt", "parkoviste": "asfalt", "chodnik": "chodnik", "trat": "sterk", "zpevnena": "beton",
              "hriste": "umela", "voda": "dno", "stavba": "beton", "dum": "beton", "zeleznice": "sterk"}.get(t)
         if t in ("chodnik", "zpevnena") and len(w):
-            h = {}
+            h, vse = {}, 1e-6
             for q in w[pesi[w]]:
-                s = POVRCH.get(A[q].get("surface", ""))
+                s, d_ = POVRCH.get(A[q].get("surface", "")), L[q].intersection(p).length
+                vse += d_
                 if s:
-                    h[s] = h.get(s, 0) + L[q].intersection(p).length
-            if h:
-                m = max(h, key=h.get)
+                    h[s] = h.get(s, 0) + d_
+            # metr hliněné pěšiny, která na chodník jen ústí, neudělá hliněný celý chodník
+            if h and h[x := max(h, key=h.get)] > (.5 if x in ("hlina", "mlat", "trava", "pisek") else .25) * vse:
+                m = x
             elif dlazba.klic(p) in sede:
                 m = "asfalt"                             # mapa povrch neuvádí a na snímku je šedý jako vozovka: u chodníků se značkou je to ze tří čtvrtin asfalt
         if t == "vozovka" and len(w):

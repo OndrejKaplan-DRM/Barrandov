@@ -179,7 +179,7 @@ class Uzly:
             self.S.prekazka(X, y - .5, y + h)
         G.b((158, 155, 147), "beton").ctyrky(v(P, h)[:-1], v(P, h)[1:], v(Q, h)[1:], v(Q, h)[:-1])
         G.b((120, 118, 113), "asfalt").ctyrky(v(P, .012)[:-1], v(Q, .012)[:-1], v(Q, .012)[1:], v(P, .012)[1:])
-        d, l2 = b0 - a0, float((B - A) @ (B - A))
+        l2 = float((B - A) @ (B - A))
         x = t * .9                                       # podlaha přesahuje ústí, ať mezi rampou a tubusem není díra
         self.S.pochozi(shapely.Polygon([a0 - x, a1 - x, b1 + x, b0 + x]), lambda x, z: Y[0] + (Y[1] - Y[0]) * np.clip(((x - A[0]) * (B - A)[0] + (z - A[1]) * (B - A)[1]) / l2, 0, 1) + .012)
         for u in np.arange(2.5, L - 1., 5.):

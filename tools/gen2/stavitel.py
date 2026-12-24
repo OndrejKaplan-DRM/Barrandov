@@ -6,10 +6,11 @@ import shapely
 
 from spolecne import BUNKA
 
-DRUH = {n: i for i, n in enumerate(["hladka", "beton", "kov", "drevo", "sklo", "cihla", "kamen", "pletivo", "tyce", "lamely", "panel", "sterk", "asfalt", "dlazba", "svitidlo", "tahokov", "plexi", "kostky", "derovana", "parketa", "trapez", "omitka", "drat", "zula", "zamkova", "plachta"])}
+DRUH = {n: i for i, n in enumerate(["hladka", "beton", "kov", "drevo", "sklo", "cihla", "kamen", "pletivo", "tyce", "lamely", "panel", "sterk", "asfalt", "dlazba", "svitidlo", "tahokov", "plexi", "kostky", "derovana", "parketa", "trapez", "omitka", "drat", "zula", "zamkova", "plachta", "sklo_linky"])}
 
 
-PRUHLEDNE = [DRUH[n] for n in ("sklo", "pletivo", "tyce", "tahokov", "plexi", "derovana", "drat")]
+ABSOLUTNI = [DRUH[n] for n in ("tyce", "derovana", "drat")]
+PRUHLEDNE = [DRUH[n] for n in ("sklo", "pletivo", "tyce", "tahokov", "plexi", "derovana", "drat", "sklo_linky")]
 
 
 class Stavitel:
@@ -190,7 +191,12 @@ def zabal(i, j, P, UV, N, C, I):
     import struct
     v = np.round(np.c_[(P[:, 0] - i * BUNKA + 100) * 200, (P[:, 1] + 163.84) * 200, (P[:, 2] - j * BUNKA + 100) * 200]).astype(np.int64)
     assert v.min() >= 0 and v.max() < 65536, (i, j, v.min(0), v.max(0))
-    uv = UV - np.floor(UV.min(0) / 60) * 60
+    # posun do kladných čísel po celých periodách vzoru; výška tyčí, stojin s otvory a poloměr drátu jsou skutečná čísla, ty se neposouvají
+    ab = np.isin(N[:, 3], ABSOLUTNI)
+    uv = np.array(UV, float)
+    uv[:, 0] -= np.floor(uv[:, 0].min() / 60) * 60
+    if (~ab).any():
+        uv[~ab, 1] -= np.floor(uv[~ab, 1].min() / 60) * 60
     uv = np.round(uv * 200) % 65536
     kl = np.c_[v, uv, np.round(N[:, :3] * 127), N[:, 3], C[:, :4]].astype(np.int64)
     u, inv = np.unique(kl, axis=0, return_inverse=True)

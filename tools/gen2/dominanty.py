@@ -1,6 +1,6 @@
 """Stavby, podle kterých se na Barrandově orientuje oko a které 3D model města nemá: komíny kotelen, stožáry, zvonička a tobogány.
 
-Kotelny sídliště mají čtyři betonové roury vedle sebe (průměr 2 m, průduch 0,9 m, nahoře prstenec). Poloha je z mapy (OSM, KODA 3369 až 3374,
+Kotelny sídliště mají čtyři betonové roury vedle sebe (průměr 2 m, průduch 0,9 m, nahoře prstenec; skruže a hnědý vršek podle uliční fotky). Poloha je z mapy (OSM, KODA 3369 až 3374,
 1076), střed a výška z měření povrchu (s výškou v mapě souhlasí na metr), natočení čtveřice ze snímku 5 cm. Výška stožárů je z délky stínu.
 Tobogány AquaDreamu: osa z mapy, výška po délce z měření povrchu.
 """
@@ -39,6 +39,18 @@ class Dominanty:
         else:
             G.deska(Point(x, z).buffer(r, quad_segs=4), y1)
 
+    def skruze(self, x, z, y0, y1, k):
+        """Komín z betonových skruží po 1,15 m: každá trochu jiná, mezi nimi tmavá spára, nahoře pět skruží hnědě natřených."""
+        G, r = self.G, np.random.RandomState(int(abs(x) * 7 + abs(z) * 3) + k)
+        n = int(round((y1 - y0) / 1.15))
+        h = (y1 - y0) / n
+        for i in range(n):
+            b = np.array((98, 58, 52) if i >= n - 5 else (168, 157, 140)) * r.uniform(.92, 1.07)
+            a = y0 + h * i
+            G.b(tuple(int(v) for v in b), "beton").trubka([[x, a + .035, z], [x, a + h / 2, z], [x, a + h - .005, z]], .97 + r.uniform(-.008, .008), 16)
+            G.b(tuple(int(v * .42) for v in b), "hladka").trubka([[x, a - .01, z], [x, a + .04, z]], .945, 16)
+        self.roura(x, z, y1 - .5, y1, .955, (110, 72, 64), "beton", 18, .45)
+
     def ctverice(self, x, z, uhel, H, T):
         from hmoty import K
         from spolecne import X0, Z0
@@ -53,7 +65,7 @@ class Dominanty:
         for k in range(4):
             a = np.radians(uhel + 90 * k)
             px, pz = cx + 1.36 * np.cos(a), cz + 1.36 * np.sin(a)
-            self.roura(px, pz, g - .8, g + v - (.35 if k % 2 else 0), .97, BETON, "beton", 18, .45)
+            self.skruze(px, pz, g - .8, g + v - (.35 if k % 2 else 0), k)
         self.S.prekazka(shapely.get_coordinates(Point(cx, cz).buffer(2.3, quad_segs=3)), -300., 900.)
         return v
 

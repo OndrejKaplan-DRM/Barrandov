@@ -3,7 +3,6 @@
 python3 tin.py vse | python3 tin.py i j [i j …]   (buňka i,j = x // 128, z // 128)
 """
 import ctypes
-import json
 import os
 import subprocess
 import sys
@@ -15,7 +14,7 @@ import shapely
 import triangle
 from scipy.spatial import cKDTree
 from shapely import STRtree
-from shapely.geometry import Point, Polygon, box
+from shapely.geometry import Polygon, box
 
 from mat import DIRA, M
 from spolecne import BUNKA, OUT, X0, X1, Z0, Z1, vystup
@@ -60,7 +59,9 @@ def priprav():
     D["zt"] = STRtree(D["zl"])
     sn = np.array(vystup("snizeni.pkl")).reshape(-1, 3)   # x, z, poloměr sníženého obrubníku
     D["sn"] = sn
-    zn = vystup("znaceni.pkl")                    # vodorovné značení [(barva, polygon)]
+    import koleje
+    volno = koleje.tvary().bez_nateru()                  # na nástupištích, v zářezech a na rampách zastávek žádný nátěr není
+    zn = [q for q in vystup("znaceni.pkl") if not q[1].centroid.within(volno)]   # vodorovné značení [(barva, polygon)]
     D["zn"], D["znm"] = np.array([q[1] for q in zn], object), np.array([M[q[0]] for q in zn])
     D["znt"] = STRtree(D["zn"])
     pr = []
@@ -237,7 +238,6 @@ def sit(i, j, lod):
                 E.add((min(a, b_), max(a, b_)))
     E = np.array(sorted(E))
     P = np.array(list(V), float) * SLAB
-    ph = P.copy()
     # výškové pole pro měření chyby
     kr = 2.
     n = int(BUNKA / kr) + 1

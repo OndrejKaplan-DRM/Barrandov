@@ -308,6 +308,8 @@ def main():
     zprava("úzkých zbytků po ořezech připojeno k sousedům", n)
     N = jizdni.pridej(ostrovy.prouzky(N))                # kde se jezdí, tam je zpevněný povrch
     zprava(jizdni.pridej.zprava)
+    b = shapely.Point(TV.xz([stanice_tvary.RAMPA["bod"]])[0])      # rampa zastávky je pro pěší, technická mapa ji vede jako vozovku
+    N = [("chodnik", c, p) if k == "vozovka" and p.contains(b) else (k, c, p) for k, c, p in N]
     uloz("plochy.pkl", N)
     cary += [z["g"].boundary for z in zap]
     pickle.dump(dict(mosty=mosty, podchody=pod, pruchody=V, ramena=ramena, podesty=podesty, vsechna_ramena=R, zaplaty=zap, dvory=dv, vypln=vypln, bez_steny=bez, cary=cary, strechy=strechy), open(UZLY + "reseni.pkl", "wb"))

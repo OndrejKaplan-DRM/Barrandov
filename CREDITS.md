@@ -9,6 +9,7 @@ Strojově v `credits.json`. Vozidla, výdejní boxy a čerpací stanice jsou vla
 | OpenStreetMap | přispěvatelé OpenStreetMap | ODbL 1.0 | https://www.openstreetmap.org/copyright | síť ulic a cest, místa, podchody |
 | Jízdní řády PID (GTFS) | ROPID | otevřená data | https://pid.cz/o-systemu/opendata/ | tramvaje a autobusy |
 | Uliční snímky Panoramax | autoři u snímků, hlavně Ondřej Lopatka | CC BY-SA 4.0 | https://panoramax.xyz | jen k ověření tvarů a měření barev, snímky nejsou součástí programu |
+| Fotografie zastávek a tramvají na Wikimedia Commons | autoři u snímků (seznam v docs/PREDLOHY.md) | CC BY-SA, CC BY | https://commons.wikimedia.org | jen předloha pro tvary a barvy zastávek, lávek a tramvají, snímky nejsou součástí programu |
 | Rocketbox | Microsoft | MIT | https://github.com/microsoft/Microsoft-Rocketbox | postavy a jejich pohyb |
 | EZ-Tree | Daniel Greenheck | MIT | https://github.com/dgreenheck/ez-tree | tvary stromů |
 | Materiály povrchů | Poly Haven | CC0 | https://polyhaven.com | asfalt, dlažba, omítka, tráva |

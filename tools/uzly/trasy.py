@@ -44,6 +44,11 @@ def main():
         k = max(range(1, len(m)), key=lambda i: np.hypot(*(m[i] - m[0])))
         q = v["plocha"].representative_point()
         o["pruchody"].append(dict(j=j, body=[f(m[0]), f((q.x, q.y)), f(m[k])], strop=round(v["strop"], 2)))
+    import koleje
+    import stanice_tvary
+    TV = koleje.tvary()
+    o["zastavky"] = [dict(id=jm, body=[f(q) for q in t], y0=round(a, 2), y1=round(b, 2)) for jm, (t, a, b) in
+                     [*((jm, TV.trasa(jm)) for jm in stanice_tvary.SCHODY), ("rampa Chaplinovo náměstí", TV.trasa_rampy())]]
     json.dump(o, open(KAM, "w"), separators=(",", ":"))
     print({k: len(v) for k, v in o.items()}, os.path.getsize(KAM) // 1024, "kB")
 

@@ -1,4 +1,4 @@
-"""Tilleho náměstí: kruhové stupně s vodním kanálem kolem písčitého kruhu, kruhová terasa s hvězdou v dlažbě a schody, kašna, sedátka kolem stromů.
+"""Trnkovo náměstí: kruhové stupně s vodním kanálem kolem písčitého kruhu, kruhová terasa s hvězdou v dlažbě a schody, kašna, sedátka kolem stromů.
 
 Rozměry jsou odečtené ze snímku 5 cm, výšky z měření povrchu (pod náměstím je sever o metr níž než jih). Úhly ve stupních od východu k jihu.
 plochy(S) volá rucne_plochy.py, teren(H) uzly/teren.py, voda() potoky.py a Namesti(...) stavby.py.
@@ -326,4 +326,4 @@ class Namesti:
         self.terasa()
         self.kasna()
         self.drobnosti()
-        print("Tilleho náměstí: stupně, kanál, terasa, kašna")
+        print("Trnkovo náměstí: stupně, kanál, terasa, kašna")

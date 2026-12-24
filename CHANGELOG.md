@@ -33,8 +33,8 @@ Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti sním
 - Příjezdové a odjezdové nástupiště konečné Slivenec s přístřešky; nová křižovatka K Holyni u zastávky Holyně.
 - 46 mladých stromů v dlážděných kruzích a mřížích, osázené záhony, skalka s jezírky a balvany.
 - Ustoupená patra, strojovny, světlíky a vzduchotechnika na 50 střechách, měděná věžička obchodního centra.
-- 39 průčelí, která 3D model města nemá (lodžie a nižší patra před ustoupeným posledním patrem): dům u Tilleho náměstí, terasové domy, čtyři viladomy.
-- Tilleho náměstí: kruhové stupně, vodní kanál s mostky, kašna, terasa s hvězdou, lavičky kolem stromů.
+- 39 průčelí, která 3D model města nemá (lodžie a nižší patra před ustoupeným posledním patrem): dům na Trnkově náměstí, terasové domy, čtyři viladomy.
+- Trnkovo náměstí: kruhové stupně, vodní kanál s mostky, kašna, terasa s hvězdou, lavičky kolem stromů.
 - Skutečná průčelí i mimo jádro sídliště: 407 větších domů má okna, lodžie a barvy ze snímků stěn, 1 552 rodinných domů a garáží skutečnou barvu omítky.
 - 33 domů a 62 menších hmot, které mapa nezná, ale ve výškách a na snímku stojí; 133 dvorů s trávou a dlažbou místo betonu.
 - 841 střešních oken a 55 polí slunečních panelů na šikmých střechách, 333 řad panelů na 28 plochých (Lidl, haly v Holyni, školy), dalších 46 zahradních bazénů.

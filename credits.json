@@ -1,17 +1,113 @@
 {
   "about": "Manifest cizích děl a dat (standard I1); čitelně v CREDITS.md",
   "items": [
-    {"path": "data:ipr", "what": "Digitální technická mapa Prahy, 3D model budov a mostů, fotogrammetrická síť 2023", "author": "IPR Praha", "license": "CC-BY-4.0", "source": "https://geoportalpraha.cz", "modified": "odvozená geometrie, odečty barev a otvorů", "attribution": "Datový podklad © IPR Praha, CC BY 4.0"},
-    {"path": "data:cuzk", "what": "DMR 5G, DMP 1G, Ortofoto ČR, RÚIAN", "author": "ČÚZK", "license": "CC-BY-4.0", "source": "https://geoportal.cuzk.cz", "modified": "odvozený terén, stromy, barvy střech", "attribution": "© ČÚZK"},
-    {"path": "data:osm", "what": "OpenStreetMap", "author": "přispěvatelé OpenStreetMap", "license": "ODbL-1.0", "source": "https://www.openstreetmap.org/copyright", "modified": "síť ulic a cest", "attribution": "© přispěvatelé OpenStreetMap"},
-    {"path": "data:pid", "what": "Jízdní řády PID (GTFS)", "author": "ROPID", "license": "LicenseRef-otevrena-data", "source": "https://pid.cz/o-systemu/opendata/", "attribution": "© ROPID"},
-    {"path": "podklad:panoramax", "what": "Uliční snímky (nejsou součástí aplikace)", "author": "přispěvatelé Panoramax, hlavně Ondřej Lopatka", "license": "CC-BY-SA-4.0", "source": "https://panoramax.xyz", "modified": "jen měření a ověření"},
-    {"path": "data/lide*", "what": "Postavy a pohyb Rocketbox", "author": "Microsoft", "license": "MIT", "source": "https://github.com/microsoft/Microsoft-Rocketbox", "modified": "zmenšení, atlas textur"},
-    {"path": "data/strom*, data/listi.webp, data/impostor.webp", "what": "Stromy EZ-Tree", "author": "Daniel Greenheck", "license": "MIT", "source": "https://github.com/dgreenheck/ez-tree", "modified": "vlastní druhy, úrovně detailu"},
-    {"path": "data/povB_*, data/povN.webp", "what": "Materiály povrchů", "author": "Poly Haven", "license": "CC0-1.0", "source": "https://polyhaven.com", "modified": "zmenšeno, složeno do pole"},
-    {"path": "lib/three.module.min.js", "what": "Three.js r188", "author": "three.js authors", "license": "MIT", "source": "https://threejs.org", "modified": "sestaveno do jednoho souboru"},
-    {"path": "font/bsc-*.woff2", "what": "Barlow Semi Condensed", "author": "Jeremy Tribby", "license": "OFL-1.1", "source": "https://github.com/jpt/barlow", "modified": "beze změny"},
-    {"path": "node:electron", "what": "Electron", "author": "OpenJS Foundation", "license": "MIT", "source": "https://www.electronjs.org", "modified": "obal programu pro Windows"},
-    {"path": "tool:ultralytics", "what": "Ultralytics YOLO11s-OBB", "author": "Ultralytics", "license": "AGPL-3.0-only", "source": "https://github.com/ultralytics/ultralytics", "modified": "jen při výrobě dat (poloha zaparkovaných aut ze snímku); model ani kód nejsou součástí programu"}
+    {
+      "path": "data:ipr",
+      "what": "Digitální technická mapa Prahy, 3D model budov a mostů, fotogrammetrická síť 2023",
+      "author": "IPR Praha",
+      "license": "CC-BY-4.0",
+      "source": "https://geoportalpraha.cz",
+      "modified": "odvozená geometrie, odečty barev a otvorů",
+      "attribution": "Datový podklad © IPR Praha, CC BY 4.0"
+    },
+    {
+      "path": "data:cuzk",
+      "what": "DMR 5G, DMP 1G, Ortofoto ČR, RÚIAN",
+      "author": "ČÚZK",
+      "license": "CC-BY-4.0",
+      "source": "https://geoportal.cuzk.cz",
+      "modified": "odvozený terén, stromy, barvy střech",
+      "attribution": "© ČÚZK"
+    },
+    {
+      "path": "data:osm",
+      "what": "OpenStreetMap",
+      "author": "přispěvatelé OpenStreetMap",
+      "license": "ODbL-1.0",
+      "source": "https://www.openstreetmap.org/copyright",
+      "modified": "síť ulic a cest",
+      "attribution": "© přispěvatelé OpenStreetMap"
+    },
+    {
+      "path": "data:pid",
+      "what": "Jízdní řády PID (GTFS)",
+      "author": "ROPID",
+      "license": "LicenseRef-otevrena-data",
+      "source": "https://pid.cz/o-systemu/opendata/",
+      "attribution": "© ROPID"
+    },
+    {
+      "path": "podklad:panoramax",
+      "what": "Uliční snímky (nejsou součástí aplikace)",
+      "author": "přispěvatelé Panoramax, hlavně Ondřej Lopatka",
+      "license": "CC-BY-SA-4.0",
+      "source": "https://panoramax.xyz",
+      "modified": "jen měření a ověření"
+    },
+    {
+      "path": "data:commons",
+      "what": "Fotografie zastávek, lávek a tramvají (předloha, nejsou součástí programu)",
+      "author": "autoři na Wikimedia Commons, seznam v docs/PREDLOHY.md",
+      "license": "CC-BY-SA-4.0",
+      "source": "https://commons.wikimedia.org",
+      "modified": "jen prohlédnuto, tvary a barvy odečtené okem",
+      "attribution": "Wikimedia Commons, seznam snímků v docs/PREDLOHY.md"
+    },
+    {
+      "path": "data/lide*",
+      "what": "Postavy a pohyb Rocketbox",
+      "author": "Microsoft",
+      "license": "MIT",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "modified": "zmenšení, atlas textur"
+    },
+    {
+      "path": "data/strom*, data/listi.webp, data/impostor.webp",
+      "what": "Stromy EZ-Tree",
+      "author": "Daniel Greenheck",
+      "license": "MIT",
+      "source": "https://github.com/dgreenheck/ez-tree",
+      "modified": "vlastní druhy, úrovně detailu"
+    },
+    {
+      "path": "data/povB_*, data/povN.webp",
+      "what": "Materiály povrchů",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com",
+      "modified": "zmenšeno, složeno do pole"
+    },
+    {
+      "path": "lib/three.module.min.js",
+      "what": "Three.js r188",
+      "author": "three.js authors",
+      "license": "MIT",
+      "source": "https://threejs.org",
+      "modified": "sestaveno do jednoho souboru"
+    },
+    {
+      "path": "font/bsc-*.woff2",
+      "what": "Barlow Semi Condensed",
+      "author": "Jeremy Tribby",
+      "license": "OFL-1.1",
+      "source": "https://github.com/jpt/barlow",
+      "modified": "beze změny"
+    },
+    {
+      "path": "node:electron",
+      "what": "Electron",
+      "author": "OpenJS Foundation",
+      "license": "MIT",
+      "source": "https://www.electronjs.org",
+      "modified": "obal programu pro Windows"
+    },
+    {
+      "path": "tool:ultralytics",
+      "what": "Ultralytics YOLO11s-OBB",
+      "author": "Ultralytics",
+      "license": "AGPL-3.0-only",
+      "source": "https://github.com/ultralytics/ultralytics",
+      "modified": "jen při výrobě dat (poloha zaparkovaných aut ze snímku); model ani kód nejsou součástí programu"
+    }
   ]
 }

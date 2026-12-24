@@ -23,6 +23,7 @@ from budovy_data import Sit, Tab, vyvoz  # noqa: E402
 from budovy0 import dle_pudorysu, nacti_vse, orientuj, pudorys  # noqa: E402
 import hmoty  # noqa: E402
 import strechy_barvy  # noqa: E402
+import natery
 from barvy import MOZAIKA, omitka  # noqa: E402
 import vlny  # noqa: E402
 import vlozky  # noqa: E402
@@ -45,6 +46,7 @@ DRUH = {"stena": 0, "plocha": 1, "taska": 2, "plech": 3, "atika": 4, "hladka": 5
 
 RUCNI = dict(pasy=(.30, .30, .285), zebra=(.20, .13, .10), ramy=(.58, .575, .55))   # základní barva (lineární) staveb s ruční fasádou
 NASTAVBY = dict(technika=(.40, .42, .43), sklo=(.15, .20, .22), solar=(.030, .036, .060))      # barvy stěn na střeše (nastavby.py)
+KOTELNY = {**dict.fromkeys((171393, 172524, 172534, 165945, 160332, 164114, 162661), (.17, .045, .040)), 170635: (.30, .42, .36)}      # plechový plášť podle uliční fotky a lemů střech
 TMAVE = {332675}                                         # novostavby, které jsou tmavé doopravdy (ověřeno na uličních snímcích)
 
 
@@ -175,10 +177,15 @@ def main():
         h_, b_ = D[k]["at"].get("DUM"), omitka(*bar[k]) if k in typ_b and k in bar else omitky.get(k)
         if h_ is not None and b_ is not None and D[k]["p"].area > celky.get(h_, (0,))[0]:
             celky[h_] = D[k]["p"].area, b_
+    bar = {k: (J, natery.syte(pal)) for k, (J, pal) in bar.items()}
+    omitky = {k: natery.syte(np.array(v)[None])[0] for k, v in omitky.items() if v is not None}
+    celky = {k: (a_, natery.syte(np.array(v)[None])[0]) for k, (a_, v) in celky.items()}
     trnu, slito, obraceno = 0, 0, []
     ndum, vzhled, druhy_fasad = 0, {}, {}                                 # vzhled domu pro stěny volného přízemí (volne_prizemi.py)
     DR = Druhy()
     roky = {**vystup("ruian_rok.pkl"), **zastavba.domy()[2]}                       # {dům: (rok dokončení, podlaží, bytů)} z RÚIAN
+    holy = natery.holy_panel({k: (D[k]["p"], D[k]["ymax"] - D[k]["ymin"], *bar[k]) for k in ids if k in typ_b and k in bar and k not in pryc
+                              and k < 700000 and ((roky.get(k) or (None,))[0] or 1980) < 1994})
     novych = 0
     for n, k in enumerate(ids):
         if k in pryc:
@@ -222,9 +229,7 @@ def main():
                 pal = np.where((np.abs(pal - hlavni).max(1) < 1e-6)[:, None], h_, pal)
                 hlavni = h_
             pi = np.array([T.barva(x_) for x_ in pal])
-            ch = np.abs(np.log(hlavni) - np.log(hlavni).mean()).max()
-            lum = hlavni @ [.2126, .7152, .0722]
-            styl = STYL["panel"] if ch < .20 and .10 < lum < .40 and vyska_d > 13 else STYL["omitka"]
+            styl = STYL["panel"] if k in holy and vyska_d > 13 else STYL["omitka"]
         else:
             hlavni = OMITKY[r.randint(len(OMITKY))] * r.uniform(.9, 1.05)
             styl = STYL["omitka"]
@@ -257,6 +262,8 @@ def main():
                 hlavni = np.clip(hlavni / max(hlavni.max(), 1e-3) * np.clip(hlavni.max(), dole, .72), .05, .74)
             STD = raz_noveho(r, T, hlavni, np.hypot(c.x + 1100, c.y - 330) < 95)
             styl = NOVY
+        if k in KOTELNY:
+            hlavni, styl = np.array(KOTELNY[k]), STYL["plech"]
         if k in rucni:
             druh, hlavni, styl, je_a, je_novy = "rucni", np.array(rucni[k]), STYL["omitka"], False, False
         if nas:

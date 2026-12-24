@@ -11,7 +11,7 @@ from povrch_tin import PovrchTin
 from smycky import KOLEJE
 from spolecne import X0, X1, Z0, Z1, nacti, scena, uloz
 from stavby_mosty import MOSTOVKA
-from stavby_zaklad import G, prekazka, useky, zabradli_trubky, zblizka, zem
+from stavby_zaklad import G, prekazka, useky, zblizka, zem
 import smycky
 import trolejove_vedeni
 
@@ -164,7 +164,6 @@ def koleje(T):
             t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
             n = np.c_[-t[:, 1], t[:, 0]]
             typ = np.array([str(x) for x in o["t"]])[np.clip(np.searchsorted(o["s"], s), 0, len(o["s"]) - 1)]
-            sa = A["s"][ta.query(P)[1]]
             pov = np.array(["sterk" if tt != "." else typ_v(v, k) for tt, v in zip(typ, s)])
             S = np.c_[P[:, 0], y, P[:, 1]]
             ote = np.isin(pov, ["sterk"])
@@ -258,7 +257,6 @@ def troleje(T, Tn):
         R = sp / 2 * 1.06
         hc = np.sqrt(R * R - (sp / 2) ** 2)
         dy = max(0, 7.3 - (hc + R))
-        w = np.linspace(-np.pi / 2 - np.arccos(np.clip((sp / 2) / R, -1, 1)) * 0 - np.pi / 2 * .0, 0, 2)
         f0 = np.arcsin(-hc / R)
         th = np.linspace(np.pi - f0, f0, 33)
         P = np.c_[m[0] + ex[0] * R * np.cos(th), y - .25 + dy + hc + R * np.sin(th), m[1] + ex[1] * R * np.cos(th)]

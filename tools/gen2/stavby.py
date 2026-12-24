@@ -17,7 +17,7 @@ from shapely.geometry import LineString
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))
 from exp_povrch import sklad  # noqa: E402
 from plochy import cary  # noqa: E402
-from spolecne import OUT, X0, X1, Z0, Z1, uloz, vystup  # noqa: E402
+from spolecne import OUT, X0, Z0, uloz, vystup  # noqa: E402
 from stavby_mosty import MOSTOVKA, estakady, mosty  # noqa: E402
 from stavby_stanice import konecna, lavka_pylon, nastupiste, schody, stanice_nova  # noqa: E402
 from stavby_trat import koleje, troleje, tunel_osa, tunely, vlakove_koleje  # noqa: E402
@@ -57,10 +57,12 @@ def mimo_trat(l, nejmin=.8):
 
 
 def zerava_stena(P, y, e, h):
-    """Protihluková stěna podél Tréglovy: sokl 0,8 m, žebra tvaru ploutve, sklo; e = strana od trati."""
+    """Protihluková stěna podél Tréglovy: sokl 0,8 m, sloupky po 3 m, zelenavé sklo s vodorovnými linkami v zeleném rámu.
+
+    Do ulice jsou vidět šedé sloupky, ke koleji bílé ploutve, které se nahoře vyklánějí a špičkou přečnívají přes sklo."""
     zed(P, y - .4, y + .8, .42, (186, 183, 172), rimsa=False)
     l = LineString(P)
-    n = max(1, int(round(l.length / 1.2)))
+    n = max(1, int(round(l.length / 3.)))
     u = np.linspace(0, l.length, n + 1)
     Q = shapely.get_coordinates(shapely.line_interpolate_point(l, u))
     Y = np.interp(u, np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))], y) + .8
@@ -70,21 +72,34 @@ def zerava_stena(P, y, e, h):
     from koleje import tvary
     s = tvary().st(*Q.T)
     N *= np.sign(((tvary().T.bod(s, 0.)[:, [0, 2]] - Q) * N).sum(1).mean())
-    t = np.linspace(0, 1, 6)
-    zad = .08 - .30 * t ** 2 * (h - .8) / 3 * -1.        # zadní hrana ploutve se vyklání ke koleji
-    pred = zad + .42 * (1 - t) ** .8 + .03
-    bod = lambda i, o, k: np.array([Q[i, 0] + N[i, 0] * o, Y[i] + (h - .8) * t[k], Q[i, 1] + N[i, 1] * o])
+    v = h - .8                                           # výška skla nad soklem
+    t = np.linspace(0, 1, 7)
+    lic = .30 * t ** 2                                   # sklo se nahoře vyklání ke koleji
+    bod = lambda i, o, w: np.array([Q[i, 0] + N[i, 0] * o, Y[i] + w, Q[i, 1] + N[i, 1] * o])
+    vys = np.r_[v * t, v + .42]
+    zad = np.r_[lic + .03, .30 + .16]
+    pred = np.r_[lic + .03 + .50 * (1 - t) ** .75 + .10, .30 + .17]
     G.b((228, 230, 226), "hladka")
     for i in range(n + 1):
-        for k in range(5):
-            G.ctyr(bod(i, zad[k], k), bod(i, pred[k], k), bod(i, pred[k + 1], k + 1), bod(i, zad[k + 1], k + 1))
-    G.b((158, 196, 178), "plexi")
-    A = np.array([[bod(i, zad[k] + .05, k) for k in range(6)] for i in range(n + 1)])
-    for k in range(5):
-        G.ctyrky(A[:-1, k], A[1:, k], A[1:, k + 1], A[:-1, k + 1])
-    G.b((120, 168, 120), "kov")
-    for k in (2, 4):
-        G.trubka(A[:, k], .022, 5)
+        for k in range(len(vys) - 1):
+            G.ctyr(bod(i, zad[k], vys[k]), bod(i, pred[k], vys[k]), bod(i, pred[k + 1], vys[k + 1]), bod(i, zad[k + 1], vys[k + 1]))
+    G.b((176, 180, 178), "kov")                          # sloupky do ulice
+    for i in range(n + 1):
+        d = np.array([D[i, 0], 0., D[i, 1]]) * .05
+        for k in range(len(t) - 1):
+            a, b = bod(i, lic[k] - .07, v * t[k]), bod(i, lic[k + 1] - .07, v * t[k + 1])
+            G.ctyr(a + d, a - d, b - d, b + d)
+            a2, b2 = bod(i, lic[k], v * t[k]), bod(i, lic[k + 1], v * t[k + 1])
+            G.ctyr(a2 + d, a + d, b + d, b2 + d)
+            G.ctyr(a - d, a2 - d, b2 - d, b - d)
+    A = np.array([[bod(i, lic[k], v * t[k]) for k in range(len(t))] for i in range(n + 1)])
+    G.b((150, 196, 176), "sklo_linky")
+    for k in range(len(t) - 1):
+        uv = np.stack([np.c_[u[:-1], np.full(n, v * t[k])], np.c_[u[1:], np.full(n, v * t[k])], np.c_[u[1:], np.full(n, v * t[k + 1])], np.c_[u[:-1], np.full(n, v * t[k + 1])]], 1)
+        G.ctyrky(A[:-1, k], A[1:, k], A[1:, k + 1], A[:-1, k + 1], uv)
+    G.b((74, 128, 96), "kov")                            # zelený rám dole, uprostřed a nahoře
+    for k in (0, 3, 6):
+        G.trubka(A[:, k] + [0, .04 if k == 0 else 0, 0], .045, 5)
     prekazka(Q, Y - 1, Y + h)
 
 
@@ -163,7 +178,6 @@ def ploty_a_zdi(T):
     L, K = cary({61209: "", 61530: "", 71522: "", 71540: "", 81214: ""})
     dumy = np.array([s[2] for s in vystup("plochy.pkl") if s[0] == "dum"], object)
     td = STRtree(dumy)
-    bl = shapely.union_all(dumy[td.query(shapely.box(X0, Z0, X1, Z1))]) if False else None
     hr = np.array([s[2] for s in vystup("plochy.pkl") if s[0] == "hriste"], object)
     th = STRtree(hr)
     st = defaultdict(float)
@@ -286,6 +300,10 @@ def nacti_uzly():
         R = pickle.load(f)
     sch = [r["obrys"] for r in R["ramena"]]
     zar = [podchody.obrys(z, rozsir=.9) for p in R["podchody"] for k in p["konce"] for z in k.get("zarezy", ())]
+    import stanice_tvary
+    from koleje import tvary
+    TV = tvary()
+    sch += [TV.schody(jm)["obrys"].buffer(.3) for jm in stanice_tvary.SCHODY]      # zastávky staví stanice_foto.py
     UZ["schody"] = shapely.union_all(sch + zar)
     UZ["okoli"] = shapely.union_all([g.buffer(.42) for g in sch] + [g.buffer(.42) for g, _ in R["podesty"]] + zar)
     shapely.prepare(UZ["okoli"])

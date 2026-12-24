@@ -276,7 +276,7 @@ je nátěr na hřišti, parkoviště obchodu nebo staveniště; „vchod bez ces
 | 23. 12. 2026 | tramvaj | koleje železnice vyjely na silniční mosty nad tratí, až 14 m nad zem | mostovka se hledala jen podle půdorysu | `zeleznice.py mostovky_trati()`, kontrola `zeleznice` v sondě |
 | 23. 12. 2026 | auto | čáry přes karoserie a stání pod auty | lesk vozu je bílý jako nátěr; jedna rozteč pro celou dlouhou řadu | `overeni.py bez_aut()`, `stani.py useky()` |
 | 23. 12. 2026 | chodec | davy v Hlubočepích a v údolí | počet chodců nezávisel na zástavbě | `hustota.py` |
-| 23. 12. 2026 | dron | 30 metrů široké stěny bez jediného okna u Tilleho náměstí a u viladomů | model města končí u ustoupeného patra, průčelí stojí 2–5 m před ním | `pasy.py`, `fasady5.py`, kontrola `fasady` |
+| 23. 12. 2026 | dron | 30 metrů široké stěny bez jediného okna na Trnkově náměstí a u viladomů | model města končí u ustoupeného patra, průčelí stojí 2–5 m před ním | `pasy.py`, `fasady5.py`, kontrola `fasady` |
 | 23. 12. 2026 | dron | domy v jiné barvě než ve skutečnosti (šedý červeně, žlutý tmavě šedě) | odstín z uličního snímku sousedního domu nebo stromu | `barvy.py`, kontrola `odstiny` |
 | 23. 12. 2026 | dron | bílé domy šedé | převod jasu z leteckého modelu tmavil světlé omítky o třetinu | `barvy.py globalne()` |
 | 23. 12. 2026 | architekt | lodžie tam, kde má dům okna | průměr skupiny podobných sekcí, do které stěna nepatří | `fasady_shoda.py` |
