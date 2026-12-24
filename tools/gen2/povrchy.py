@@ -118,6 +118,14 @@ def zalivy(out):
     return o
 
 
+def vladne(h, vse):
+    """Platí povrch z mapy pro celou plochu? h = délky cest podle povrchu, vse = délka všech cest v ploše.
+
+    Metr hliněné pěšiny, která na chodník jen ústí, neudělá hliněný celý chodník."""
+    x = max(h, key=h.get)
+    return h[x] > (.5 if x in ("hlina", "mlat", "trava", "pisek") else .25) * vse
+
+
 def hriste(tri):
     """Hřiště a sportoviště: povrch ze snímku (hriste_povrch.py) místo jednotného koberce; písek a guma se vykrojí i z trávníku kolem prvků.
 
@@ -165,9 +173,8 @@ def main():
                 vse += d_
                 if s:
                     h[s] = h.get(s, 0) + d_
-            # metr hliněné pěšiny, která na chodník jen ústí, neudělá hliněný celý chodník
-            if h and h[x := max(h, key=h.get)] > (.5 if x in ("hlina", "mlat", "trava", "pisek") else .25) * vse:
-                m = x
+            if h and vladne(h, vse):
+                m = max(h, key=h.get)
             elif dlazba.klic(p) in sede:
                 m = "asfalt"                             # mapa povrch neuvádí a na snímku je šedý jako vozovka: u chodníků se značkou je to ze tří čtvrtin asfalt
         if t == "vozovka" and len(w):

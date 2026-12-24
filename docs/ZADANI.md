@@ -2,6 +2,15 @@
 
 Stav: ☐ neuděláno, ◐ rozdělané, ☑ hotové (aktualizuj při každé změně).
 
+## 24. 12. 2026, 13:46 – orientační detaily („je to stále lepší a lepší“)
+- ☐ Pouliční lampy skutečných typů (na hlavních ulicích dvouramenné), ne jeden druh všude.
+- ☐ Antény na střechách: stožárky operátorů i malé domovní.
+- ◐ Barevné pruhy na komínech kotelen (hnědý vršek ze skruží hotový, ověřit u všech sedmi).
+- ☐ Cedule: směrové tabule, billboardy, označení domů.
+- ☐ Kresby a nápisy na štítech domů: na stejném místě a ve stejné velikosti vlastní malba bez textu a bez značek (loga a reklamní grafika firem se nepřekreslují).
+- ☐ Interiéry tramvají podle fotek (sedadla, madla, obrazovky, kabina už jsou, porovnat se skutečností).
+- ☑ Zápis do deníku.
+
 ## 24. 12. 2026, 01:35 – důvěryhodnost detailů („model je už docela dobrý“, zatím neměl možnost ho projít)
 - ◐ Schody dolů na nástupiště u Tilleho náměstí jsou divné, most tam má jiné zábradlí než ve skutečnosti.
 - ◐ Chaplinovo náměstí: prohnutá zeď místo svislé a v ní zanořený automat na lístky („odchlíplá tapeta“).

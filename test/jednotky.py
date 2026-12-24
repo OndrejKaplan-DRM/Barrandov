@@ -107,10 +107,32 @@ def bila_ve_stinu_neni_kremova():
     assert (V[1] == 0).all()
 
 
+def otvory_zustanou_v_oblouku():
+    """stavitel.posun_vzoru: záporná souřadnice jiné stěny v buňce nesmí posunout výšku stojiny s otvory, tyčí ani poloměr drátu."""
+    from stavitel import DRUH, posun_vzoru
+    uv = posun_vzoru([[3., .42], [3., 0.], [-7., -.05], [2., 12.], [1., 14.]], np.array([DRUH[k] for k in ("derovana", "tyce", "panel", "drat", "zula")]))
+    assert np.allclose(uv[:2, 1], [.42, 0.]) and uv[3, 1] == 12. and (uv >= 0).all(), uv
+    assert abs((uv[2, 1] + .05) % 60) < 1e-9 or abs((uv[2, 1] + .05) % 60 - 60) < 1e-9
+
+
+def metr_pesiny_neurci_chodnik():
+    """povrchy.vladne: hliněná pěšina, která na chodník jen ústí, ho neudělá hliněným; cesta celá z hlíny hliněná zůstane."""
+    from povrchy import vladne
+    assert not vladne({"hlina": 1.}, 86.) and vladne({"hlina": 40.}, 60.) and vladne({"asfalt": 20.}, 60.)
+
+
+def natery_bez_zavoje():
+    """natery.syte: zelený pás má být sytější, šedá stěna beze změny, cihlová tmavší než na letecké textuře."""
+    import natery
+    c = np.array([[.246, .456, .305], [.36, .38, .38], [.68, .36, .30]])
+    q = natery.syte(c)
+    assert q[0, 1] / q[0, 2] > 2.4 and np.abs(q[1] / c[1] - 1).max() < .08 and q[2] @ natery.LW < .7 * (c[2] @ natery.LW), q
+
+
 def main():
     zle = 0
     for f in (hmoty_na_milimetr, osa_u_domu, stin_neni_oranzovy, omitka_neni_okno, tri_steny_v_rovine, dlouha_stena_zustane_cela, kliny_jsou_jedna_stena, vlozky_deli_okno,
-              bila_ve_stinu_neni_kremova):
+              bila_ve_stinu_neni_kremova, otvory_zustanou_v_oblouku, metr_pesiny_neurci_chodnik, natery_bez_zavoje):
         try:
             f()
             print("✓", f.__name__)

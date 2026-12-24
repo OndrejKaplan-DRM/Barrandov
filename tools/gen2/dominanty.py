@@ -24,6 +24,17 @@ BARVA = {"tobogan": (206, 150, 134), "bily": (206, 202, 194)}
 SLOUPY = ((-719.4, 731.), (-719.6, 743.4), (-710., 749.4), (-700.8, 749.2), (-688., 745.6))     # podpěry s rameny uprostřed smyček
 
 
+def bez_komina(q):
+    """Trojúhelníky kotelny (E, N, výška) bez krabice, kterou má 3D model města místo komína."""
+    v = q[..., 2]
+    nej = v.max()
+    niz = v[v < nej - 8]
+    if not len(niz) or ((v > niz.max() + 1) & (v < nej - 1.5)).any():      # mezi střechou a vrškem jsou další patra: obyčejný vysoký dům
+        return q
+    q = q[v.max(1) < niz.max() + 1]
+    return q if len(q) and np.ptp(q[..., 2]) > 1 else q[:0]
+
+
 class Dominanty:
     def __init__(self, S):
         self.S, self.G = S, S.G

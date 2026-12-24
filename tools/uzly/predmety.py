@@ -19,6 +19,37 @@ W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 DRUHY = ("lampy", "lavicky", "kose", "trideny", "skrine", "busstop")
 
 
+def vysky(O, V):
+    """Lampám doplní výšku a počet ramen (tools/gen2/lampy.py) a přidá ty, které zaměření nezná: [x, n, úhel, druh, výška, ramen]."""
+    if not os.path.exists(OUT + "lampy.pkl"):
+        return
+    D = pickle.load(open(OUT + "lampy.pkl", "rb"))
+    v = STRtree(shapely.get_parts(V))
+    hr = shapely.union_all(shapely.boundary(v.geometries))
+    L = [[*l[:3], int(t), round(float(h) * 2) / 2] for l, t, h in zip(O["lampy"], D["druh"], D["vyska"])]
+    for x, z, h, r in D["navic"]:                           # rameno míří k nejbližší vozovce
+        q = shapely.get_coordinates(shapely.shortest_line(shapely.Point(x, z), hr))
+        d = (q[1] - q[0]) * (-1 if len(v.query(shapely.Point(x, z), predicate="within")) else 1)
+        L.append([x, -z, round(float(np.arctan2(-d[1], d[0])), 2), 1 if h < 11 else 2, round(h * 2) / 2])
+    P = np.array([[l[0], -l[1]] for l in L])
+    s = np.array([[np.cos(l[2]), -np.sin(l[2])] for l in L])
+    pod = np.zeros((2, len(L)), int)                          # mezi dvěma jízdními pásy (a mezi parkovištěm a ulicí) svítí na obě strany
+    for k, zn in enumerate((1, -1)):
+        for m in (1.5, 2.5, 3.5, 5.):
+            i, _ = v.query(shapely.points(P + s * m * zn), predicate="within")
+            pod[k, i] += 1
+    dve = (pod[0] >= 2) & (pod[1] >= 2) & np.array([l[3] > 0 for l in L])
+    n = len(O["lampy"])
+    dve[n:] = [q[3] > 1 for q in D["navic"]]
+    for jm, h in (("dve", True), ("jedno", False)):
+        for x, z in D[jm]:
+            i = np.hypot(P[:, 0] - x, P[:, 1] - z).argmin()
+            if np.hypot(*(P[i] - (x, z))) < .5:
+                dve[i] = h
+    O["lampy"] = [[*l, 2 if d else 1] for l, d in zip(L, dve)]
+    print("lamp", len(L), "z toho nových", len(L) - n, "dvouramenných", int(dve.sum()))
+
+
 def main():
     if not os.path.exists(OUT + "objekty0.json"):
         shutil.copy(W + "objekty.json", OUT + "objekty0.json")
@@ -34,6 +65,7 @@ def main():
     # vozovka: co je zaměřené do 2,6 m od kraje, stojí na chodníku (mapa a zaměření se o kus liší); uprostřed pruhu nestojí nic
     P = [q for q in pickle.load(open(OUT + "plochy.pkl", "rb"))]
     V = shapely.union_all(np.array([p for d, _, p in P if d == "vozovka"], object), grid_size=.01)
+    vysky(O, V)
     vk = STRtree(shapely.get_parts(V))
     hr = shapely.get_parts(shapely.boundary(vk.geometries))
     th = STRtree(hr)

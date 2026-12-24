@@ -183,7 +183,7 @@ def ploty_a_zdi(T):
     st = defaultdict(float)
     mst = shapely.union_all([p for _, p, _ in MOSTOVKA]).buffer(.7)   # čáry na mostech kreslí zabradli_mostu ve výšce mostovky
     shapely.prepare(mst)
-    for l, k in ((q, k) for l, k in zip(L, K) for q in (branky(mimo_trat(l)) if k == 61209 else mimo_trat(l))):
+    for l, k in ((q, k) for l, k in zip(L, K) for r in (branky(mimo_trat(l)) if k == 61209 else mimo_trat(l)) for q in mimo_zastavky(r)):
         if l.intersects(UZ["okoli"]) and k in (61530, 61209):  # zábradlí a zídky schodišť a ramp staví stavby_uzly.py
             l = shapely.difference(l, UZ["okoli"])
             l = max(shapely.get_parts(l), key=lambda g: g.length) if not l.is_empty else l
@@ -226,7 +226,7 @@ def ploty_a_zdi(T):
     print("ploty a zábradlí", {k: round(v) for k, v in st.items()})
     # opěrné zdi: římsa podél horní hrany
     n = 0
-    for druh, l in ((d, q) for d, l in vystup("zdi.pkl") for q in branky(mimo_trat(l, .3), True)):
+    for druh, l in ((d, q) for d, l in vystup("zdi.pkl") for r in branky(mimo_trat(l, .3), True) for q in mimo_zastavky(r)):
         if l.length < 1:
             continue
         if l.intersection(mst).length > .6 * l.length or l.intersection(UZ["okoli"]).length > .5 * l.length:
@@ -254,14 +254,22 @@ def ploty_a_zdi(T):
 
 def uloz_vse(prazce, tun, podchody=()):
     bl, hr, info = defaultdict(list), [], []
-    vel, ven = [0, 0], []
+    vel, ven, cele = [0, 0], [], defaultdict(list)
+
+    def bunka(bliz, i, j, P, UV, N, C, I):
+        o, _, nt = zabal(i, j, P, UV, N, C, I)
+        (bl[i >> 1, j >> 1] if bliz else hr).append(("%s_%d_%d" % ("sh"[not bliz], i, j), o))
+        info.append([bliz, i, j, *[round(float(x), 1) for x in np.r_[P.min(0), P.max(0)]], nt])
+        vel[bliz] += nt
     for i, j, bliz, P, UV, N, C, I in G.bunky():
         ven.append((i, j, bliz, P.astype(np.float32), UV.astype(np.float32), N.astype(np.float16), C.astype(np.uint8), I.astype(np.uint32)))
-        o, nv, nt = zabal(i, j, P, UV, N, C, I)
-        jm = "%s_%d_%d" % ("sh"[not bliz], i, j)
-        (bl[i >> 1, j >> 1] if bliz else hr).append((jm, o))
-        info.append([int(bliz), i, j, *[round(float(x), 1) for x in np.r_[P.min(0), P.max(0)]], nt])
-        vel[bliz] += nt
+        cele[i, j].append((P, UV, N, C, I))
+        if not bliz:
+            bunka(0, i, j, P, UV, N, C, I)
+    # zblízka celá stavba bez zjednodušení i s drobnostmi; hrubá úroveň téže buňky se pak nekreslí
+    for (i, j), L in cele.items():
+        od = np.r_[0, np.cumsum([len(q[0]) for q in L])]
+        bunka(1, i, j, *(np.concatenate([q[k] for q in L]) for k in range(4)), np.concatenate([q[4] + o for q, o in zip(L, od)]))
     uloz("stavby_sit.pkl", ven)                          # pro vývoz do Unrealu
     B = defaultdict(list)
     for x, y, z, a in prazce:
@@ -307,7 +315,17 @@ def nacti_uzly():
     UZ["schody"] = shapely.union_all(sch + zar)
     UZ["okoli"] = shapely.union_all([g.buffer(.42) for g in sch] + [g.buffer(.42) for g, _ in R["podesty"]] + zar)
     shapely.prepare(UZ["okoli"])
+    import uzke
+    UZ["zast"] = shapely.union_all([uzke.pasmo_zastavek().buffer(.6)] + [TV.nastupiste(st, k).buffer(.8) for st in stanice_tvary.ROZSAH for k in (1, -1)])
+    shapely.prepare(UZ["zast"])
     return R
+
+
+def mimo_zastavky(l):
+    """Čára zdi nebo zábradlí bez kusů, které mají zastávky tramvaje vlastní (stanice_foto.py)."""
+    if not l.intersects(UZ["zast"]):
+        return [l]
+    return [q for q in shapely.get_parts(shapely.difference(l, UZ["zast"])) if q.geom_type == "LineString" and q.length > .8]
 
 
 def main():

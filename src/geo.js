@@ -1,7 +1,7 @@
 // Stavebnice geometrie předmětů a jejich společný materiál (bez závislosti na konkrétních předmětech)
 import * as THREE from 'three';
 import { mat, HGLSL, WX } from './world.js';
-// --- stavebnice geometrie: pozice, normála, barva (lineární), materiál [drsnost, kov/f0, záře, druh]
+// --- stavebnice geometrie: pozice, normála, barva (lineární), materiál [drsnost, kov/f0, záře, druh; druh 9 = zvedá se s výškou instance]
 export class Geo {
   constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.i = []; this.col = [.5, .5, .5]; this.mt = [.8, .04, 0, 0]; this.M = new THREE.Matrix4(); }
   set(c, m) { if (c !== undefined) this.col = Array.isArray(c) ? c : new THREE.Color(c).toArray(); if (m) this.mt = [m[0] ?? .8, m[1] ?? .04, m[2] ?? 0, m[3] ?? 0]; return this; }
@@ -20,7 +20,7 @@ in vec4 iP; in vec4 iC;
 #endif
 out vec3 vP; out vec3 vN; out vec3 vC; out vec4 vM; out float vG; out vec3 vL; void main(){ vec3 p=position,n=normal; vec3 c=col; vec4 m=mt;
 #ifdef INST
- float a=cos(iP.w),b=sin(iP.w); p=vec3(a*p.x+b*p.z,p.y,-b*p.x+a*p.z)+iP.xyz; n=vec3(a*n.x+b*n.z,n.y,-b*n.x+a*n.z); if(mt.w>.5&&mt.w<1.5)c*=iC.rgb; m.z*=iC.a; vG=iP.y;
+ if(mt.w>8.5&&mt.w<9.5){ p.y+=iC.r-1.; m.w=0.; } /* druh 9: díl, který se zvedá s výškou (lampy) */ float a=cos(iP.w),b=sin(iP.w); p=vec3(a*p.x+b*p.z,p.y,-b*p.x+a*p.z)+iP.xyz; n=vec3(a*n.x+b*n.z,n.y,-b*n.x+a*n.z); if(mt.w>.5&&mt.w<1.5)c*=iC.rgb; m.z*=iC.a; vG=iP.y;
 #else
  vG=hAt(p.xz);
 #endif
@@ -32,4 +32,4 @@ export const PF = WX + /* glsl */`in vec3 vP; in vec3 vN; in vec3 vC; in vec4 vM
  if(k>3.5&&k<4.5){ /* plot z tyčí */ vec2 td=normalize(vec2(-vN.z,vN.x)+1e-5); float t=dot(vP.xz,td),e=max(abs(dot(dPx.xz,td))+abs(dot(dPy.xz,td)),.002); float g=abs(fract(t/.13)-.5)*.13; float a=smoothstep(.052-e,.052+e,g)*1.,c=smoothstep(.0,e*1.2,.022-abs(ho-.14))+smoothstep(.0,e*1.2,.022-abs(fract(ho/1.45)*1.45-1.38)); a=max(a,min(c,1.)); if(e>.05)a=.24; if(a<ign(gl_FragCoord.xy)*.9+.05)discard; }
  float rf; wx(m,vP,.6,0.,0.,rf); fin(lit(m,vP,V,vG),vP,0.); }`;
 export const propMat = (U, q, inst) => mat(U, PV, PF, {}, { defines: { SHQ: q.shq, ...(inst ? { INST: 1 } : {}) }, p: { side: THREE.DoubleSide } });
-export const depthMat = inst => new THREE.ShaderMaterial({ vertexShader: inst ? 'attribute vec4 iP;void main(){float a=cos(iP.w),b=sin(iP.w);vec3 p=vec3(a*position.x+b*position.z,position.y,-b*position.x+a*position.z)+iP.xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}' : 'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', side: THREE.DoubleSide });
+export const depthMat = inst => new THREE.ShaderMaterial({ vertexShader: inst ? 'attribute vec4 iP;attribute vec4 iC;attribute vec4 mt;void main(){float a=cos(iP.w),b=sin(iP.w);vec3 p=vec3(a*position.x+b*position.z,position.y+(mt.w>8.5&&mt.w<9.5?iC.r-1.:0.),-b*position.x+a*position.z)+iP.xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}' : 'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', side: THREE.DoubleSide });

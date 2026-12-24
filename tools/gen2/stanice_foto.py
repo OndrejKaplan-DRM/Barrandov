@@ -419,7 +419,7 @@ class Stanice:
                 G.ctyr(a, e, c + [0, .02, 0], b)
                 k = min(m, n - 2)
                 T_ = (R[k + 1] - R[k]) / np.linalg.norm(R[k + 1] - R[k])
-                G.trubka([R[m] - T_ * .045, R[m] + T_ * .045], .132, 10)
+                G.trubka([R[m] - T_ * .04, R[m] + T_ * .04], .120, 10)
         P = q["P"] - q["N"] * V.klop(q, 1.)[:, None]
         for a, b, je in useky(~us):
             if je and b - a > 1:

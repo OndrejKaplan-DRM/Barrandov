@@ -28,6 +28,7 @@ from barvy import MOZAIKA, omitka  # noqa: E402
 import vlny  # noqa: E402
 import vlozky  # noqa: E402
 import zastavba  # noqa: E402
+from dominanty import bez_komina  # noqa: E402
 from druh_stavby import Druhy  # noqa: E402
 from opora import chybejici, na_zdi, odlehle, ustupy  # noqa: E402
 from pasy import je_pas  # noqa: E402
@@ -85,6 +86,11 @@ def main():
     dumy = np.array([s[2] for s in S if s[0] == "dum"], object)
     td = STRtree(dumy)
     B, A = nacti_vse()
+    for k in KOTELNY:                                    # hranatou krabici komína nahradí čtveřice rour (dominanty.py)
+        if k in B:
+            B[k] = bez_komina(B[k])
+            if not len(B[k]):
+                del B[k]
     fas, bar = vystup("fasady3.pkl"), vystup("barvy.pkl")
     barvy_s, omitky = vystup("strechy_barvy.pkl"), vystup("omitky.pkl")      # omítky malých domů ze snímků stěn (fasady_novostavby.py)
     dvere = {}
@@ -96,7 +102,7 @@ def main():
     for (b, i), r in fas.items():
         typ_b[b][i] = vlozky.uprav(r, vl_.get((b, i)), b in MOZAIKA)
     # domy, jejichž stěny určují snímky; malý dům, ze kterého se čte jen barva omítky, má čistší stěny z půdorysu
-    ids_a = {int(f.split("/")[-1][:-4]) for f in glob.glob(DATA + "fas/*.pkl")} - {k for k in omitky if k not in typ_b}
+    ids_a = {int(f.split("/")[-1][:-4]) for f in glob.glob(DATA + "fas/*.pkl")} - {k for k in omitky if k not in typ_b} - set(KOTELNY)
     # půdorysy všech 3D domů
     D = {}
     for k, q in B.items():
