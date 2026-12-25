@@ -35,7 +35,8 @@ export const ROZLOZ = /* glsl */`float rozloz(float y,float dum){ return uRozl.x
 // Rentgen: lupa kolem cíle (nebo jen vybraný dům) zeslabí čáry na průčelí a ve druhém průchodu ukáže hrany za stěnami
 export const LUPA = /* glsl */`float lupa(vec2 p,float dum){ return uVyb>=0.?(abs(dum-uVyb)<.5?1.:0.):1.-smoothstep(uLup.z*.8,uLup.z,distance(p,uLup.xy)); }
 `;
-export const BARVA = ROZLOZ + LUPA + /* glsl */`vec3 inkoust(int l,int j,float dum,float w){ vec3 c=uTon[j]; if(uBar>.5){ vec3 n=texelFetch(tVr,ivec2(l,1),0).rgb; if(n.r+n.g+n.b>0.)c=mix(n,vec3(.80,.81,.82),float(j)*.24); } if(uRozl.x>=0.&&abs(dum-uRozl.x)<.5)return j==3?uTon[2]:c; if(uVyb>=0.&&abs(dum-uVyb)<.5)c=uCer; return mix(c,uPap,max(.72*smoothstep(uMlha.x,uMlha.y,w),uOst*.80)); }
+export const BARVA = ROZLOZ + LUPA + /* glsl */`vec3 znacena(int k){ return k==1?vec3(.78,.10,.12):k==2?vec3(.10,.30,.72):k==3?vec3(.10,.48,.20):vec3(.86,.66,.0); }
+vec3 inkoust(int l,int j,float dum,float w){ vec3 c=uTon[j]; if(uBar>.5){ vec3 n=texelFetch(tVr,ivec2(l,1),0).rgb; if(n.r+n.g+n.b>0.)c=mix(n,vec3(.80,.81,.82),float(j)*.24); } if(uRozl.x>=0.&&abs(dum-uRozl.x)<.5)return j==3?uTon[2]:c; if(uVyb>=0.&&abs(dum-uVyb)<.5)c=uCer; return mix(c,uPap,max(.72*smoothstep(uMlha.x,uMlha.y,w),uOst*.80)); }
 `;
 const VS = HL + BARVA + /* glsl */`in vec3 position; in vec3 a0,a1; in vec2 aq; uniform vec3 uBlk; uniform sampler2D tH; out vec4 vC; out vec3 vD; flat out vec2 vM;
 #ifdef POD
@@ -74,7 +75,7 @@ void main(){ gl_Position=vec4(2.,2.,2.,1.); vC=vec4(0.); vD=vec3(0.); vM=vec2(0.
 #endif
  float c=min(1.,w); w=max(w,1.); float r=w*.5+.75; vec2 o=vec2(-d.y,d.x)*position.y*r+d*(k*2.-1.)*(w*.5);
  vec3 P=k<.5?mix(a,b,ta):mix(a,b,tb); float D=distance(P,uKam),po=min(.10+D*.0016*uPred,D*.3); vec4 Q=uVP*vec4(P+(uKam-P)*(po/D),1.); C.z=Q.z/Q.w*C.w; C.xy+=o/h*C.w; gl_Position=C;
- vC=vec4(inkoust(l,j,dum,D),al*c); vD=vec3(position.y*r,s,w*.5); vM=nev?vec2(1.1,.8):S.zw;
+ vC=vec4(uBar>.5&&(q>>12&7)>0?znacena(q>>12&7):inkoust(l,j,dum,D),al*c); vD=vec3(position.y*r,s,w*.5); vM=nev?vec2(1.1,.8):S.zw;
 #ifdef DUM
  if(uRozl.x>=0.&&uRozl.w>.05&&abs(dum-uRozl.x)<.5&&distance(a.xz,b.xz)<.06){ vM=vec2(.45,.35); vD.y=k<.5?a.y:b.y; vC.rgb=uTon[2]; vC.a*=.8; }
 #endif

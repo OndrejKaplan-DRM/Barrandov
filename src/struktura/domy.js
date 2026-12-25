@@ -41,17 +41,17 @@ export class Domy {
   }
   hrany() {
     const B = this.B, { id, V } = this, S = new Sberac(), S2 = new Sberac(), un = (p, q, d, S, l) => { const n = d.length, k = .02; for (let m = 0; m < 3; m++) soucet(p, m * n, n); for (let i = 0; i < n; i++) { const x = X0 + p[i] * k, y = Y0 + p[n + i] * k, z = Z0 + p[n * 2 + i] * k; S.usecka(x, y, z, x + q[i] * k, y + q[n + i] * k, z + q[n * 2 + i] * k, l, 0, d[i]); } };
-    un(B.hp, B.hq, B.hd, S, id.get('dobr')); un(B.sp, B.sq, B.sd, S2, id.get('dstr'));
+    this.hranStrech = B.sd.length; un(B.hp, B.hq, B.hd, S, id.get('dobr')); un(B.sp, B.sq, B.sd, S2, id.get('dstr'));
     // paty stěn na terénu
     { const n = B.z.length / 4, z = B.z, l = id.get('dobr'); for (let m = 0; m < 4; m++) soucet(z, m * n, n); for (let i = 0; i < n; i++) { const a = X0 + z[i] * .1, b = Z0 + z[n + i] * .1, c = X0 + z[n * 2 + i] * .1, d = Z0 + z[n * 3 + i] * .1; const m = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 6)); for (let q = 0; q < m; q++) { const f = q / m, g = (q + 1) / m, xa = a + (c - a) * f, za = b + (d - b) * f, xb = a + (c - a) * g, zb = b + (d - b) * g; S.usecka(xa, V.at(xa, za) + .03, za, xb, V.at(xb, zb) + .03, zb, l, 0, 65535); } } }
     this.site.push(...S.hotovo(this.sc, this.MD, this.dal('dobr'), 6), ...S2.hotovo(this.sc, this.MD, this.dal('dstr'), 6)); B.hp = B.hq = B.hd = B.sp = B.sq = B.sd = B.z = null;
   }
   /** Podlahy pater jako čáry na stěnách, okna a lodžie jako obdélníky. */
   patra() {
-    const B = this.B, id = this.id, S = new Sberac(), n = B.wn.length, lp = id.get('dpat'), lo = id.get('dokn'), lb = id.get('dbal'), O = new Array(NX * 11), O2 = new Array(NX * 11); let o = 0; this.sten = n;
+    const B = this.B, id = this.id, S = new Sberac(), n = B.wn.length, lp = id.get('dpat'), lo = id.get('dokn'), lb = id.get('dbal'), O = new Array(NX * 11), O2 = new Array(NX * 11); let o = 0; this.podlah = 0; this.balkonu = B.bx.length;
     for (let i = 0; i < n; i++) {
       const x = X0 + B.wx[i] * .02, z = Z0 + B.wz[i] * .02, y1 = Y0 + B.wy[i] * .01, a = B.wa[i] * 1e-4, c = Math.cos(a), s = Math.sin(a), W = B.ww[i] * .01, p0 = B.wp0[i] * .01, P = B.wp[i] * .001, nk = B.wn[i], g = Y0 + B.wg[i] * .01, d = B.wd[i], j = B.wj[i];
-      if (W > .5) for (let k = 0; k < nk; k++) { const y = y1 - p0 - k * P; if (y < g + .2) break; if (p0 + k * P > .5) S.usecka(x, y, z, x + c * W, y, z + s * W, lp, j === 2 ? 1 : 2, d); }
+      if (W > .5) for (let k = 0; k < nk; k++) { const y = y1 - p0 - k * P; if (y < g + .2) break; if (p0 + k * P > .5 && ++this.podlah) S.usecka(x, y, z, x + c * W, y, z + s * W, lp, j === 2 ? 1 : 2, d); }
       for (let q = 0; q < B.wo[i]; q++, o++) {
         const u0 = B.ox0[o] * .01, u1 = B.ox1[o] * .01, m = (B.on[o] * 65536 + B.om[o]) >>> 0, dr = B.ot[o], w = u1 - u0, v = B.ov[o] * .01, xm = x + c * (u0 + u1) / 2, zm = z + s * (u0 + u1) / 2;
         for (let k = 0; k < 32; k++) if (m >>> k & 1) { const y = y1 - p0 - B.op[o] * .01 - k * P + B.oy[o] * .01; this.obd(O, xm, y, zm, a, w, v, dr === 1 ? lb : lo, dr === 1 ? 2 : j, dr, d); }

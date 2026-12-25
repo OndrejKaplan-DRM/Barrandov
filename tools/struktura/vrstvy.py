@@ -71,5 +71,14 @@ KLICE = [v[0] for v in _V]
 ID = {k: i for i, k in enumerate(KLICE)}
 
 
+# barvy pro přepínač: sítě podle zvyklostí technických map (voda modrá, kanalizace hnědá, plyn žlutá, elektřina červená, sdělovací zelená, teplo fialová)
+BARVY = dict(skan="#7a4a1e", svod="#1f62c4", sply="#c79400", sele="#c62222", sosv="#e07b00", ssde="#2c8a3a", step="#8b2fa0", voda="#1f62c4", chra="#2c8a3a", cykl="#8b2fa0")
+
+
+def rgb(k):
+    b = BARVY.get(k)
+    return [round(int(b[i:i + 2], 16) / 255, 3) for i in (1, 3, 5)] if b else None
+
+
 def seznam():
-    return [dict(k=k, sk=s, jm=j, zd=z, ji=ji, w=w, ca=c, dal=d, zap=o, po=p) for k, s, j, z, ji, w, c, d, o, p in _V]
+    return [dict(k=k, barva=rgb(k), sk=s, jm=j, zd=z, ji=ji, w=w, ca=c, dal=d, zap=o, po=p) for k, s, j, z, ji, w, c, d, o, p in _V]
