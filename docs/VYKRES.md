@@ -54,7 +54,7 @@ Zkouška `node test/rezimy.mjs` na počítači ✓; na telefonu (`mobil`) klepnu
 
 Chybí, v tomto pořadí:
 
-1. **Ověřit přechod výkres → procházka** (tlačítko „Virtuální procházka odsud“ a „Podívat se v procházce“, funkce `naMisto` v `src/start.js`). V sandboxu skutečná smyčka zamrzne, zkoušet s nahrazeným `requestAnimationFrame` nebo `window.__TEST`. A cesta zpět: v procházce chybí tlačítko „Technická mapa“ (nabídka v `ui.js` → `struktura({ x, z, roz })` ze `start.js`).
+1. **Ověřit přechod výkres → procházka** (zkouška `/tmp/w5.mjs`: `waitForFunction` potřebuje `polling: 1000`, jinak čeká na nahrazený `requestAnimationFrame` a vyprší; běh trvá 5–9 minut) (tlačítko „Virtuální procházka odsud“ a „Podívat se v procházce“, funkce `naMisto` v `src/start.js`). V sandboxu skutečná smyčka zamrzne, zkoušet s nahrazeným `requestAnimationFrame` nebo `window.__TEST`. A cesta zpět: v procházce chybí tlačítko „Technická mapa“ (nabídka v `ui.js` → `struktura({ x, z, roz })` ze `start.js`).
 2. Měření vzdáleností a ploch, řez A–A′ s profilem terénu a domů (výšky už jsou v paměti: `S.V.at`, `S.str`).
 3. Vodorovné značení (vrstva `znac` je prázdná), počty u vrstev bez čísla (`zast, dstr, dpat, dbal, uskl, trol, nast, bude, cykl`).
 4. Telefon: karta a panel projít okem; klepnutí na dům.
