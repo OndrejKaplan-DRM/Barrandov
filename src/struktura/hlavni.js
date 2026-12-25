@@ -9,6 +9,7 @@ import { Kamera } from './kamera.js';
 import { Popisky } from './popisky.js';
 import { Znaky } from './znaky.js';
 import { Vnitrek } from './vnitrek.js';
+import { koty } from './koty.js';
 import * as T_ from './texty.js';
 
 export class Struktura {
@@ -22,8 +23,8 @@ export class Struktura {
     hlas('mapa'); this.mapa(await balik('vykres_mapa.bin'));
     hlas('domy'); this.domy = new Domy(this.U, this.V, this.sc, await balik('vykres_domy.bin'), this.vr.id); Object.assign(this.domy, { vr: this.vr, MD: this.MD }); this.domy.hrany(); this.domy.patra(); this.site.push(...this.domy.site); this.zmena = true;
     hlas('stavby'); const sb = await balik('vykres_stavby.bin'); this.stavby(sb);
-    hlas('popisky'); const P = this.pop = new Popisky(this.U, this.sc, this.vr); await P.nacti(T.pismo); T_.mapa(P, T, this.V); T_.ulice(P, T, this.V); const [R, vch, obj] = await Promise.all([texty('vykres_registr.bin'), A.json('vchody.json'), A.json('objekty.json')]); this.R = R; this.vch = vch; this.obj = obj; T_.domy(P, R, this.V, vch.v); T_.zastavky(P, sb.u.zastavky, obj.busstop, this.V); this.vni = new Vnitrek(this); this.site.push(...this.vni.postav()); this.site.push(...P.hotovo()); this.zmena = true;
-    hlas('znaky'); const Z = this.znaky = new Znaky(this.U, this.V, this.sc, this.vr, await balik('vykres_body.bin')); Z.stromy(); Z.site_(this.MG); this.site.push(...Z.site); this.zmena = true;
+    hlas('popisky'); const P = this.pop = new Popisky(this.U, this.sc, this.vr); await P.nacti(T.pismo); T_.mapa(P, T, this.V); T_.ulice(P, T, this.V); const [R, vch, obj] = await Promise.all([texty('vykres_registr.bin'), A.json('vchody.json'), A.json('objekty.json')]); this.R = R; this.vch = vch; this.obj = obj; T_.domy(P, R, this.V, vch.v); T_.zastavky(P, sb.u.zastavky, obj.busstop, this.V); this.vni = new Vnitrek(this); this.site.push(...this.vni.postav()); const Z = this.znaky = new Znaky(this.U, this.V, this.sc, this.vr, await balik('vykres_body.bin')); this.K = await texty('vykres_koty.bin'); this.site.push(...koty(this, this.K, (x, y, z, v, t, l) => Z.znacka(x, y, z, v, t, l)), ...P.hotovo()); this.zmena = true;
+    hlas('znaky'); Z.stromy(); Z.site_(this.MG); this.site.push(...Z.site); this.zmena = true;
     hlas('hotovo'); return this;
   }
   /** Čáry na zemi: výšky ze sítě terénu, dlouhé úsečky se dělí tam, kde by se do terénu zabořily. */
