@@ -4,7 +4,7 @@ import { KE_MNE, LEZI, STALY } from './popisky.js';
 const cz = (v, d = 1) => v.toFixed(d).replace('.', ','), tis = v => String(v).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 
 export function koty(St, K, znacka) {
-  const { V, vr, pop: P, R, sc, MC, ME } = St, G = new Sberac(), D = new Sberac(), id = k => vr.id.get(k), ld = id('kdom'), lu = id('kuli');
+  const { V, vr, pop: P, R, sc, MC, ME } = St, G = new Sberac(), D = new Sberac(), D2 = new Sberac(), id = k => vr.id.get(k), ld = id('kdom'), lu = id('kuli');
   const zem = (S, x0, z0, x1, z1, l, j, d = .06) => { const L = Math.hypot(x1 - x0, z1 - z0), m = Math.max(1, Math.ceil(L / 6)); let a = x0, c = z0, y = V.at(a, c) + d; for (let i = 1; i <= m; i++) { const e = x0 + (x1 - x0) * i / m, f = z0 + (z1 - z0) * i / m, w = V.at(e, f) + d; S.usecka(a, y, c, e, w, f, l, j, (i - 1) * L / m * 10); a = e; c = f; y = w; } };
   // kóta: čára, dvě vynášecí a šikmé značky na koncích
   const kota = (mx, mz, ux, uz, nx, nz, del, od, l, text, vel) => {
@@ -22,6 +22,8 @@ export function koty(St, K, znacka) {
   // značené trasy: čára po cestě a značka po 170 m
   const lt = id('tzna'), lc = id('cykl'); let km = 0; for (const [t, pis, , C] of K.trasy) for (const p of C) { let e = 60, L = 0; for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], q = Math.hypot(c - a, d - b); if (!q) continue; zem(G, a, b, c, d, t ? lc : lt, 0, .1); for (; e < L + q; e += t ? 420 : 170) { const f = (e - L) / q, x = a + (c - a) * f, z = b + (d - b) * f; if (!pis) continue; if (!t) { znacka(x, V.at(x, z) + .4, z, 460, pis === 'NS' ? 12 : 11, lt); P.text(pis, x, V.at(x, z) + .4, z, { vrstva: 'tzna', vel: 11, rezim: STALY, dal: 1.5, zar: -.85 }); } else P.text(pis, x, V.at(x, z) + .3, z, { vrstva: 'cykl', vel: 10, rezim: STALY, dal: 1.3 }); } L += q; } if (!t) km += L; }
   for (const [t, x, z, n] of K.mista) { const y = V.at(x, z) + 2.2, dul = /skola|urad|zdrav|kostel|namesti|muzeum|knih/.test(t); znacka(x, y, z, 190, 6, id('mist')); P.text(n, x, y, z, { vrstva: 'mist', vel: dul ? 12 : 10.5, rezim: STALY, dal: dul ? 1.4 : .5, zar: -.06 }); }
+  // vchody: rám dveří na stěně
+  const ld2 = id('dvch'); for (const [x, z, y, u, , , , , dum, , , si] of St.vch.v) { const h = Math.min(1.4, (si || 1.2) / 2), c = Math.cos(u), s = -Math.sin(u), a = x + Math.sin(u) * .06, b = z + Math.cos(u) * .06, L = (x0, y0, x1, y1) => D2.usecka(a + c * x0, y + y0, b + s * x0, a + c * x1, y + y1, b + s * x1, ld2, 0, 65535); L(-h, 0, -h, 2.15); L(h, 0, h, 2.15); L(-h, 2.15, h, 2.15); L(-h, 0, h, 0); L(h * .5, 0, h * .5, 2.15); }
   const lj = id('jtsk'), a = K.jtsk.uhel, c = Math.cos(a), s = Math.sin(a); for (const [x, z, y, X] of K.jtsk.body) { const pet = y % 500 === 0 && X % 500 === 0, h = pet ? 9 : 5; zem(G, x - c * h, z - s * h, x + c * h, z + s * h, lj, 0); zem(G, x + s * h, z - c * h, x - s * h, z + c * h, lj, 0); if (pet) { P.text(`Y ${tis(y)}`, x + 3, V.at(x, z) + .3, z - 4, { vrstva: 'jtsk', vel: 5, rezim: LEZI, uhel: a, max: 11, dal: 2.4, zar: 0 }); P.text(`X ${tis(X)}`, x + 3, V.at(x, z) + .3, z - 4, { vrstva: 'jtsk', vel: 5, rezim: LEZI, uhel: a, max: 11, dal: 2.4, zar: 0, dy: 2.4 }); } }
-  St.trasKm = km / 1000; return [...G.hotovo(sc, MC, 9, 4), ...D.hotovo(sc, ME, .34, 6)];
+  St.trasKm = km / 1000; return [...G.hotovo(sc, MC, 9, 4), ...D.hotovo(sc, ME, .34, 6), ...D2.hotovo(sc, ME, .62, 6)];
 }

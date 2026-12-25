@@ -18,7 +18,7 @@ ZDE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # první verze světa a surové binární soubory (aplikace čte jejich textovou podobu .txt)
 STARE = re.compile(r"^(b_-?\d.*|[cmf]_-?\d.*|budovy.*|teren.*|zemA.*|zem\.json|fasA.*|detail\.webp|povrch\.bin.*|auta_nahled.*|.*\.bin)$")
 # názvy, které se skládají až za běhu
-SKLADANE = re.compile(r"^(s_|p_|pov|ring|lide|silueta|impostor|listi|mapa|zvuk|hrube)")
+SKLADANE = re.compile(r"^(s_|p_|pov|ring|lide|silueta|impostor|listi|mapa|zvuk|hrube|rozcesti)")
 
 
 def udaje(cil):
@@ -79,10 +79,11 @@ def main():
     open(os.path.join(a.cil, "index.html"), "w", encoding="utf-8").write(h)
     d = udaje(a.cil)
     kod = ""
-    for f in glob.glob(os.path.join(a.cil, "js", "*.js")):
+    for f in glob.glob(os.path.join(a.cil, "js", "**", "*.js"), recursive=True):
         s = open(f, encoding="utf-8").read()
         kod += s
-        open(f, "w", encoding="utf-8").write(s.replace("from 'three'", "from '../lib/three.module.min.js'"))
+        hl = os.path.relpath(f, os.path.join(a.cil, "js")).count(os.sep) + 1
+        open(f, "w", encoding="utf-8").write(s.replace("from 'three'", "from '%slib/three.module.min.js'" % ("../" * hl)))
     n = 0
     for f in sorted(os.listdir(a.data)):
         if STARE.match(f):

@@ -1,0 +1,21 @@
+// Technická mapa: karty vybraného domu a parcely. Tón řádku = jistota údaje; vlastníci se neukazují nikdy
+import { pudorys } from '../dum.js';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), cz = (v, d = 1) => v.toFixed(d).replace('.', ','), tis = n => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+const UZ = { 1: 'Průmyslový objekt', 2: 'Zemědělská usedlost', 3: 'Objekt k bydlení', 6: 'Bytový dům', 7: 'Rodinný dům', 8: 'Rekreační chata', 9: 'Shromažďovací stavba', 10: 'Obchod', 11: 'Ubytovací zařízení', 12: 'Výroba a sklady', 13: 'Zemědělská stavba', 14: 'Administrativa', 15: 'Občanská vybavenost', 16: 'Technická stavba', 17: 'Stavba pro dopravu', 18: 'Garáž', 19: 'Jiná stavba', 20: 'Víceúčelová stavba', 21: 'Skleník' };
+const DP = { 2: 'orná půda', 3: 'chmelnice', 4: 'vinice', 5: 'zahrada', 6: 'ovocný sad', 7: 'trvalý travní porost', 8: 'trvalý travní porost', 10: 'lesní pozemek', 11: 'vodní plocha', 13: 'zastavěná plocha a nádvoří', 14: 'ostatní plocha' };
+const ZV = { 1: 'skleník', 4: 'les', 6: 'rybník', 7: 'koryto toku', 8: 'umělé koryto', 9: 'vodní nádrž', 10: 'umělá nádrž', 12: 'společný dvůr', 13: 'zbořeniště', 14: 'dráha', 15: 'dálnice', 16: 'silnice', 17: 'ostatní komunikace', 18: 'dopravní plocha', 19: 'zeleň', 20: 'sport a rekreace', 21: 'pohřebiště', 22: 'kultura', 23: 'manipulační plocha', 24: 'dobývací prostor', 26: 'jiná plocha', 27: 'neplodná půda' };
+const radky = R => `<table>${R.filter(r => r && r[1] !== '' && r[1] !== undefined && r[1] !== null).map(([a, b, j = 0]) => `<tr class="j${j}"><th>${a}</th><td>${b}</td></tr>`).join('')}</table>`;
+
+export function kartaDomu(S, v) {
+  const D = S.R.domy[v.dum], [, , , zem, nah, pl, druh, d, o] = D, q = v.obj, K = S.K?.domy.find(k => k[0] === v.dum), H = nah - zem;
+  const adr = q?.[16]?.length ? [...new Set(q[16].map(a => `${a[2] || 'č. p.'} ${a[0]}${a[1] ? '/' + a[1] : ''}`))] : [], rok = q?.[5] || (Array.isArray(d.rok) ? d.rok.join('–') : d.rok), jm = druh || UZ[q?.[4]] || 'Stavba';
+  let h = `<h2>${esc(jm)}</h2>${adr.length ? `<p class="adr">${adr.slice(0, 8).map(esc).join('<br>')}${adr.length > 8 ? '<br>…' : ''}</p>` : q?.[17] ? `<p class="adr">č. p. ${esc(q[17])}</p>` : ''}`;
+  h += radky([['Postaveno', rok || ''], ['Nosná konstrukce', q?.[6] || d.kce || ''], ['Podlaží', q?.[8] || d.podlazi || ''], ['Byty', q?.[7] || ''], ['Podlahová plocha', q?.[9] ? tis(q[9]) + ' m²' : ''], ['Zastavěná plocha', tis(q?.[2] || pl) + ' m²', q ? 0 : 1], ['Obestavěný prostor', q?.[20] ? tis(q[20]) + ' m³' : ''], ['Výtah', q?.[13] === 1 ? 'ano' : q?.[13] === -1 ? 'ne' : ''], ['Vytápění', q?.[14] || ''], ['Přípojky', [q?.[12], q?.[10], q?.[11]].filter(Boolean).join(', ')],
+    ['Výška nad terénem', cz(H) + ' m', 1], ['Nejvyšší bod', cz(nah + 300) + ' m n. m.', 1], K && ['Půdorys', `${cz(K[4])} × ${cz(K[5])} m`, 1], o.garaz && ['Podzemní garáž', `asi ${o.garaz} stání`, d.garaz ? 2 : 3]]);
+  if (d.sluzby) h += `<p>V domě: ${esc(d.sluzby.map(([a, b]) => a && b ? `${a} (${b})` : a || b).join(', '))}</p>`;
+  if (o.byty) { const m = new Map(); o.byty.forEach((t, i) => m.set(t, [(m.get(t)?.[0] ?? 0) + 1, o.plochy[i]])); h += `<div class="odhad"><h3>Typické patro (odhad)</h3>${pudorys(o, d.vytah)}<p>${[...m].map(([t, [n, p]]) => `${n}× ${t} asi ${p} m²`).join(', ')}. Počty bytů a podlaží jsou z registru, uspořádání je odhad z půdorysu, vchodů a obvyklých velikostí bytů na Barrandově.</p></div>`; }
+  const roz = S.U.uRozl.value.x === v.dum; return h + `<p class="tl2">${o.byty ? `<button data-a="rozloz" data-d="${roz ? -1 : v.dum}">${roz ? 'Složit dům' : 'Rozložit po patrech'}</button>` : ''}<button data-a="prochazka" data-x="${v.x}" data-z="${v.z}">Podívat se v procházce</button></p>`;
+}
+export function kartaParcely(S, v, mensi) {
+  const [, , , c, dr, zp, vy, ku] = v.parcela, k = S.T.mapa.ku.find(q => q[4] === ku)?.[3] ?? ''; return `${mensi ? '<h3>' : '<h2>'}Parcela ${esc(c)}${mensi ? '</h3>' : '</h2>'}` + radky([['Katastrální území', esc(k)], ['Výměra', tis(vy) + ' m²'], ['Druh pozemku', DP[dr] ?? ''], ['Využití', ZV[zp] ?? ''], mensi ? null : ['Terén', cz(S.V.at(v.x, v.z) + 300) + ' m n. m.', 1]]);
+}
