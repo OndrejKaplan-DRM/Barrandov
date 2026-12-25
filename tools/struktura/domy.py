@@ -5,6 +5,7 @@ Okna a podlahy se ukládají jako tabulky (stěna × sloupec oken × maska pater
 """
 import collections
 import json
+import pickle
 import sys
 
 import numpy as np
@@ -12,7 +13,7 @@ import shapely
 from scipy.spatial import cKDTree
 from shapely import STRtree
 
-from vykres import BLOK, DOPOCET, FOTKY, MERENO, ODHAD, WEB, X0, Z0, Balik, Vysky, rozdil, v_oblasti, vystup
+from vykres import BLOK, FOTKY, ODHAD, OUT, WEB, X0, Z0, Balik, Vysky, rozdil, v_oblasti, vystup
 
 NIC = 65535
 
@@ -130,6 +131,26 @@ def hrany_sten(ST, zem):
     return np.array(H), np.array(HD), np.array(Z), np.array(ZD)
 
 
+def bez_mirnych(T, n, O, D):
+    """Vynechá hrany, po jejichž obou stranách je skoro stejná rovina ve stejné výšce (úhlopříčky mírně zborcených střech)."""
+    t = STRtree(shapely.polygons(shapely.linearrings(T[:, :, [0, 2]])))
+    m, e = O.mean(1), O[:, 1] - O[:, 0]
+    L = np.maximum(np.hypot(e[:, 0], e[:, 2]), 1e-6)
+    v = np.c_[-e[:, 2] / L, e[:, 0] / L] * .05
+    st = []
+    for z in (1, -1):
+        q = m[:, [0, 2]] + v * z
+        A, B = t.query(shapely.points(q), predicate="within")
+        y = ((T[B, 0] * n[B]).sum(1) - q[A, 0] * n[B, 0] - q[A, 1] * n[B, 2]) / n[B, 1]
+        k = np.abs(y - m[A, 1]) < .10
+        N = np.full((len(O), 3), np.nan)
+        N[A[k]] = n[B[k]]
+        st.append(N)
+    k = (st[0] * st[1]).sum(1) > np.cos(np.radians(9))
+    print("mírných lomů střech vynecháno", int(k.sum()))
+    return O[~k], D[~k]
+
+
 def hrany_strech(T, K, dum, steny):
     """Obrysy vodorovných ploch po výškách a šikmých ploch po rovinách, bez hran, které už mají stěny."""
     a, b = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
@@ -167,6 +188,7 @@ def hrany_strech(T, K, dum, steny):
                 O.append(np.stack([w[:-1], w[1:]], 1))
                 D.append(np.full(len(w) - 1, dum[I[0]]))
     O, D = np.concatenate(O), np.concatenate(D)
+    O, D = bez_mirnych(T, n, O, D)
     # zdvojené hrany dvou rovin a hrany společné se stěnami
     k = np.round(np.where((O[:, 0] > O[:, 1])[:, :1], np.stack([O[:, 1], O[:, 0]], 1).reshape(-1, 6), O.reshape(-1, 6)) / .06).astype(int)
     _, i = np.unique(k, axis=0, return_index=True)
@@ -211,12 +233,35 @@ def sit(T, dum):
     return np.concatenate(V), np.concatenate(D), I, B
 
 
+def seznam_domu(ST, Bu, zem):
+    """Všechny domy oblasti podle čísla v modelu města: půdorys, nejnižší terén, nejvyšší hrana; pořadí v seznamu je číslo domu ve výkresu."""
+    PO, V = collections.defaultdict(list), collections.defaultdict(lambda: -1e9)
+    for p, y, d, _ in Bu["strechy"]:
+        PO[d].append(p)
+        V[d] = max(V[d], y)
+    for s in ST:
+        V[s[1]] = max(V[s[1]], s[5])
+    o, D = {}, []
+    for d in sorted(V):
+        g = shapely.union_all(PO[d]).buffer(.05).buffer(-.05) if PO[d] else shapely.MultiPoint([(s[2] * s[4] + np.array(s[3]) * s[6]).tolist() for s in ST if s[1] == d]).convex_hull
+        c = g.representative_point()
+        if g.is_empty or not v_oblasti(c.x, c.y):
+            continue
+        q = np.concatenate([np.asarray(r.exterior.coords) for r in getattr(g, "geoms", [g]) if r.geom_type == "Polygon"] or [[[c.x, c.y]]])
+        h = zem(q[:, 0], q[:, 1])
+        o[d] = len(D)
+        D.append(dict(id=int(d), g=g, zem=float(np.min(h)), zemx=float(np.max(h)), nah=float(V[d])))
+    with open(OUT + "vykres_domy.pkl", "wb") as f:
+        pickle.dump(D, f)
+    print("domů", len(D))
+    return o
+
+
 def main():
     zem = Vysky()
-    info = json.load(open(WEB + "domy_info.json"))
-    poradi = {f[0]: i for i, f in enumerate(info)}
     S, Bu = vystup("steny.pkl"), vystup("budovy.pkl")
     ST = S["steny"]
+    poradi = seznam_domu(ST, Bu, zem)
     P, I = np.array(S["P"]), np.array(S["I"])
     dum_steny = np.full(len(P), NIC)
     for s in ST:
@@ -271,7 +316,6 @@ def main():
     # stěny s patry a okny
     ctene = {i["pid"] for i in Bu["info"] if i["A"]}
     R, OK = [], []
-    ph = {f[0]: f for f in info}
     for pid, d, ex, n, u0, y1, dd, _ in ST:
         p = P[pid]
         if not int(p[7]) and not int(p[5]):

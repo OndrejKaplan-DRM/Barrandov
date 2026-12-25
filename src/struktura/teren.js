@@ -13,7 +13,7 @@ void main(){ vec2 g=(vP.xz-vec2(${X0}.,${Z0}.))*.5; ivec2 i=ivec2(g); vec2 f=g-v
  float D=distance(vP,uKam),m=D*uK; int k=int(texture(tTr,(vP.xz-vec2(${X0}.,${Z0}.))/vec2(${SIR}.,${DEL}.)).r*255.+.5)/8-1; float q=0.;
  if(k==3||k==13)q=.055; else if(k==5)q=.045; else if(k==4||k==16||k==7)q=.022; else if(k==1)q=.030; else if(k==10)q=.075; else if(k==11||k==17)q=.02; else if(k==6||k==15)q=.035; t-=q*uTrd;
  if(k==10&&m<1.2){ float w=abs(fract(vP.z/2.4+.12*sin(vP.x*.35))-.5)*2.; t-=.10*uTrd*smoothstep(.86+m*.05,.96,w)*(1.-smoothstep(.5,1.2,m)); }
- o=vec4(uPap*t,1.-uPod*.86); }`;
+ o=vec4(uPap*t,1.); }`;
 
 export class Teren {
   constructor(U, V, sc) {
@@ -30,11 +30,11 @@ export class Teren {
   /** Druhy povrchu jako jemné tóny papíru. */
   async tridy() { const q = await A.raw('tridy.webp'), n = q.w * q.h, d = new Uint8Array(n); for (let i = 0; i < n; i++) d[i] = q.d[i * 4]; const t = new THREE.DataTexture(d, q.w, q.h, THREE.RedFormat); t.unpackAlignment = 1; t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; this.uTr.value = t; }
   krok(kam, fr) {
-    const n = [0, 0, 0, 0], b = new THREE.Box3(), pod = this.U.uPod.value > .01, K = this.U.uK.value;
+    const n = [0, 0, 0, 0], b = new THREE.Box3(), K = this.U.uK.value;
     for (let k = 0; k < NK; k++) for (let i = 0; i < NI; i++) {
       const q = (k * NI + i) * 2; b.min.set(X0 + i * D, this.vyska[q], Z0 + k * D); b.max.set(X0 + (i + 1) * D, this.vyska[q + 1], Z0 + (k + 1) * D); if (!fr.intersectsBox(b)) continue;
       const m = b.distanceToPoint(kam) * K, s = m < .32 ? 0 : m < .9 ? 1 : m < 2.6 ? 2 : 3, a = this.stupne[s].geometry.attributes.ad; a.array.set([i, k, 0], n[s]++ * 3);
     }
-    this.stupne.forEach((m, s) => { m.geometry.instanceCount = n[s]; m.visible = n[s] > 0; const a = m.geometry.attributes.ad; a.clearUpdateRanges(); a.addUpdateRange(0, n[s] * 3); a.needsUpdate = true; const M = m.material; if (M.transparent !== pod) { M.transparent = pod; M.depthWrite = !pod; M.needsUpdate = true; } m.renderOrder = pod ? 3 : 0; });
+    this.stupne.forEach((m, s) => { m.geometry.instanceCount = n[s]; m.visible = n[s] > 0; const a = m.geometry.attributes.ad; a.clearUpdateRanges(); a.addUpdateRange(0, n[s] * 3); a.needsUpdate = true; });
   }
 }

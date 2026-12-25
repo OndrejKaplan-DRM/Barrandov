@@ -3,22 +3,22 @@ import * as THREE from 'three';
 import { BLOK, NX, X0, Y0, Z0, soucet } from './data.js';
 import { BARVA, HL, OKRAJ, Sberac, sitBloku } from './cary.js';
 
-const VP = HL + BARVA + /* glsl */`in vec3 position; in float ad; uniform vec3 uBlk; uniform vec4 uRozl; out vec3 vP; flat out float vI;
+const VP = HL + BARVA + /* glsl */`in vec3 position; in float ad; uniform vec3 uBlk; out vec3 vP; flat out float vI;
 void main(){ vP=position*.02+uBlk; vI=ad; gl_Position=uVP*vec4(vP,1.); }`;
 // bílá plocha s jemným tónem podle natočení; průhlednost dává posuvník Rentgen
-const FP = HL + /* glsl */`in vec3 vP; flat in float vI; out vec4 o; void main(){ vec3 N=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(N,uKam-vP)<0.)N=-N; float t=N.y>.35?1.:.935+.055*dot(N,normalize(vec3(-.55,.2,-.80))); if(uVyb>=0.&&abs(vI-uVyb)<.5)t+=.0; vec3 c=uPap*t; if(uVyb>=0.&&abs(vI-uVyb)<.5)c=mix(c,vec3(1.,.93,.92),.75); o=vec4(c,1.-uRtg*.93); }`;
+const FP = HL + /* glsl */`in vec3 vP; flat in float vI; out vec4 o; void main(){ vec3 N=normalize(cross(dFdx(vP),dFdy(vP))); if(uRozl.x>=0.&&abs(vI-uRozl.x)<.5)discard; if(dot(N,uKam-vP)<0.)N=-N; float t=N.y>.35?1.:.935+.055*dot(N,normalize(vec3(-.55,.2,-.80))); if(uVyb>=0.&&abs(vI-uVyb)<.5)t+=.0; vec3 c=uPap*t; if(uVyb>=0.&&abs(vI-uVyb)<.5)c=mix(c,vec3(1.,.93,.92),.75); o=vec4(c,1.); }`;
 const FI = HL + /* glsl */`in vec3 vP; flat in float vI; out vec4 o; void main(){ float i=floor(vI+.5); o=vec4(mod(i,256.)/255.,floor(i/256.)/255.,1.,1.); }`;
 
 // obdélník na stěně: okno, lodžie, zábradlí balkonu; rámeček stálé tloušťky, dělení křídel zblízka
 const VO = HL + BARVA + /* glsl */`in vec3 position; in vec4 ra; in vec4 rb; uniform vec3 uBlk; out vec2 vQ; flat out vec4 vR; out vec4 vC;
-void main(){ gl_Position=vec4(2.,2.,2.,1.); vQ=vec2(0.); vR=vec4(0.); vC=vec4(0.); int q=int(rb.z+.5),l=q&255,j=(q>>8)&3,dr=q>>10; vec4 S=texelFetch(tVr,ivec2(l,0),0); if(S.x<.5||float(j)>uJist)return; float an=ra.w*1e-4-3.2,w=rb.x*.01,h=rb.y*.01; vec2 ex=vec2(cos(an),sin(an)); vec3 P=ra.xyz*.01+uBlk; vec2 k=vec2(position.x-.5,position.y*.5+.5); P.xz+=ex*k.x*w; P.y+=k.y*h; vec2 n=vec2(-ex.y,ex.x); P.xz+=n*.03;
- float D=distance(P,uKam),mpp=D*uK,dal=texelFetch(tVr,ivec2(l,1),0).a,al=1.-smoothstep(dal*.7,dal,mpp); if(mpp>dal*1.02)return; vec4 C=uVP*vec4(P,1.); float po=min(.06+D*.0012*uPred,D*.3); vec4 Q=uVP*vec4(P+(uKam-P)*(po/D),1.); C.z=Q.z/Q.w*C.w; gl_Position=C; vQ=k*vec2(w,h)+vec2(w*.5,0.); vR=vec4(w,h,float(dr),S.y*uDpr*clamp(pow(.12/mpp,.25),.7,1.5)); vC=vec4(inkoust(l,j,rb.w,D),al); }`;
+void main(){ gl_Position=vec4(2.,2.,2.,1.); vQ=vec2(0.); vR=vec4(0.); vC=vec4(0.); int q=int(rb.z+.5),l=q&255,j=(q>>8)&3,dr=q>>10; vec4 S=texelFetch(tVr,ivec2(l,0),0); if(S.x<.5||float(j)>uJist)return; float an=ra.w*1e-4-3.2,w=rb.x*.01,h=rb.y*.01; vec2 ex=vec2(cos(an),sin(an)); vec3 P=ra.xyz*.01+uBlk; P.y+=rozloz(P.y,rb.w); vec2 k=vec2(position.x-.5,position.y*.5+.5); P.xz+=ex*k.x*w; P.y+=k.y*h; vec2 n=vec2(-ex.y,ex.x); P.xz+=n*.03;
+ float D=distance(P,uKam),mpp=D*uK,dal=texelFetch(tVr,ivec2(l,1),0).a,al=1.-smoothstep(dal*.7,dal,mpp); if(mpp>dal*1.02)return; al*=1.-lupa(P.xz,rb.w)*uRtg*.8; vec4 C=uVP*vec4(P,1.); float po=min(.06+D*.0012*uPred,D*.3); vec4 Q=uVP*vec4(P+(uKam-P)*(po/D),1.); C.z=Q.z/Q.w*C.w; gl_Position=C; vQ=k*vec2(w,h)+vec2(w*.5,0.); vR=vec4(w,h,float(dr),S.y*uDpr*clamp(pow(.12/mpp,.25),.7,1.5)); vC=vec4(inkoust(l,j,rb.w,D),al); }`;
 const FO = HL + /* glsl */`in vec2 vQ; flat in vec4 vR; in vec4 vC; out vec4 o; float cr(float d,float e,float w){ return clamp(w*.5+.5-abs(d)/e,0.,1.); }
 void main(){ vec2 e=max(fwidth(vQ),vec2(1e-5)); float w=vR.w,dr=vR.z; vec2 a=min(vQ,vR.xy-vQ); float k=max(clamp(w+.5-a.x/e.x,0.,1.),clamp(w+.5-a.y/e.y,0.,1.)); float bl=smoothstep(5.,14.,vR.x/e.x);
  if(dr<.5||dr>2.5&&dr<3.5){ float n=floor(vR.x/.95+.35); if(n>1.){ float f=vR.x/n,c=abs(fract(vQ.x/f+.5)-.5)*f; k=max(k,cr(c,e.x,w*.75)*bl*.75); } if(vR.x>1.2&&vR.y>1.8)k=max(k,cr(vQ.y-.9,e.y,w*.6)*bl*.5); }
  else if(dr<1.5){ k=max(k,cr(vQ.y-1.1,e.y,w)*smoothstep(3.,8.,vR.y/e.y)); float c=abs(fract((vQ.x+vQ.y)/.5)-.5)*.5; k=max(k,step(1.1,vQ.y)*cr(c,length(e),w*.45)*.4*smoothstep(3.,7.,.5/length(e))); }
  else if(dr>5.5){ float c=abs(fract((vQ.x-vQ.y)/.35)-.5)*.35; k=max(k,cr(c,length(e),w*.5)*.45*smoothstep(3.,7.,.35/length(e))); }
- float pl=dr>6.5?1.:0.; k*=vC.a; if(pl<.5&&k<.01)discard; o=mix(vec4(vC.rgb,k),vec4(mix(uPap,vC.rgb,k),vC.a*(1.-uRtg*.93)),pl); }`;
+ float pl=dr>6.5?1.:0.; k*=vC.a; if(pl<.5&&k<.01)discard; o=mix(vec4(vC.rgb,k),vec4(mix(uPap,vC.rgb,k),vC.a),pl); }`;
 
 export class Domy {
   constructor(U, V, sc, B, idv) {
@@ -68,5 +68,4 @@ export class Domy {
     while (a > 3.2) a -= 6.283185; while (a < -3.2) a += 6.283185; const D = B.d; let m = B.n; D[m++] = (x - X0 - i * BLOK + OKRAJ) * 100 + .5; D[m++] = (y - Y0) * 100 + .5; D[m++] = (z - Z0 - k * BLOK + OKRAJ) * 100 + .5; D[m++] = (a + 3.2) * 1e4 + .5; D[m++] = w * 100 + .5; D[m++] = h * 100 + .5; D[m++] = l | j << 8 | dr << 10; D[m++] = d; B.n = m; if (y < B.y0) B.y0 = y; if (y + h > B.y1) B.y1 = y + h;
   }
   dal(k) { return this.vr.sez[this.id.get(k)].dal; }
-  rentgen(r) { const t = r > .004; if (this.MP.transparent !== t) { this.MP.transparent = t; this.MP.depthWrite = !t; this.MP.needsUpdate = true; this.MO.needsUpdate = true; } }
 }
