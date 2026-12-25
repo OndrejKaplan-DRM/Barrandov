@@ -11,6 +11,9 @@ Formát podle Keep a Changelog, verze podle SemVer.
   chráněná území, kóty domů a ulic, výšky křižovatek, schody (počet × výška / šířka stupně), síť S-JTSK, odhad bytů, schodišť, sklepů a garáží.
 - V technické mapě: karta domu a parcely (bez vlastníků), rozložení domu po patrech, Rentgen jako lupa, Pod povrch, měření vzdáleností a ploch, svislý řez, hledání, filtr jistoty,
   podklady po jednom („Z čeho jsem vycházela“), Perspektiva, Axonometrie, Půdorys, barvy sítí a značek jako přepínač.
+- Šest technik obrazu znovu a silněji: zastínění koutů pod auty, u obrubníků a pat zdí (GTAO), skutečná hloubka spár dlažby a kostek s vlastním stínem, zkosené hrany panelů,
+  zarostlé kraje cest, prach u obrubníků, skvrny a žvýkačky, na podzim spadané listí, světlomety aut, autobusů a tramvají svítící na vozovku, zdi i lidi, kužele lamp v mlze,
+  ranní mlha v údolí Vltavy a Prokopského potoka, prach a chmýří ve slunci, světlý obrys korun a lidí proti slunci.
 - Pevní lidé, lampy, lavičky a další předměty; chůze, běh a skok podle skutečnosti, vlastní tělo a stín hráče, plavání, pády, vyhýbání chodců.
 
 ### Opraveno

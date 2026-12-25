@@ -1,16 +1,16 @@
 // Dvanáct technik obrazu, které jde v nastavení jednotlivě vypnout a porovnat, co která dělá
 export const TECHNIKY = {
-  gSum: ['Procedural Noise', 'skvrny, praskliny, stékance a nerovnosti, které se neopakují'],
-  gNorm: ['Normal Mapping', 'sklon zrn, spár a omítky ze skenovaných povrchů'],
+  gSum: ['Procedural Noise', 'skvrny, praskliny a stékance, kraje cest zarostlé trávou, prach u obrubníku a na podzim listí'],
+  gNorm: ['Normal Mapping', 'sklon zrn, spár a hran panelů; dlažba a kostky mají skutečnou hloubku spár'],
   gDrsn: ['Roughness Map', 'drsná a ohlazená místa téhož povrchu, znát proti nízkému slunci a za mokra'],
-  gAo: ['Ambient Occlusion', 'zastínění koutů, zdola i mezi domy'],
+  gAo: ['Ambient Occlusion', 'zastínění koutů, pod auty, u obrubníků a pat zdí'],
   gStin: ['Soft Shadows', 'okraj stínu se rozšiřuje se vzdáleností od toho, co stíní (kvalita Vysoká a Ultra)'],
   gSss: ['Subsurface Scattering', 'listí, tráva, sníh a kůže propouštějí světlo'],
   gZrc: ['Planar Reflection', 'přesný odraz břehů a domů na hladině (od kvality Střední)'],
   gKaus: ['Water Caustics', 'světelná síť na dně bazénů, kanálu a potoků'],
-  gLem: ['Fresnel Rim Light', 'světlý obrys postav proti slunci'],
-  gMlha: ['Volumetric Fog', 'paprsky mezi domy a korunami, záře lamp, přízemní mlha (od kvality Střední)'],
-  gZare: ['Emissive Bloom', 'záře kolem lamp, oken a slunce'],
+  gLem: ['Fresnel Rim Light', 'světlý obrys lidí a okrajů korun proti slunci'],
+  gMlha: ['Volumetric Fog', 'paprsky mezi domy, prach ve slunci, kužele lamp, ranní mlha v údolí (od kvality Střední)'],
+  gZare: ['Emissive Bloom', 'záře lamp, oken, světlometů a slunce, za deště a v mlze větší'],
   gAces: ['ACES Tone Mapping', 'filmové převedení jasů; vypnuté = křivka fotoaparátu']
 };
 /** Přenese volby (chybějící = zapnuto) do shaderů a závěrečného zpracování obrazu. */

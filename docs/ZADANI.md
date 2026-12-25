@@ -14,13 +14,13 @@ Stav: ☐ neuděláno, ◐ rozdělané, ☑ hotové (aktualizuj při každé zm�
 - ☐ Podívat se z pozice chodce na další věci: psi a kočárky, zvuky blízkých lidí, vchody.
 
 ## 25. 12. 2026, 03:14 – dvanáct technik podruhé, s popisy
-- ◐ Zesílit šest slabších: Procedural Noise, Normal Mapping, Ambient Occlusion, Fresnel Rim Light, Volumetric Fog („dust and haze“), Emissive Bloom („glowing objects“).
+- ☑ Zesílit šest slabších (dvojice bez / s ukládá `test/obraz.mjs`): Procedural Noise, Normal Mapping, Ambient Occlusion, Fresnel Rim Light, Volumetric Fog („dust and haze“), Emissive Bloom („glowing objects“).
 
 ## 25. 12. 2026, 03:04 – technická a katastrální 3D mapa, rozcestník
 - ☑ Režim bez grafiky (`docs/VYKRES.md`; skutečný průběh sítí server města nevydává, je jen odhad): turistická a katastrální mapa, vrstevnice, inženýrské sítě, nemovitosti, ulice, čísla ulic a nemovitostí, kóty, nákresy interiérů, celý Barrandov technicky. „Ukázat, z čeho jsi vycházela.“
 - ☑ Čím tmavší, tím jistější; světlejší šedá = odhad (byty, některé sklepy, garáže, podchody).
 - ☑ Úvodní rozcestník: „Barrandov - Architektonická 3D struktura“ a „Barrandov - virtuální procházka“.
-- ◐ Psát do deníku a číst ho; navrhnout úpravy skillů.
+- ☑ Psát do deníku a číst ho; navrhnout úpravy skillů (25. 12. navrženy `mesto-z-dat`, `headless-webgl-testing`, `krajina-povrch-webgl`).
 
 ## 24. 12. 2026, 15:33 – dvanáct grafických technik
 Každá jde v Nastavení → Techniky obrazu vypnout a porovnat; zkouška `test/obraz.mjs` ukládá dvojice bez / s.
