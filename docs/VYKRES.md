@@ -46,14 +46,18 @@ Hotová data jsou i ve větvi `vykres-data`.
 
 Zkouška: `W=1400 H=860 node test/vykres.mjs pohledy.json a,b` → `/tmp/k_*.jpg` (stránka `web/dev_vykres.html`), snímek 0,3–1,5 s i bez grafické karty.
 
-## Stav 25. 12. 2026, 9:55
+## Stav 25. 12. 2026, 10:08
 
-Hotové a prohlédnuté okem: vše výše. Chybí, v tomto pořadí:
+Na stránce (artefakt verze `1798189235-5def`, vydaná kopie `/home/claude/w`): rozcestník, celý výkres, panel vrstev, filtr jistoty, tři pohledy, Rentgen jako lupa kolem kurzoru, Pod povrch,
+karta domu a parcely, rozložení domu po patrech, panel „Z čeho jsem vycházela“ s podklady po jednom, razítko s měřítkem a souřadnicemi, kóty, turistické značky, síť S-JTSK.
+Zkouška `node test/rezimy.mjs` na počítači ✓; na telefonu (`mobil`) klepnutí na dům zatím minulo cíl.
 
-1. `koty.py` + kreslení: rozměry a výšky domů, šířky ulic, výškové kóty na křižovatkách, schody (počet × výška / šířka stupně z `reseni.pkl`), mosty; turistické značky a cyklotrasy (OSM relace v `data/osm.json`), místa (`site.json` poi), síť S-JTSK po 100 m (pyproj EPSG:5514 → 32633). Vrstvy `vkot`, `kdom`, `kuli`, `tzna`, `cykl`, `mist`, `jtsk`, `znac`, `dvch` jsou v seznamu, ale zatím prázdné.
-2. Rentgen: střed lupy = první zásah pod kurzorem (terén nebo dům; výšky střech `strechy.webp`), ne bod na zemi uprostřed obrazu. Teď se u vysokého domu lupa ztratí za ním.
-3. Rozložená axonometrie vybraného domu (`uRozl` je v shaderech hotové): spustit z karty domu.
-4. Obsluha: panel vrstev s ukázkou čáry, počtem a zdrojem; legenda jistoty jako filtr; Rentgen, Pod povrch; karta domu, parcely, ulice; měření; řez A–A′; panel „Z čeho jsem vycházela“; razítko s měřítkem a souřadnicemi; telefon.
-5. Rozcestník na začátku stránky: „Barrandov - Architektonická 3D struktura“ a „Barrandov - virtuální procházka“; přepínání zachová místo; `#struktura` a `#prochazka` v odkazu; v `test/h.mjs` doplnit `#prochazka`.
-6. `tools/sestav.py`: moduly v podsložce `js/struktura` (cesta ke knihovně), data `vykres_*`; zkouška sestavené stránky, artefakt.
-7. Zdroje do CREDITS (Routed Gothic, RÚIAN parcely), CHANGELOG, `std map`.
+Chybí, v tomto pořadí:
+
+1. **Ověřit přechod výkres → procházka** (tlačítko „Virtuální procházka odsud“ a „Podívat se v procházce“, funkce `naMisto` v `src/start.js`). V sandboxu skutečná smyčka zamrzne, zkoušet s nahrazeným `requestAnimationFrame` nebo `window.__TEST`. A cesta zpět: v procházce chybí tlačítko „Technická mapa“ (nabídka v `ui.js` → `struktura({ x, z, roz })` ze `start.js`).
+2. Měření vzdáleností a ploch, řez A–A′ s profilem terénu a domů (výšky už jsou v paměti: `S.V.at`, `S.str`).
+3. Vodorovné značení (vrstva `znac` je prázdná), počty u vrstev bez čísla (`zast, dstr, dpat, dbal, uskl, trol, nast, bude, cykl`).
+4. Telefon: karta a panel projít okem; klepnutí na dům.
+5. Rozložený dům: výplně podlah, ať jsou patra čitelná; hrany domu se táhnou přes mezery.
+6. Volba barev sítí podle normy, hledání ulice a čísla, tisk nebo uložení obrázku, letecký snímek jako podklad.
+7. CREDITS (Routed Gothic OFL, RÚIAN), CHANGELOG, `std map`, `std check --ratchet`, data do větve `data`, vydání pro Windows.

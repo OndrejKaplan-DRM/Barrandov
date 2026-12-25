@@ -1,6 +1,6 @@
 # TODO: co zbývá
 
-## Rozdělané (25. 12. 2026, 9:55): technická 3D mapa
+## Rozdělané (25. 12. 2026, 10:08): technická 3D mapa je na stránce, zbývá sedm kroků
 
 Popis, výroba dat a přesný seznam zbývajících kroků: [docs/VYKRES.md](docs/VYKRES.md). Po ní: rozcestník, zesílit šest technik obrazu
 (Procedural Noise, Normal Mapping, Ambient Occlusion, Fresnel Rim Light, Volumetric Fog, Emissive Bloom), návrh úprav skillů, zkoušky po chodci (kvality, obraz, odkaz, vlaky, provoz, sondy).
