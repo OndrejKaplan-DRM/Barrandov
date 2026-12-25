@@ -29,7 +29,7 @@ def mapy(n):
     nacti("https://api.polyhaven.com/files/" + n, fn)
     f = json.load(open(fn))
     o = {}
-    for k, a in {"diff": ("Diffuse", "diffuse", "col", "Color", "coll1"), "nor": ("nor_gl",), "ao": ("AO", "ao"), "rough": ("Rough", "rough", "Roughness")}.items():
+    for k, a in {"diff": ("Diffuse", "diffuse", "col", "Color", "coll1"), "nor": ("nor_gl",), "ao": ("AO", "ao"), "rough": ("Rough", "rough", "Roughness"), "disp": ("Displacement", "Disp", "disp")}.items():
         for x in a:
             if x in f and "1k" in f[x]:
                 t = f[x]["1k"]
@@ -91,6 +91,45 @@ def drsnost():
     print("povR.webp %.2f MB" % (os.path.getsize(fn) / 1e6))
 
 
+def vyska():
+    """povH.webp: výška reliéfu (1 = vršek, 0 = nejhlubší spára), dlaždice 512 px po osmi; rozpětí v metrech, které odpovídá mapě sklonu, vypíše do povrchy.json."""
+    j = json.load(open(W + "povrchy.json"))
+    H = []
+    for k, n in enumerate(VRSTVY):
+        m = mapy(n)
+        rozmer = j["vrstvy"][k]["m"]
+        if n == "herringbone_pavement_02":
+            nn, rozmer = parketa()[1].astype(np.float32), 2.4
+            h = None
+        else:
+            nn = cv2.imread(m["nor"]).astype(np.float32)[..., ::-1] / 127.5 - 1
+            h = cv2.imread(m["disp"], cv2.IMREAD_UNCHANGED) if "disp" in m else None
+        z = np.maximum(nn[..., 2], .2)
+        gx, gy = -nn[..., 0] / z, nn[..., 1] / z            # sklon plochy ve směru sloupců a řádků (nor_gl má osu Y nahoru)
+        if h is None:                                       # bez mapy výšek: složí se ze sklonů (Frankot a Chellappa 1988)
+            u, v = np.meshgrid(np.fft.fftfreq(gx.shape[1]) * 2 * np.pi, np.fft.fftfreq(gx.shape[0]) * 2 * np.pi)
+            q = u * u + v * v
+            q[0, 0] = 1
+            h = np.real(np.fft.ifft2((-1j * u * np.fft.fft2(gx) - 1j * v * np.fft.fft2(gy)) / q))
+        h = (h if h.ndim == 2 else h[..., 0]).astype(np.float32)
+        a, b = np.percentile(h, [1, 99.5])
+        h = np.clip((h - a) / max(b - a, 1e-6), 0, 1)
+        h5 = cv2.resize(h, gx.shape[::-1], interpolation=cv2.INTER_AREA)
+        krok = rozmer / gx.shape[1]
+        dx, dy = (np.roll(h5, -1, 1) - np.roll(h5, 1, 1)) / (2 * krok), (np.roll(h5, -1, 0) - np.roll(h5, 1, 0)) / (2 * krok)
+        A = float((dx * gx + dy * gy).sum() / max((dx * dx + dy * dy).sum(), 1e-9))      # rozpětí v metrech metodou nejmenších čtverců
+        r = float(np.corrcoef(np.r_[dx.ravel(), dy.ravel()], np.r_[gx.ravel(), gy.ravel()])[0, 1])
+        print("%-28s rozpětí %5.1f mm, shoda se sklonem %.2f, střední výška %.2f" % (n, A * 1000, r, h.mean()), flush=True)
+        j["vrstvy"][k]["h"] = round(max(0., A), 4)
+        H.append(np.round(cv2.resize(h, (N, N), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8))
+    while len(H) % 8:
+        H.append(np.full((N, N), 255, np.uint8))
+    fn = W + "povH.webp"
+    cv2.imwrite(fn, np.vstack([np.hstack(H[i:i + 8]) for i in range(0, len(H), 8)]), [cv2.IMWRITE_WEBP_QUALITY, 80])
+    json.dump(j, open(W + "povrchy.json", "w"))
+    print("povH.webp %.2f MB" % (os.path.getsize(fn) / 1e6))
+
+
 def main():
     info = json.load(u.urlopen(u.Request("https://api.polyhaven.com/assets?t=textures", headers=UA), timeout=60))
     B, NX, T = [], [], []
@@ -138,4 +177,4 @@ def main():
 
 
 if __name__ == "__main__":
-    drsnost() if "drsnost" in sys.argv else (main(), drsnost())
+    drsnost() if "drsnost" in sys.argv else vyska() if "vyska" in sys.argv else (main(), drsnost(), vyska())

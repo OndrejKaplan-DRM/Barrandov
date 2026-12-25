@@ -45,11 +45,15 @@ const MT = [
   ['cervena', .225, .118, .088, .86, 3, 2.4, 1, 1, .6, 1, 0, 0, 3, 0, 0, .3],
   ['svetla', .285, .275, .255, .86, 3, 2.4, 1, 1, .6, 1, 0, 0, 3, 0, 0, .3],
 ];
+// reliéf zblízka: hloubka spár v m (výšky povH.webp), zesílení sklonu, ztmavení prohlubní
+const RELIEF = { ikona: [.011, 1.5, .35], parketa: [.008, 1.7, .4], dlazdice: [.009, 1.5, .4], kostky: [.017, 1.7, .55], koleje_kostky: [.017, 1.7, .55], ruzova: [.008, 1.7, .4], cervena: [.008, 1.7, .4], svetla: [.008, 1.7, .4], sterk: [.022, 1.5, .55], mlat: [.01, 1.4, .4], tvarnice: [.016, 1.5, .55], asfalt: [0, 1.5, .22], chodnik: [0, 1.5, .22], trat_asfalt: [0, 1.5, .22], beton: [0, 1.4, .2], hlina: [.008, 1.3, .35], pole: [.012, 1.3, .4], les: [.012, 1.2, .4], pisek: [.01, 1.2, .3], antuka: [.004, 1.2, .2], dno: [.01, 1.2, .4] };
 export const TRIDA = Object.fromEntries(MT.map((m, i) => [m[0], i]));
 export function tabulka() {
-  const n = MT.length, d = new Float32Array(n * 4 * 4); MT.forEach((m, i) => { for (let k = 0; k < 16; k++) d[((k >> 2) * n + i) * 4 + (k & 3)] = m[k + 1]; });
-  const t = new THREE.DataTexture(d, n, 4, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t;
+  const n = MT.length, d = new Float32Array(n * 4 * 5); MT.forEach((m, i) => { for (let k = 0; k < 16; k++) d[((k >> 2) * n + i) * 4 + (k & 3)] = m[k + 1]; d.set(RELIEF[m[0]] || [0, 1.15, .2], (4 * n + i) * 4); });
+  const t = new THREE.DataTexture(d, n, 5, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t;
 }
+// okolí hráče: podíl trávníku a obrubníku v okruhu asi 40 cm (plní trava.js); než je hotové, prázdné
+const prazdna = () => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; };
 const PV = /* glsl */`in vec4 nr; out vec3 vP; out vec3 vN; flat out float vM; flat out float vA;
 void main(){ vec4 w=modelMatrix*vec4(position.xyz,1.); vP=w.xyz; vec2 n=nr.xy; vN=vec3(n.x,sqrt(max(0.,1.-dot(n,n))),n.y); vM=nr.z*127.; vA=(nr.w*127.+128.)/256.*PI; gl_Position=projectionMatrix*viewMatrix*w; }`;
 // vzorek povrchu: barva (průměr 1) a normála v rovině
@@ -61,15 +65,23 @@ vec2 pN(vec2 p,float l,float s,vec2 x,vec2 y){ return pNR(p,l,s,x,y).xy; }
 // hranice nepravidelných buněk (Worley): malé číslo = trhlina
 const TRHLINY = /* glsl */`float hrana(vec2 p){ vec2 i=floor(p),f=fract(p); float a=8.,b=8.; for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ vec2 g=vec2(x,y),d=g+h22(i+g)-f; float l=dot(d,d); if(l<a){ b=a; a=l; } else if(l<b)b=l; } return sqrt(b)-sqrt(a); }
 `;
-const PF = VZOR + WX + TRHLINY + /* glsl */`in vec3 vP; in vec3 vN; flat in float vM; flat in float vA; uniform sampler2D tMT,tOd;
-void main(){ int id=int(vM+.5); vec4 c0=texelFetch(tMT,ivec2(id,0),0),c1=texelFetch(tMT,ivec2(id,1),0),c2=texelFetch(tMT,ivec2(id,2),0),c3=texelFetch(tMT,ivec2(id,3),0);
- vec3 V=uCam-vP; float dist=length(V); V/=dist; vec3 N=normalize(vN); bool svis=N.y<.35; vec2 q=svis?vec2(dot(vP.xz,normalize(vec2(-N.z,N.x)+1e-5)),vP.y):vP.xz; float cs=cos(vA),sn=sin(vA); vec2 T=vec2(cs,sn); if(!svis)q=vec2(dot(q,T),dot(q,vec2(-sn,cs))); vec2 gx=dFdx(q),gy=dFdy(q);
+const PF = VZOR + WX + TRHLINY + /* glsl */`in vec3 vP; in vec3 vN; flat in float vM; flat in float vA; uniform sampler2D tMT,tOd,tHr; uniform vec4 uHr;
+void main(){ int id=int(vM+.5); vec4 c0=texelFetch(tMT,ivec2(id,0),0),c1=texelFetch(tMT,ivec2(id,1),0),c2=texelFetch(tMT,ivec2(id,2),0),c3=texelFetch(tMT,ivec2(id,3),0),c4=texelFetch(tMT,ivec2(id,4),0);
+ vec3 V=uCam-vP; float dist=length(V); V/=dist; vec3 N=normalize(vN); bool svis=N.y<.35; vec2 q=svis?vec2(dot(vP.xz,normalize(vec2(-N.z,N.x)+1e-5)),vP.y):vP.xz; float cs=cos(vA),sn=sin(vA); vec2 T=vec2(cs,sn); if(!svis)q=vec2(dot(q,T),dot(q,vec2(-sn,cs))); vec2 gx=dFdx(q),gy=dFdy(q),dFx=dFdx(vP.xz),dFy=dFdy(vP.xz);
  vec2 hu=heroUv(vP); vec3 od=texture(tOd,hu).rgb*2.; float ao=textureLod(tAO,hu,0.).r;
+ float hv=textureGrad(tPN,vec3(q/c1.y,c1.x),gx/c1.y,gy/c1.y).a,sst=1.;
+#if SHQ>1
+ if(!svis&&c4.x>0.&&dist<18.&&uEfB.x>.5){ // hloubka spár: paprsek se po krocích zanořuje do reliéfu, dokud nenarazí na kámen; vyšší kámen pak stíní nižší
+  float A=c4.x*smoothstep(18.,8.,dist),n_=10.,z=0.,s1=1.,z0=0.; vec2 vt=vec2(dot(V.xz,T),dot(V.xz,vec2(-sn,cs)))/max(V.y,.14),x1=gx/c1.y,y1=gy/c1.y; float z1=A; bool dole=false;
+  for(int i=0;i<10;i++){ float zi=A*(float(i)+1.)/n_,h=textureGrad(tPN,vec3((q-vt*zi)/c1.y,c1.x),x1,y1).a,s_=A*(1.-h); if(!dole){ if(zi>=s_){ float a_=s1-z0,b_=zi-s_; z1=mix(z0,zi,clamp(a_/max(a_+b_,1e-6),0.,1.)); dole=true; } else { z0=zi; s1=s_; } } }
+  q-=vt*z1; hv=1.-z1/max(A,1e-5); vec2 lt=vec2(dot(uSun.xz,T),dot(uSun.xz,vec2(-sn,cs)))/max(uSun.y,.10); float st=0.; for(int i=1;i<6;i++){ float zi=z1*(1.-float(i)/6.),h=textureGrad(tPN,vec3((q+lt*(z1-zi))/c1.y,c1.x),x1,y1).a; st=max(st,(zi-A*(1.-h))/A*(1.3-float(i)*.15)); } sst=1.-clamp(st*5.,0.,1.)*smoothstep(18.,9.,dist);
+ }
+#endif
  vec3 b=pB(q,c1.x,c1.y,gx,gy),nn=pNR(q,c1.x,c1.y,gx,gy);
  { mat2 R=mat2(.80,.60,-.60,.80); vec2 q2=R*q*.61+3.7,x2=R*gx*.61,y2=R*gy*.61; vec3 b2=pB(q2,c3.x,c1.y,x2,y2),n2=pNR(q2,c3.x,c1.y,x2,y2); float mx=c3.y*mix(1.,smoothstep(.30,.70,vn(vP.xz*.23+c1.x*7.)),.8); b=mix(b,b2,mx); nn=mix(nn,vec3(transpose(R)*n2.xy,n2.z),mx); }
  float far=smoothstep(35.,170.,dist); b=mix(vec3(1.),b,c1.z*mix(1.,.45,far)*(c2.z>.5?mix(1.,.42,smoothstep(5.,38.,dist)):1.));          // vozovka je na uličních fotkách od pár metrů hladká
  float skv=fbm(vP.xz*.11)*.6+vn(vP.xz*.027+3.)*.4;
- vec3 a=c0.rgb*b*(1.+(skv-.5)*c3.w); a*=mix(vec3(1.),od,c2.x); float r=c0.a,pv=c2.y,road=c2.z; float k=smoothstep(60.,8.,dist);
+ vec3 a=c0.rgb*b*(1.+(skv-.5)*c3.w); a*=mix(vec3(1.),od,c2.x); float r=c0.a,pv=c2.y,road=c2.z; float k=smoothstep(75.,10.,dist);
  // vozovka: vyjeté stopy, záplaty a zalévané spáry
  if(road>.5&&id!=28){ a*=mix(vec3(1.),pB(q,7.,1.7,gx,gy),.62*k+.08); float sp=vn(vP.xz*vec2(.9,.9)); a*=1.-.06*smoothstep(.55,.9,sp); if(id==5||id==26){ float z=vn(vP.xz*.045+11.); a*=mix(1.,.93,smoothstep(.70,.74,z)); vec2 u=vP.xz*.16+vec2(vn(vP.xz*.5),vn(vP.xz*.5+7.))*.35; float tr=abs(vn(u*1.7)-.5),kde=smoothstep(.62,.74,vn(vP.xz*.031+5.)); a*=mix(1.,.80,smoothstep(.006,.001,tr)*smoothstep(45.,15.,dist)*kde); }
   if(id==19||id==20||id==25){ vec3 as=vec3(.150,.147,.141)*b; float od_=vn(vP.xz*7.3)*.5+vn(vP.xz*23.)*.3+vn(vP.xz*1.9)*.35; a=mix(a,as,smoothstep(.62,.80,od_)*.75); r=mix(r,.86,.4); } }
@@ -81,14 +93,24 @@ void main(){ int id=int(vM+.5); vec4 c0=texelFetch(tMT,ivec2(id,0),0),c1=texelFe
 #endif
  }
  if(!svis&&(id==9||id==8||id==7)){ float s_=id==9?.30:id==7?.50:.40,bd=length(gx)+length(gy),bl=smoothstep(.16,.02,bd); vec2 u=q/s_,iu=floor(u),fu=.5-abs(fract(u)-.5); float e=min(fu.x,fu.y)*s_,h=h21(iu+.5),moh=smoothstep(.52,.72,vn(vP.xz*.35+9.)); if(id==9)a*=mix(1.,.84+.28*h,bl); a*=1.-.22*smoothstep(.55,.85,vn(vP.xz*.9+13.)*.6+vn(vP.xz*3.7)*.4); if(id==9){ float sp=(1.-smoothstep(.003,.003+bd,e))*bl; a=mix(a,mix(a*.40,vec3(.060,.075,.030),moh*.7),sp); } }
+// kraje: tráva přerůstá přes hranu cesty, podél ní je nanesená hlína, u obrubníku prach a na podzim listí; na trávě u kraje holá místa
+ bool zel=id==0||id==1||id==2||id==22; if(uEfB.y>.5&&!svis){ vec2 e=(vP.xz-uHr.xy)/uHr.w; float w=smoothstep(1.,.76,max(abs(e.x),abs(e.y))); vec4 t=textureLod(tHr,e*.5+.5,0.)*w; float n1=vn(vP.xz*9.3)*.5+vn(vP.xz*27.)*.5-.5,n2=vn(vP.xz*1.37+5.)*.6+vn(vP.xz*3.9)*.4-.5;
+  if(!zel&&id!=19&&id!=20&&id!=25){ float hl=smoothstep(.03,.44,t.r+n1*.24+n2*.34)*step(.004,t.r); a=mix(a,vec3(.112,.090,.062)*(.75+.9*(n1+.5)*b.g),hl*mix(.75,.55,road)); float tv=smoothstep(.36,.45,t.r+n1*.34+n2*.26)*step(.01,t.r); a=mix(a,seasonG(vec3(.088,.112,.046),vP.xz)*(.55+.9*(n1+.5)),tv); r=mix(r,.95,max(hl,tv));
+   float pr=smoothstep(.02,.40,t.g+n1*.16+n2*.30)*step(.004,t.g); a=mix(a,vec3(.150,.136,.112)*(.8+.4*b.g),pr*mix(.28,.50,road)); r=mix(r,.95,pr*.7);
+    }
+  else if(id<2&&t.r>.01){ float sl=smoothstep(.80,.56,t.r+n1*.26+n2*.50)*w; a=mix(a,mix(vec3(.128,.102,.068),a*vec3(1.15,1.0,.72),.35)*(.8+.4*(n1+.5)),sl*.72); }
+  float li=smoothstep(1.30,1.95,uSeason)*smoothstep(3.3,2.7,uSeason)*smoothstep(.12,.66,(zel?.0:max(t.g*1.5,t.r*1.25)*w)+n1*.50+n2*.85+.04+.55*(1.-ao)); if(li>.01){ vec3 lb=textureGrad(tPB,vec3(vP.xz/1.7,11.),dFx/1.7,dFy/1.7).rgb*5.5556; a=mix(a,mix(vec3(.265,.150,.045),vec3(.150,.078,.034),smoothstep(-.2,.3,n2+n1))*lb,li*smoothstep(.50,1.10,lb.g+n1*.9)*smoothstep(90.,30.,dist)); } }      // spadané listí: u obrubníků a pod korunami, na podzim
+ // skvrny od oleje a vody, žvýkačky na chodníku
+ if(uEfB.y>.5&&!svis&&dist<45.&&(road>.5&&id!=28&&id!=19&&id!=20||id>=6&&id<=9||id>=33)){ float jem=smoothstep(45.,18.,dist); vec2 g=vP.xz/2.7,i=floor(g); float h=h21(i+17.); if(h<.34){ vec2 c=.2+.6*h22(i+3.),d=(fract(g)-c)*2.7; float R=.05+.20*h21(i+9.)*h21(i+9.),l=length(d)+(vn(vP.xz*11.)-.5)*R*.9; float sk=smoothstep(R,R*.45,l)*jem; a*=1.-sk*(road>.5?.38:.20); r=mix(r,.55,sk*step(.5,road)); }
+  if(road<.5||id==6){ vec2 g2=vP.xz/.62,j=floor(g2); float h2=h21(j+31.); if(h2<.17){ vec2 d=(fract(g2)-(.15+.7*h22(j+7.)))*.62; float R=.011+.012*h21(j+2.); a*=1.-.42*smoothstep(R+.004,R-.003,length(d))*smoothstep(16.,7.,dist); } } }
 // obrubníky: spára po metru
  if(id==17||id==18){ float w=fwidth(q.x),j=abs(fract(q.x/(id==17?1.:.5)+.5)-.5)*(id==17?1.:.5); a*=mix(1.,.45,(1.-smoothstep(.004,.004+w,j))*smoothstep(28.,12.,dist)); a*=.86+.28*vn(q*vec2(.9,3.)); }
  if(id==24&&!svis){ vec2 h=fract(q/.05)-.5; float w=fwidth(q.x)/.05; float dm=smoothstep(.34,.20,length(h)); a*=1.+(dm-.35)*.35*smoothstep(.9,.3,w); }
  if(id==13){ a*=mix(vec3(1.),vec3(1.12,.95,.80),smoothstep(.4,.8,skv)); }
- bool zel=id==0||id==1||id==2||id==22; if(zel&&id!=2)a=mix(a,seasonG(a,vP.xz),.75); if(id==2){ float f=dot(a,vec3(.3,.6,.1)); a=mix(f*vec3(1.30,1.0,.56),f*vec3(.85,1.20,.46),smoothstep(.40,.66,skv)*step(uSeason,2.6)); }
+ if(zel&&id!=2)a=mix(a,seasonG(a,vP.xz),.75); if(id==2){ float f=dot(a,vec3(.3,.6,.1)); a=mix(f*vec3(1.30,1.0,.56),f*vec3(.85,1.20,.46),smoothstep(.40,.66,skv)*step(uSeason,2.6)); }
  if(id==22){ float z=vn(vP.xz*.8+3.)*.5+vn(vP.xz*2.9)*.3+vn(vP.xz*7.)*.2*k+.1*(1.-k),l=dot(a,vec3(.3,.6,.1)); a=mix(a,l*mix(vec3(1.42,1.02,.46),vec3(1.30,1.16,.42),smoothstep(.5,.7,vn(vP.xz*.5+8.)))*(.80+.45*z),smoothstep(.50,.74,z)*.55); }          // rozchodníky mezi kolejemi: zelená s rezavými polštáři
- vec3 nt=svis?vec3(nn.x*normalize(vec2(-N.z,N.x)+1e-5).x,nn.y,nn.x*normalize(vec2(-N.z,N.x)+1e-5).y):vec3(T.x*nn.x+sn*nn.y,0.,T.y*nn.x-cs*nn.y); N=normalize(N+nt*c1.w*k*.9);
- Mat m; m.a=max(a,vec3(.004)); m.n=N; m.r=r; m.f0=.04; m.ao=(ao*.94+.06)*mix(1.,clamp(dot(b,vec3(.33))*.5+.55,.6,1.),k); m.em=vec3(0); m.sh=1.; m.sss=c2.w; m.so=0.; float rf; wx(m,vP,pv,road,smoothstep(.985,.9995,normalize(vN).y),rf); m.r=clamp(m.r+nn.z*mix(.55,.95,pv)*k*(1.-min(rf*1.4,1.)),.05,1.); vec3 c=lit(m,vP,V,vP.y); fin(c,vP,rf); }`;
+ vec3 nt=svis?vec3(nn.x*normalize(vec2(-N.z,N.x)+1e-5).x,nn.y,nn.x*normalize(vec2(-N.z,N.x)+1e-5).y):vec3(T.x*nn.x+sn*nn.y,0.,T.y*nn.x-cs*nn.y); gNg=N; N=normalize(N+nt*c1.w*k*.9*c4.y); a*=1.-uEfB.x*c4.z*k*smoothstep(.55,.0,hv);
+ Mat m; m.a=max(a,vec3(.004)); m.n=N; m.r=r; m.f0=.04; m.ao=(ao*.94+.06)*mix(1.,clamp(dot(b,vec3(.33))*.5+.55,.6,1.),k); m.em=vec3(0); m.sh=sst; m.sss=c2.w; m.so=0.; float rf; wx(m,vP,pv,road,smoothstep(.985,.9995,normalize(vN).y),rf); m.r=clamp(m.r+nn.z*mix(.55,.95,pv)*k*(1.-min(rf*1.4,1.)),.05,1.); vec3 c=lit(m,vP,V,vP.y); fin(c,vP,zel&&rf<.02?-.6:rf); }`;      // tráva se závěrečným zastíněním koutů tmaví méně (stébla by dělala fleky)
 
 const S3 = new THREE.Vector3(1 / 500, 1 / 200, 1 / 500);
 export function geom(g) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.P, 4)); b.setAttribute('nr', new THREE.BufferAttribute(g.N, 4, true)); b.setIndex(new THREE.BufferAttribute(g.I, 1)); b.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9); return b; }
@@ -97,11 +119,11 @@ export class Povrch {
   constructor(W) { this.W = W; this.q = W.q; this.U = W.U; this.cells = new Map(); this.bl = new Map(); this.nacita = 0; }
   async load() {
     const [j, b, vj] = await Promise.all([A.json('povrch.json'), A.bin('povrch2.bin'), A.json('povrchy.json')]); this.j = j; const S = vj.S, n = vj.vrstvy.length, half = this.q.tex < 1 ? 1 : 0;
-    const [tb, tod, nm, rm] = await Promise.all([A.pages('povB', Math.ceil(n / 4), S, half, n), A.raw('odstin.webp'), A.raw('povN.webp', half), A.raw('povR.webp', half)]);
-    tb.wrapS = tb.wrapT = THREE.RepeatWrapping; tb.anisotropy = this.q.aniso; const N = vj.N >> half, L = new Uint8Array(N * N * 4 * n).fill(255), vrstva = (im, k, l) => { const ox = (k % 8) * N, oy = (k >> 3) * N, w = im.w; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) L[l + (y * N + x) * 4] = im.d[((oy + y) * w + ox + x) * 4]; }; for (let k = 0; k < n; k++) { const l = k * N * N * 4; vrstva(nm, k * 2, l); vrstva(nm, k * 2 + 1, l + 1); vrstva(rm, k, l + 2); }      // sklon X, sklon Y, drsnost
+    const [tb, tod, nm, rm, hm] = await Promise.all([A.pages('povB', Math.ceil(n / 4), S, half, n), A.raw('odstin.webp'), A.raw('povN.webp', half), A.raw('povR.webp', half), A.raw('povH.webp', half)]);
+    tb.wrapS = tb.wrapT = THREE.RepeatWrapping; tb.anisotropy = this.q.aniso; const N = vj.N >> half, L = new Uint8Array(N * N * 4 * n).fill(255), vrstva = (im, k, l) => { const ox = (k % 8) * N, oy = (k >> 3) * N, w = im.w; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) L[l + (y * N + x) * 4] = im.d[((oy + y) * w + ox + x) * 4]; }; for (let k = 0; k < n; k++) { const l = k * N * N * 4; vrstva(nm, k * 2, l); vrstva(nm, k * 2 + 1, l + 1); vrstva(rm, k, l + 2); vrstva(hm, k, l + 3); }      // sklon X, sklon Y, drsnost, výška
     const tn = new THREE.DataArrayTexture(L, N, N, n); tn.format = THREE.RGBAFormat; tn.wrapS = tn.wrapT = THREE.RepeatWrapping; tn.generateMipmaps = true; tn.minFilter = THREE.LinearMipmapLinearFilter; tn.magFilter = THREE.LinearFilter; tn.anisotropy = this.q.aniso; tn.needsUpdate = true; A.uvolni(tn);
     const od = new THREE.DataTexture(tod.d, tod.w, tod.h, THREE.RGBAFormat); od.generateMipmaps = true; od.minFilter = THREE.LinearMipmapLinearFilter; od.magFilter = THREE.LinearFilter; od.needsUpdate = true;
-    this.T = { tPB: { value: tb }, tPN: { value: tn }, tOd: { value: od }, tMT: { value: tabulka() } }; this.m = mat(this.U, PV, PF, this.T, { defines: { SHQ: this.q.shq } });
+    this.T = { tPB: { value: tb }, tPN: { value: tn }, tOd: { value: od }, tMT: { value: tabulka() }, tHr: { value: prazdna() }, uHr: { value: new THREE.Vector4(1e9, 0, 0, 25) } }; this.m = mat(this.U, PV, PF, this.T, { defines: { SHQ: this.q.shq } });
     const u8 = new Uint8Array(b); for (const [i, jj, o, y0, y1] of j.bunky) { const g = rozbal(u8, o), x = i * BUNKA, z = jj * BUNKA, m = new THREE.Mesh(geom(g), this.m); m.matrixAutoUpdate = false; m.matrix.makeScale(S3.x, S3.y, S3.z).setPosition(x, -32768 / 200, z); m.matrixWorld.copy(m.matrix); m.frustumCulled = false; m.renderOrder = 5; this.W.scene.add(m);
       const c = { i, j: jj, x, z, m, g: [null, null, m.geometry], l: 2, box: new THREE.Box3(new THREE.Vector3(x, y0 - 1.5, z), new THREE.Vector3(x + BUNKA, y1 + .5, z + BUNKA)), cx: x + 64, cz: z + 64, cy: (y0 + y1) / 2, d: 1e9 }; this.cells.set(i + ',' + jj, c); }
     // vzdálená krajina: bloky 4 × 4 buněk v jedné dávce, dokud je celý blok v hrubé úrovni

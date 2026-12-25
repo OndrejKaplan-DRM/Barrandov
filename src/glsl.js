@@ -24,9 +24,9 @@ export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2DShadow; precision highp sampler2DArray; precision highp sampler3D;
 #define PI 3.14159265359
 uniform float uTime,uExp,uNight,uFogD,uFogH,uFogY,uWet,uPud,uSnow,uSeason,uLampK,uShadowOn,uCloudSh,uHour,uFlash,uVyp;
-uniform float uAmbK,uSkyK; uniform vec4 uBat; uniform vec3 uSun,uSunCol,uFogCol,uCam,uLampA,uLampB; uniform vec2 uWind,uCloudOff;
+uniform float uAmbK,uSkyK; uniform vec4 uBat,uSvA[6],uSvB[6]; uniform int uSvN; uniform vec3 uSun,uSunCol,uFogCol,uCam,uLampA,uLampB; uniform vec2 uWind,uCloudOff;
 uniform sampler2D tSky,tAmb,tLamp,tAO,tH,tCov; uniform vec4 uRect;    // x0,z0,šířka,hloubka hero oblasti
-uniform vec4 uTuA[6],uTuB[6],uTuC[6]; uniform float uTuN; uniform sampler2DShadow tSh; uniform mat4 uShM[3]; uniform vec4 uShD; uniform vec3 uShB,uShT,uShK,uShU;
+uniform vec4 uMlz; uniform vec4 uTuA[6],uTuB[6],uTuC[6]; uniform float uTuN; uniform sampler2DShadow tSh; uniform mat4 uShM[3]; uniform vec4 uShD; uniform vec3 uShB,uShT,uShK,uShU;
 uniform vec4 uEfA,uEfB;     // techniky obrazu (0 = vypnuto): A = polostín, prosvítání, protisvětlo, mapa drsnosti; B = normály, šum, kaustika, zrcadlení
 `;
 export const LIGHT = /* glsl */`
@@ -57,7 +57,11 @@ vec2 heroUv(vec3 P){ return (P.xz-uRect.xy)/uRect.zw; }
 bool inHero(vec2 u){ return all(greaterThan(u,vec2(.001)))&&all(lessThan(u,vec2(.999))); }
 float groundY(vec2 u){ return textureLod(tH,u,0.).r; }
 vec3 lampL(vec3 P,vec3 N,float gy){ if(uLampK<=0.)return vec3(0); vec2 u=heroUv(P+N*1.2); if(!inHero(u))return vec3(0); vec2 l=textureLod(tLamp,u,0.).rg; l*=l; float h=max(0.,P.y-gy); float f=h<4.?1.:exp(-(h-4.)*.17); f*=.55+.45*max(N.y,0.)+.25*(1.-abs(N.y)); return (uLampA*l.x+uLampB*l.y)*uLampK*f; }
-vec3 fog(vec3 c,vec3 P){ vec3 v=P-uCam; float d=length(v); vec3 r=v/max(d,1e-3); float a=uFogD*d; float ky=r.y*uFogH; float e=exp(-max(0.,uCam.y-uFogY)*uFogH); float t=abs(ky*d)<1e-3?1.:(1.-exp(-ky*d))/(ky*d); a*=e*clamp(t,0.,30.); float T=exp(-a); vec3 s=normalize(vec3(r.x,max(abs(r.y)*.6,.035),r.z)); vec3 f=mix(skyLut(s),uFogCol,.35); float mu=max(dot(r,uSun),0.); f+=uSunCol*(.018*pow(mu,6.)+.10*pow(mu,48.))*clamp(uSun.y*6.+.6,0.,1.)*(1.-T); return c*T+f*(1.-T); }
+vec3 fog(vec3 c,vec3 P){ vec3 v=P-uCam; float d=length(v); vec3 r=v/max(d,1e-3); float a=uFogD*d; float ky=r.y*uFogH; float e=exp(-max(0.,uCam.y-uFogY)*uFogH); float t=abs(ky*d)<1e-3?1.:(1.-exp(-ky*d))/(ky*d); a*=e*clamp(t,0.,30.); float T=exp(-a); vec3 s=normalize(vec3(r.x,max(abs(r.y)*.6,.035),r.z)); vec3 f=mix(skyLut(s),uFogCol,.35); float mu=max(dot(r,uSun),0.); f+=uSunCol*(.018*pow(mu,6.)+.10*pow(mu,48.))*clamp(uSun.y*6.+.6,0.,1.)*(1.-T); c=c*T+f*(1.-T);
+  if(uMlz.x>0.){ // ranní mlha v údolích: vrstva s rovnou, jen mírně zvlněnou hladinou; A = hustota, B = výška hladiny, C = měkkost, D = posun větrem
+    float ry=abs(r.y)<1e-4?1e-4:r.y,tt=clamp((uMlz.y-uCam.y)/ry,0.,d); vec2 q=(uCam.xz+r.xz*tt)*.0042+uWind*uMlz.w; float n=(vn(q)+.5*vn(q*2.3+7.)+.28*vn(q*5.3+3.))/1.78,yt=uMlz.y+(n-.5)*30.,h=uMlz.z,f1=h*log(1.+exp(clamp((yt-uCam.y)/h,-40.,40.))),f2=h*log(1.+exp(clamp((yt-P.y)/h,-40.,40.)));
+    float od=uMlz.x*(abs(r.y)<.004?d/(1.+exp(clamp((uCam.y-yt)/h,-40.,40.))):(f1-f2)/ry),Tm=exp(-max(od,0.)); vec3 mc=(uSunCol*max(uSun.y,0.)*1.15+amb(vec3(0,1,0)))/PI*(.72+.5*n)+uSunCol*(.012*pow(mu,5.)+.05*pow(mu,40.)); c=c*Tm+mc*(1.-Tm); }
+  return c; }
 float D_(float a,float nh){ float a2=a*a,d=nh*nh*(a2-1.)+1.; return a2/(PI*d*d); }
 float G_(float a,float nl,float nv){ float k=a*.5; return .25/((nl*(1.-k)+k)*(nv*(1.-k)+k)); }
 float tunel(vec3 P){ float r=1.; for(int i=0;i<6;i++){ vec2 a=uTuA[i].xy,b=uTuA[i].zw-a,q=P.xz-a; float L=length(b); vec2 d=b/L; float t=dot(q,d),e=abs(dot(q,vec2(-d.y,d.x))-uTuB[i].z); float y=mix(uTuB[i].x,uTuB[i].y,clamp(t/L,0.,1.)); if(t>-1.&&t<L+1.&&e<uTuB[i].w&&P.y<y+uTuC[i].x&&P.y>y-uTuC[i].z)r=exp(-max(0.,min(t,L-t))/uTuC[i].y); } return r; }
@@ -65,20 +69,24 @@ float tunel(vec3 P){ float r=1.; for(int i=0;i<6;i++){ vec2 a=uTuA[i].xy,b=uTuA[
 vec3 tunelL(vec3 P,vec3 N){ for(int i=0;i<6;i++){ vec2 a=uTuA[i].xy,b=uTuA[i].zw-a,q=P.xz-a; float L=length(b); vec2 d=b/L; float t=dot(q,d),e=abs(dot(q,vec2(-d.y,d.x))-uTuB[i].z),y=P.y-mix(uTuB[i].x,uTuB[i].y,clamp(t/L,0.,1.)); if(t<-1.||t>L+1.||e>uTuB[i].w||y>uTuC[i].x||y<-uTuC[i].z)continue;
   if(i>1){ float dt=abs(mod(t,5.)-2.5),w=exp(-dt*dt*.30); return vec3(1.,.92,.78)*(.26+.42*w*(.55+.45*N.y)+.30*w*(1.-abs(N.y))*smoothstep(0.,2.4,y))*smoothstep(-.6,1.8,t)*smoothstep(-.6,1.8,L-t); }
   float u=abs(mod(t-4.,9.)-4.5),dt=4.5-u; float st=1.-abs(N.y),k=.30+.16*max(N.y,0.)+st*(1.15*exp(-dt*dt*.42)*exp(-(y-3.6)*(y-3.6)*.32)+.30*exp(-dt*dt*.10)*smoothstep(-.5,2.5,y))+.22*max(-N.y,0.)*exp(-dt*dt*.2)+.20*max(N.y,0.)*exp(-dt*dt*.08); return vec3(1.,.90,.74)*k*smoothstep(-.5,5.,t)*smoothstep(-.5,5.,L-t); } return vec3(0.); }
+// tlumená světla vozů: ostrá vodorovná hranice, nejvíc světla těsně pod ní, do stran slábne; A = místo a svítivost, B = směr (x, z), sklon, dosah²
+float svaz(int i,vec3 P,out vec3 l,out float d2){ l=P-uSvA[i].xyz; d2=dot(l,l); vec2 f=uSvB[i].xy; float al=dot(l.xz,f); if(al<.2||d2>uSvB[i].w)return 0.; float bo=(l.z*f.x-l.x*f.y)/al,vy=l.y/al-uSvB[i].z,k=1.-d2/uSvB[i].w; return uSvA[i].w*k*k*(exp(-bo*bo*6.)+.05*exp(-bo*bo))*(vy>0.?mix(1.,.014,smoothstep(0.,.025,vy)):exp(vy*14.)+.02)*smoothstep(.2,1.2,al)/(d2+.5); }
 struct Mat{ vec3 a; vec3 n; float r; float f0; float ao; vec3 em; float sh; float sss; float so; };
 float gSh=0.;      // stín posledního bodu z lit(), pro doplňky materiálů
-vec3 lit(Mat m,vec3 P,vec3 V,float gy){ vec3 L=uSun; float nl=dot(m.n,L),nv=clamp(dot(m.n,V),.04,1.),ss=m.sss*uEfA.y; float sh=nl>0.||ss>0.?shadow(P+L*m.so,m.n,max(nl,.1)):0.; sh*=m.sh; gSh=sh; vec3 d=vec3(max(nl,0.));
+vec3 gNg=vec3(0.);  // skutečná normála plochy, když ji materiál zdrsnil: stín se počítá podle ní, jinak by se na zrnech tvořila mřížka
+vec3 lit(Mat m,vec3 P,vec3 V,float gy){ vec3 L=uSun; float nl=dot(m.n,L),nv=clamp(dot(m.n,V),.04,1.),ss=m.sss*uEfA.y; vec3 ng=dot(gNg,m.n)>.55?gNg:m.n; float ngl=dot(ng,L),sh=nl>0.||ss>0.?shadow(P+L*m.so,ng,max(ngl,.1))*(ss>0.?1.:smoothstep(0.,.08,ngl)):0.; sh*=m.sh; gSh=sh; vec3 d=vec3(max(nl,0.));
   if(ss>0.){ // prosvítání: list, stéblo a sníh rozptýlí světlo pod povrchem a část ho propustí na odvrácenou stranu, sytější než odražené
-    float bk=pow(max(dot(-V,L),0.),3.); d=mix(d,vec3(clamp(nl*.5+.5,0.,1.)*.62),ss); float mx=max(max(m.a.r,max(m.a.g,m.a.b)),1e-3); d+=ss*mix(pow(m.a/mx,vec3(.8)),vec3(1.18,1.,.42),clamp((m.a.g-max(m.a.r,m.a.b))/mx*2.5,0.,1.))*clamp(.35-.65*nl,0.,1.)*(.12+.95*bk)*m.ao; }
+    float bk=pow(max(dot(-V,L),0.),3.); d=mix(d,vec3(clamp(nl*.5+.5,0.,1.)*.62),ss); float mx=max(max(m.a.r,max(m.a.g,m.a.b)),1e-3); d+=ss*mix(pow(m.a/mx,vec3(.8)),vec3(1.18,1.,.42),clamp((m.a.g-max(m.a.r,m.a.b))/mx*2.5,0.,1.))*clamp(.35-.65*nl,0.,1.)*(.12+.95*bk)*m.ao*mix(1.,.72+1.5*(1.-nv)*(1.-nv),uEfA.z); }          // okraj koruny je tenký, proto proti slunci svítí nejvíc
   float tu=uTuN>.5?tunel(P):1.; m.ao*=tu; vec3 up=amb(vec3(0,1,0))*tu; vec3 bo=(uSunCol*max(L.y,0.)*.62*tu+up)*vec3(.36,.345,.31);          // světlo odražené od okolních ploch
   vec3 c=m.a/PI*(uSunCol*d*sh+amb(m.n)*m.ao+bo*(1.-m.ao)*.85+bo*(1.-abs(m.n.y))*.30+lampL(P,m.n,gy)+uFlash*vec3(.8,.85,1.)*(.35+.65*max(m.n.y,0.)));
   float F=(m.f0+(1.-m.f0)*pow(1.-nv,5.)*(1.-m.r*.75))*mix(1.,.22,smoothstep(.15,.44,m.sss)); vec3 R=reflect(-V,m.n); vec3 e=skyLut(normalize(vec3(R.x,max(R.y,.02),R.z)))*mix(.30,1.,smoothstep(-.05,.18,R.y)); vec3 av=amb(R)/PI; e=mix(e,vec3(dot(e,vec3(.25,.6,.15))),.42); e=mix(e,av,smoothstep(.25,.75,m.r)); c+=e*F*mix(m.ao,1.,.2)*(1.-m.r*.55)*tu;
   if(tu<.97)c+=m.a*tunelL(P,m.n)*max(.17,.0042*uExp)*mix(.6,1.,m.ao/max(tu,.01));
   if(nl>0.){ vec3 H=normalize(V+L); float a=max(m.r*m.r,.0025); c+=uSunCol*sh*nl*(m.sss>.4?.10:1.)*D_(a,max(dot(m.n,H),0.))*G_(a,nl,nv)*(m.f0+(1.-m.f0)*pow(clamp(1.-dot(V,H),0.,1.),5.)*mix(1.,.22,smoothstep(.87,.95,m.r))); }
   if(uBat.w>0.){ vec3 l=uCam+vec3(0.,-.18,0.)-P; float d2=dot(l,l); l/=sqrt(d2); float q=dot(-l,uBat.xyz),k=smoothstep(.885,.985,q)*(.7+.3*smoothstep(.985,.998,q))*uBat.w/(.35+d2); c+=(m.a+m.f0*pow(max(dot(reflect(l,m.n),-V),0.),24.)*.9)*max(dot(m.n,l),0.)*vec3(1.,.95,.86)*k; }          // baterka v ruce
+  for(int i=0;i<uSvN;i++){ vec3 l; float d2,E=svaz(i,P,l,d2); if(E<=.001)continue; l/=-sqrt(d2); float n=dot(m.n,l); if(n<=0.)continue; vec3 H=normalize(V+l); float a=max(m.r*m.r,.012); c+=E*n*vec3(1.,.93,.80)*(m.a/PI+min(D_(a,max(dot(m.n,H),0.))*G_(a,n,nv)*(m.f0+(1.-m.f0)*pow(clamp(1.-dot(V,H),0.,1.),5.)),16.)); }
   return c+m.em; }
 // protisvětlo na obrysu: vlákna látky a vlasy vracejí při pohledu podél povrchu víc světla, proti slunci je z toho světlý lem
-vec3 lem(vec3 N,vec3 V,float ao){ float f=pow(1.-clamp(dot(N,V),0.,1.),5.),bk=pow(clamp(.5-.5*dot(V,uSun),0.,1.),3.); return uEfA.z*f*(uSunCol*gSh*bk*.13+amb(N)*.09*ao); }
+vec3 lem(vec3 N,vec3 V,float ao){ float e=1.-clamp(dot(N,V),0.,1.),f=e*e*e*sqrt(e),bk=clamp(.5-.5*dot(V,uSun),0.,1.),st=clamp(.45+.75*dot(N,uSun),0.,1.); return uEfA.z*f*(uSunCol*gSh*bk*bk*st*.20+amb(N)*.11*ao); }
 vec3 faceN(vec3 n,vec3 P,vec3 V){ vec3 g=cross(dFdx(P),dFdy(P)); if(dot(g,V)<0.)g=-g; return dot(n,g)<0.?-n:n; }
 vec3 toLin(vec3 c){ return c*(c*(c*.305306011+.682171111)+.012522878); }
 `;

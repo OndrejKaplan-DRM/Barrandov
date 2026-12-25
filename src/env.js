@@ -37,6 +37,8 @@ export class Env {
     const beta = 3.0 / (w.vis * 1000); U.uFogD.value = beta; U.uFogH.value = w.fogH > .005 ? w.fogH : .0016; U.uFogY.value = w.fogH > .005 ? 8 : 20; const g = (Eh * .11 / Math.PI * (1 - .35 * w.dark) + glow * 1.6) * E; U.uFogCol.value.set(g * .94, g * .98, g * 1.05);
     U.uExp.value = E; U.uSkyK.value = mix(1, 2.05, ss(-.04, .22, s.y));      // jas viditelné oblohy vůči zemi podle uličních fotek (poměr obloha : asfalt 1,8)
     U.uAmbK.value = 1 + (1 - w.over) * mix(.30, .05, ss(.1, .8, s.y)) * ss(-.1, .02, s.y); U.uNight.value = this.night; U.uWet.value = this.wet; U.uPud.value = this.pud; U.uSnow.value = this.snowC; U.uSeason.value = this.season ?? this.seasonAuto(); U.uLampK.value = this.lamps() * E * .0165; U.uFlash.value = this.flash * .06 * E * (this.night > .5 ? .02 : 1); U.uHour.value = L.h; U.uCloudSh.value = w.cov > .1 ? cl((w.cov - .1) * 2.2) * (1 - w.over) * .82 : 0;
+    // ranní inverze: za jasna a bezvětří se v údolí Vltavy a Prokopského potoka drží mlha, nejvíc na podzim; jak slunce vystoupá, rozpustí se
+    const obd = U.uSeason.value, inv = (L.h < 12 ? ss(-.30, -.05, s.y) * (1 - ss(.12, .40, s.y)) : 0) * (obd > 1.4 && obd < 3 ? 1 : obd >= 3 || obd < .6 ? .75 : .4) * (1 - w.over) * Math.max(0, 1 - 3 * w.rain - 3 * w.snow) * (w.fogH > .005 ? 0 : 1); U.uMlz.value.set(this.mlhaVyp ? 0 : .045 * inv, -98 + 26 * inv, 5, (U.uTime.value % 36000) * .0009);
     const wd = this.dir; U.uWind.value.set(Math.cos(wd) * w.wind, Math.sin(wd) * w.wind); U.uCloudOff.value.x -= Math.cos(wd) * (w.wind * 1.3 + 3) * vdt; U.uCloudOff.value.y -= Math.sin(wd) * (w.wind * 1.3 + 3) * vdt; U.uTime.value += Math.min(vdt, dt * 1.6); U.uLit.value = this.occupancy(L.h, L.dow) ; return this;
   }
   lamps() { return ss(.35, .62, this.night); }
