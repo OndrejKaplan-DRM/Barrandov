@@ -25,7 +25,7 @@ def udaje(cil):
     """Verze, čas a revize do okna o aplikaci (src/sestaveni.js → BUILD_INFO)."""
     j = json.load(open(os.path.join(ZDE, "project.json"), encoding="utf-8"))
     r = subprocess.run(["git", "-C", ZDE, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip() or "neznámá"
-    d = dict(verze=j["version"], cas=datetime.datetime.now().strftime("%-d. %-m. %Y %H:%M"), revize=r)
+    d = dict(verze=j["version"], cas="{0.day}. {0.month}. {0.year} {0:%H:%M}".format(datetime.datetime.now()), revize=r)
     open(os.path.join(cil, "js", "sestaveni.js"), "w", encoding="utf-8").write("export const BUILD_INFO = %s;\n" % json.dumps(d, ensure_ascii=False))
     return d
 
