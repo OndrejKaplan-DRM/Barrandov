@@ -7,7 +7,7 @@ export const POHLEDY = { persp: { jm: 'Perspektiva', fov: 38, el: 34 }, axo: { j
 export class Kamera {
   constructor(V, el) {
     this.V = V; this.el = el; this.cam = new THREE.PerspectiveCamera(38, 1, 1, 9000); this.p = new THREE.Vector3(); this.m = 'persp';
-    this.s = { x: 40, z: -130, y: 0, roz: 330, az: -.55, sk: 33 * RAD, fov: 38 }; this.c = { ...this.s }; this.let_ = null; this.kl = new Set(); this.zmena = true; this.W = 1; this.H = 1; this.ovladej();
+    this.s = { x: 40, z: -130, y: 0, roz: 330, az: -.55, sk: 33 * RAD, fov: 38, yo: 0 }; this.c = { ...this.s }; this.let_ = null; this.kl = new Set(); this.zmena = true; this.W = 1; this.H = 1; this.ovladej();
   }
   velikost(W, H) { this.W = W; this.H = H; this.cam.aspect = W / H; this.zmena = true; }
   /** Poloha kamery ze stavu. */
@@ -17,7 +17,7 @@ export class Kamera {
     C.fov = s.fov; C.near = Math.max(.4, s.fov > 12 ? Math.min(d * .03, 12) : d - 3600); C.far = d + (s.fov > 12 ? 7200 : 5200); C.position.copy(this.p); C.up.set(-Math.sin(s.az) * se, ce, -Math.cos(s.az) * se).normalize(); C.lookAt(s.x, s.y, s.z); C.updateProjectionMatrix(); C.updateMatrixWorld(true);
   }
   pohled(m, ihned) { const P = POHLEDY[m]; if (!P) return; this.m = m; const c = this.c; c.fov = P.fov; if (m === 'axo') { c.sk = P.el * RAD; c.az = Math.round((c.az - Math.PI / 4) / (Math.PI / 2)) * Math.PI / 2 + Math.PI / 4; } else if (m === 'pudorys') { c.sk = P.el * RAD; c.az = Math.round(c.az / (Math.PI / 2)) * Math.PI / 2; } else c.sk = Math.min(c.sk, 42 * RAD); if (ihned) this.skoc(); this.zmena = true; this.pri?.(); }
-  skoc() { this.c.y = this.V.at(this.c.x, this.c.z); Object.assign(this.s, this.c); this.zmena = true; }
+  skoc() { this.c.y = this.V.at(this.c.x, this.c.z) + this.c.yo; Object.assign(this.s, this.c); this.zmena = true; }
   leť(o) { Object.assign(this.c, o); if (o.az !== undefined) this.c.az = this.s.az + blizko(o.az - this.s.az); this.zmena = true; }
   /** Bod terénu pod místem na obrazovce; null mimo mapu. */
   bod(mx, my) {
@@ -46,7 +46,7 @@ export class Kamera {
       const h = (a, b) => (k.has(a) ? 1 : 0) - (k.has(b) ? 1 : 0), r = (k.has('ShiftLeft') || k.has('ShiftRight') ? 2.2 : 1) * dt * this.H * .75, x = h('KeyD', 'KeyA') + h('ArrowRight', 'ArrowLeft'), y = h('KeyW', 'KeyS') + h('ArrowUp', 'ArrowDown'); if (x || y) this.posun(-x * r, y * r);
       const o = h('KeyE', 'KeyQ'), t = h('KeyR', 'KeyF'), z = h('NumpadSubtract', 'NumpadAdd') + h('Minus', 'Equal') + h('PageDown', 'PageUp'); if (o || t) this.otoc(o * dt * 230, t * dt * 200); if (z) this.priblizit(Math.exp(z * dt * 1.5));
     }
-    c.y = this.V.at(c.x, c.z); let d = 0; const f = 1 - Math.exp(-dt * 9), g = 1 - Math.exp(-dt * 5.5); for (const q of ['x', 'z', 'y', 'az', 'sk', 'fov', 'roz']) { const w = q === 'y' || q === 'fov' ? g : f; if (q === 'roz' || q === 'fov') { const a = Math.log(c[q] / s[q]); d = Math.max(d, Math.abs(a)); s[q] = Math.abs(a) < 2e-4 ? c[q] : s[q] * Math.exp(a * w); } else { const a = c[q] - s[q], m = q === 'az' || q === 'sk' ? 1 : 1 / s.roz; d = Math.max(d, Math.abs(a) * m); s[q] = Math.abs(a) * m < 2e-4 ? c[q] : s[q] + a * w; } }
+    c.y = this.V.at(c.x, c.z) + c.yo; let d = 0; const f = 1 - Math.exp(-dt * 9), g = 1 - Math.exp(-dt * 5.5); for (const q of ['x', 'z', 'y', 'az', 'sk', 'fov', 'roz']) { const w = q === 'y' || q === 'fov' ? g : f; if (q === 'roz' || q === 'fov') { const a = Math.log(c[q] / s[q]); d = Math.max(d, Math.abs(a)); s[q] = Math.abs(a) < 2e-4 ? c[q] : s[q] * Math.exp(a * w); } else { const a = c[q] - s[q], m = q === 'az' || q === 'sk' ? 1 : 1 / s.roz; d = Math.max(d, Math.abs(a) * m); s[q] = Math.abs(a) * m < 2e-4 ? c[q] : s[q] + a * w; } }
     const z = this.zmena || d > 0; this.zmena = false; this.poloz(); return z;
   }
   /** Metry na bod obrazu u cíle. */

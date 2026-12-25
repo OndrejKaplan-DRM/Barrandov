@@ -10,6 +10,7 @@ import { Popisky } from './popisky.js';
 import { Znaky } from './znaky.js';
 import { Vnitrek } from './vnitrek.js';
 import { koty } from './koty.js';
+import { Rozklad } from './rozklad.js';
 import * as T_ from './texty.js';
 
 function vPolygonu(o, x, z) { const P = o[18]; let a = 0, b = 0, px = 0, pz = 0, v = false; const n = P.length / 2, X = new Array(n), Z = new Array(n); for (let i = 0; i < n; i++) { a += P[i * 2]; b += P[i * 2 + 1]; X[i] = X0 + a / 10; Z[i] = Z0 + b / 10; } px = X[n - 1]; pz = Z[n - 1]; for (let i = 0; i < n; i++) { if ((Z[i] > z) !== (pz > z) && x < (px - X[i]) * (z - Z[i]) / (pz - Z[i]) + X[i]) v = !v; px = X[i]; pz = Z[i]; } return v; }
@@ -25,7 +26,7 @@ export class Struktura {
     hlas('mapa'); this.mapa(await balik('vykres_mapa.bin'));
     hlas('domy'); this.domy = new Domy(this.U, this.V, this.sc, await balik('vykres_domy.bin'), this.vr.id); Object.assign(this.domy, { vr: this.vr, MD: this.MD }); this.domy.hrany(); this.domy.patra(); this.site.push(...this.domy.site); this.zmena = true;
     hlas('stavby'); const sb = await balik('vykres_stavby.bin'); this.stavby(sb);
-    hlas('popisky'); const P = this.pop = new Popisky(this.U, this.sc, this.vr); await P.nacti(T.pismo); T_.mapa(P, T, this.V); T_.ulice(P, T, this.V); const [R, vch, obj] = await Promise.all([texty('vykres_registr.bin'), A.json('vchody.json'), A.json('objekty.json')]); this.R = R; this.vch = vch; this.obj = obj; T_.domy(P, R, this.V, vch.v); T_.zastavky(P, sb.u.zastavky, obj.busstop, this.V); this.vni = new Vnitrek(this); this.site.push(...this.vni.postav()); const Z = this.znaky = new Znaky(this.U, this.V, this.sc, this.vr, await balik('vykres_body.bin')); this.K = await texty('vykres_koty.bin'); this.site.push(...koty(this, this.K, (x, y, z, v, t, l) => Z.znacka(x, y, z, v, t, l)), ...P.hotovo()); this.zmena = true;
+    hlas('popisky'); const P = this.pop = new Popisky(this.U, this.sc, this.vr); await P.nacti(T.pismo); T_.mapa(P, T, this.V); T_.ulice(P, T, this.V); const [R, vch, obj] = await Promise.all([texty('vykres_registr.bin'), A.json('vchody.json'), A.json('objekty.json')]); this.R = R; this.vch = vch; this.obj = obj; this.zast = sb.u.zastavky; T_.domy(P, R, this.V, vch.v); T_.zastavky(P, sb.u.zastavky, obj.busstop, this.V); this.vni = new Vnitrek(this); this.site.push(...this.vni.postav()); const Z = this.znaky = new Znaky(this.U, this.V, this.sc, this.vr, await balik('vykres_body.bin')); this.K = await texty('vykres_koty.bin'); this.site.push(...koty(this, this.K, (x, y, z, v, t, l) => Z.znacka(x, y, z, v, t, l)), ...P.hotovo()); this.zmena = true;
     hlas('znaky'); Z.stromy(); Z.site_(this.MG); this.site.push(...Z.site); this.zmena = true;
     const [st, pa] = await Promise.all([A.raw('strechy.webp'), A.raw('vykres_parc.webp')]); { const n = st.w * st.h, d = new Uint8Array(n); for (let i = 0; i < n; i++) d[i] = st.d[i * 4]; this.str = { w: st.w, h: st.h, d }; const e = new Uint16Array(pa.w * pa.h); for (let i = 0; i < e.length; i++) e[i] = pa.d[i * 4] | pa.d[i * 4 + 1] << 8; this.par = { w: pa.w, h: pa.h, d: e }; this.ter.parcely(this.par); }
     hlas('hotovo'); return this;
@@ -51,12 +52,14 @@ export class Struktura {
     const K = this.kam, C = K.cam, r = this.r, t = this.tVyb ??= new THREE.WebGLRenderTarget(1, 1), ven = []; C.setViewOffset(K.W, K.H, mx, my, 1, 1); C.updateProjectionMatrix(); this.U.uVP.value.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse);
     for (const m of this.sc.children) { const p = m.material === this.domy?.MP, z = this.ter.stupne.includes(m); if (p) m.material = this.domy.MI; else if (m.visible && !z) { m.visible = false; ven.push(m); } } const b = new Uint8Array(4), cc = r.getClearColor(new THREE.Color()).getHex(); r.setRenderTarget(t); r.setClearColor(0, 1); r.clear(); r.render(this.sc, C); r.readRenderTargetPixels(t, 0, 0, 1, 1, b); r.setRenderTarget(null); r.setClearColor(cc, 1);
     for (const m of ven) m.visible = true; for (const m of this.domy?.pl ?? []) m.material = this.domy.MP; C.clearViewOffset(); C.updateProjectionMatrix(); this.zmena = true; const dum = b[2] === 255 && b[0] + b[1] * 256 < 65535 ? b[0] + b[1] * 256 : -1;
-    const g = this.bod3(mx, my) || K.bod(mx, my); if (!g && dum < 0) return null; const D = dum >= 0 ? this.R.domy[dum] : null, x = g?.x ?? D[1], z = g?.z ?? D[2]; let obj = null; for (const o of this.R.obj) { if (Math.abs(o[0] - x) > 140 || Math.abs(o[1] - z) > 140) continue; if (vPolygonu(o, x, z)) { obj = o; break; } } if (!obj && dum >= 0) { const L = this.R.obj.filter(o => o[21] === dum); obj = L.sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))[0] ?? null; }
+    const g = this.bod3(mx, my) || K.bod(mx, my); if (!g && dum < 0) return null; const D = dum >= 0 ? this.R.domy[dum] : null, x = g?.x ?? D[1], z = g?.z ?? D[2]; let obj = this.objekt(x, z); if (!obj && dum >= 0) { const L = this.R.obj.filter(o => o[21] === dum); obj = L.sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))[0] ?? null; }
     const n = this.par ? this.par.d[Math.floor(z - Z0) * this.par.w + Math.floor(x - X0)] : 0; return { dum: dum >= 0 ? dum : obj?.[21] ?? -1, obj, x, z, cp: n, parcela: n ? this.T.mapa.parcely[n - 1] : null };
   }
+  /** Stavba z registru, ve které bod leží. */
+  objekt(x, z) { for (const o of this.R.obj) if (Math.abs(o[0] - x) < 140 && Math.abs(o[1] - z) < 140 && vPolygonu(o, x, z)) return o; return null; }
   oznac(v) { this.U.uVyb.value = v?.dum ?? -1; this.ter.uPv.value = v?.cp ?? 0; this.zmena = true; }
   /** Rozjede patra domu do výšky; -1 složí. */
-  rozloz(d) { const u = this.U.uRozl.value, s = d >= 0 ? this.R.sekce.find(q => q[0] === d) : null; if (s) u.set(d, s[7] - Math.max(0, s[9] - 1) * s[8] - .15, s[8], 3.4); else u.set(-1, 0, 1, 0); this.zmena = true; }
+  rozloz(d) { (this.rozkl ??= new Rozklad(this)).dum(d); }
   /** První zásah paprsku: terén nebo střecha a stěna domu podle výšek po metru. */
   bod3(mx, my) {
     const K = this.kam, S = this.str; if (!S) return null; const r = new THREE.Vector3(mx / K.W * 2 - 1, 1 - my / K.H * 2, .5).unproject(K.cam).sub(K.p).normalize(), p = K.p, t0 = r.y < 0 ? Math.max(0, (p.y - this.V.mx - 60) / -r.y) : 0, vy = (x, z) => { const i = Math.floor(x - X0), j = Math.floor(z - Z0), v = i >= 0 && j >= 0 && i < S.w && j < S.h ? S.d[j * S.w + i] : 0; return this.V.at(x, z) + v / 4; };
@@ -82,6 +85,6 @@ export class Struktura {
     const M = [this.MC, this.MD, this.ME, this.MG]; for (const m of M) m.depthFunc = THREE.GreaterDepth; U.uSkr.value = 1; r.autoClear = false; r.render(this.sc, C); r.autoClear = true; U.uSkr.value = 0; for (const m of M) m.depthFunc = THREE.LessEqualDepth; for (const o of ven) o.visible = true;
   }
   smycka() {
-    let t0 = performance.now(), ms = 16; const f = t => { if (!this.zivo) return; requestAnimationFrame(f); const dt = Math.min(.1, (t - t0) / 1000); t0 = t; if (this.kam.krok(dt) || this.zmena) { this.zmena = false; this.kresli(); this.priKresleni?.(dt); } }; requestAnimationFrame(f);
+    let t0 = performance.now(), ms = 16; const f = t => { if (!this.zivo) return; requestAnimationFrame(f); const dt = Math.min(.1, (t - t0) / 1000); t0 = t; this.rozkl?.krok(dt); if (this.kam.krok(dt) || this.zmena) { this.zmena = false; this.kresli(); this.priKresleni?.(dt); } }; requestAnimationFrame(f);
   }
 }

@@ -13,7 +13,7 @@ from scipy.ndimage import gaussian_filter
 from shapely.geometry import LineString, MultiLineString
 
 from vrstvy import ID
-from vykres import DATA, DOPOCET, FOTKY, KATASTR, MERENO, O, OUT, X0, X1, Z0, Z1, Balik, Vysky, lomene, nacti, v_oblasti
+from vykres import DATA, DOPOCET, FOTKY, KATASTR, MERENO, O, OUT, X0, X1, Z0, Z1, Balik, Vysky, lomene, nacti, v_oblasti, vystup
 import pickle
 
 NEVID = 128                                              # shora neviditelné: vždy čárkovaně
@@ -146,6 +146,32 @@ def technicka(cary):
     return n
 
 
+def znaceni(cary):
+    """Vodorovné značení ze snímku 5 cm: tenké čáry osou, přechody a symboly obrysem."""
+    n = 0
+    for p in (q[1] for q in vystup("znaceni.pkl")):
+        for g in getattr(p, "geoms", [p]):
+            if g.geom_type != "Polygon" or g.area < .02:
+                continue
+            c = np.asarray(g.exterior.coords)[:-1]
+            if 2 * g.area / g.exterior.length > .11:     # širší než asi 22 cm
+                q = np.asarray(g.exterior.simplify(.04).coords)
+            else:
+                r = g.minimum_rotated_rectangle
+                if r.geom_type == "Polygon" and g.area > .55 * r.area:
+                    e = np.asarray(r.exterior.coords)[:4]
+                    a = 0 if np.hypot(*(e[1] - e[0])) < np.hypot(*(e[2] - e[1])) else 1
+                    q = np.array([(e[a] + e[a + 1]) / 2, (e[a + 2] + e[(a + 3) % 4]) / 2])
+                else:                                    # oblouk: jedna strana dlouhého úzkého pásu
+                    i = int(np.argmax(np.hypot(*(c - c[0]).T)))
+                    j = int(np.argmax(np.hypot(*(c - c[i]).T)))
+                    i, j = sorted((i, j))
+                    q = np.asarray(LineString(c[i:j + 1] if j - i > 0 else c).simplify(.05).coords)
+            cary.append((ID["znac"], FOTKY, q))
+            n += 1
+    print("značení", n)
+
+
 def uzemi(cary):
     """Katastrální území, chráněná území, ulice."""
     J = dict(ku=[], chr=[], ulice=[])
@@ -198,6 +224,7 @@ def main():
     D, G, U = parcely(cary)
     J["parcely"] = D
     technicka(cary)
+    znaceni(cary)
     J.update(uzemi(cary))
     P, usek = lomene(cary)
     B = Balik(x0=X0, z0=Z0, krok=.1)

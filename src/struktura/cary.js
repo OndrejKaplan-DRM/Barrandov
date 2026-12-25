@@ -11,7 +11,7 @@ export function uniformy() {
   return {
     uVP: { value: new THREE.Matrix4() }, uKam: { value: new THREE.Vector3() }, uRes: { value: new THREE.Vector2(1, 1) }, uDpr: { value: 1 }, uK: { value: .001 }, uPred: { value: 1 },
     tVr: { value: null }, uTon: { value: ['#0d1114', '#4b5258', '#868c91', '#b3b8bb'].map(c => new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpace)) }, uPap: { value: new THREE.Color().setStyle('#fcfcfa', THREE.LinearSRGBColorSpace) },
-    uJist: { value: 3 }, uBar: { value: 0 }, uVyb: { value: -1 }, uCer: { value: new THREE.Color().setStyle('#c4122f', THREE.LinearSRGBColorSpace) }, uRtg: { value: 0 }, uPod: { value: 0 }, tH: { value: null }, uMlha: { value: new THREE.Vector2(1e5, 2e5) }, uRozl: { value: new THREE.Vector4(-1, 0, 0, 0) }, uLup: { value: new THREE.Vector4(0, 0, 100, 0) }, uSkr: { value: 0 },
+    uJist: { value: 3 }, uBar: { value: 0 }, uVyb: { value: -1 }, uCer: { value: new THREE.Color().setStyle('#c4122f', THREE.LinearSRGBColorSpace) }, uRtg: { value: 0 }, uPod: { value: 0 }, tH: { value: null }, uMlha: { value: new THREE.Vector2(1e5, 2e5) }, uRozl: { value: new THREE.Vector4(-1, 0, 0, 0) }, uLup: { value: new THREE.Vector4(0, 0, 100, 0) }, uSkr: { value: 0 }, uOst: { value: 0 },
   };
 }
 
@@ -27,7 +27,7 @@ export class Vrstvy {
 }
 
 export const HL = /* glsl */`precision highp float; precision highp int; precision highp sampler2D;
-uniform mat4 uVP; uniform vec4 uRozl,uLup; uniform float uSkr; uniform vec3 uKam,uTon[4],uPap,uCer; uniform vec2 uRes,uMlha; uniform float uDpr,uK,uPred,uJist,uBar,uVyb,uRtg,uPod; uniform sampler2D tVr;
+uniform mat4 uVP; uniform vec4 uRozl,uLup; uniform float uSkr,uOst; uniform vec3 uKam,uTon[4],uPap,uCer; uniform vec2 uRes,uMlha; uniform float uDpr,uK,uPred,uJist,uBar,uVyb,uRtg,uPod; uniform sampler2D tVr;
 `;
 // barva podle jistoty (nebo podle normy), vybraný dům červeně; daleké čáry blednou
 export const ROZLOZ = /* glsl */`float rozloz(float y,float dum){ return uRozl.x>=0.&&abs(dum-uRozl.x)<.5?floor((y-uRozl.y)/uRozl.z+.04)*uRozl.w:0.; }
@@ -35,7 +35,7 @@ export const ROZLOZ = /* glsl */`float rozloz(float y,float dum){ return uRozl.x
 // Rentgen: lupa kolem cíle (nebo jen vybraný dům) zeslabí čáry na průčelí a ve druhém průchodu ukáže hrany za stěnami
 export const LUPA = /* glsl */`float lupa(vec2 p,float dum){ return uVyb>=0.?(abs(dum-uVyb)<.5?1.:0.):1.-smoothstep(uLup.z*.8,uLup.z,distance(p,uLup.xy)); }
 `;
-export const BARVA = ROZLOZ + LUPA + /* glsl */`vec3 inkoust(int l,int j,float dum,float w){ vec3 c=uTon[j]; if(uBar>.5){ vec3 n=texelFetch(tVr,ivec2(l,1),0).rgb; if(n.r+n.g+n.b>0.)c=mix(n,vec3(.80,.81,.82),float(j)*.24); } if(uVyb>=0.&&abs(dum-uVyb)<.5)c=uCer; return mix(c,uPap,.72*smoothstep(uMlha.x,uMlha.y,w)); }
+export const BARVA = ROZLOZ + LUPA + /* glsl */`vec3 inkoust(int l,int j,float dum,float w){ vec3 c=uTon[j]; if(uBar>.5){ vec3 n=texelFetch(tVr,ivec2(l,1),0).rgb; if(n.r+n.g+n.b>0.)c=mix(n,vec3(.80,.81,.82),float(j)*.24); } if(uRozl.x>=0.&&abs(dum-uRozl.x)<.5)return j==3?uTon[2]:c; if(uVyb>=0.&&abs(dum-uVyb)<.5)c=uCer; return mix(c,uPap,max(.72*smoothstep(uMlha.x,uMlha.y,w),uOst*.80)); }
 `;
 const VS = HL + BARVA + /* glsl */`in vec3 position; in vec3 a0,a1; in vec2 aq; uniform vec3 uBlk; uniform sampler2D tH; out vec4 vC; out vec3 vD; flat out vec2 vM;
 #ifdef POD
@@ -74,7 +74,11 @@ void main(){ gl_Position=vec4(2.,2.,2.,1.); vC=vec4(0.); vD=vec3(0.); vM=vec2(0.
 #endif
  float c=min(1.,w); w=max(w,1.); float r=w*.5+.75; vec2 o=vec2(-d.y,d.x)*position.y*r+d*(k*2.-1.)*(w*.5);
  vec3 P=k<.5?mix(a,b,ta):mix(a,b,tb); float D=distance(P,uKam),po=min(.10+D*.0016*uPred,D*.3); vec4 Q=uVP*vec4(P+(uKam-P)*(po/D),1.); C.z=Q.z/Q.w*C.w; C.xy+=o/h*C.w; gl_Position=C;
- vC=vec4(inkoust(l,j,dum,D),al*c); vD=vec3(position.y*r,s,w*.5); vM=nev?vec2(1.1,.8):S.zw; }`;
+ vC=vec4(inkoust(l,j,dum,D),al*c); vD=vec3(position.y*r,s,w*.5); vM=nev?vec2(1.1,.8):S.zw;
+#ifdef DUM
+ if(uRozl.x>=0.&&uRozl.w>.05&&abs(dum-uRozl.x)<.5&&distance(a.xz,b.xz)<.06){ vM=vec2(.45,.35); vD.y=k<.5?a.y:b.y; vC.rgb=uTon[2]; vC.a*=.8; }
+#endif
+}`;
 const FS = HL + /* glsl */`in vec4 vC; in vec3 vD; flat in vec2 vM; out vec4 o; void main(){ float a=vC.a*clamp(vD.z+.5-abs(vD.x),0.,1.),e=fwidth(vD.y); if(vM.x>0.){ float p=vM.x+vM.y,f=mod(vD.y,p); float k=clamp(min(f,vM.x-f)/max(e,1e-5)+.5,0.,1.); a*=mix(k,vM.x/p,smoothstep(.22,.5,e/p)); } if(a<.01)discard; o=vec4(vC.rgb,a); }`;
 
 export function latka(U, def = {}) { return new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: { ...U, uBlk: { value: new THREE.Vector3() } }, defines: def, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide }); }

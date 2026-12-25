@@ -11,7 +11,7 @@ import numpy as np
 import shapely
 import shapely.ops
 
-from vykres import OUT, WEB, vystup
+from vykres import OUT, WEB, X0, Z0, vystup
 
 
 def ram(p):
@@ -114,6 +114,12 @@ def main():
                           int(bool(dd.get("vytah") or nk > 5)), round(float(g.area / (L * H)), 2)])
     R = json.load(open(WEB + "vykres_registr.bin", encoding="utf-8"))
     R["sekce"], R["garaze"] = S, G
+    # půdorys pro podlahy rozloženého domu: rozdíly po decimetru
+    R["pudorysy"] = {}
+    for n in sorted({s[0] for s in S}):
+        p = max(getattr(D[n]["g"], "geoms", [D[n]["g"]]), key=lambda a: a.area).simplify(.12)
+        k = np.round((np.asarray(p.exterior.coords)[:-1] - (X0, Z0)) * 10).astype(int)
+        R["pudorysy"][n] = np.diff(k, axis=0, prepend=np.zeros((1, 2), int)).ravel().tolist()
     with open(WEB + "vykres_registr.bin", "w", encoding="utf-8") as f:
         json.dump(R, f, ensure_ascii=False, separators=(",", ":"))
     print("sekcí", len(S), "garáží", len(G), dict(st), "medián šířky %.1f hloubky %.1f pater %d" % tuple(np.median(np.array([s[4:6] + [s[9]] for s in S]), 0)))
