@@ -7,7 +7,7 @@ export const POHLEDY = { persp: { jm: 'Perspektiva', fov: 38, el: 34 }, axo: { j
 export class Kamera {
   constructor(V, el) {
     this.V = V; this.el = el; this.cam = new THREE.PerspectiveCamera(38, 1, 1, 9000); this.p = new THREE.Vector3(); this.m = 'persp';
-    this.s = { x: 640, z: 330, y: 0, roz: 620, az: -.6, sk: 34 * RAD, fov: 38 }; this.c = { ...this.s }; this.let_ = null; this.kl = new Set(); this.zmena = true; this.W = 1; this.H = 1; this.ovladej();
+    this.s = { x: 40, z: -130, y: 0, roz: 330, az: -.55, sk: 33 * RAD, fov: 38 }; this.c = { ...this.s }; this.let_ = null; this.kl = new Set(); this.zmena = true; this.W = 1; this.H = 1; this.ovladej();
   }
   velikost(W, H) { this.W = W; this.H = H; this.cam.aspect = W / H; this.zmena = true; }
   /** Poloha kamery ze stavu. */
