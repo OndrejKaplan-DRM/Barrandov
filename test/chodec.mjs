@@ -1,8 +1,9 @@
 // Zkouška z pohledu chodce: převzetí řízení a vystoupení nikdy nekončí ve vzduchu, lidmi se nedá projít, nohy zůstávají na zemi, svahy a schody se dají jen vyjít,
 // chodci se vyhýbají sobě i překážkám, neklouzají a jdou rychlostí jako skuteční lidé.
-// node test/chodec.mjs [rezimy,lide,teren,voda,chodci,pohyb] [kvalita]
+// ke vchodům se dojde po schodech až ke dveřím, pod přístřešek se dá vejít.
+// node test/chodec.mjs [rezimy,lide,teren,voda,vchody,chodci,pohyb] [kvalita]
 import { open } from './h.mjs';
-const co = (process.argv[2] || 'rezimy,lide,teren,voda,chodci,pohyb').split(','), q = process.argv[3] || 'usporna', MIST = +(process.env.MIST || 260);
+const co = (process.argv[2] || 'rezimy,lide,teren,voda,vchody,chodci,pohyb').split(','), q = process.argv[3] || 'usporna', MIST = +(process.env.MIST || 260);
 const o = await open({ w: 640, h: 360, page: 'index.html', q, init: q => { window.requestAnimationFrame = f => { window.__dal = f; return 1; }; try { localStorage.setItem('barrandov.v1', JSON.stringify({ kval: q, dyn: false })); } catch { /* bez úložiště */ } }, iarg: q, cekej: () => window.__B?.ui && window.__dal });
 const pg = o.pg, naz = [], zk = (jm, ok, d = '') => { naz.push(ok); console.log(ok ? '✓' : '✗ CHYBA', jm, d); }, ev = (f, a) => pg.evaluate(f, a);
 await ev(() => {
@@ -72,6 +73,18 @@ if (co.includes('voda')) {
   zk('v řece se plave, po hladině se nechodí', d.reka.length > 2 && d.reka.every(r => r.plave && r.nad > .05 && r.nad < .35 && r.m < 1.3), JSON.stringify(d.reka)); zk('z vody se dá vylézt', [...d.reka, ...d.bazen].every(r => r.ven), JSON.stringify(d.bazen));
 }
 
+if (co.includes('vchody')) {
+  // 90 vchodů různých typů a počtu schodů: z 5 m rovně ke dveřím, nohy na podestě, tělo nejvýš 60 cm od dveří
+  const r = await ev(() => {
+    const B = window.__B, K = B.kam, W = B.world, L = B.vchody.L.filter(v => v.t !== 1 && W.inHero(v.x, v.z)), O = [], ty = {}; const U = B.vozy; B.traffic.cars.length = 0;
+    for (const v of L.map((v, i) => [(i * 7919) % 997, v]).sort((a, b) => a[0] - b[0]).map(q => q[1])) {
+      const kl = v.t + '/' + v.n; if ((ty[kl] = (ty[kl] || 0) + 1) > (v.t === 2 ? 14 : 12)) continue; const s = Math.sin(v.a), c = Math.cos(v.a), D = 2.2 + v.n * .31 + 1.6, x = v.x + s * D, z = v.z + c * D, zp = W.hAt(x, z); if (!B.kolize.volno(x, z, zp, .35)) { ty.zatarasene = (ty.zatarasene || 0) + 1; continue; }
+      window.postav(x, z, Math.atan2(c, -s) + Math.PI / 2 * 0); K.yaw = Math.atan2(c, -s); window.tik(3); window.k('KeyW'); window.tik(170); window.k('KeyW', 0); window.tik(3); const dx = K.p.x - v.x, dz = K.p.z - v.z, zb = dx * s + dz * c, bok = dx * c - dz * s; O.push([v.t, v.n, +zb.toFixed(2), +bok.toFixed(2), +(K.nohy - v.y).toFixed(2), +v.x.toFixed(1), +v.z.toFixed(1), +(v.y - zp).toFixed(2), +(v.zved || 0).toFixed(2)]);
+    } ty.zvednute = B.vchody.L.filter(v => v.zved).length; return { O, ty };
+  });
+  const jadro = r.O.filter(q => q[5] > -1950 && q[5] < 900), spatne = jadro.filter(q => q[2] > (q[0] === 3 ? .8 : 1.15) || (q[0] !== 2 && Math.abs(q[4]) > .12));
+  zk('ke dveřím se dojde po schodech na podestu', spatne.length <= jadro.length * .08, `${jadro.length - spatne.length} z ${jadro.length}; ${JSON.stringify(r.ty)}; nedošlo [typ, schodů, zbývá m, stranou, výška proti podestě, x, z, převýšení]: ${JSON.stringify(spatne.slice(0, 14))}`);
+}
 if (co.includes('chodci')) {
   const d = await ev(() => {
     const B = window.__B, K = B.kam, W = B.world, A = B.walkers, O = []; for (const [jm, x, z] of [['Tilleho náměstí', 160, 60], ['Lamačova', -250, 20], ['Chaplinovo náměstí', 172, -148], ['Poliklinika', -560, -160], ['u školy', -900, 420]]) {

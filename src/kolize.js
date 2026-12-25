@@ -7,6 +7,15 @@ export function pudorys(p, I) {
   for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const i = I[t + k] * 3, j = I[t + (k + 1) % 3] * 3, y0 = p[i + 1], y1 = p[j + 1]; h = Math.max(h, y0); if (Math.max(y0, y1) < D || Math.min(y0, y1) > H) continue; for (const y of [y0, y1, D, H]) { const s = y0 === y1 ? 0 : (y - y0) / (y1 - y0); if (y < D || y > H || s < 0 || s > 1) continue; bod(p[i] + (p[j] - p[i]) * s, p[i + 2] + (p[j + 2] - p[i + 2]) * s); } }
   return b < a ? null : { x: (a + b) / 2, z: (c + d) / 2, l: b - a, w: d - c, h };
 }
+/** Totéž po souvislých kusech. Jeden obdélník kolem celého tvaru by zazdil podestu pod stříškou i vnitřek přístřešku; spojí se jen kusy, které společný obdélník skoro vyplní. */
+export function pudorysy(p, I) {
+  const cely = pudorys(p, I); if (!cely || Math.max(cely.l, cely.w) < 1.3 || Math.min(cely.l, cely.w) < .7) return cely ? [cely] : [];
+  const n = p.length / 3, O = Int32Array.from({ length: n }, (_, i) => i), M = new Map(), kor = i => { while (O[i] !== i) i = O[i] = O[O[i]]; return i; }; for (let i = 0; i < n; i++) { const k = Math.round(p[i * 3] * 500) + ',' + Math.round(p[i * 3 + 1] * 500) + ',' + Math.round(p[i * 3 + 2] * 500), j = M.get(k); j === undefined ? M.set(k, i) : O[kor(i)] = kor(j); }
+  for (let t = 0; t < I.length; t += 3) { O[kor(I[t + 1])] = kor(I[t]); O[kor(I[t + 2])] = kor(I[t]); } const T = new Map(); for (let t = 0; t < I.length; t += 3) { const k = kor(I[t]), a = T.get(k); a ? a.push(I[t], I[t + 1], I[t + 2]) : T.set(k, [I[t], I[t + 1], I[t + 2]]); }
+  let L = [...T.values()].map(J => pudorys(p, J)).filter(Boolean).map(q => ({ a: q.x - q.l / 2, b: q.x + q.l / 2, c: q.z - q.w / 2, d: q.z + q.w / 2, h: q.h })); const S = q => Math.max(.06, q.b - q.a) * Math.max(.06, q.d - q.c), sp = (q, r) => ({ a: Math.min(q.a, r.a), b: Math.max(q.b, r.b), c: Math.min(q.c, r.c), d: Math.max(q.d, r.d), h: Math.max(q.h, r.h) });
+  if (L.length > 90) return [cely]; for (let zm = true; zm;) { zm = false; for (let i = 0; i < L.length && !zm; i++) for (let j = i + 1; j < L.length; j++) { const u = sp(L[i], L[j]); if (S(u) <= 1.3 * (S(L[i]) + S(L[j])) + .035) { L[i] = u; L.splice(j, 1); zm = true; break; } } }
+  return L.map(q => ({ x: (q.a + q.b) / 2, z: (q.c + q.d) / 2, l: q.b - q.a, w: q.d - q.c, h: q.h }));
+}
 export class Kolize {
   async load() {
     const D = new Int32Array(await A.bin('kolize.bin')), n = this.n = D.length / 6, G = this.G = new Map(); this.D = D;
@@ -18,8 +27,9 @@ export class Kolize {
   /** Předměty stejného tvaru (stavebnice geo) na místech L: [{ x, y, z, a }]; malé jako kruh, ostatní jako natočený obdélník. */
   predmety(geo, L) {
     const t = pudorys(geo.p, geo.i); if (!t || t.h < .3) return; if (Math.max(t.l, t.w) < .5 && Math.hypot(t.x, t.z) < .15) return this.kruhy(L.map(o => ({ x: o.x, z: o.z, y: o.y, r: Math.max(t.l, t.w) / 2, h: t.h })));
-    for (const o of L) { const a = o.a || 0, c = Math.cos(a), s = Math.sin(a), q = { x: o.x + c * t.x + s * t.z, z: o.z - s * t.x + c * t.z, y: o.y, a, l: t.l, w: Math.max(.06, t.w), h: t.h }, R = Math.hypot(q.l, q.w) / 2; for (let i = Math.floor((q.x - R) / B); i <= Math.floor((q.x + R) / B); i++) for (let j = Math.floor((q.z - R) / B); j <= Math.floor((q.z + R) / B); j++) { const k = kl(i, j), e = this.P.get(k); e ? e.push(q) : this.P.set(k, [q]); } }
+    for (const t of pudorysy(geo.p, geo.i)) if (t.h > .3) for (const o of L) { const a = o.a || 0, c = Math.cos(a), s = Math.sin(a), q = { x: o.x + c * t.x + s * t.z, z: o.z - s * t.x + c * t.z, y: o.y, a, l: Math.max(.06, t.l), w: Math.max(.06, t.w), h: t.h }; this.obdelnik(q); }
   }
+  obdelnik(q) { const R = Math.hypot(q.l, q.w) / 2; for (let i = Math.floor((q.x - R) / B); i <= Math.floor((q.x + R) / B); i++) for (let j = Math.floor((q.z - R) / B); j <= Math.floor((q.z + R) / B); j++) { const k = kl(i, j), e = this.P.get(k); e ? e.push(q) : this.P.set(k, [q]); } }
   /* Vytlačí kruh o poloměru r z překážek. y = výška nohou, vys = výška těla, krok = co se dá překročit, auta = další překážky:
      obdélníky { x, y, z, a, l, w, h } a kruhy { x, y, z, r, h } (lidé). Vrací [x, z, narazil]. */
   vytlac(x, z, r, y, vys = 1.75, krok = .45, auta = null) {

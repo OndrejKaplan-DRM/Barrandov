@@ -4,7 +4,7 @@ import * as A from './assets.js';
 import { mat } from './world.js';
 import { Geo } from './geo.js';
 const GL = [.052, .046, .036], gm = [.07, .07, .055], F = [0xb9bdbf, 0x34503f, 0x5d3b2b], H = [0x6b4428, 0x8f9498, 0x2f4439];
-const V1 = .165;                                                 // výška stupně
+const V1 = .165, SCHODU = 15;                                    // výška stupně [m]; nejdelší schody mají o jeden stupeň méně
 // panelový dům: podesta se schody a zábradlím a stříška na boční stěně; vzad = hloubka výklenku za stěnou (dveře pak stojí až vzadu); počátek na prahu, +z ven
 function podesta(g, n, hl, vzad = 0) {
   const L = Math.max(1.35, hl), Lz = L + vzad, z0 = L / 2 - vzad / 2; g.set(0x9b978f, [.9]).box(2.9, .22 + n * V1, Lz, 0, -.22 - n * V1, z0); for (let i = 1; i < n; i++) g.set(i % 2 ? 0xa39f96 : 0x9b978f, [.9]).box(2.3, V1 * (n - i) + .1, .31, 0, -n * V1 - .1, L + .31 * i - .155); g.set(0x2b2d2f, [.95]).box(1.5, .018, .75, 0, .002, .60 - vzad);
@@ -20,16 +20,27 @@ function dvere(g, f, h = 2.42) {
 function domek(f) { const g = new Geo(); g.set(0x9a958c, [.9]).box(1.5, .2, .95, 0, -.08, .45).set(0x4b4f52, [.6, .1]).box(1.6, .07, .92, 0, 2.46, .44); g.set(0xe2dfd7, [.6]); for (const x of [-.55, .55]) g.box(.09, 2.1, .11, x, .12, .04); g.box(1.19, .09, .11, 0, 2.14, .04); g.set(f, [.5, .05]).box(1.0, 2.02, .06, 0, .12, .05); g.set(GL, gm).quad([.12, .75, .085], [.36, .75, .085], [.36, 1.95, .085], [.12, 1.95, .085]); g.set(0xc8ccce, [.22, .45]).box(.035, .3, .05, -.40, 1.0, .10); g.set(0xffe2b4, [.4, .04, .05]).box(.12, .18, .1, .86, 1.86, .06); return g; }
 export async function vchody(B) {
   let D; try { D = await A.json('vchody.json'); } catch { return null; } const L = D.v.map(([x, z, y, a, t, cp, co, u, id, n, hl, si, c], i) => ({ x, z, y, a, t, cp, co, ul: D.ulice[u], id, n: Math.min(8, n || 0), hl, si, cast: D.casti[c], i })), by = new Map(); for (const v of L) if (v.cp) (by.get(v.id) || by.set(v.id, []).get(v.id)).push(v);
+  // práh nesmí být pod terénem: kde svah u domu stoupá, dveře se zvednou a schody ubudou
+  for (const v of L) { if (v.t === 1) continue; let g = -1e9; for (const d of [.35, .9, 1.4]) for (const b of [-.9, 0, .9]) g = Math.max(g, B.world.hR(v.x + Math.cos(v.a) * b + Math.sin(v.a) * d, v.z - Math.sin(v.a) * b + Math.cos(v.a) * d)); const o = Math.min(.9, g + .02 - v.y); if (o > .03) { v.y += o; v.n = Math.max(0, v.n - Math.round(o / V1)); v.zved = o; }
+    // počet stupňů podle skutečné výšky země pod posledním z nich: žádný nesmí viset ani zmizet v zemi
+    if (v.t === 0 || v.t === 3) { const dole = n => { const d = 1.5 + .31 * Math.max(0, n - 1) + .18; let m = 1e9; for (const b of [-.9, 0, .9]) { const x = v.x + Math.cos(v.a) * b + Math.sin(v.a) * d, z = v.z - Math.sin(v.a) * b + Math.cos(v.a) * d; m = Math.min(m, B.world.hAt(x, z), B.world.hR(x, z)); } return m; }; let n = 0; while (n < SCHODU - 1 && v.y - n * V1 - dole(n) > .09) n++; v.n0 = v.n; v.n = n; } }
+  // balkon ve výšce dveří tam ve skutečnosti není: průčelí ho má ze vzoru celého sloupce, vchod je ze zaměření
+  if (B.world.balkony?.vyrad) { const D = B.world.domy.L, G = new Map(), S = new Set(), kl = (x, z) => Math.floor(x / 8) + ',' + Math.floor(z / 8); for (let i = 0; i < D.length; i += 8) { const k = kl(D[i], D[i + 2]); (G.get(k) || G.set(k, []).get(k)).push(i); }
+    for (const v of L) { if (v.t !== 0 && v.t !== 3) continue; const s = Math.sin(v.a), c = Math.cos(v.a); for (let a = -8; a < 9; a += 8) for (let b = -8; b < 9; b += 8) for (const i of G.get(kl(v.x + a, v.z + b)) || []) { const dx = D[i] - v.x, dz = D[i + 2] - v.z, y = D[i + 1] - v.y; if (Math.abs(dx * s + dz * c) < 1.7 && y > -.95 && y < 2.35 && Math.abs(dx * c - dz * s) < 1.05 + D[i + 4] / 2) S.add(i); } } B.world.balkony.vyrad(S); }
   // před dveřmi nesmí stát keř, lavička ani skříň
   { const S = new Map(), kl = (x, z) => Math.floor(x / 4) * 4096 + Math.floor(z / 4); for (const v of L) for (const d of [1.3, 3.2]) { const x = v.x + Math.sin(v.a) * d, z = v.z + Math.cos(v.a) * d; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = kl(x + i * 4, z + j * 4); (S.get(k) || S.set(k, []).get(k)).push(x, z); } }
     const u = (x, z, R) => { const q = S.get(kl(x, z)); if (q) for (let i = 0; i < q.length; i += 2) if ((q[i] - x) ** 2 + (q[i + 1] - z) ** 2 < R * R) return true; return false; }; for (const I of B.props.I.slice(4)) I.items = I.items.filter(t => !u(t.x, t.z, 1.7)); for (const t of B.veg.K) if (u(t.x, t.z, 1.5 + (t.r || .6) * .7)) t.h = t.r = .002; for (const t of B.veg.T) if (u(t.x, t.z, 1.3)) t.h = t.r = .002; }
   const pata = (v, d) => ({ ...v, x: v.x - Math.sin(v.a) * d, z: v.z - Math.cos(v.a) * d });
-  for (let n = 0; n < 9; n++) { const q = L.filter(v => v.t === 3 && v.n === n); if (q.length) B.props.add(podesta(new Geo(), n, 1.5, .95), q, 260); }
+  for (let n = 0; n < SCHODU; n++) { const q = L.filter(v => v.t === 3 && v.n === n); if (q.length) B.props.add(podesta(new Geo(), n, 1.5, .95), q, 260); }
   for (let k = 0; k < 3; k++) {
-    for (let n = 0; n < 9; n++) { const q = L.filter(v => v.t === 0 && v.id % 3 === k && v.n === n); if (q.length) B.props.add(dvere(podesta(new Geo(), n, 1.5), F[k]), q, 260); }
+    for (let n = 0; n < SCHODU; n++) { const q = L.filter(v => v.t === 0 && v.id % 3 === k && v.n === n); if (q.length) B.props.add(dvere(podesta(new Geo(), n, 1.5), F[k]), q, 260); }
     const zad = L.filter(v => (v.t === 2 || v.t === 3) && v.id % 3 === k).map(v => v.t === 3 ? pata(v, v.hl - .04) : v); if (zad.length) B.props.add(dvere(new Geo(), F[k], 2.18), zad, 260);
     B.props.add(domek(H[k]), L.filter(v => v.t === 1 && (v.i * 7 + v.id) % 3 === k), 130);
   }
+  // podesty a schody: dá se na ně vyjít, ze strany jsou pevné, u delších schodů drží zábradlí
+  { const N = [], K = B.kolize; for (const v of L) { if (v.t !== 0 && v.t !== 3) continue; const vz = v.t === 3 ? Math.max(.95, v.hl || 0) : 0, D = 1.5, c = Math.cos(v.a), s = Math.sin(v.a), n = v.n, bod = (x, z) => [v.x + c * x + s * z, v.z - s * x + c * z], pl = (w, z0, z1, y) => { const R = [[-w, z0], [w, z0], [w, z1], [-w, z1]].map(([a, b]) => { const q = bod(a, b); return [Math.round(q[0] * 100), Math.round(y * 100), Math.round(q[1] * 100)]; }); for (const i of [0, 1, 2, 0, 2, 3]) N.push(...R[i]); }; pl(1.45, -vz, D, v.y); for (let i = 1; i < n; i++) pl(1.15, D + .31 * (i - 1), D + .31 * i, v.y - V1 * i);
+      if (K && n > 2) { const ob = (x, z, l, w, y, h) => { const q = bod(x, z); K.obdelnik({ x: q[0], z: q[1], y, a: v.a, l, w, h }); }; ob(0, (D - vz) / 2, 2.9, D + vz, v.y - n * V1 - .2, n * V1 + .15); for (const e of [-1.22, 1.22]) ob(e, D + .31 * (n - 1) / 2, .06, .31 * (n - 1) + .1, v.y - n * V1 - .1, V1 * n * .5 + .95); } }
+    B.world.pridejPochozi(new Int32Array(N)); }
   // světlo nade dveřmi přidat do světelné mapy lamp (2 m, odmocninové kódování)
   { const T = B.U.tLamp.value, d = T.image.data, w = T.image.width, h = T.image.height, W = B.world; for (const v of L) { const ox = v.x + Math.sin(v.a) * 1.1, oz = v.z + Math.cos(v.a) * 1.1, R = v.t === 1 ? 6 : 10, I = v.t === 1 ? .8 : 2.1, cx = (ox - W.X0) / 2, cz = (oz - W.Z0) / 2, k = R / 2; for (let j = Math.max(0, cz - k | 0); j <= Math.min(h - 1, cz + k); j++) for (let i = Math.max(0, cx - k | 0); i <= Math.min(w - 1, cx + k); i++) { const x = (i + .5 - cx) * 2, z = (j + .5 - cz) * 2, r2 = x * x + z * z; if (r2 > R * R) continue; const q = r2 + 6.2, e = I * 2.5 / (q * Math.sqrt(q)) * 10 * (1 - r2 / (R * R)), o = (j * w + i) * 2, f = (d[o] / 255) ** 2 * 2.2 + e; d[o] = Math.min(255, Math.sqrt(Math.min(1, f / 2.2)) * 255); } } T.needsUpdate = true; }
   // tabulky: červená číslo popisné, modrá orientační; jeden atlas a jedna síť

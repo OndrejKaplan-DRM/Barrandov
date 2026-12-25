@@ -1,13 +1,26 @@
 """Stavby víceúrovňových uzlů z tools/uzly/resic.py: schodiště, zapuštěné rampy, podchody, pilíře a průchody domy."""
+import json
 import numpy as np
 import schodiste
 import shapely
-from volne_prizemi import nacti_vchody, sirka_vrat, useky_sten, zadni_stena
+from volne_prizemi import WEB, nacti_vchody, sirka_vrat, useky_sten, zadni_stena
 from shapely import STRtree
 from spolecne import vystup
 
 YO = .12                                                 # chodník a trávník leží v síti povrchu o obrubník výš než výškové pole
 BETON, SVETLY, TMAVY, KOV = (172, 168, 159), (190, 186, 176), (128, 125, 118), (92, 98, 102)
+
+_V = []
+
+
+def u_vchodu(r):
+    """Rameno, které zaměření kreslí tam, kde má svou podestu a schody už vchod (vchody.js): dvoje schody přes sebe."""
+    if not _V:
+        with open(WEB + "vchody.json", encoding="utf-8") as f:
+            _V.append(np.array([(v[0], v[1], v[3]) for v in json.load(f)["v"] if v[4] in (0, 3)]))
+    V, m = _V[0], (np.asarray(r["a"], float) + np.asarray(r["b"], float)) / 2
+    dx, dz, c, s = m[0] - V[:, 0], m[1] - V[:, 1], np.cos(V[:, 2]), np.sin(V[:, 2])
+    return bool(((np.abs(dx * c - dz * s) < 1.9) & (np.abs(dx * s + dz * c - 1.2) < 2.2)).any())
 
 
 class Uzly:
@@ -75,7 +88,8 @@ class Uzly:
 
     def schodiste(self):
         n = 0
-        R = self.R["ramena"]
+        R = [r for r in self.R["ramena"] if not u_vchodu(r)]
+        print("ramena schodů", len(R), "vynechaná před vchody", len(self.R["ramena"]) - len(R))
         for r in R:
             n += self.rameno(r["a"], r["b"], r["y0"] + YO, r["y1"] + YO, max(.8, r["w"] - .04))
         P = [(q, y) for g, y in self.R["podesty"] for q in shapely.get_parts(g) if q.geom_type == "Polygon" and q.area > .05]   # podesta rozdělená domem jsou dvě
