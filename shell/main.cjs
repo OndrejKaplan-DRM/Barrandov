@@ -61,7 +61,7 @@ app.whenReady().then(() => {
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
   ipcMain.on('obal:konec', () => app.quit());
   ipcMain.on('obal:cela', () => win.setFullScreen(!win.isFullScreen()));
-  win.loadURL('app://barrandov/index.html');
+  win.loadURL('app://barrandov/index.html' + (zkouska ? '#zkouska' : ''));      // zkouška přeskočí rozcestník a jde rovnou do procházky
   if (zkouska) { win.webContents.once('did-finish-load', () => zkus(win, log).catch((e) => { fs.writeFileSync(path.resolve(String(zkouska)).replace(/\.\w+$/, '') + '.json', JSON.stringify({ chyba: String(e), log: log.slice(-40) }, null, 1)); app.exit(4); })); setTimeout(() => app.exit(2), 600000); }
 });
 app.on('window-all-closed', () => app.quit());
