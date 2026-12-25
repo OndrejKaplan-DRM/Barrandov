@@ -1,7 +1,7 @@
 {
  "miry": {
   "zaparkovaných aut": {
-   "hodnota": 7021.0,
+   "hodnota": 7020.0,
    "jednotka": "",
    "pravidlo": ""
   },
@@ -11,18 +11,18 @@
    "pravidlo": "obrubník je rovný nebo v oblouku"
   },
   "ostrůvků do 60 m2 ve vozovce": {
-   "hodnota": 395.0,
+   "hodnota": 399.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "strom ve vozovce": {
-   "hodnota": 2.0,
-   "jednotka": " z 54160",
+   "hodnota": 3.0,
+   "jednotka": " z 74741",
    "pravidlo": ""
   },
   "lampy ve vozovce": {
-   "hodnota": 2.0,
-   "jednotka": " z 1292",
+   "hodnota": 8.0,
+   "jednotka": " z 1418",
    "pravidlo": ""
   },
   "skrine ve vozovce": {
@@ -46,22 +46,22 @@
    "pravidlo": ""
   },
   "jízdní dráhy s kolem mimo vozovku": {
-   "hodnota": 1.388,
+   "hodnota": 1.384,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "jízdní dráhy celým vozidlem mimo vozovku": {
-   "hodnota": 0.329,
+   "hodnota": 0.324,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "zlomů výšky na 10 km": {
-   "hodnota": 3.895,
+   "hodnota": 4.064,
    "jednotka": "",
    "pravidlo": ""
   },
   "kraj vozovky mimo rovinu o víc než 0,25 m": {
-   "hodnota": 0.112,
+   "hodnota": 0.111,
    "jednotka": "%",
    "pravidlo": "0"
   },
@@ -100,11 +100,11 @@
    0
   ],
   "strom ve vozovce": [
-   1,
+   2,
    1
   ],
   "lampy ve vozovce": [
-   2,
+   8,
    0
   ],
   "skrine ve vozovce": [
@@ -129,14 +129,14 @@
   ],
   "zlom výšky vozovky": [
    12,
-   11
+   12
   ],
   "příčný sklon vozovky": [
-   16,
+   15,
    12
   ],
   "kraj vozovky v jiné výšce": [
-   25,
+   23,
    30
   ],
   "čára šikmo k ulici": [
