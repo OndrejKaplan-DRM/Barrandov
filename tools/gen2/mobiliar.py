@@ -95,12 +95,15 @@ def ze_srazu(J, mez=.9, dal=3.2):
     prevyseni = lambda x, z: np.ptp(vys(np.add.outer(x, .7 * np.cos(a)), np.add.outer(z, .7 * np.sin(a))), axis=1)
     R, U = np.meshgrid(np.arange(.4, dal + .1, .2), np.arange(16) * np.pi / 8)
     kx, kz = (R * np.cos(U)).ravel(), (R * np.sin(U)).ravel()
+    with open(W + "uzly.json", encoding="utf-8") as f:    # rovné místo smí být i na schodech, ale tam předmět nepatří
+        Z = shapely.union_all([shapely.Polygon(np.reshape(q, (-1, 2))).buffer(.05) for q in json.load(f)["zakaz"]])
+    shapely.prepare(Z)
     n = {}
     for jm, L in [(k, J[k]) for k in ("lampy", "skrine", "hydranty", "lavicky", "kose")] + [("mob." + k, J["mob"][k]) for k in ("schranky", "tabule", "sloupky") if k in J["mob"]]:
         p = np.array([[o[0], -o[1]] for o in L], float)
         for i in np.flatnonzero(prevyseni(p[:, 0], p[:, 1]) > mez):
             q = prevyseni(p[i, 0] + kx, p[i, 1] + kz)
-            c = np.flatnonzero(q < .35)
+            c = np.flatnonzero((q < .35) & ~shapely.contains_xy(Z, p[i, 0] + kx, p[i, 1] + kz))
             if len(c):
                 k = c[np.argmin(R.ravel()[c])]
                 L[i][0], L[i][1] = round(float(p[i, 0] + kx[k]), 2), round(float(-p[i, 1] - kz[k]), 2)

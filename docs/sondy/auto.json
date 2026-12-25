@@ -21,7 +21,7 @@
    "pravidlo": ""
   },
   "lampy ve vozovce": {
-   "hodnota": 8.0,
+   "hodnota": 6.0,
    "jednotka": " z 1418",
    "pravidlo": ""
   },
@@ -104,7 +104,7 @@
    1
   ],
   "lampy ve vozovce": [
-   8,
+   6,
    0
   ],
   "skrine ve vozovce": [

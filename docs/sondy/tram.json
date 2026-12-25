@@ -73,12 +73,12 @@
   "trolej A: podpor, největší rozpětí": {
    "hodnota": 52.0,
    "jednotka": " m",
-   "pravidlo": "184 podpor; obvykle do 60 m"
+   "pravidlo": "181 podpor; obvykle do 60 m"
   },
   "trolej B: podpor, největší rozpětí": {
    "hodnota": 51.0,
    "jednotka": " m",
-   "pravidlo": "180 podpor; obvykle do 60 m"
+   "pravidlo": "176 podpor; obvykle do 60 m"
   },
   "trolej LS: podpor, největší rozpětí": {
    "hodnota": 32.0,

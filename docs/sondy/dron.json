@@ -11,7 +11,7 @@
    "pravidlo": "0"
   },
   "chybějící stavby proti měření": {
-   "hodnota": 1678.25,
+   "hodnota": 2951.25,
    "jednotka": " m2",
    "pravidlo": "0"
   },
@@ -21,27 +21,27 @@
    "pravidlo": ""
   },
   "střecha proti měření, medián": {
-   "hodnota": 0.202,
+   "hodnota": 0.205,
    "jednotka": " m",
    "pravidlo": "< 0,3"
   },
   "střech o víc než 1 m jinde": {
-   "hodnota": 2.853,
+   "hodnota": 2.867,
    "jednotka": " %",
    "pravidlo": ""
   },
   "výška domů proti měření do 0,5 m": {
-   "hodnota": 54.134,
+   "hodnota": 54.133,
    "jednotka": " % plochy",
    "pravidlo": "co nejvíc"
   },
   "výška domů proti měření do 1 m": {
-   "hodnota": 89.014,
+   "hodnota": 89.013,
    "jednotka": " % plochy",
    "pravidlo": ""
   },
   "sloupců lodžií": {
-   "hodnota": 1954.0,
+   "hodnota": 1953.0,
    "jednotka": "",
    "pravidlo": ""
   },
@@ -51,7 +51,7 @@
    "pravidlo": "0"
   },
   "balkonů bez zdi": {
-   "hodnota": 3.0,
+   "hodnota": 7.0,
    "jednotka": "",
    "pravidlo": "0"
   },
@@ -66,7 +66,7 @@
    "pravidlo": "ústupky a svah ano"
   },
   "oken": {
-   "hodnota": 39323.0,
+   "hodnota": 39264.0,
    "jednotka": "",
    "pravidlo": ""
   },
@@ -86,32 +86,32 @@
    "pravidlo": ""
   },
   "fasád bez oken proti snímku": {
-   "hodnota": 7.837,
+   "hodnota": 7.962,
    "jednotka": " % plochy",
    "pravidlo": ""
   },
   "osluněných fasád v jiném odstínu": {
-   "hodnota": 1.345,
+   "hodnota": 1.394,
    "jednotka": " % plochy",
    "pravidlo": ""
   },
   "vchodů do domů s 5 a více podlažími": {
-   "hodnota": 431.0,
+   "hodnota": 432.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "s okny nad vchodem": {
-   "hodnota": 86.311,
+   "hodnota": 85.648,
    "jednotka": " %",
    "pravidlo": "většina"
   },
   "se strojovnou nebo výlezem na střeše": {
-   "hodnota": 90.951,
+   "hodnota": 90.509,
    "jednotka": " %",
    "pravidlo": "většina"
   },
   "lomů a zubů na km obrysu": {
-   "hodnota": 1.02,
+   "hodnota": 1.015,
    "jednotka": "",
    "pravidlo": "0"
   }
@@ -122,15 +122,15 @@
    0
   ],
   "stavba, kterou model nemá": [
-   29,
-   42
+   35,
+   43
   ],
   "střecha v jiné výšce": [
    41,
    0
   ],
   "na domě něco chybí": [
-   1076,
+   1079,
    0
   ],
   "na domě něco přebývá": [
@@ -138,7 +138,7 @@
    0
   ],
   "balkon bez zdi": [
-   3,
+   7,
    0
   ],
   "různá výška podlaží na domě": [
@@ -150,7 +150,7 @@
    1
   ],
   "fasáda bez oken, která na snímku okna má": [
-   396,
+   404,
    8
   ],
   "jiná barva domu než na snímku": [
@@ -158,15 +158,15 @@
    0
   ],
   "nad vchodem slepá stěna": [
-   59,
+   62,
    0
   ],
   "nad schodištěm není strojovna ani výlez": [
-   21,
+   23,
    0
   ],
   "zvlněný obrys domu": [
-   97,
+   96,
    0
   ]
  }
