@@ -94,6 +94,14 @@
       "modified": "beze změny"
     },
     {
+      "path": "font/vykres.woff2, data/vykres_pismo.webp",
+      "what": "Routed Gothic",
+      "author": "Darren Embry",
+      "license": "OFL-1.1",
+      "source": "https://webonastick.com/fonts/routed-gothic/",
+      "modified": "přejmenováno na Barrandov Výkres (vyhrazené jméno), doplněné znaky ď ť △ ▽ ≈ ⌀ a jiná jednička"
+    },
+    {
       "path": "node:electron",
       "what": "Electron",
       "author": "OpenJS Foundation",

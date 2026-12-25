@@ -1,0 +1,16 @@
+# Knihovny jen pro výrobu dat (tools/, test/*.py); stránka samotná je nepotřebuje. torch a ultralytics jen pro rozpoznání zaparkovaných aut
+numpy>=2.0
+scipy>=1.14
+shapely>=2.1
+opencv-python-headless>=4.10
+pillow>=11
+pyproj>=3.6
+fonttools>=4.50
+brotli>=1.1
+contourpy>=1.3
+scikit-image>=0.24
+tifffile
+triangle
+OpenEXR
+torch
+ultralytics

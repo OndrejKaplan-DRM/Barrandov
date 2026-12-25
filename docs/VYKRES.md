@@ -44,20 +44,10 @@ Hotová data jsou i ve větvi `vykres-data`.
 | `vnitrek.js`, `../dispozice.js` | byty, schodiště, výtahy, sklepy, garáže; typické patro přes střechu při pohledu shora |
 | `kamera.js` | posun, otáčení, přiblížení ke kurzoru, WASD; Perspektiva, Axonometrie, Půdorys (dlouhé ohnisko) |
 
-Zkouška: `W=1400 H=860 node test/vykres.mjs pohledy.json a,b` → `/tmp/k_*.jpg` (stránka `web/dev_vykres.html`), snímek 0,3–1,5 s i bez grafické karty.
+Zkouška: `W=1400 H=860 node test/vykres.mjs pohledy.json a,b` → `/tmp/k_*.jpg` (otevírá `index.html#struktura`), snímek 0,3–1,5 s i bez grafické karty.
 
-## Stav 25. 12. 2026, 10:08
+## Stav 25. 12. 2026, 13:25
 
-Na stránce (artefakt verze `1798190494-6d5e`, vydaná kopie `/home/claude/w`): rozcestník, celý výkres, panel vrstev, filtr jistoty, tři pohledy, Rentgen jako lupa kolem kurzoru, Pod povrch,
-karta domu a parcely, rozložení domu po patrech, panel „Z čeho jsem vycházela“ s podklady po jednom, razítko s měřítkem a souřadnicemi, kóty, turistické značky, síť S-JTSK.
-Zkouška `node test/rezimy.mjs` na počítači ✓; na telefonu (`mobil`) klepnutí na dům zatím minulo cíl.
+Na stránce (artefakt verze `1798200979-94f5`, vydaná kopie `/home/claude/w`): všechno z CHANGELOGu 2.2.0. Zkoušky: `node test/rezimy.mjs`, `node test/rezimy.mjs mobil`, `node test/prechod.mjs`.
 
-Chybí, v tomto pořadí:
-
-1. ✓ Přechod výkres → procházka → výkres (zkouška `node test/prechod.mjs`, 25. 12. 10:21).
-2. Měření vzdáleností a ploch, řez A–A′ s profilem terénu a domů (výšky už jsou v paměti: `S.V.at`, `S.str`).
-3. Vodorovné značení (vrstva `znac` je prázdná), počty u vrstev bez čísla (`zast, dstr, dpat, dbal, uskl, trol, nast, bude, cykl`).
-4. Telefon: karta a panel projít okem; klepnutí na dům.
-5. Rozložený dům: výplně podlah, ať jsou patra čitelná; hrany domu se táhnou přes mezery.
-6. Volba barev sítí podle normy, hledání ulice a čísla, tisk nebo uložení obrázku, letecký snímek jako podklad.
-7. CREDITS (Routed Gothic OFL, RÚIAN), CHANGELOG, `std map`, `std check --ratchet`, data do větve `data`, vydání pro Windows.
+Zbývá: skutečný průběh sítí, až server odpoví (`stahni_site.py`), uložení obrázku, letecký snímek jako podklad, tunel v řezu.

@@ -17,9 +17,9 @@ Stav: ☐ neuděláno, ◐ rozdělané, ☑ hotové (aktualizuj při každé zm�
 - ◐ Zesílit šest slabších: Procedural Noise, Normal Mapping, Ambient Occlusion, Fresnel Rim Light, Volumetric Fog („dust and haze“), Emissive Bloom („glowing objects“).
 
 ## 25. 12. 2026, 03:04 – technická a katastrální 3D mapa, rozcestník
-- ◐ Režim bez grafiky: turistická a katastrální mapa, vrstevnice, inženýrské sítě, nemovitosti, ulice, čísla ulic a nemovitostí, kóty, nákresy interiérů, celý Barrandov technicky. „Ukázat, z čeho jsi vycházela.“
-- ◐ Čím tmavší, tím jistější; světlejší šedá = odhad (byty, některé sklepy, garáže, podchody).
-- ◐ Úvodní rozcestník: „Barrandov - Architektonická 3D struktura“ a „Barrandov - virtuální procházka“.
+- ☑ Režim bez grafiky (`docs/VYKRES.md`; skutečný průběh sítí server města nevydává, je jen odhad): turistická a katastrální mapa, vrstevnice, inženýrské sítě, nemovitosti, ulice, čísla ulic a nemovitostí, kóty, nákresy interiérů, celý Barrandov technicky. „Ukázat, z čeho jsi vycházela.“
+- ☑ Čím tmavší, tím jistější; světlejší šedá = odhad (byty, některé sklepy, garáže, podchody).
+- ☑ Úvodní rozcestník: „Barrandov - Architektonická 3D struktura“ a „Barrandov - virtuální procházka“.
 - ◐ Psát do deníku a číst ho; navrhnout úpravy skillů.
 
 ## 24. 12. 2026, 15:33 – dvanáct grafických technik

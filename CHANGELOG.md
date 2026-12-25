@@ -2,6 +2,21 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [2.2.0] – 2026-12-25
+
+### Přidáno
+- **Rozcestník** na začátku: „Barrandov - Architektonická 3D struktura“ a „Barrandov - virtuální procházka“. Přepnutí zachová místo, druhý režim stojí.
+- **Technická a katastrální 3D mapa** (popis `docs/VYKRES.md`): 57 vrstev ve dvanácti skupinách, čím tmavší čára, tím jistější údaj. Vrstevnice po 1 a 5 m, 11 051 parcel s čísly,
+  115 tisíc zaměřených čar technické mapy, 4 868 domů s patry, 137 tisíci okny a čísly, mosty, tunely, koleje, 20 tisíc znaků inženýrských sítí s odhadem průběhu, stromy, turistické značky,
+  chráněná území, kóty domů a ulic, výšky křižovatek, schody (počet × výška / šířka stupně), síť S-JTSK, odhad bytů, schodišť, sklepů a garáží.
+- V technické mapě: karta domu a parcely (bez vlastníků), rozložení domu po patrech, Rentgen jako lupa, Pod povrch, měření vzdáleností a ploch, svislý řez, hledání, filtr jistoty,
+  podklady po jednom („Z čeho jsem vycházela“), Perspektiva, Axonometrie, Půdorys, barvy sítí a značek jako přepínač.
+- Pevní lidé, lampy, lavičky a další předměty; chůze, běh a skok podle skutečnosti, vlastní tělo a stín hráče, plavání, pády, vyhýbání chodců.
+
+### Opraveno
+- Pěšky se už nedá omylem vzlétnout; schody a lávky nemají pro chodce díry.
+- Schody, zábradlí a zdi zastávek podle fotek, lesík u Polikliniky hustý a hůř průchozí, terén u opěrných zdí a podest.
+
 ## [2.1.0] – 2026-12-24
 
 Pět sond (auto, tramvaj, chodec, dron, architekt) proměřilo svět proti snímkům, technické mapě a laserovému měření; opravy jsou v generátoru, ne ve výsledku.

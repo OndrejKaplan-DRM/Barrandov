@@ -7,9 +7,9 @@ Popis, výroba dat a přesný seznam zbývajících kroků: [docs/VYKRES.md](doc
 
 
 ## Kde přesně pokračovat (24. 12. 2026, večer)
-Zadání a stav připomínek: `docs/ZADANI.md`. Co je hotové, je v `CHANGELOG.md` u 2.1.0.
+Zadání a stav připomínek: `docs/ZADANI.md`. Co je hotové, je v `CHANGELOG.md` u 2.2.0.
 1. Artefakt: `python3 tools/sestav.py --cil /home/claude/w2`, porovnat s vydanou složkou `/home/claude/w` a poslat jen změněné soubory (nejvýš 256 a 64 MB najednou).
-2. Program 2.1.0 pro Windows: `python3 tools/sestav.py --cil /home/claude/dist`, `sh tools/data_vetev.sh`, push do větve `vydani`.
+2. Program 2.2.0 pro Windows: `python3 tools/sestav.py --cil /home/claude/dist`, `sh tools/data_vetev.sh`, push do větve `vydani`.
 3. Unreal: `sh tools/unreal/sestav_ue.sh` nad hotovým světem, doplnit `unreal/BarrandovUE/PRECTI_ME.md`.
 4. Skill `mesto-z-dat`: poznatky z 23. a 24. 12. (zdi ze skoku výškopisu, laky aut, holé koruny, semafory, volné střechy, obloha podle fotek, předměty u zdí).
 
