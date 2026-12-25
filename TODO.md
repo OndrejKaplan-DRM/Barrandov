@@ -9,7 +9,7 @@ Zadání a stav připomínek: `docs/ZADANI.md`. Co je hotové, je v `CHANGELOG.m
 4. Artefakt: `python3 tools/sestav.py --cil /home/claude/w2`, porovnat s `/home/claude/w` (`/tmp/davky.py`) a poslat jen změněné soubory (nejvýš 256 a 64 MB najednou).
 5. Průběh potrubí a kabelů: server města od 24. 12. neodpovídá (`python3 -P tools/struktura/stahni_site.py 115`); až odpoví, nahradit odhadnuté spojnice.
 6. Unreal: `sh tools/unreal/sestav_ue.sh` nad hotovým světem, doplnit `unreal/BarrandovUE/PRECTI_ME.md`.
-7. Chodec: psi a kočárky, zvuky blízkých lidí, vchody (`docs/ZADANI.md`).
+7. Chodec: psi, kočárky, zvuky z nahrávek a vchody jsou hotové v kódu (25. 12. večer). Zbývá: `docs/CHODCI.md`, `docs/ZVUKY.md`, `test/psi_pohyb.mjs`, CREDITS a `credits.json`, zkoušky ve všech kvalitách (srazky, provoz, hra, obraz, rezimy, prechod), pak vydat stránku. Technická mapa má ještě staré polohy tří lamp.
 
 Připomínky a jejich stav: `docs/ZADANI.md`. Důvody rozhodnutí: `DECISIONS.md`. Historie: `CHANGELOG.md`.
 
