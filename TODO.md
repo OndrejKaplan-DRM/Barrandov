@@ -1,5 +1,11 @@
 # TODO: co zbývá
 
+## Rozdělané (25. 12. 2026, 9:55): technická 3D mapa
+
+Popis, výroba dat a přesný seznam zbývajících kroků: [docs/VYKRES.md](docs/VYKRES.md). Po ní: rozcestník, zesílit šest technik obrazu
+(Procedural Noise, Normal Mapping, Ambient Occlusion, Fresnel Rim Light, Volumetric Fog, Emissive Bloom), návrh úprav skillů, zkoušky po chodci (kvality, obraz, odkaz, vlaky, provoz, sondy).
+
+
 ## Kde přesně pokračovat (24. 12. 2026, večer)
 Zadání a stav připomínek: `docs/ZADANI.md`. Co je hotové, je v `CHANGELOG.md` u 2.1.0.
 1. Artefakt: `python3 tools/sestav.py --cil /home/claude/w2`, porovnat s vydanou složkou `/home/claude/w` a poslat jen změněné soubory (nejvýš 256 a 64 MB najednou).
