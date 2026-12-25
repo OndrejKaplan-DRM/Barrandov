@@ -138,7 +138,7 @@ export class Srazky {
         const dx = w.x - o.x, dz = w.z - o.z; if (dx * dx + dz * dz > R * R || w.sr || Math.abs(w.y - o.y) > 1.6) continue;
         const u = dx * c - dz * s, b = dx * s + dz * c, k = Math.sign(b) || 1, ab = Math.abs(b);
         if (Math.abs(u) < hu + .15 && ab < hb + .15) { // dotyk: čelem srazí, bokem jen odstrčí
-          if (u > hu - .5 - o.v * dt * 1.5 && ab < hb && this.zap && o.v > 1.8) this.srazChodce(w, o, [c, -s], [s, c], b); else { const p = hb + .22 - ab; w.x += s * k * p; w.z += c * k * p; w.stuj = .4; } continue;
+          if (u > hu - .5 - o.v * dt * 1.5 && ab < hb && this.zap && o.v > 1.8 && !w.koc) this.srazChodce(w, o, [c, -s], [s, c], b); else { const p = hb + .22 - ab; w.x += s * k * p; w.z += c * k * p; w.stuj = .4; } continue;
         }
         if (w.uh) continue; const vx = Math.cos(w.a) * (w.v || 0), vz = -Math.sin(w.a) * (w.v || 0);
         // kdy se s vozem potká, když jde dál rychlostí n-krát větší, a kdy, když zůstane stát

@@ -5,7 +5,7 @@ export class Vyhybani {
   constructor(B, W) { this.B = B; this.W = W; this.G = new Map(); this.fronta = []; this.zedi = 0; }
   /** Rozdělí chodce i hráče do čtverců 4 m. */
   mrizka(A) {
-    const G = this.G; G.clear(); const dej = w => { const k = Math.floor(w.x / 4) * 8192 + Math.floor(w.z / 4), a = G.get(k); a ? a.push(w) : G.set(k, [w]); }; for (const w of A) if (!w.dead) dej(w);
+    const G = this.G; G.clear(); const dej = w => { const k = Math.floor(w.x / 4) * 8192 + Math.floor(w.z / 4), a = G.get(k); a ? a.push(w) : G.set(k, [w]); }; for (const w of A) if (!w.dead) dej(w); if (this.B.venceni) for (const o of this.B.venceni.tela()) dej(o);
     const K = this.B.kam; if (K?.mode === 'pesky' && !K.pad && !K.dash) { const v = Math.hypot(K.v.x, K.v.z); dej({ x: K.p.x, y: K.nohy, z: K.p.z, a: v > .2 ? Math.atan2(-K.v.z, K.v.x) : K.yaw, v, id: 0 }); }
   }
   // lidé v okolí 3 × 3 čtverců
@@ -27,7 +27,7 @@ export class Vyhybani {
   /** Udrží cíl do strany ve volném pruhu cesty; dokud pruh není spočítaný, zařadí cestu do fronty. */
   omez(w, e) {
     const P = e.vp; if (!P) { if (!e.vf) { e.vf = true; this.fronta.push(e); } return; }
-    const k = cl(Math.round(w.s / e.L * (P.n - 1)), 0, P.n - 1), lo = P.lo[k], hi = P.hi[k]; if (w.tl < lo) w.tl = lo; else if (w.tl > hi) w.tl = hi; if (w.lat < lo - .03 || w.lat > hi + .03) w.uhyb = .3;
+    const k = cl(Math.round(w.s / e.L * (P.n - 1)), 0, P.n - 1), m = w.koc ? Math.min(.10, (P.hi[k] - P.lo[k]) / 2) : 0, lo = P.lo[k] + m, hi = P.hi[k] - m; if (w.tl < lo) w.tl = lo; else if (w.tl > hi) w.tl = hi; if (w.lat < lo - .03 || w.lat > hi + .03) w.uhyb = .3;
   }
   /** Počítá pruhy po malých kouscích, aby nezdržely snímek. */
   priprav(ms) { const t = performance.now(); while (this.fronta.length && performance.now() - t < ms) if (this.vzorek(this.fronta[0])) this.fronta.shift(); }

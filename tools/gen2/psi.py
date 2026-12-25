@@ -420,7 +420,7 @@ def main():
             f = F.astype(np.uint16)
             B += f.tobytes()
             lod.append([z, n, int(f.size)])
-        M["plemena"].append(dict(n=jm, H=q["H"], s=round(s, 5), ocas=q["ocas"], srst=q["srst"], klouby={k: [round(float(c), 4) for c in v] for k, v in J.items()}, ocasy=[[round(float(c), 4) for c in p] for p in T.ocas],
+        M["plemena"].append(dict(n=jm, H=q["H"], L=q["L"], s=round(s, 5), ocas=q["ocas"], srst=q["srst"], klouby={k: [round(float(c), 4) for c in v] for k, v in J.items()}, ocasy=[[round(float(c), 4) for c in p] for p in T.ocas],
                                  hlava={k: round(float(v), 4) for k, v in T.hlava.items() if k != "M"}, lod=lod))
         print(jm, lod)
     open(W + "psi.bin", "wb").write(bytes(B))
