@@ -1,11 +1,11 @@
 # TODO: co zbývá
 
 ## Kde přesně pokračovat (25. 12. 2026, 15:00)
-Zadání a stav připomínek: `docs/ZADANI.md`. Co je hotové, je v `CHANGELOG.md` u 2.2.0. Technická mapa: `docs/VYKRES.md`. Stránka běží ve verzi `1798207077-7857`, stejné soubory jsou v `/home/claude/w`.
-1. **Program 2.2.0 pro Windows:** sestavuje se na GitHubu (větev `vydani`, workflow `program-pro-windows`, běh 51795848965). Zkontrolovat `gh run list`, `ci-results` (snímek a `ci-snimek.json`) a Releases v2.2.0.
+Zadání a stav připomínek: `docs/ZADANI.md`. Co je hotové, je v `CHANGELOG.md` u 2.2.0. Technická mapa: `docs/VYKRES.md`. Stránka běží ve verzi `1798207279-64a1`, stejné soubory jsou v `/home/claude/w`.
+1. ☑ **Program 2.2.0 pro Windows** je v Releases (254,6 MB, zkouška ve Windows: načtení 12,7 s, bez chyb; techniky obrazu a mapa uvnitř, dlažba nástupišť ještě ne).
    Postup příště: `sh tools/data_vetev.sh` (dlaždice po jedné!), pak push `main` do větve `vydani`.
-2. **Zkoušky, které po technikách obrazu neběžely:** `odkaz.mjs`, `vlaky.mjs`, `provoz.mjs`, `tools/sondy/diry.py`, `svet.py automaty`, pět sond. Prošly: kvality 24/24, obraz 13/13, rozcestník, přechod, hra, chodec, srážky.
-3. **Techniky:** hloubka spár na nástupištích je v kódu (`stavby.js`, druh 24), na stránce ještě ne. Dál: kůra stromů z výškové mapy, víc listí na chodnících koncem října, můry u lamp.
+2. **Zkoušky, které po technikách obrazu neběžely:** `provoz.mjs`, `tools/sondy/diry.py`, `svet.py automaty`, pět sond. Prošly: kvality 24/24, obraz 13/13, rozcestník, přechod, hra, chodec, srážky, odkaz, vlaky.
+3. **Techniky:** kůra stromů z výškové mapy, víc listí na chodnících koncem října, můry u lamp.
 4. Artefakt: `python3 tools/sestav.py --cil /home/claude/w2`, porovnat s `/home/claude/w` (`/tmp/davky.py`) a poslat jen změněné soubory (nejvýš 256 a 64 MB najednou).
 5. Průběh potrubí a kabelů: server města od 24. 12. neodpovídá (`python3 -P tools/struktura/stahni_site.py 115`); až odpoví, nahradit odhadnuté spojnice.
 6. Unreal: `sh tools/unreal/sestav_ue.sh` nad hotovým světem, doplnit `unreal/BarrandovUE/PRECTI_ME.md`.
