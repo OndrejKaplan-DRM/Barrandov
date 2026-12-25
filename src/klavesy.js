@@ -8,7 +8,7 @@ export const AKCE = {
 };
 export const OPAKUJE = new Set(['pomaleji', 'rychleji']), REZIMY = new Set(['film', 'let', 'pesky', 'tram']);
 /** Nabídka vpravo: [akce, popisek s klávesou] */
-export const NABIDKA = [['mapa', 'Mapa a hledání (M)'], ['poc', 'Počasí a roční období (P)'], ['nast', 'Nastavení (F10)'], ['zvuk', 'Zvuk (N)'], ['foto', 'Skrýt ovládání (H)'], ['cela', 'Celá obrazovka (F11)'], ['pom', 'Nápověda a zdroje (F1)']];
+export const NABIDKA = [['mapa', 'Mapa a hledání (M)'], ['vykres', 'Technická 3D mapa tohoto místa'], ['poc', 'Počasí a roční období (P)'], ['nast', 'Nastavení (F10)'], ['zvuk', 'Zvuk (N)'], ['foto', 'Skrýt ovládání (H)'], ['cela', 'Celá obrazovka (F11)'], ['pom', 'Nápověda a zdroje (F1)']];
 const k = (...z) => z.map(q => `<kbd>${q}</kbd>`).join(' ');
 /** Nápověda: [klávesy, co dělají] */
 export const NAPOVEDA = [

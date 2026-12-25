@@ -29,22 +29,29 @@ async function go() {
     if (ac > .8) { fps = n / ac; cisla(fps); const ms = ac / n * 1000; ac = 0; n = 0; if (st.dyn && cd < 0 && !app.world.loading) { const mx = st.rozl / 100, mn = Math.min(mx, .5); let s = app.scale; if (ms > 25 && s > mn) { s = Math.max(mn, s * (ms > 40 ? .78 : .88)); low = 0; } else if (ms < 14.2 && s < mx) s = Math.min(mx, s * 1.08); else if (ms > 42 && s <= mn + .01 && ++low === 6 && app.q.id !== 'usporna') { const D = ['usporna', 'stredni', 'vysoka', 'ultra'], lo = D[D.indexOf(app.q.id) - 1]; ui.msg('Obraz se trhá i v nízkém rozlišení.', `Přepnout na kvalitu ${app.KVALITA[lo].name}`, () => ui.pick('kval', lo), 14000); } if (Math.abs(s - app.scale) > .01) { app.scale = s; app.size(); cd = 1.6; } } } ui.update(dt, fps); ui.mapa.tick(now); app.zvuk.update(dt, st.pauza); }; requestAnimationFrame(loop);
 }
 export const krok = dt => { const v = st.pauza ? 0 : dt * st.rych; app.env.ms += v * 1000; app.autosim = false; app.simulate(dt, v); kam.update(dt); app.frame(dt, v); if (app.chciFoto) { const f = app.chciFoto; app.chciFoto = null; app.r.domElement.toBlob(b => b && f(b), 'image/jpeg', .93); } };
-// místo z technické mapy: do volna vedle něj, pěšky; z větší výšky letem
-function naMisto(o) { const w = app.world, y = w.hAt(o.x, o.z); if ((o.roz ?? 0) > 260) { const d = o.roz * .9, a = o.az ?? 0; kam.p.set(o.x + Math.sin(a) * d * .8, y + d * .55, o.z + Math.cos(a) * d * .8); kam.yaw = a; kam.pitch = -.55; kam.set('let'); } else { let x = o.x, z = o.z; for (let r = 0; r < 60 && w.strecha?.at(x, z) > y + 1.5; r += 2) { const u = r * 1.9; x = o.x + Math.cos(u) * r; z = o.z + Math.sin(u) * r; } kam.p.set(x, w.hAt(x, z) + 1.7, z); kam.yaw = Math.atan2(x - o.x, z - o.z) || (o.az ?? 0); kam.pitch = 0; kam.set('pesky'); } }
+// místo z technické mapy: ke vchodu nebo do volna vedle něj, pěšky; z větší výšky letem se stejným záběrem
+function naMisto(o) {
+  const w = app.world, az = o.az ?? 0; if ((o.roz ?? 0) > 260) { const d = o.roz * .83, e = Math.min(o.sk ?? .6, 1.1), c = Math.cos(e) * d; kam.set('let'); kam.p.set(o.x + Math.sin(az) * c, w.hAt(o.x, o.z) + Math.sin(e) * d, o.z + Math.cos(az) * c); kam.yaw = Math.atan2(Math.cos(az), -Math.sin(az)); kam.pitch = -e; return; }
+  const p = kam.free(...w.dovnitr(o.x + (o.uhel === undefined ? 0 : Math.sin(o.uhel) * 9), o.z + (o.uhel === undefined ? 0 : Math.cos(o.uhel) * 9))); if (kam.mode === 'pesky') kam.goto(p[0], p[1], 1.7); else kam.set('pesky', { misto: p }); kam.yaw = Math.hypot(o.x - p[0], o.z - p[1]) > 1.5 ? Math.atan2(p[1] - o.z, o.x - p[0]) : Math.atan2(Math.cos(az), -Math.sin(az)); kam.pitch = .04;
+}
+// místo pro technickou mapu: kam se v procházce dívám
+function zMista() {
+  const p = kam.p, h = Math.max(1.6, p.y - app.world.hAt(p.x, p.z)), az = Math.atan2(-Math.cos(kam.yaw), Math.sin(kam.yaw)), d = kam.mode === 'pesky' ? 12 : Math.min(900, h / Math.tan(Math.min(1.4, Math.max(.12, -kam.pitch)))); return { x: p.x + Math.cos(kam.yaw) * d, z: p.z - Math.sin(kam.yaw) * d, roz: Math.min(1500, Math.max(70, Math.hypot(h, d) * 1.2)), az, sk: Math.min(1.2, Math.max(.45, -kam.pitch)) };
+}
 const wait = () => new Promise((ok, zle) => { const f = () => { if (!window.__B) return setTimeout(f, 20); window.__B.step = krok; window.__B.stav = st; window.__B.vychozi = vychozi(); go().then(ok, e => { console.error(e); chyba('Načtení se nepovedlo. Zkus stránku obnovit. (' + String(e.message || e).slice(0, 120) + ')'); zle(e); }); }; f(); });
 
 // --- dva režimy: technická mapa a procházka; přepnutí zachová místo a druhý režim stojí
 let S = null, panel = null;
 export async function prochazka(o) {
-  $('#rozcesti').hidden = true; if ($('#vykres')) { S.zivo = false; $('#vykres').hidden = true; } odkud = o ?? null; stoji = false;
-  if (!bezi) { document.body.classList.remove('vykres'); $('#uvod').hidden = false; bezi = wait().catch(() => {}); return bezi; } await bezi; if (o) naMisto(o); app.zvuk?.ctx?.resume?.();
+  $('#rozcesti').hidden = true; if ($('#vykres')) { if (S) S.zivo = false; $('#vykres').hidden = true; } document.body.classList.remove('vykres'); odkud = o ?? null; stoji = false;
+  if (!bezi) { $('#uvod').hidden = false; bezi = wait().then(() => { app.doVykresu = () => struktura(zMista()); }, () => {}); return bezi; } await bezi; if (o) naMisto(o); app.zvuk?.ctx?.resume?.();
 }
 export async function struktura(o) {
-  $('#rozcesti').hidden = true; stoji = true; app?.zvuk?.ctx?.suspend?.(); if (S) { $('#vykres').hidden = false; S.zivo = true; if (o) S.kam.leť(o); S.velikost(); S.smycka(); return S; }
+  $('#rozcesti').hidden = true; stoji = true; document.body.classList.add('vykres'); document.exitPointerLock?.(); app?.zvuk?.ctx?.suspend?.(); if (S) { $('#vykres').hidden = false; S.zivo = true; if (o) S.kam.leť(o); S.velikost(); S.smycka(); return S; }
   const el = document.createElement('div'); el.id = 'vykres'; el.innerHTML = '<canvas tabindex="0" aria-label="Technická 3D mapa Barrandova"></canvas><div class="ovl"></div>'; document.body.append(el); const [{ Struktura }, { Panel }] = await Promise.all([import('./struktura/hlavni.js'), import('./struktura/panel.js')]);
   try {
     S = window.__S = new Struktura(el.querySelector('canvas')); const KR = { teren: 'Rýsuji terén', mapa: 'Rýsuji parcely a ulice', domy: 'Rýsuji domy, patra a okna', stavby: 'Rýsuji mosty, koleje a stanice', popisky: 'Popisuji ulice, parcely a domy', znaky: 'Zakresluji stromy a sítě', hotovo: '' };
-    await S.nacti(k => { if (S.kam && S.T && !panel) { panel = new Panel(S, el.querySelector('.ovl'), { prochazka }); if (o) { Object.assign(S.kam.c, o); S.kam.skoc(); } S.smycka(); } panel?.stav(KR[k]); }); panel.pocty(); addEventListener('resize', () => S.velikost()); S.ready = true; S.el.focus({ preventScroll: true });
+    await S.nacti(k => { if (S.kam && S.T && !panel) { panel = new Panel(S, el.querySelector('.ovl'), { prochazka }); if (o) { Object.assign(S.kam.c, o); S.kam.skoc(); } if (!$('#vykres').hidden) S.smycka(); } panel?.stav(KR[k]); }); panel.pocty(); addEventListener('resize', () => S.velikost()); S.ready = true; S.el.focus({ preventScroll: true });
   } catch (e) { console.error(e); el.querySelector('.ovl').innerHTML = `<p class="stav">Technickou mapu se nepovedlo načíst. Zkus stránku obnovit. (${String(e.message || e).slice(0, 120)})</p>`; }
   return S;
 }
