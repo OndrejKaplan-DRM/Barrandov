@@ -4,7 +4,7 @@ const co = (process.argv[2] || 'schody,zastavky,podchody,pruchody').split(','), 
 const o = await open({ w: 320, h: 200, page: 'index.html', q: 'usporna', init: () => { window.requestAnimationFrame = f => { window.__dal = f; return 1; }; try { localStorage.setItem('barrandov.v1', JSON.stringify({ kval: 'usporna', dyn: false })); } catch { /* bez úložiště */ } }, cekej: () => window.__B?.ui && window.__dal });
 await o.pg.evaluate(() => {
   const B = window.__B; let t = performance.now(); B.r.render = () => {};
-  window.tik = (n = 1) => { for (let i = 0; i < n; i++) { t += 16; window.__dal(t); } };
+  window.tik = (n = 1) => { for (let i = 0; i < n; i++) { t += 24; window.__dal(t); } };
   window.k = (c, dolu = 1) => dispatchEvent(new KeyboardEvent(dolu ? 'keydown' : 'keyup', { code: c, key: c, bubbles: true }));
   B.env.setLocal(2026, 5, 17, 3.2); B.env.jump = true; tik(3); k('Digit3'); k('Digit3', 0);
   // co chodce drží: blízké překážky a výšky ve směru chůze
@@ -14,8 +14,8 @@ await o.pg.evaluate(() => {
     const K = B.kam; K.goto(body[0][0], body[0][1], 1.7, { yaw: 0, pitch: 0 }); if (y0 !== undefined) { K.nohy = y0; K.p.y = y0 + 1.7; }
     for (let i = 0; i < 250; i++) { K.goto(body[0][0], body[0][1], 1.7, { yaw: 0, pitch: 0 }); if (y0 !== undefined) { K.nohy = y0; K.p.y = y0 + 1.7; } tik(1); if (body.every(([x, z]) => B.world.pov.presne(x, z) !== null) && B.world.loading === 0) break; await new Promise(r => setTimeout(r, 25)); }   // síť povrchu zblízka se načítá na pozadí
     if (y0 !== undefined) { K.nohy = y0; K.p.y = y0 + 1.7; } tik(4); const Y = [K.p.y - 1.7], zac = K.p.y - 1.7; k('KeyW'); let i = 1, n = 0, nej = 1e9, stoji = 0;
-    while (i < body.length && n < 3500) { const [x, z] = body[i], d = Math.hypot(x - K.p.x, z - K.p.z); if (d < .75) { i++; nej = 1e9; continue; } K.yaw = Math.atan2(-(z - K.p.z), x - K.p.x); tik(4); n += 4; Y.push(K.p.y - 1.7); if (d < nej - .03) { nej = d; stoji = 0; } else if (++stoji > 45) break; }
-    const proc = i >= body.length ? '' : window.proc(); k('KeyW', 0); tik(2); return { proc, hotovo: i >= body.length, bod: i, z: body.length, zac, kon: K.p.y - 1.7, min: Math.min(...Y), max: Math.max(...Y), skok: Math.max(...Y.slice(1).map((v, j) => Math.abs(v - Y[j]))), cas: +(n * .016).toFixed(1), p: [K.p.x, K.p.z].map(v => +v.toFixed(1)) };
+    while (i < body.length && n < 9000) { const [x, z] = body[i], d = Math.hypot(x - K.p.x, z - K.p.z); if (d < .75) { i++; nej = 1e9; continue; } K.yaw = Math.atan2(-(z - K.p.z), x - K.p.x); tik(4); n += 4; Y.push(K.p.y - 1.7); if (d < nej - .03) { nej = d; stoji = 0; } else if (++stoji > 60) break; }
+    const proc = i >= body.length ? '' : window.proc(); k('KeyW', 0); tik(2); return { proc, hotovo: i >= body.length, bod: i, z: body.length, zac, kon: K.p.y - 1.7, min: Math.min(...Y), max: Math.max(...Y), skok: Math.max(...Y.slice(1).map((v, j) => Math.abs(v - Y[j]))), cas: +(n * .024).toFixed(1), p: [K.p.x, K.p.z].map(v => +v.toFixed(1)) };
   };
 });
 const V = []; const zk = (jm, ok, d) => { V.push(ok); if (!ok || process.env.VSE) console.log(ok ? '✓' : '✗', jm, d); };

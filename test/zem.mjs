@@ -1,0 +1,19 @@
+// Je zem pod nohama tam, kde ji člověk vidí? Kamera se dívá kolmo dolů na místa podél cest, výška z hloubky obrazu se porovná s výškou, po které chodec chodí.
+// node test/zem.mjs [míst] [výstup.json]     kladný rozdíl = chodec by se vznášel, záporný = bořil by se do vozovky, chodníku nebo schodů
+import { open } from './h.mjs'; import fs from 'fs';
+const N = +(process.argv[2] || 90), KAM = process.argv[3] || '/tmp/zem.json', S = 560, o = await open({ w: S, h: S, q: 'usporna' }), T0 = Date.now();
+const mista = await o.pg.evaluate(async ([N, S]) => {
+  const B = window.__B, T = B.THREE, { Pass } = await import('/js/sky.js'), W = B.world; B.env.setLocal(2026, 5, 18, 12); B.env.jump = true; B.veg.cells.clear(); B.veg.kc.clear(); B.walkers.k = 0; B.traffic.k = 0; for (const q of [B.parked, B.traffic, B.trams, B.walkers, B.vlaky]) if (q) q.draw = () => {}; B.trava.update = () => {};
+  const rt = new T.WebGLRenderTarget(S, S, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false }), u = { tZ: { value: null }, im: { value: new T.Matrix4() } }, P = new Pass('uniform sampler2D tZ; uniform mat4 im; out vec4 o; void main(){ float z=textureLod(tZ,vUv,0.).r; vec4 p=im*vec4(vec3(vUv,z)*2.-1.,1.); o=vec4(p.xyz/p.w,z); }', u), F = new Float32Array(S * S * 4);
+  window.dolu = async (x, z, h) => {
+    const c = B.cam, y0 = W.hAt(x, z), V = {}; c.position.set(x, y0 + h, z); c.fov = 60; c.updateProjectionMatrix(); c.lookAt(x + .001, y0, z); W.update(c); for (let i = 0; i < 160 && W.loading > 0; i++) { await new Promise(r => setTimeout(r, 25)); W.update(c); } B.frame(.016, .016);
+    u.tZ.value = B.post.main.depthTexture; u.im.value.copy(c.matrixWorld).multiply(c.projectionMatrixInverse); P.render(B.r, rt); B.r.readRenderTargetPixels(rt, 0, 0, S, S, F); B.r.setRenderTarget(null); let n = 0;
+    for (let i = 0; i < S; i += 3) for (let j = 0; j < S; j += 3) { const q = (i * S + j) * 4, X = F[q], y = F[q + 1], Z = F[q + 2]; if (F[q + 3] >= 1 || y > y0 + 7) continue; const L = W.hAt(X, Z, y + .15), d = L - y, t = W.trida(X, Z); n++; const zp = t >= 3 && t !== 9; if (d > .15 || zp && d < -.12 && d > -.42) { const k = Math.round(X) + ',' + Math.round(Z), e = V[k] ??= [0, 0, t]; e[0]++; e[1] += d; } }
+    return { n, V };
+  };
+  let sd = 5; const rnd = () => (sd = (sd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, M = []; await B.after?.(B); const E = B.walkers.E.filter(e => e.L > 3 && W.inHero(e.mx, e.mz)); for (let i = 0; i < 4000 && M.length < N; i++) { const e = E[Math.floor(rnd() * E.length)], p = [e.mx, e.mz]; if (!M.some(m => Math.hypot(m[0] - p[0], m[1] - p[1]) < 24)) M.push(p); } return M;
+}, [N, S]);
+const V = {}; let n = 0, k = 0; for (const [x, z] of mista) { const r = await o.pg.evaluate(([x, z]) => window.dolu(x, z, 24), [x, z]); n += r.n; for (const q in r.V) { const e = V[q] ??= [0, 0, r.V[q][2]]; e[0] += r.V[q][0]; e[1] += r.V[q][1]; } if (++k % 20 === 0) console.log(k, 'míst', Object.keys(V).length, 'čtverců', ((Date.now() - T0) / 1000).toFixed(0) + ' s'); }
+const L = Object.entries(V).filter(([, e]) => e[0] >= 24).map(([q, [c, s, t]]) => ({ x: +q.split(',')[0], z: +q.split(',')[1], n: c, d: +(s / c).toFixed(2), t })); L.sort((a, b) => b.n * Math.abs(b.d) - a.n * Math.abs(a.d)); fs.writeFileSync(KAM, JSON.stringify(L));
+const nad = L.filter(q => q.d > 0), pod = L.filter(q => q.d < 0), pl = (n * .0495 ** 2 * 9); console.log(`prohlédnuto ${(pl / 1e4).toFixed(1)} ha, vznáší se ${nad.length} m², boří se ${pod.length} m²`); for (const [jm, Q] of [['vznáší', nad], ['boří', pod]]) console.log(jm, Q.slice(0, 14).map(q => `${q.x},${q.z} ${q.d > 0 ? '+' : ''}${q.d} tř.${q.t}`).join(' | '));
+console.log([...new Set(o.errs)].slice(0, 3).join('\n').slice(0, 400)); await o.close(); process.exit(nad.length / pl < .0004 && pod.length / pl < .002 ? 0 : 1);

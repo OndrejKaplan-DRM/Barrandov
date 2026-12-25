@@ -28,6 +28,17 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; int druh=int(vD.x+.5); flo
  if(uLampK>0.)c+=lampL(vP,vec3(0,1,0),vP.y)*F*.35;
  if(uSnow>.75)c=mix(c,vec3(.55,.58,.62)*(up/PI+uSunCol*.1),smoothstep(.75,1.,uSnow)*.35*smoothstep(.35,.6,fbm(vP.xz*.03))); fin(c,vP,0.); }`;
 
+/** Hledání hladiny pod bodem: (x, z) → { y, druh, h = největší hloubka, kraj = vzdálenost ke břehu do 12 m } nebo null. */
+function hladina(P, T, I) {
+  const S = 24, G = new Map(), H = new Map(), k = (i, j) => (i + 2048) * 4096 + j + 2048; for (let t = 0; t < I.length; t += 3) { const X = [0, 1, 2].map(i => P[I[t + i] * 3]), Z = [0, 1, 2].map(i => P[I[t + i] * 3 + 2]); for (let i = Math.floor(Math.min(...X) / S); i <= Math.floor(Math.max(...X) / S); i++) for (let j = Math.floor(Math.min(...Z) / S); j <= Math.floor(Math.max(...Z) / S); j++) { const q = k(i, j), a = G.get(q); a ? a.push(t) : G.set(q, [t]); } for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const u = I[t + a], v = I[t + b], q = u < v ? u * 1e6 + v : v * 1e6 + u; H.set(q, (H.get(q) || 0) + 1); } }
+  const kraje = new Map(); for (const [q, n] of H) { if (n > 1) continue; const u = Math.floor(q / 1e6), v = q % 1e6, e = [P[u * 3], P[u * 3 + 2], P[v * 3], P[v * 3 + 2]]; for (let i = Math.floor((Math.min(e[0], e[2]) - 12) / S); i <= Math.floor((Math.max(e[0], e[2]) + 12) / S); i++) for (let j = Math.floor((Math.min(e[1], e[3]) - 12) / S); j <= Math.floor((Math.max(e[1], e[3]) + 12) / S); j++) { const c = k(i, j), a = kraje.get(c); a ? a.push(e) : kraje.set(c, [e]); } }
+  return (x, z) => {
+    const c = k(Math.floor(x / S), Math.floor(z / S)); for (const t of G.get(c) || []) {
+      const [a, b, d] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], D = (P[b] - P[a]) * (P[d + 2] - P[a + 2]) - (P[d] - P[a]) * (P[b + 2] - P[a + 2]), e = ((x - P[a]) * (P[d + 2] - P[a + 2]) - (P[d] - P[a]) * (z - P[a + 2])) / D, f = ((P[b] - P[a]) * (z - P[a + 2]) - (x - P[a]) * (P[b + 2] - P[a + 2])) / D; if (!(e >= 0 && f >= 0 && e + f <= 1)) continue;
+      let m = 144; for (const [ax, az, bx, bz] of kraje.get(c) || []) { const ux = bx - ax, uz = bz - az, s = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1))); m = Math.min(m, (x - ax - ux * s) ** 2 + (z - az - uz * s) ** 2); } return { y: P[a + 1] + e * (P[b + 1] - P[a + 1]) + f * (P[d + 1] - P[a + 1]), druh: T[I[t] * 2], h: T[I[t] * 2 + 1], kraj: Math.sqrt(m) };
+    } return null;
+  };
+}
 export async function voda(B) {
   const D = await A.json('voda.json'), P = [], T = [], I = [], V = []; let ys = 0;
   const pridej = (c, h, Y, y, druh) => {
@@ -40,5 +51,6 @@ export async function voda(B) {
   }
   for (const b of B.props.hladiny || []) { const c = [], s = Math.sin(b.a), k = Math.cos(b.a), bod = (x, z) => c.push(new THREE.Vector2(b.x + k * x + s * z, -(b.z - s * x + k * z))); if (b.kr) for (let i = 0; i < 28; i++) bod(Math.cos(i / 14 * Math.PI) * b.w / 2, Math.sin(i / 14 * Math.PI) * b.w / 2); else for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) bod(i * b.w / 2, j * b.d / 2); if (THREE.ShapeUtils.isClockWise(c)) c.reverse(); pridej(c, [], null, b.y, BAZEN); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('dn', new THREE.BufferAttribute(new Float32Array(T), 2)); g.setIndex(I);
+  B.hladina = hladina(P, T, I);
   const Z = B.zrcadlo = new Zrcadlo(B, V), t = B.world.pov.T, m = new THREE.Mesh(g, mat(B.U, 'in vec2 dn; out vec3 vP; out vec2 vD; void main(){ vP=position; vD=dn; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', FS, { ...Z.u, tPB: t.tPB, tPN: t.tPN }, { defines: { SHQ: 1 }, p: { side: THREE.DoubleSide } })); m.frustumCulled = false; m.renderOrder = 9; m.name = 'voda'; B.world.scene.add(m); return m;
 }

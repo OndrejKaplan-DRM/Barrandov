@@ -40,9 +40,10 @@ export class World {
   // výška pochozího povrchu: zblízka přesně ze sítě, jinak z rastru a výšky obrubníku
   // y = výška nohou: pak se počítá i s mosty a lávkami, na které se dá vkročit; bez y jen nástupiště a schody do 1 m nad zemí
   // Pod úrovní země (podchod): když je povrch nad hlavou, platí jen pochozí plochy pod ním
+  // Pozor: ne x >> 2. U záporných souřadnic řeže k nule a v pruzích 1 m pak chyběly schody i lávky.
   hAt(x, z, y) {
     let g = this.pov.presne(x, z); if (g === null) { const t = this.trida(x, z); g = this.hR(x, z) + (t === 3 || t === 5 || t < 0 ? 0 : .12); }
-    const c = this.poch?.get((x >> 2) * 4096 + (z >> 2)); if (!c) return g; const P = this.pochP, m = y === undefined ? g + 1 : y + .7; let o = g > m ? -1e9 : g;
+    const c = this.poch?.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)); if (!c) return g; const P = this.pochP, m = y === undefined ? g + 1 : y + .7; let o = g > m ? -1e9 : g;
     for (const t of c) {
       const ax = P[t], az = P[t + 2], bx = P[t + 3] - ax, bz = P[t + 5] - az, cx = P[t + 6] - ax, cz = P[t + 8] - az, D = bx * cz - cx * bz, px = x * 100 - ax, pz = z * 100 - az, e = (px * cz - cx * pz) / D, f = (bx * pz - px * bz) / D;
       if (!(e >= -.002 && f >= -.002 && e + f <= 1.002)) continue; const h = (P[t + 1] + e * (P[t + 4] - P[t + 1]) + f * (P[t + 7] - P[t + 1])) / 100; if (h > o && h <= m) o = h;

@@ -8,6 +8,7 @@ export const SCHEMA = {
   rozl: { v: 100, n: 'Rozlišení', od: 50, do: 100, krok: 5, j: ' %' },
   fov: { v: 62, n: 'Zorné pole', od: 40, do: 95, krok: 1, j: '°' },
   mys: { v: 100, n: 'Citlivost pohledu', od: 30, do: 250, krok: 10, j: ' %' },
+  tempo: { v: 100, n: 'Tempo chůze', od: 100, do: 200, krok: 10, j: ' %' },      // 100 % = skutečný člověk: chůze 6 km/h, běh 16 km/h
   hlas: { v: 60, n: 'Hlasitost', od: 0, do: 100, krok: 5, j: ' %' },
   lide: { v: 100, n: 'Chodci', od: 0, do: 200, krok: 10, j: ' %' },
   auta: { v: 100, n: 'Provoz', od: 0, do: 200, krok: 10, j: ' %' },

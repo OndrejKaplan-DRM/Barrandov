@@ -2,6 +2,26 @@
 
 Stav: ☐ neuděláno, ◐ rozdělané, ☑ hotové (aktualizuj při každé změně).
 
+## 25. 12. 2026, 03:18 – chodec („teď jsem prošel cizím člověkem“, „šipkou nahoru jsem začal létat“)
+- ☑ Lidmi se nedá projít: jsou pevní, po chvíli tlačení ustoupí, v běhu se leknou (`src/chodec.js`, zkouška `test/chodec.mjs`).
+- ☑ Létání: tlačítko Vystoupit, zmizení vozu a šipka v záběru prohlídky u země přepínaly do letu; teď vždycky končí na zemi.
+- ☑ Chůze jako člověk: 6 km/h, běh 16 km/h, krok 0,8 m, výskok půl metru, pomaleji do kopce a do schodů, na strmý svah se nevyleze. Tempo jde v Nastavení zrychlit.
+- ☑ Schody a lávky bez děr (propadalo se v pruzích po metru a ve spárách u podest).
+- ☑ Po Vltavě se nechodí, plave se; z bazénu se dá vylézt.
+- ☑ Lampy, lavičky, koše, kontejnery, skříně, semafory a stojany jsou pevné (dřív se jimi procházelo).
+- ☑ Ostatní chodci: vyhýbají se sobě i překážkám, chodí ve dvojicích, k zastávce přicházejí po chodníku; oblečení v celých kusech jedné barvy, přirozená pleť.
+- ☑ Hráč má vlastní tělo a stín.
+- ☐ Podívat se z pozice chodce na další věci: psi a kočárky, zvuky blízkých lidí, vchody.
+
+## 25. 12. 2026, 03:14 – dvanáct technik podruhé, s popisy
+- ◐ Zesílit šest slabších: Procedural Noise, Normal Mapping, Ambient Occlusion, Fresnel Rim Light, Volumetric Fog („dust and haze“), Emissive Bloom („glowing objects“).
+
+## 25. 12. 2026, 03:04 – technická a katastrální 3D mapa, rozcestník
+- ◐ Režim bez grafiky: turistická a katastrální mapa, vrstevnice, inženýrské sítě, nemovitosti, ulice, čísla ulic a nemovitostí, kóty, nákresy interiérů, celý Barrandov technicky. „Ukázat, z čeho jsi vycházela.“
+- ◐ Čím tmavší, tím jistější; světlejší šedá = odhad (byty, některé sklepy, garáže, podchody).
+- ◐ Úvodní rozcestník: „Barrandov - Architektonická 3D struktura“ a „Barrandov - virtuální procházka“.
+- ◐ Psát do deníku a číst ho; navrhnout úpravy skillů.
+
 ## 24. 12. 2026, 15:33 – dvanáct grafických technik
 Každá jde v Nastavení → Techniky obrazu vypnout a porovnat; zkouška `test/obraz.mjs` ukládá dvojice bez / s.
 - ☑ Procedural Noise (skvrny, praskliny, stékance), ☑ Normal Mapping, ☑ Roughness Map (Poly Haven, CC0), ☑ Ambient Occlusion.
