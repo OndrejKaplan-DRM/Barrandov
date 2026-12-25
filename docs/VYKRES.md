@@ -48,13 +48,13 @@ Zkouška: `W=1400 H=860 node test/vykres.mjs pohledy.json a,b` → `/tmp/k_*.jpg
 
 ## Stav 25. 12. 2026, 10:08
 
-Na stránce (artefakt verze `1798189235-5def`, vydaná kopie `/home/claude/w`): rozcestník, celý výkres, panel vrstev, filtr jistoty, tři pohledy, Rentgen jako lupa kolem kurzoru, Pod povrch,
+Na stránce (artefakt verze `1798190494-6d5e`, vydaná kopie `/home/claude/w`): rozcestník, celý výkres, panel vrstev, filtr jistoty, tři pohledy, Rentgen jako lupa kolem kurzoru, Pod povrch,
 karta domu a parcely, rozložení domu po patrech, panel „Z čeho jsem vycházela“ s podklady po jednom, razítko s měřítkem a souřadnicemi, kóty, turistické značky, síť S-JTSK.
 Zkouška `node test/rezimy.mjs` na počítači ✓; na telefonu (`mobil`) klepnutí na dům zatím minulo cíl.
 
 Chybí, v tomto pořadí:
 
-1. **Ověřit přechod výkres → procházka** (zkouška `/tmp/w5.mjs`: `waitForFunction` potřebuje `polling: 1000`, jinak čeká na nahrazený `requestAnimationFrame` a vyprší; běh trvá 5–9 minut) (tlačítko „Virtuální procházka odsud“ a „Podívat se v procházce“, funkce `naMisto` v `src/start.js`). V sandboxu skutečná smyčka zamrzne, zkoušet s nahrazeným `requestAnimationFrame` nebo `window.__TEST`. A cesta zpět: v procházce chybí tlačítko „Technická mapa“ (nabídka v `ui.js` → `struktura({ x, z, roz })` ze `start.js`).
+1. ✓ Přechod výkres → procházka → výkres (zkouška `node test/prechod.mjs`, 25. 12. 10:21).
 2. Měření vzdáleností a ploch, řez A–A′ s profilem terénu a domů (výšky už jsou v paměti: `S.V.at`, `S.str`).
 3. Vodorovné značení (vrstva `znac` je prázdná), počty u vrstev bez čísla (`zast, dstr, dpat, dbal, uskl, trol, nast, bude, cykl`).
 4. Telefon: karta a panel projít okem; klepnutí na dům.
