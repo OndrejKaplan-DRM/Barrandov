@@ -48,6 +48,6 @@ Zkouška: `W=1400 H=860 node test/vykres.mjs pohledy.json a,b` → `/tmp/k_*.jpg
 
 ## Stav 25. 12. 2026, 14:46
 
-Na stránce (artefakt verze `1798206338-6d60`, vydaná kopie `/home/claude/w`): všechno z CHANGELOGu 2.2.0. Zkoušky: `node test/rezimy.mjs`, `node test/rezimy.mjs mobil`, `node test/prechod.mjs`.
+Na stránce (artefakt verze `1798207077-7857`, vydaná kopie `/home/claude/w`): všechno z CHANGELOGu 2.2.0. Zkoušky: `node test/rezimy.mjs`, `node test/rezimy.mjs mobil`, `node test/prechod.mjs`.
 
 Zbývá: skutečný průběh sítí, až server odpoví (`stahni_site.py`), uložení obrázku, letecký snímek jako podklad, tunel v řezu.

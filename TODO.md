@@ -1,17 +1,15 @@
 # TODO: co zbývá
 
-## Rozdělané (25. 12. 2026, 10:08): technická 3D mapa je na stránce, zbývá sedm kroků
-
-Popis, výroba dat a přesný seznam zbývajících kroků: [docs/VYKRES.md](docs/VYKRES.md). Po ní: rozcestník, zesílit šest technik obrazu
-(Procedural Noise, Normal Mapping, Ambient Occlusion, Fresnel Rim Light, Volumetric Fog, Emissive Bloom), návrh úprav skillů, zkoušky po chodci (kvality, obraz, odkaz, vlaky, provoz, sondy).
-
-
-## Kde přesně pokračovat (24. 12. 2026, večer)
-Zadání a stav připomínek: `docs/ZADANI.md`. Co je hotové, je v `CHANGELOG.md` u 2.2.0.
-1. Artefakt: `python3 tools/sestav.py --cil /home/claude/w2`, porovnat s vydanou složkou `/home/claude/w` a poslat jen změněné soubory (nejvýš 256 a 64 MB najednou).
-2. Program 2.2.0 pro Windows: `python3 tools/sestav.py --cil /home/claude/dist`, `sh tools/data_vetev.sh`, push do větve `vydani`.
-3. Unreal: `sh tools/unreal/sestav_ue.sh` nad hotovým světem, doplnit `unreal/BarrandovUE/PRECTI_ME.md`.
-4. Skill `mesto-z-dat`: poznatky z 23. a 24. 12. (zdi ze skoku výškopisu, laky aut, holé koruny, semafory, volné střechy, obloha podle fotek, předměty u zdí).
+## Kde přesně pokračovat (25. 12. 2026, 15:00)
+Zadání a stav připomínek: `docs/ZADANI.md`. Co je hotové, je v `CHANGELOG.md` u 2.2.0. Technická mapa: `docs/VYKRES.md`. Stránka běží ve verzi `1798207077-7857`, stejné soubory jsou v `/home/claude/w`.
+1. **Program 2.2.0 pro Windows:** sestavuje se na GitHubu (větev `vydani`, workflow `program-pro-windows`, běh 51795848965). Zkontrolovat `gh run list`, `ci-results` (snímek a `ci-snimek.json`) a Releases v2.2.0.
+   Postup příště: `sh tools/data_vetev.sh` (dlaždice po jedné!), pak push `main` do větve `vydani`.
+2. **Zkoušky, které po technikách obrazu neběžely:** `odkaz.mjs`, `vlaky.mjs`, `provoz.mjs`, `tools/sondy/diry.py`, `svet.py automaty`, pět sond. Prošly: kvality 24/24, obraz 13/13, rozcestník, přechod, hra, chodec, srážky.
+3. **Techniky, co ještě vylepšit:** stejná hloubka spár i na nástupištích (`stavby.js`, druh 23 a 22 mají kreslené spáry), kůra stromů z výškové mapy, víc listí na chodnících koncem října, můry u lamp.
+4. Artefakt: `python3 tools/sestav.py --cil /home/claude/w2`, porovnat s `/home/claude/w` (`/tmp/davky.py`) a poslat jen změněné soubory (nejvýš 256 a 64 MB najednou).
+5. Průběh potrubí a kabelů: server města od 24. 12. neodpovídá (`python3 -P tools/struktura/stahni_site.py 115`); až odpoví, nahradit odhadnuté spojnice.
+6. Unreal: `sh tools/unreal/sestav_ue.sh` nad hotovým světem, doplnit `unreal/BarrandovUE/PRECTI_ME.md`.
+7. Chodec: psi a kočárky, zvuky blízkých lidí, vchody (`docs/ZADANI.md`).
 
 Připomínky a jejich stav: `docs/ZADANI.md`. Důvody rozhodnutí: `DECISIONS.md`. Historie: `CHANGELOG.md`.
 
