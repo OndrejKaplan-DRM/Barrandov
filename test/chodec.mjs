@@ -11,6 +11,7 @@ await ev(() => {
   window.postav = (x, z, yaw = 0, y) => { K.set('let'); K.p.set(x, (y ?? B.world.hAt(x, z)) + 1.7, z); K.set('pesky', { misto: [x, z] }); K.nohy = K.ground(x, z, y === undefined ? undefined : y + .5); K.p.y = K.nohy + 1.68; K.yaw = yaw; K.pitch = 0; K.v.set(0, 0, 0); };
   B.env.setLocal(2026, 5, 17, 15.4); B.env.jump = true; B.env.set('polojasno', true); tik(3);
 });
+if (process.env.VENCENI === '0') await ev(() => { window.__B.venceni.prirad = () => {}; });                // bez psů a kočárků, na porovnání
 
 if (co.includes('rezimy')) {
   const d = await ev(() => {

@@ -39,7 +39,7 @@ export class Venceni {
   // kočárek je širší než člověk: kde by zavadil, tam člověk uhne stranou
   pruchod(k, dt) {
     const { B } = this, w = k.w; if (w.st !== 'walk' || w.v < .1) return; const e = B.walkers.E[w.e], A = B.walkers.V.auta(k.x, k.z), [x, z, nar] = B.kolize.vytlac(k.x + cos(k.a) * .12, k.z - sin(k.a) * .12, .31, k.y, 1, .2, A); if (!nar) return;
-    const p = B.walkers.at(e, w.s), dx = x - k.x - cos(k.a) * .12, dz = z - k.z + sin(k.a) * .12, n = cl(-dx * p[3] + dz * p[2], -.9 * dt, .9 * dt); w.lat = cl(w.lat + n, -e.hw - .2, e.hw + .2); w.tl = cl(w.tl + n * 1.5, -e.hw - .2, e.hw + .2);
+    const p = B.walkers.at(e, w.s), dx = x - k.x - cos(k.a) * .12, dz = z - k.z + sin(k.a) * .12, n = cl(-dx * p[3] + dz * p[2], -.9 * dt, .9 * dt); const p2 = e.vp, i = p2 ? cl(Math.round(w.s / e.L * (p2.n - 1)), 0, p2.n - 1) : 0, lo = p2 ? p2.lo[i] : -e.hw, hi = p2 ? p2.hi[i] : e.hw; w.lat = cl(w.lat + n, min(lo, w.lat), max(hi, w.lat)); w.tl = cl(w.tl + n * 1.5, lo, hi);
   }
   /** Nejbližší strom, lampa nebo sloupek, ke kterému pes dosáhne. */
   znacka(d) {

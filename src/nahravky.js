@@ -1,0 +1,83 @@
+// Zvuky ze skutečných nahrávek (všechny CC0, velká část přímo z Prahy; výroba tools/zvuky): krátké zvuky v jednom souboru s tabulkou výřezů, smyčky zvlášť a načítají se, až když jsou slyšet
+import * as A from './assets.js';
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), R = Math.random, { hypot, floor, sin, cos, PI, min, max, exp } = Math;
+// zvoničky a kostely kolem (mapa OSM): Holyně, Butovice, Slivenec, Malá Chuchle, Braník
+const ZVONY = [[-1015, 345], [-675, -1638], [-1655, 1472], [1096, 984], [2679, -531]];
+/* Kdo kdy zpívá: [zvuk, od měsíce, do měsíce, váha za svítání a soumraku, váha ve dne, nejmenší a největší vzdálenost, výška]. Kos a červenka hlavně za šera, sýkora v předjaří, rorýsi od května do srpna, vrány v zimě. */
+const PTACI = [['kos', 3, 7.6, 7, 1.2, 14, 60, 8], ['sykora', 1.5, 6, 1.5, 3, 10, 45, 6], ['penkava', 3, 7, 2.5, 2.6, 10, 45, 7], ['vrabci', 1, 13, .6, 2.4, 8, 30, 3], ['rorys', 5.1, 8.3, 3, 2.6, 25, 80, 30], ['holub', 2.5, 10, .8, 1.3, 18, 60, 10], ['vrana', 1, 13, .5, .8, 40, 140, 25]];
+export class Nahravky {
+  constructor(Z) { this.Z = Z; this.B = Z.B; this.S = new Map(); this.D = new Map(); this.posl = {}; this.ts = 0; this.np = 2; this.nk = 0; this.st = 20; this.kr = new Map(); this.prujezd = new Map(); /* vůz, dokdy zní */ this.tr = new WeakMap(); }
+  async load() {
+    const c = this.ctx = this.Z.ctx; this.out = c.createGain(); this.out.gain.value = 1.45; this.out.connect(this.Z.out); const vez = n => fetch((globalThis.__VLOZENO && globalThis.__VLOZENO[n]) || A.BASE + n).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r; });
+    try { this.vez = vez; this.T = await (await vez('zvuky.json')).json(); this.buf = await c.decodeAudioData(await (await vez(this.T.soubor)).arrayBuffer()); this.ok = true; this.skupina('auto_jede'); } catch (e) { console.warn('zvuky z nahrávek nejsou, hraje syntéza:', e.message); }
+  }
+  /** Skupina zvuků ve vlastním souboru: vrací zvuk, nebo null, dokud se nenačte. */
+  skupina(jm) { const f = this.T?.f[jm]; if (!f) return this.buf; let o = this.D.get(jm); if (!o) { this.D.set(jm, o = { t: this.ctx.currentTime }); o.p = this.vez(f).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(b => { o.b = b; }).catch(() => {}); } o.t = this.ctx.currentTime; return o.b || null; }
+  /** Krátký zvuk na místě (x, z) nebo v hlavě posluchače; dosah = vzdálenost, ve které je o polovinu tišší. */
+  hraj(jm, q = {}) {
+    let { x, z, g = 1, r = 1, i, kdy = 0, dosah = 10, od = 0 } = q; const L = this.T?.k[jm]; if (!this.ok || !L?.length || !this.Z.ok()) return false; const buf = this.skupina(jm); if (!buf) { const o = this.D.get(jm); if (!q.pozde && !od) o.p.then(() => o.b && this.hraj(jm, { ...q, pozde: true })); return true; } i ??= floor(R() * L.length); if (L.length > 1 && i === this.posl[jm]) i = (i + 1) % L.length; this.posl[jm] = i; const c = this.ctx, s = c.createBufferSource(), a = c.createGain(), [o, d] = L[i]; s.buffer = buf; s.playbackRate.value = r; let u = a;
+    if (x !== undefined) { const P = this.B.cam.position, e = this.B.cam.matrixWorld.elements, dx = x - P.x, dz = z - P.z, D = hypot(dx, dz) || .01, p = c.createStereoPanner?.(), f = c.createBiquadFilter(), vz = dx * e[8] + dz * e[10] > 0; g *= dosah / (dosah + D) * (vz ? .85 : 1); if (g < .0015) return true; f.type = 'lowpass'; f.frequency.value = cl(17000 / (1 + D / 38), 900, 17000) * (vz ? .7 : 1); s.connect(f); f.connect(a); if (p) { p.pan.value = cl((dx * e[0] + dz * e[2]) / D, -1, 1) * min(1, D / 2) * .85; a.connect(p); u = p; } } else s.connect(a);
+    a.gain.value = g; u.connect(this.out); if (q.drz) { /* prostředek se opakuje, dokud neuplyne q.drz vteřin (zkouška sirén trvá 140 s) */ s.loop = true; s.loopStart = o + d * .25; s.loopEnd = o + d * .80; s.start(c.currentTime + kdy, o); s.stop(c.currentTime + kdy + q.drz); a.gain.setValueAtTime(g, c.currentTime + kdy + q.drz - 5); a.gain.exponentialRampToValueAtTime(g * .01, c.currentTime + kdy + q.drz); } else s.start(c.currentTime + kdy, o + od, d - od); return true;
+  }
+  /** Hlasitost smyčky; načte se, až když má být slyšet, a po dvaceti vteřinách ticha se zase uvolní. */
+  smycka(jm, v, pan = 0, r = 1, lp = 18000) {
+    const T = this.T?.s[jm]; if (!this.ok || !T) return; const c = this.ctx, t = c.currentTime; let o = this.S.get(jm); if (!o) { if (v < .0015) return; this.S.set(jm, o = { cas: t }); o.pr = this.vez(T[0]).then(q => q.arrayBuffer()).then(b => c.decodeAudioData(b)).then(b => { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); s.buffer = b; s.loop = true; s.loopStart = T[1]; s.loopEnd = T[2]; f.type = 'lowpass'; f.frequency.value = lp; g.gain.value = 0; s.connect(f); f.connect(g); p ? (g.connect(p), p.connect(this.out)) : g.connect(this.out); s.start(0, T[1] + R() * (T[2] - T[1])); Object.assign(o, { s, f, g, p }); }).catch(() => this.S.delete(jm)); }
+    if (v > .0015) o.cas = t; if (!o.g) return; if (t - o.cas > 20) { o.s.stop(); o.g.disconnect(); this.S.delete(jm); return; } if (abs(v - (o.v ?? -1)) > .0008) { o.v = v; o.g.gain.setTargetAtTime(v, t, .35); } if (o.p && abs(pan - (o.pn ?? 9)) > .03) { o.pn = pan; o.p.pan.setTargetAtTime(cl(pan, -1, 1), t, .15); } if (abs(r - (o.r ?? 1)) > .01) { o.r = r; o.s.playbackRate.setTargetAtTime(r, t, .2); } if (abs(lp - (o.lp ?? 18000)) > 200) { o.lp = lp; o.f.frequency.setTargetAtTime(lp, t, .3); }
+  }
+  /** Až se načte všechno, co se právě načítá (pro zkoušky). */
+  cekej() { return Promise.all([...[...this.S.values()].map(o => o.g ? null : o.pr), ...[...this.D.values()].map(o => o.b ? null : o.p)]); }
+  kam(x, z) { const P = this.B.cam.position, e = this.B.cam.matrixWorld.elements, dx = x - P.x, dz = z - P.z, d = hypot(dx, dz) || .01; return [d, (dx * e[0] + dz * e[2]) / d * min(1, d / 3) * .85]; }
+  /** Krok na povrchu (třída jako world.cls; 20 = brodění): vlastní, nebo cizího člověka na místě. */
+  krok(cls, v, o = {}) {
+    const snih = this.B.env.snowC > .5, jm = cls === 20 ? null : snih ? 'krok_snih' : cls === 0 || cls > 6 ? 'krok_trava' : cls === 4 ? 'krok_drevo' : cls === 2 || cls === 6 ? 'krok_sterk' : o.podpatek ? 'krok_podpatek' : 'krok_beton'; if (!jm) return false; const beh = v > 2.8; return this.hraj(jm, { ...o, g: (o.g ?? .34) * (beh ? 1.5 : .75 + v * .22) * (.85 + R() * .3), r: (beh ? .95 : 1) * (.94 + R() * .12) });
+  }
+  /** Štěkot: malý pes štěká výš a častěji. */
+  stekot(d, n = 1 + floor(R() * 3.4)) { const t = this.ctx?.currentTime ?? 0; if (t < this.nk) return; this.nk = t + 5 + R() * 9; const maly = d.vel < .36, r = maly ? 1.12 - d.vel * .3 : 1.16 - d.vel * .32; let k = 0; const i = floor(R() * 9); for (let j = 0; j < n; j++) { this.hraj(maly ? 'stekot_maly' : 'stekot_velky', { x: d.x, z: d.z, g: .75, r: r * (.97 + R() * .06), dosah: 16, kdy: k, i: this.T ? (i + (j % 2)) % (this.T.k[maly ? 'stekot_maly' : 'stekot_velky']?.length || 1) : 0 }); k += (maly ? .26 : .42) + R() * .35; } }
+  ptak() {
+    const l = this.B.env.local(), m = l.m + 1 + (l.d - 1) / 31, sero = max(exp(-(((l.h - this.vychod()) / 1.3) ** 2)), exp(-(((l.h - this.zapad()) / 1.1) ** 2))), W = PTACI.map(([, a, b, s, d]) => m >= a && m < b ? s * sero + d * (1 - this.B.env.night) * (1 - sero * .5) : 0); let c = W.reduce((a, b) => a + b, 0); if (c < .05) return true; c *= R(); let i = 0; while (i < W.length - 1 && (c -= W[i]) > 0) i++; const [jm, , , , , a, b] = PTACI[i], u = R() * 2 * PI, D = a + R() * (b - a), P = this.B.cam.position; return this.hraj(jm, { x: P.x + cos(u) * D, z: P.z + sin(u) * D, g: (jm === 'vrana' ? .8 : .62) , dosah: 26, r: .97 + R() * .06 });
+  }
+  vychod() { const d = this.den(); return 5.95 - 2.05 * cos((d - 172) / 365.25 * 2 * PI) + (d > 88 && d < 298 ? 1 : 0); } zapad() { const d = this.den(); return 18.0 + 2.1 * cos((d - 172) / 365.25 * 2 * PI) + (d > 88 && d < 298 ? 1 : 0); } den() { const l = this.B.env.local(); return l.m * 30.44 + l.d; }
+  /** Všechno, co zní samo: počasí, ulice, děti, hovor, kočárek, psi, kroky lidí, průjezdy vozů, zvony a siréna. */
+  update(dt, M) {
+    if (!this.ok || !this.Z.ok()) return; const { B } = this, P = B.cam.position, w = B.env.w, l = B.env.local(), agl = P.y - B.world.hAt(P.x, P.z), ins = B.inside ? .3 : 1, noc = B.env.night, nizko = cl(1 - agl / 130), chodi = B.kam?.mode === 'pesky' || agl < 6, vA = B.kam?.mode === 'jizda' ? B.kam.target?.() : null;
+    this.kroky(M, chodi); this.vozy(M, dt); for (const [k, o] of this.D) if (o.b && this.ctx.currentTime - o.t > 120 && k !== 'auto_jede') this.D.delete(k);
+    if ((this.ts -= dt) > 0) return; this.ts = .25; const S = (...a) => this.smycka(...a), m = l.m + 1 + (l.d - 1) / 31, listi = m > 4.4 && m < 11 ? 1 : .15;
+    // počasí a ruch ulice
+    let stromy = 0; const K = B.kolize?.K; if (K) { const i = floor(P.x / 8), j = floor(P.z / 8); for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) for (const o of K.get((i + a + 4096) * 8192 + j + b + 4096) || []) if (o.h === undefined) stromy++; }
+    S('listi', M * ins * nizko * listi * cl(.02 + w.wind * .016) * cl(.25 + stromy / 14) * .9); S('dest', M * nizko * cl(w.rain * 1.1) * (B.inside ? .10 : .42)); S('dest_strecha', M * cl(w.rain * 1.1) * (B.inside ? .42 : 0)); S('voda_dest', M * nizko * ins * (w.rain < .1 && B.env.wet > .45 ? .10 : 0));
+    S('ruch_den', M * ins * (1 - noc) * .30 * cl(1.15 - agl / 260) * (1 - w.rain * .5)); S('ruch_noc', M * ins * noc * .24 * cl(1.15 - agl / 260)); S('cvrcci', M * ins * nizko * (m > 6.4 && m < 10 && w.rain < .1 ? noc * .16 : 0));
+    // děti na hřišti a u školy, hovor hloučků, sekačka
+    let n = null; for (const p of B.walkers?.play || []) if (p.g) { const d = hypot(p.x - P.x, p.z - P.z); if (!n || d < n[0]) n = [d, p]; } if (n && n[0] < 190) { const [d, pan] = this.kam(n[1].x, n[1].z); S('deti', M * ins * .55 * 16 / (16 + d), pan, 1, 14000 / (1 + d / 60)); } else S('deti', 0);
+    let h = null; if (chodi) { for (const q of B.walkers?.A || []) if (q.st === 'par' && !q.dead && q.cl !== undefined) { const d = hypot(q.x - P.x, q.z - P.z); if (d < 22 && (!h || d < h[0])) h = [d, q]; } } if (h) { const [d, pan] = this.kam(h[1].x, h[1].z); S('hovor', M * ins * .26 * 5 / (5 + d), pan, 1, 1900); } else S('hovor', 0);
+    const vs = m > 5 && m < 10 && l.h > 9 && l.h < 18.5 && w.rain < .05 && (floor(l.h * .7) * 7 + l.d * 13) % 5 < 2; if (vs) { const u = floor(l.h * .7) * 2.4 + l.d, [d, pan] = this.kam(cos(u) * 260 - 120, sin(u) * 260 + 60); S('sekacka', M * ins * nizko * .34 * 34 / (34 + d), pan, 1, 7000 / (1 + d / 120)); } else S('sekacka', 0);
+    // míč a smích u hřiště, potok v údolí
+    if (M && n?.[0] < 80 && R() < .06) { const o = { x: n[1].x + R() * 8 - 4, z: n[1].z + R() * 8 - 4 }; if (R() < .6) { let k = 0; for (let i = 0, c = 1 + floor(R() * 4); i < c; i++) { this.hraj('mic', { ...o, g: .42 / (1 + i * .5), dosah: 14, kdy: k }); k += .55 / (1 + i * .4); } } else this.hraj('smich', { ...o, g: .3, dosah: 12, r: 1.12 + R() * .2 }); }
+    { let q = null; for (const p of B.potoky || []) { const d = hypot(p[0] - P.x, p[2] - P.z, p[1] - P.y); if (d < 45 && (!q || d < q[0])) q = [d, p]; } if (q) { const [, pan] = this.kam(q[1][0], q[1][2]); S('potok', M * ins * .34 * cl(1 - w.snow * .6) * 6 / (6 + q[0]), pan * .7, 1, 12000 / (1 + q[0] / 30)); } else S('potok', 0); }
+    // začalo pršet: lidé kolem otvírají deštníky
+    { const mokro = w.rain > .18 || w.snow > .45; if (M && mokro && this.mokro === false && chodi) for (const q of B.walkers?.A || []) if (!q.dead && hypot(q.x - P.x, q.z - P.z) < 9 && R() < .8) this.hraj('destnik', { x: q.x, z: q.z, g: .3, dosah: 4, kdy: R() * 1.5 }); this.mokro = mokro; }
+    // kočárek, který jede kolem
+    let k = null; for (const q of B.venceni?.K || []) { const d = hypot(q.x - P.x, q.z - P.z); if (d < 14 && q.v > .3 && (!k || d < k[0])) k = [d, q]; } if (k) { const [d, pan] = this.kam(k[1].x, k[1].z), c = B.world.cls(k[1].x, k[1].z); S('kocarek', M * (c === 1 || c === 3 || c === 5 ? .20 : .11) * 2.6 / (2.6 + d) * cl(k[1].v), pan, .85 + k[1].v * .15); } else S('kocarek', 0);
+    // v tramvaji
+    S('tram_uvnitr', B.inside && vA && B.kam.tg?.kind === 'tram' ? M * cl(.24 + (vA.v || 0) * .055, 0, .95) : 0, 0, .86 + min(.22, (vA?.v || 0) * .014));
+    if (!M) return;
+    // ptáci: za svítání hustě, v noci a v dešti skoro nic
+    this.np -= .25; if (this.np < 0) { const d = 1 - noc, sv = exp(-(((l.h - this.vychod()) / 1.4) ** 2)); this.np = (d > .3 ? 1.6 + R() * 6 : 30 + R() * 60) / (1 + sv * 2.6) * (m > 7.6 || m < 2.2 ? 2.4 : 1); if (w.rain < .35 && w.snow < .4 && agl < 90 && !B.inside) this.ptak(); }     // přes zavřená okna tramvaje ptáky slyšet není
+    // psi: štěknou na jiného psa nebo na toho, kdo jde těsně kolem; známky na obojku, dech
+    for (const d of B.venceni?.L || []) { const D = hypot(d.x - P.x, d.z - P.z); if (D > 60) continue; if (D < 7 && d.kl === 2 && R() < .10) this.hraj('znamka', { x: d.x, z: d.z, g: .16, dosah: 3 }); if (D < 3.5 && d.kl === 0 && R() < .02) this.hraj('pes_dech', { x: d.x, z: d.z, g: .22, dosah: 2 }); if (this.ctx.currentTime > this.nk) { const jiny = B.venceni.L.some(e => e.w !== d.w && hypot(e.x - d.x, e.z - d.z) < 6.5); if (jiny && R() < (d.vel < .36 ? .055 : .025) || chodi && D < 2.6 && R() < (d.vel < .36 ? .05 : .012) || R() < .00035) this.stekot(d); } }
+    // poledne: zvony, a první středu v měsíci zkouška sirén (nepřerušovaný tón, 140 s)
+    if ((B.stav?.rych ?? 1) < 8) { const klic = l.m * 100 + l.d + floor(l.h) / 100; if (this.poslZ !== klic && (l.h >= 12 && l.h < 12.02 || l.h >= 18 && l.h < 18.02)) { this.poslZ = klic; if (l.h < 13 && l.dow === 3 && l.d <= 7) this.hraj('sirena', { x: P.x + 420, z: P.z - 260, g: 1.1, dosah: 190, drz: 140 }); else for (const [x, z] of ZVONY) if (hypot(x - P.x, z - P.z) < 2100) this.hraj('zvon', { x, z, g: .9, dosah: 170, kdy: R() * 9, r: .92 + R() * .16 }); } }
+  }
+  // kroky lidí do 13 m podle jejich skutečného došlapu
+  kroky(M, chodi) {
+    if (!M || !chodi) return; const { B } = this, P = B.cam.position; if (this.kr.size > 60) this.kr.clear(); let n = 0;
+    for (const q of B.walkers?.A || []) { if (q.v < .3 || q.dead) continue; const dx = q.x - P.x, dz = q.z - P.z, d2 = dx * dx + dz * dz; if (d2 > 170) continue; const c = B.people.clip(q.k, q.cl ?? 0), i = floor(q.t / c.d * 2 + .15), p = this.kr.get(q.id); this.kr.set(q.id, i); if (p === undefined || p === i || ++n > 3) continue; this.krok(B.world.cls(q.x, q.z), q.v, { x: q.x, z: q.z, g: .20, dosah: 4, podpatek: B.people.M.lide[q.k].g === 'f' && q.id % 4 === 0 }); }
+  }
+  /** Průjezd vozu: nahrávka se spustí tak, aby její vrchol vyšel na okamžik, kdy je vůz nejblíž. Vrací, kdo právě hraje (syntéza ho pak zeslabí). */
+  vozy(M, dt = .05) {
+    const { B } = this, P = B.cam.position, T = this.T.v, t = this.ctx.currentTime; for (const [k, e] of this.prujezd) if (e < t) this.prujezd.delete(k); if (!M || B.inside || this.prujezd.size > 5 || !T || (B.stav?.rych ?? 1) > 2) return; const v = B.kam?.v, ux = v?.x || 0, uz = v?.z || 0;
+    const zkus = (id, x, z, a, r, jm, dmax, g, dosah) => { if (this.prujezd.has(id) || r < 3) return; const L = this.T.k[jm], V = T[jm]; if (!L || !V || !this.skupina(jm)) return; const vx = cos(a) * r - ux, vz = -sin(a) * r - uz, dx = x - P.x, dz = z - P.z, tc = -(dx * vx + dz * vz) / (vx * vx + vz * vz), dm = hypot(dx + vx * tc, dz + vz * tc); if (!(tc > .4 && tc < 6 && dm < dmax)) return; const i = floor(R() * L.length), vr = V[i]; if (tc > vr + .25) return; this.prujezd.set(id, t + L[i][1]); const od = max(0, vr - tc), px = P.x + dx + vx * tc, pz = P.z + dz + vz * tc; this.hraj(jm, { x: px, z: pz, g, dosah, i, od, r: 1 }); };
+    for (const c of B.traffic?.cars || []) if (c.p && abs(c.p.x - P.x) < 90 && abs(c.p.z - P.z) < 90) zkus(c, c.p.x, c.p.z, c.a, c.v, c.bus ? 'autobus' : B.env.wet > .5 ? 'auto_mokro' : 'auto_jede', 26, c.bus ? .62 : .46, 7);
+    for (const c of B.trams?.list || []) if (c.pos && !c.loop && abs(c.pos.x - P.x) < 130 && abs(c.pos.z - P.z) < 130) { const s = this.tr.get(c) || {}, d = hypot(c.pos.x - P.x, c.pos.z - P.z); if (s.stal && c.v > .3 && d < 70 && !this.prujezd.has(c)) { this.prujezd.set(c, t + 12); this.hraj('tram_odjezd', { x: c.pos.x, z: c.pos.z, g: .7, dosah: 11 }); } const om = s.a === undefined ? 0 : abs(Math.atan2(sin(c.a - s.a), cos(c.a - s.a))) / max(dt, .01); s.ob = om > .05 && c.v > 2 ? (s.ob || 0) + dt : 0; if (s.ob > .8 && d < 60 && !this.prujezd.has(c)) { this.prujezd.set(c, t + 13); this.hraj('tram_oblouk', { x: c.pos.x, z: c.pos.z, g: .55, dosah: 10 }); } s.a = c.a; s.stal = c.v < .1; this.tr.set(c, s); if (!s.stal) zkus(c, c.pos.x, c.pos.z, c.a, c.v, 'tram_jede', 45, .75, 11); }
+  }
+}
+const abs = Math.abs;
