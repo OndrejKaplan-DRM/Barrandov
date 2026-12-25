@@ -86,7 +86,7 @@ vec3 lit(Mat m,vec3 P,vec3 V,float gy){ vec3 L=uSun; float nl=dot(m.n,L),nv=clam
   for(int i=0;i<uSvN;i++){ vec3 l; float d2,E=svaz(i,P,l,d2); if(E<=.001)continue; l/=-sqrt(d2); float n=dot(m.n,l); if(n<=0.)continue; vec3 H=normalize(V+l); float a=max(m.r*m.r,.012); c+=E*n*vec3(1.,.93,.80)*(m.a/PI+min(D_(a,max(dot(m.n,H),0.))*G_(a,n,nv)*(m.f0+(1.-m.f0)*pow(clamp(1.-dot(V,H),0.,1.),5.)),16.)); }
   return c+m.em; }
 // protisvětlo na obrysu: vlákna látky a vlasy vracejí při pohledu podél povrchu víc světla, proti slunci je z toho světlý lem
-vec3 lem(vec3 N,vec3 V,float ao){ float e=1.-clamp(dot(N,V),0.,1.),f=e*e*e*sqrt(e),bk=clamp(.5-.5*dot(V,uSun),0.,1.),st=clamp(.45+.75*dot(N,uSun),0.,1.); return uEfA.z*f*(uSunCol*gSh*bk*bk*st*.20+amb(N)*.11*ao); }
+vec3 lem(vec3 N,vec3 V,float ao){ float e=1.-clamp(dot(N,V),0.,1.),f=e*e*e*sqrt(e),bk=clamp(.5-.5*dot(V,uSun),0.,1.),st=clamp(.45+.75*dot(N,uSun),0.,1.); return uEfA.z*f*(uSunCol*gSh*bk*bk*st*.20+amb(N)*.035*ao); }
 vec3 faceN(vec3 n,vec3 P,vec3 V){ vec3 g=cross(dFdx(P),dFdy(P)); if(dot(g,V)<0.)g=-g; return dot(n,g)<0.?-n:n; }
 vec3 toLin(vec3 c){ return c*(c*(c*.305306011+.682171111)+.012522878); }
 `;
