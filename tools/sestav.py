@@ -65,6 +65,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("--data", default="/home/claude/barrandov/web/data")
     a.add_argument("--cil", default=os.path.join(ZDE, "dist"))
+    a.add_argument("--nebalit", action="store_true", help="dlaždice nechat po jedné (pro větev data, ze které si program balíky skládá sám)")
     a = a.parse_args()
     if os.path.exists(a.cil):
         shutil.rmtree(a.cil)
@@ -94,7 +95,10 @@ def main():
             continue
         shutil.copy(os.path.join(a.data, f), os.path.join(a.cil, "data"))
         n += 1
-    n -= balit(a.cil)
+    if a.nebalit:
+        open(os.path.join(a.cil, "js", "sestaveni.js"), "a", encoding="utf-8").write("export const BALIKY = {};\n")
+    else:
+        n -= balit(a.cil)
     otisky(a.cil, d)
     F = [(os.path.relpath(os.path.join(r, x), a.cil), os.path.getsize(os.path.join(r, x))) for r, _, q in os.walk(a.cil) for x in q]
     print("souborů", len(F), "z toho dat", n, "celkem %.1f MB" % (sum(s for _, s in F) / 1e6), "největší %s %.1f MB" % max(((f, s / 1e6) for f, s in F), key=lambda x: x[1]))

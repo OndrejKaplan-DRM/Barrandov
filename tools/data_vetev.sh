@@ -1,7 +1,8 @@
 #!/bin/sh
 # Běhová data do osiřelé větve „data“ (jediný commit, přepisuje se)
 set -e
-D=/home/claude/data_vetev; rm -rf $D; mkdir -p $D/data; cp /home/claude/dist/data/* $D/data/
+Z=/home/claude/data_zdroj; python3 "$(dirname "$0")/sestav.py" --nebalit --cil $Z
+D=/home/claude/data_vetev; rm -rf $D; mkdir -p $D/data; cp $Z/data/* $D/data/
 cat > $D/README.md <<'T'
 # Běhová data aplikace Barrandov
 Vyrobená skripty z větve `main` (`tools/`). Větev má vždy jediný commit a přepisuje se. Licence dat: `CREDITS.md` ve větvi `main`.
