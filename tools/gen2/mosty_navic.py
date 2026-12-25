@@ -27,8 +27,10 @@ RUCNE = [dict(id=79854768, osa=[(962.2, -1328.4), (979.6, -1330.9)], w=2.2, druh
 def konec(Z, p, d):
     """Výška cesty těsně za koncem mostu."""
     n = np.array([-d[1], d[0]])
-    q = np.array([p + d * o + n * w for o in (.8, 1.6, 2.6) for w in (-.5, 0, .5)])
-    return float(np.median(Z.vyska(*q.T)))
+    o = np.repeat([.8, 1.6, 2.6], 3)
+    h = Z.vyska(*np.array([p + d * a + n * w for a, w in zip(o, [-.5, 0, .5] * 3)]).T)
+    k, y0 = np.polyfit(o, h, 1)                          # ve svahu by průměr byl o půl metru výš, než je cesta u mostu
+    return float(np.median(h - k * o) + k * .3) if abs(k) < .6 else float(np.median(h))
 
 
 def obrys(Z, l, w):

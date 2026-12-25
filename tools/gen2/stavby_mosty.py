@@ -103,6 +103,20 @@ def nastupy():
     return STRtree(P), np.array(Y)
 
 
+def zem_u_mostu(x, z, Z=[]):
+    """Výška země za hranou mostovky i na podestách a nástupištích, která mají přesnou záplatu (u lávky K Barrandovu by jinak zábradlí zavřelo vstup)."""
+    import teren
+    if not Z:
+        P = [q for q in vystup("uzly/reseni.pkl")["zaplaty"] if q.get("id") in ("u lávky", "nástupiště", "podesta", "rampa")]
+        Z.append((P, STRtree([q["g"].buffer(.3) for q in P])))
+    P, t = Z[0]
+    y = np.array(zem(x, z), float)
+    i, j = t.query(shapely.points(x, z), predicate="within")
+    for a, b in zip(i, j):
+        y[a] = max(y[a], float(teren.vyska_zaplaty(P[b], x[a:a + 1], z[a:a + 1])[0]) + .12)
+    return y
+
+
 def zabradli_mostu(k, V, N=[]):
     """Zábradlí po volných okrajích mostovky; kde navazuje chodník nebo silnice, okraj zůstane volný."""
     U = shapely.union_all([p.buffer(.03) for _, p, _ in V]).buffer(-.03)
@@ -127,7 +141,7 @@ def zabradli_mostu(k, V, N=[]):
             d = np.diff(c, axis=0)
             n = np.c_[d[:, 1], -d[:, 0]] / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
             n *= -np.where(shapely.contains_xy(g, *(m + n * .1).T), 1, -1)[:, None]
-            volno = vy(*m.T) - zem(*(m + n * .9).T) > .55
+            volno = vy(*m.T) - zem_u_mostu(*(m + n * .9).T) > .55
             i, j = N[0][0].query(shapely.points(m), predicate="within")       # kde na hranu navazují schody, tam zábradlí není
             volno[i[np.abs(vy(*m[i].T) - N[0][1][j]) < .4]] = False
             for a, b, v in useky(volno):

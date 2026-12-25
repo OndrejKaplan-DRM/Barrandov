@@ -76,7 +76,7 @@ def _svah(t):
 
 
 def napoj(H, R, mez=1.1):
-    """Terén plynule doběhne ke koncům schodišť a k podestám. Metrový výškopis je u schodů rozmazaný (rozdíl v polovině míst přes 30 cm)
+    """Terén plynule doběhne ke koncům schodišť, k podestám a k nástupištím. Metrový výškopis je u schodů rozmazaný (rozdíl v polovině míst přes 30 cm)
     a bez opravy zůstane vedle posledního stupně zlom. Přes opěrnou zeď ani dům se oprava nepřenáší."""
     def h(x, z):
         a, b = np.clip(x - X0 - .5, 0, H.shape[1] - 1.001), np.clip(z - Z0 - .5, 0, H.shape[0] - 1.001)
@@ -96,6 +96,9 @@ def napoj(H, R, mez=1.1):
             e = np.asarray(r["e"]) * (r["w"] / 2 - .1)
             C.append((shapely.LineString([q - e, q + e]), y))
     C += [(shapely.Polygon(g.exterior), y) for g, y in R["podesty"] if g.geom_type == "Polygon"]
+    # nástupiště má výšku od kolejí: chodník a trávník za ním k ní doběhnou, nezůstane tam schod
+    C += [(shapely.Polygon(p.exterior), lambda q, z=z: vyska_zaplaty(z, q[:, 0], q[:, 1], h)) for z in R["zaplaty"] if z.get("id") in ("nástupiště", "u lávky", "pod mostem")
+          for p in shapely.get_parts(z["g"]) if p.geom_type == "Polygon"]
     prek = np.array([l for k, l in vystup("zdi.pkl")] + [p.exterior for d, _, p in vystup("plochy.pkl") if d == "dum"], object)
     tz = STRtree(prek)
     voz = np.isin(np.load(OUT + "trida.npy", mmap_mode="r"), [T["vozovka"] + 1, T["parkoviste"] + 1])   # vozovka zůstane hladká
@@ -109,7 +112,7 @@ def napoj(H, R, mez=1.1):
         S = shapely.shortest_line(P, g)
         q = shapely.get_coordinates(S).reshape(-1, 2, 2)[:, 1]
         d = shapely.length(S)
-        dl = y - h(q[:, 0], q[:, 1])
+        dl = (y(q) if callable(y) else y) - h(q[:, 0], q[:, 1])
         w = _svah(1 - d / (1.8 + 1.7 * np.abs(dl))) * (np.abs(dl) < mez) * np.where(voz[J * 2 + 1, I * 2 + 1], .25, 1.)
         m = w > .01
         if not m.any():

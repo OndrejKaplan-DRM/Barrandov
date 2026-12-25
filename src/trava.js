@@ -15,7 +15,8 @@ void main(){ float sel=fract(iG.x*977.31+iG.y*313.7),Q=sel<.66?15.:44.; vec2 w=i
    vec3 p=vec3(w.x,uG.z+g.g,w.y); p.xz+=dr*(.010+.035*fract(r2*7.7))+sr*position.x*sir+(dr*lk+wd*h*9.)*position.y*position.y; p.y+=h*position.y*(1.-.22*position.y)-.004; vP=p; vG=vec4(gc,position.y); vK=mix(.80,1.22,fract(r2*13.3))*mix(.88,1.14,vn(w*.6)); } }
  gl_Position=h<=.004?vec4(2,2,2,1):projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const SUM = /* glsl */`float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); } vec2 heroUv(vec3 p){ return (p.xz-uRect.xy)/uRect.zw; }\n`;
-const RF = WX + /* glsl */`in vec3 vP; in vec4 vG; in float vK; flat in float vL; void main(){ vec3 V=normalize(uCam-vP); Mat m; vec3 a=seasonG(vG.rgb,vP.xz)*mix(.62,1.42,vG.a)*vK*vec3(1.02,1.,.86); if(vL>.5&&vG.a>.72)a=vL<1.5?vec3(.78,.77,.72):vec3(.72,.50,.03); m.a=a; m.n=normalize(vec3(0,1,0)+V*.12); m.r=.75; m.f0=.04; m.ao=mix(.62,1.,vG.a)*textureLod(tAO,heroUv(vP),0.).r; m.em=vec3(0); m.sh=1.; m.sss=.55; m.so=.08; m.a*=1.-.2*uWet; fin(lit(m,vP,V,vP.y),vP,0.); }`;
+const RF = WX + /* glsl */`in vec3 vP; in vec4 vG; in float vK; flat in float vL; void main(){ vec3 V=normalize(uCam-vP); Mat m; vec3 a=seasonG(vG.rgb,vP.xz)*mix(.62,1.42,vG.a)*vK*vec3(1.02,1.,.86); if(vL>.5&&vG.a>.72)a=mix(a,vL<1.5?vec3(.66,.65,.60):vec3(.66,.46,.03),min(1.,pow(4.5/max(distance(uCam,vP),.1),1.5)));      // květ se do dálky zvětšuje, aby neproblikával, a stejnou měrou splývá s trávou
+  m.a=a; m.n=normalize(vec3(0,1,0)+V*.12); m.r=.75; m.f0=.04; m.ao=mix(.62,1.,vG.a)*textureLod(tAO,heroUv(vP),0.).r; m.em=vec3(0); m.sh=1.; m.sss=.55; m.so=.08; m.a*=1.-.2*uWet; fin(lit(m,vP,V,vP.y),vP,0.); }`;
 
 export class Trava {
   constructor(B) {

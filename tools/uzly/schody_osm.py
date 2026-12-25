@@ -132,7 +132,8 @@ def ramena(l, y0, y1, Y, w, n=None):
 
 
 # schodiště, která nejsou ani v mapě: odečteno ze snímku 5 cm (horní konec, dolní konec, šířka, stupňů)
-RUCNE = [((374.7, -220.1), (375.7, -218.0), 2.3, 8), ((-572.85, 645.1), (-572.7, 647.4), 2.1, 7), ((389.3, -229.0), (390.4, -226.2), 2., 9), ((732.45, -134.6), (733.6, -130.9), 1.25, 11)]
+RUCNE = [((374.7, -220.1), (375.7, -218.0), 2.3, 8), ((-572.85, 645.1), (-572.7, 647.4), 2.1, 7), ((389.3, -229.0), (390.4, -226.2), 2., 9), ((732.45, -134.6), (733.6, -130.9), 1.25, 11),
+         ((-308.4, -272.9), (-311.75, -273.4), 11.4, 6)]             # široké schody před vchodem obchodního centra
 
 
 def podle_povrchu(q, povrch, y0, y1, konec, n=0):
@@ -165,8 +166,9 @@ def najdi(Z, S, strom, hotova, dumy, vyska, vychod=1300., povrch=None):
     def u_ramene(c):                                     # výška nejbližšího konce hotového ramene
         r = hotova[int(th.nearest(shapely.Point(c)))]
         return r["y0"] if np.hypot(*(c - r["a"])) < np.hypot(*(c - r["b"])) else r["y1"]
+    rucne = STRtree([LineString([a, b]).buffer(w / 2, cap_style="flat") for a, b, w, _ in RUCNE])
     for l, t in Z.cesty(shapely.box(X0 + 6, Z0 + 6, vychod, Z1 - 6), lambda t: t.get("highway") == "steps"):
-        if t.get("conveying") not in (None, "no") or l.length < .6:
+        if t.get("conveying") not in (None, "no") or l.length < .6 or len(rucne.query(l.interpolate(.5, normalized=True), predicate="within")):
             continue
         st["z_mapy"] += 1
         s = np.linspace(0, l.length, max(4, int(l.length / .4)))

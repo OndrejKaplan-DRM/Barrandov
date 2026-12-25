@@ -29,10 +29,14 @@ from zdroje import OUT, UZLY, ZDE, Zdroje
 
 import ostrovy  # noqa: E402  (tools/gen2, cestu přidal modul zdroje)
 import stanice_tvary  # noqa: E402
+from dominanty import PRELIV  # noqa: E402
 from paluby import DVORY, ZAHRADY  # noqa: E402
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 t0 = time.time()
+
+
+SCHODY_NEJSOU = ((1044.9, 455.),)                       # technická mapa je má, na snímku tam je chodník a vozovka
 
 
 def posudky():
@@ -89,6 +93,25 @@ def schody_do_terenu(R, P, dumy, vyska):
         if A is not None and len(A.query(g, predicate="dwithin", distance=.2)) and not len(t.query(g.buffer(-.15), predicate="intersects")):
             pod.append((g, y))
     return out, pod
+
+
+def v_urovni(Z, z, C):
+    """Chodník, který vede podél zářezu podchodu a u ústí je v jeho úrovni (druhá rampa): tam se výškopis nezaceluje."""
+    S, t = Z.plochy
+    g, o = podchody.obrys(z, rozsir=3.4), []
+    U, Y = [b[0] for b in z["profil"]], [b[1] for b in z["profil"]]
+    for j in t.query(g, predicate="intersects"):
+        if S[j][0] not in ("chodnik", "zpevnena", "mlat"):
+            continue
+        for p in shapely.get_parts(shapely.difference(shapely.intersection(S[j][2], g), C.buffer(.05))):
+            if p.geom_type != "Polygon" or p.area < 1.5:
+                continue
+            x0, z0, x1, z1 = p.bounds
+            q = np.stack(np.meshgrid(np.arange(x0, x1 + .5, .5), np.arange(z0, z1 + .5, .5)), -1).reshape(-1, 2)
+            q = q[shapely.contains_xy(p, *q.T)]
+            if len(q) > 3 and np.median(np.abs(Z.vyska(*q.T) - np.interp((q - z["o"]) @ z["e"], U, Y))) < .6:
+                o.append(p.buffer(.7))
+    return shapely.union_all(o)
 
 
 def ulomky(N, puvodni):
@@ -172,17 +195,22 @@ def main():
     R = schodiste.ramena(L)
     P = schodiste.soustavy(R, schodiste.uzavrene(L), vys)
     ramena, podesty = schody_do_terenu(R, P, dumy, vys)
+    nejsou = shapely.MultiPoint(SCHODY_NEJSOU).buffer(3.5)
+    ramena, podesty = [q for q in ramena if not q["obrys"].intersects(nejsou)], [q for q in podesty if not q[0].intersects(nejsou)]
     zprava("schodiště: ramen", len(R), "samostatných", len(ramena), "podest", len(podesty))
     r, p, st = schody_osm.najdi(Z, S, Z.plochy[1], ramena, dumy, vys, povrch=lambda x, z: Z.vyska(x, z, True))
     ramena, podesty = ramena + r, podesty + p
     zprava("schodiště z OSM, která technická mapa nemá:", st, "ramen", len(r), "podest", len(p))
     from koleje import tvary                             # zastávky tramvaje mají schody, rampu a nástupiště zadané přesně
     TV = tvary()
-    obl = shapely.union_all([TV.oblast(q) for q in (stanice_tvary.CH, stanice_tvary.KB)])
+    import namesti
+    obl = shapely.union_all([*(TV.oblast(q) for q in (stanice_tvary.CH, stanice_tvary.KB)), namesti.pudorys()])      # i kruhové stupně Trnkova náměstí
     n0 = len(ramena)
     ramena, podesty = [q for q in ramena if not q["obrys"].centroid.within(obl)], [q for q in podesty if not q[0].centroid.within(obl)]
     zprava("schodů na zastávkách podle technické mapy", len(stanice_tvary.SCHODY), "místo ramen", n0 - len(ramena))
     zap, vypln, bez, cary, prekr, zakaz = [], [], [], [], [], []
+    c = shapely.Point(PRELIV[:2])                        # hráz pod šachtovým přelivem u nádrže: výškopis má na jeho místě korunu betonu
+    vypln.append((c.buffer(PRELIV[2] + 1.6), c.buffer(.01)))
 
     # --- mosty ---
     tR = STRtree([r["obrys"] for r in R])
@@ -195,9 +223,11 @@ def main():
         mosty.append(r)
     zprava("mosty", len(mosty), "plocha pod nimi %.0f m2" % sum(r["oblast"].area for r in mosty), "pilířů", sum(len(r["pilire"]) for r in mosty))
     volne = shapely.union_all([r["oblast"] for r in mosty])
+    nast = shapely.union_all([TV.nastupiste(st, k, .03) for st in stanice_tvary.ROZSAH for k in (1, -1)]).buffer(-.2)
     for r in mosty:
         for z in r.get("prubeh", ()):
-            zap.append(zaplata(z["g"], z["o"], z["e"], z["body"], id="pod mostem"))
+            if not z["g"].intersects(nast):              # nástupiště pod lávkou má výšku od kolejí a okolí k němu doběhne (teren.napoj)
+                zap.append(zaplata(z["g"], z["o"], z["e"], z["body"], id="pod mostem"))
     zprava("srovnaných cest pod mosty", len(zap))
 
     # --- průchody v domech ---
@@ -240,7 +270,7 @@ def main():
                 q = lambda a, v, z=z: z["o"] + z["e"] * a + z["n"] * v
                 N = shapely.Polygon([q(z["u1"], z["v0"]), q(z["u1"] + 2.2, z["v0"]), q(z["u1"] + 2.2, z["v1"]), q(z["u1"], z["v1"])])
                 zap.append(zaplata(N, z["o"] + z["e"] * z["u1"], z["e"], [(0, z["y1"]), (2.2, z["y1"])], "navaz"))
-                vypln.append((podchody.obrys(z, rozsir=3.4), podchody.obrys(z, z["u1"] - .5, z["u1"] + 8, 0.)))
+                vypln.append((shapely.difference(podchody.obrys(z, rozsir=3.4), v_urovni(Z, z, C)), podchody.obrys(z, z["u1"] - .5, z["u1"] + 8, 0.)))
                 o = C.exterior
                 bez.append(shapely.difference(o.buffer(.12), shapely.LineString([q(z["u1"], z["v0"]), q(z["u1"], z["v1"])]).buffer(.2)))
                 prekr.append(("chodnik", C))

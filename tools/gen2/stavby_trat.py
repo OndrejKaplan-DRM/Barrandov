@@ -4,7 +4,7 @@ import shapely
 from shapely.geometry import LineString, Point
 from shapely import STRtree
 from scipy.spatial import cKDTree
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import gaussian_filter1d, minimum_filter1d
 
 from plochy import cary
 from povrch_tin import PovrchTin
@@ -52,7 +52,9 @@ def tunely(T):
         Tn.append((s0, s1, s, ep, el))
         O, n = T.bod(s, 0.), np.c_[np.interp(s, T.s, T.n[:, 0]), np.interp(s, T.s, T.n[:, 1])]
         q = lambda e, h: np.c_[O[:, 0] + n[:, 0] * e, O[:, 1] + h, O[:, 2] + n[:, 1] * e]
-        vy = 5.35
+        kr = np.min([zem(*q(el + (ep - el) * f, 0)[:, [0, 2]].T) for f in (.05, .3, .5, .7, .95)], 0) - O[:, 1]      # strop se vejde pod změřenou zem
+        kr = np.interp(s, s[(s > s0 + 3) & (s < s1 - 3)], kr[(s > s0 + 3) & (s < s1 - 3)])
+        vy = np.clip(gaussian_filter1d(minimum_filter1d(kr, 7, mode="nearest"), 3, mode="nearest") - .45, 4.7, 5.35)
         uv = (s >= s0) & (s <= s1)
         hs = np.where((s > s0 - .01) & (s < s1 + .01), vy, PREKLAD - .1)
         for u, sm in ((ep, 1), (el, -1)):
@@ -72,9 +74,11 @@ def tunely(T):
             G.trubka(q(e + sm * .09, 2.95)[uv], .03, 6)
         for v in np.arange(s0 + 1, s1 - 1, 2.4):
             a_, b_ = float(np.interp(v, s, el)), float(np.interp(v, s, ep))
-            c = T.bod(v, (a_ + b_) / 2, vy - .42)
+            h = float(np.interp(v, s, vy))
+            tr = min(.42, h - 4.4)                       # trám nechá místo pro trolej (4,25 m)
+            c = T.bod(v, (a_ + b_) / 2, h - tr)
             nn = [np.interp(v, T.s, T.n[:, 0]), np.interp(v, T.s, T.n[:, 1])]
-            G.b((78, 66, 56), "kov").kvadr(c, nn, b_ - a_, .42, .26, dno=True)
+            G.b((78, 66, 56), "kov").kvadr(c, nn, b_ - a_, tr, .26, dno=True)
         for v in np.arange(s0 + 4, s1 - 3, 9.):
             for e, sm in ((ep, -1), (el, 1)):
                 c = T.bod(v, float(np.interp(v, s, e)) + sm * .12, 3.75)

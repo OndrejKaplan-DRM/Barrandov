@@ -10,6 +10,7 @@ from scipy.spatial import cKDTree
 
 CH, KB, PO, SB, GE = "Chaplinovo náměstí", "K Barrandovu", "Poliklinika Barrandov", "Sídliště Barrandov", "Geologická"
 HRANA, VYSKA = 1.36, .24                                 # hrana nástupiště od osy koleje, výška nad temenem kolejnice
+KRYTI = 5.25                                             # nejmenší výška země nad kolejí v tunelu; změřená zem je tam 5,3–5,7 m nad kolejí, strop se jí přizpůsobí (stavby_trat.tunely)
 PREKLAD = 4.35                                           # spodek překladu nad ústím tunelu
 USTI = 5.45                                              # půl šířky ústí od osy trati
 
@@ -37,10 +38,10 @@ SCHODY = {
                      rohy=[[(2351.24, 4.62), (2351.24, 7.29), (2353.9, 7.29), (2353.9, 4.62)]], horni=(2352.5, 11.6), pata=2341.),
     "KB SZ": dict(stanice=KB, useky=[dict(leva=[(2800.62, -8.78), (2801.05, -9.70), (2801.74, -10.92), (2802.55, -12.33), (2803.66, -13.72), (2805.51, -15.57), (2807.97, -17.40), (2810.27, -18.69), (2812.16, -19.52), (2814.33, -20.19)],
                                           prava=[(2803.84, -9.0), (2804.43, -9.06), (2806.22, -10.32), (2808.34, -11.60), (2810.93, -12.75), (2815.46, -14.65)], podesty=[(.0, .06), (.30, .42), (.66, .78)])],
-                  rohy=[], horni=(2814.5, -21.4), pata=2802.),
+                  rohy=[], horni=(2814.5, -23.2), pata=2802.),
     "KB SV": dict(stanice=KB, useky=[dict(leva=[(2835.40, -9.02), (2834.91, -9.02), (2832.72, -10.65), (2830.33, -11.97), (2827.77, -12.95), (2823.71, -14.60)],
                                           prava=[(2838.69, -8.77), (2838.16, -9.71), (2837.31, -11.29), (2836.65, -12.27), (2834.99, -14.27), (2833.25, -15.92), (2831.02, -17.53), (2828.92, -18.71), (2826.90, -19.55), (2824.91, -20.17)],
-                                          podesty=[(.0, .06), (.30, .42), (.66, .78)])], rohy=[], horni=(2824.7, -21.4), pata=2837.),
+                                          podesty=[(.0, .06), (.30, .42), (.66, .78)])], rohy=[], horni=(2824.7, -23.2), pata=2837.),
     "KB JZ": dict(stanice=KB, useky=[dict(leva=[(2803.89, 5.95), (2804.45, 5.88), (2806.83, 7.60), (2809.42, 8.98), (2815.53, 11.68)],
                                           prava=[(2800.51, 5.64), (2801.01, 6.62), (2801.74, 7.94), (2802.58, 9.19), (2803.90, 10.81), (2805.58, 12.38), (2808.02, 14.28), (2810.20, 15.54), (2812.39, 16.51), (2814.33, 17.11)],
                                           podesty=[(.0, .06), (.30, .42), (.66, .78)])], rohy=[], horni=(2814.5, 18.4), pata=2802.),
@@ -66,10 +67,10 @@ def zadni_oblouk(st, strana, u):
 
 # nástupiště: rozsah s a zadní hrana (s, e) po každé straně; e na levé straně je absolutní (od koleje A)
 NASTUPISTE = {
-    CH: {1: [(2337.4, 4.6), (2341.7, 4.6), (2350.6, 4.4), (2351.2, 3.95), (2361.5, 3.9), (2365.2, 4.3), (2374.45, 4.35), (2374.5, 7.1), (2377.7, 7.1), (2377.75, 4.7), (2382., 4.7), (2382.1, 4.95), (2409.2, 4.92), (2410.2, 6.3), (2414.6, 6.3)],
+    CH: {1: [(2337.4, 6.82), (2339.2, 6.86), (2341.75, 7.32), (2341.78, 4.6), (2350.6, 4.4), (2351.2, 3.95), (2361.5, 3.9), (2365.2, 4.3), (2374.45, 4.35), (2374.5, 7.1), (2377.7, 7.1), (2377.75, 4.7), (2382., 4.7), (2382.1, 4.95), (2409.2, 4.92), (2410.2, 6.3), (2415.2, 6.32)],
          -1: [(2337.4, -9.15), (2393.9, -9.15), (2394.1, -10.2), (2409., -10.2), (2414.6, -10.05)]},
-    KB: {1: [(2784.8, 5.45), (2800.5, 5.6), (2804.45, 5.85), (2806.83, 7.57), (2809.42, 8.95), (2815.53, 11.6), (2823.69, 11.6), (2830.37, 8.73), (2832.74, 7.41), (2834.91, 5.82), (2838.7, 5.57), (2855., 5.55)],
-         -1: [(2784.8, -8.65), (2800.6, -8.75), (2804.43, -9.05), (2806.22, -10.3), (2808.34, -11.57), (2810.93, -12.72), (2815.6, -14.6), (2823.71, -14.56), (2827.77, -12.92), (2830.33, -11.94), (2832.72, -10.62), (2834.91, -9.0), (2838.69, -8.75), (2855., -8.8)]},
+    KB: {1: [(2784.8, 5.45), (2800.51, 5.66), (2803.89, 5.97), (2804.45, 5.9), (2806.83, 7.57), (2809.42, 8.95), (2815.53, 11.6), (2823.69, 11.6), (2830.37, 8.73), (2832.74, 7.41), (2834.91, 5.85), (2835.43, 6.02), (2838.7, 5.61), (2855., 5.55)],
+         -1: [(2784.8, -8.65), (2800.62, -8.8), (2803.84, -9.02), (2804.43, -9.08), (2806.22, -10.3), (2808.34, -11.57), (2810.93, -12.72), (2815.6, -14.6), (2823.71, -14.56), (2827.77, -12.92), (2830.33, -11.94), (2832.72, -10.62), (2834.91, -9.04), (2835.4, -9.04), (2838.69, -8.79), (2855., -8.8)]},
 }
 # záhony mezi dvěma zdmi: obrys (s, e) a výška povrchu podle staničení
 ZAHONY = {"CH západ": dict(obrys=[(2306., 5.3), (2313.8, 5.25), (2318., 5.75), (2325., 6.3), (2333.4, 6.72), (2333.5, 4.6), (2325., 4.75), (2319., 5.05), (2313., 5.2)], y=[(2306., 14.), (2313.8, 13.7), (2320., 13.2), (2325., 11.9), (2330., 10.), (2333.5, 9.3)])}
@@ -81,7 +82,12 @@ ZULA = [
     dict(st=CH, cara=[(2364.55, 7.24), (2374.5, 7.14), (2377.75, 7.12)], dole="schody", nahore="teren", zabradli=True),
     dict(st=CH, cara=[(2377.75, 7.12), (2377.78, 4.72)], dole="nast", nahore="teren", zabradli=True),
     dict(st=CH, cara=[(2377.78, 4.72), (2382., 4.72), (2382.1, 4.96), (2409.2, 4.93), (2410.2, 6.32), (2414.6, 6.32)], dole="nast", nahore="teren", zabradli=True),
+    dict(st=KB, cara=[(2815.46, -14.65), (2823.71, -14.60)], dole="nast", nahore="lavka", zabradli=False),
+    dict(st=KB, cara=[(2815.53, 11.68), (2823.69, 11.65)], dole="nast", nahore="lavka", zabradli=False),
 ]
+# podesta mezi horními konci dvou schodišť, na kterou dosedá lávka: rovná plocha s kolmou zdí k nástupišti
+LAVKA_E = {-1: -14.62, 1: 11.66}                          # líc zdi k nástupišti
+LAVKA = {-1: ("KB SZ", "KB SV"), 1: ("KB JZ", "KB JV")}
 # rampa pro vozíky Chaplinovo náměstí → parkoviště: vodorovné podesty (od, do), kód 60407 technické mapy
 RAMPA = dict(bod=(2450., 5.2), od=2414.6, do=2518.5, nahore=(2521., 5.5), podesty=[(2423.7, 2425.35), (2434.1, 2435.8), (2444.5, 2446.15), (2454.9, 2456.6), (2465.3, 2467.), (2475.8, 2477.4), (2487.2, 2488.9), (2497.7, 2499.3), (2508., 2509.7)])
 
@@ -164,19 +170,31 @@ class Tvary:
         s1 = q["portal"] + q["smer"] * za
         s = np.linspace(q["portal"] - q["smer"] * 16, s1, 24)
         p = shapely.Polygon(self.xz(np.r_[np.c_[s, self.eb(s) / 2 + 7.5], np.c_[s, self.eb(s) / 2 - 7.5][::-1]]))
-        g = [v for v in shapely.get_parts(shapely.difference(p, self.vnitrek(jm))) if v.contains(shapely.Point(self.xz([(q["portal"], float(self.eb(q["portal"])) / 2)])[0]))][0]
+        pryc = [self.vnitrek(jm)]
+        if RAMPA["od"] < q["portal"] < RAMPA["do"] + 25:
+            u = np.linspace(RAMPA["od"] - 1, max(s.max(), RAMPA["do"]) + 3, 40)
+            pryc.append(shapely.Polygon(self.xz(np.r_[np.c_[u, np.full(40, 4.)], np.c_[u, np.full(40, 14.)][::-1]])))
+        g = [v for v in shapely.get_parts(shapely.difference(p, shapely.union_all(pryc))) if v.contains(shapely.Point(self.xz([(q["portal"], float(self.eb(q["portal"])) / 2)])[0]))][0]
         m = np.abs(q["s"] - q["portal"]) < 18
         B = (q["P"] - q["N"] * (q["L"] * .45 + .6)[:, None])[m]
         k = np.c_[np.full(16, s1), np.linspace(-7.5, 7.5, 16) + float(self.eb(s1)) / 2]
         K, k2 = self.xz(k), self.xz(k + np.array([q["smer"] * 2., 0.]))
-        Y = np.maximum(self.vyska(*k2.T), self.kolej(s1) + 6.2)
-        return g, np.r_[B, K], np.r_[(q["y"] + q["H"])[m] - .95 - .12, Y]
+        def nad(P):                                      # měřená zem; jen přímo nad tubusem aspoň tolik, aby se pod ni vešel strop
+            v = self.st(*P.T)
+            e = np.einsum("ij,ij->i", P - self.xz(np.c_[v, np.zeros(len(v))]), self.xz(np.c_[v, np.ones(len(v))]) - self.xz(np.c_[v, np.zeros(len(v))]))
+            return np.maximum(self.vyska(*P.T), np.where(np.abs(e - self.eb(v) / 2) < 5.3, self.kolej(v) + KRYTI, -1e9))
+        Y = nad(k2)
+        x0, z0, x1, z1 = g.bounds                        # dál od ústí platí měřený svah, výškopis je rozmazaný jen u hrany
+        D = np.stack(np.meshgrid(np.arange(x0, x1, .9), np.arange(z0, z1, .9)), -1).reshape(-1, 2)
+        D = D[shapely.contains_xy(g, *D.T) & (shapely.distance(shapely.points(D), shapely.LineString(q["P"])) > 2.6)]
+        YD = nad(D) if len(D) else np.zeros(0)
+        return g, np.r_[B, K, D], np.r_[(q["y"] + q["H"])[m] - .95 - .12, Y, YD]
 
     # --- rampa ---
     def rampa_y(self, s):
         """Povrch rampy: sklon mezi podestami, podesty vodorovné."""
         R = RAMPA
-        y0 = float(self.kolej(R["od"])) + VYSKA
+        y0 = float(self.kolej(R["od"])) + .05            # konec nástupiště je sjetý až ke kolejím
         y1 = float(self.vyska(*self.xz([R["nahore"]])[0])) + .12
         U, L = [(R["od"], 0.)], 0.
         for a, b in R["podesty"]:
@@ -229,6 +247,24 @@ class Tvary:
         obrys = shapely.union_all([shapely.Polygon(q).buffer(.004) for q, _ in stupne] + [g.buffer(.004) for g, _ in podesty])
         del pata
         return dict(stupne=stupne, podesty=podesty, obrys=obrys, y0=y0, y1=y1, vyska_stupne=(y1 - y0) / n)
+
+    def u_lavky(self, strana):
+        """Podesta mezi horními konci dvou schodišť a náměstíčko před ní: (polygon, výška povrchu y(x, z)).
+        Výškopis se tu na třech metrech propadá k nástupišti; rovina podesty do něj plynule přechází."""
+        A, B = (self.schody(jm) for jm in LAVKA[strana])
+        a, b = A["stupne"][-1][0][1:3], B["stupne"][-1][0][1:3]          # horní hrany posledních stupňů
+        h = shapely.MultiPoint(np.r_[a, b]).convex_hull
+        s0, s1 = float(self.st(*a.mean(0))[()]), float(self.st(*b.mean(0))[()])
+        dolu = shapely.Polygon(self.xz([(s0 - 8, 0.), (s1 + 8, 0.), *((s, LAVKA_E[strana]) for s in (s1 + 8, s0 - 8))]))
+        g = shapely.difference(h.buffer(3.6, join_style="mitre"), shapely.union_all([A["obrys"].buffer(.02), B["obrys"].buffer(.02), dolu]))
+        g = max(shapely.get_parts(g), key=lambda q: q.area)
+        rovina = lambda x, z: np.interp(self.st(x, z), sorted((s0, s1)), [y for _, y in sorted(((s0, A["y1"]), (s1, B["y1"])))])
+
+        def y(x, z):
+            t = np.clip(shapely.distance(shapely.points(x, z), h) / 3.4, 0, 1)
+            t = t * t * (3 - 2 * t)
+            return rovina(x, z) * (1 - t) + (self.vyska(x, z) + .12) * t
+        return g, y
 
     def trasa(self, jm):
         """Osa schodiště zdola nahoru pro zkoušku chodce: [(x, z)], výška dole a nahoře."""
@@ -286,6 +322,9 @@ class Tvary:
             for strana in (1, -1):
                 g = self.nastupiste(st, strana, .03)
                 O.append(("nástupiště", g, *self.vzorky(g, lambda x, z, st=st: self.kolej(self.st(x, z)) + self.sklon(st, self.st(x, z)) - .12 - .05)))
+        for strana in LAVKA:
+            g, y = self.u_lavky(strana)
+            O.append(("u lávky", g, *self.vzorky(g, lambda x, z, y=y: y(x, z) - .12)))
         for jm in ZAREZY:
             g = self.vnitrek(jm)
             s = np.array([self.T.stan(p)[0] for p in shapely.get_coordinates(g)])
@@ -314,7 +353,7 @@ class Tvary:
         g = [q for q in plochy if q.contains(p)]
         if not g:
             return []
-        O = [("rampa", g[0], *self.vzorky(g[0], lambda x, z: self.rampa_y(self.st(x, z))))]
+        O = [("rampa", g[0], *self.vzorky(g[0], lambda x, z: self.rampa_y(self.st(x, z)) - .12))]
         p = shapely.Point(self.xz([(RAMPA["bod"][0], 4.2)])[0])      # zídka vedle rampy: staví ji stanice_foto.py, terén pod ní nesmí vyčnívat
         return O + [("zídka", q, *self.vzorky(q, lambda x, z: self.rampa_y(self.st(x, z)) - .4)) for q in plochy if q.contains(p)]
 

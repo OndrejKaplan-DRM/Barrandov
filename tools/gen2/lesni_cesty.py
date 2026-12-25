@@ -61,11 +61,14 @@ def zelen(p, t, S):
 
 def spocti(S):
     import jizdni
+    import stanice_tvary
+    from koleje import tvary
     E, _ = jizdni.hrany(vse=True)
     ulice = STRtree([LineString([(p[0], -p[1]) for p in e[7]]) for e in E if len(e[7]) > 1])
     domy = shapely.union_all([s[2] for s in S if s[0] == "dum" and s[2].area > 45]).buffer(OD_DOMU)
     shapely.prepare(domy)
-    U = shapely.union_all([p for d, k, p in S if d == "vozovka" and k not in (797, MLAT, PESINA) and p.area > 12 and p.bounds[0] < VYCHOD
+    rampa = shapely.Point(tvary().xz([stanice_tvary.RAMPA["bod"]])[0])       # mapa ji vede jako vozovku, ale není to polní cesta
+    U = shapely.union_all([p for d, k, p in S if d == "vozovka" and k not in (797, MLAT, PESINA) and p.area > 12 and p.bounds[0] < VYCHOD and not p.contains(rampa)
                            and not len(ulice.query(p, predicate="dwithin", distance=1.5)) and not domy.contains(p)], grid_size=.01)
     F = shapely.difference(shapely.difference(U, domy), U.buffer(-SIROKE / 2).buffer(SIROKE / 2 + .6))
     F = [p for p in shapely.get_parts(F) if p.area > 6]

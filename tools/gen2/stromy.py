@@ -109,9 +109,11 @@ def koruny(pl="plochy0.pkl"):
 
 
 def osy_cest(h, w):
-    """Pruh 1,5 m kolem os cest a schodišť ze sítě chodců: tam kmen být nemůže, ani když je cesta jen vyšlapaná."""
+    """Pruh 1,5 m kolem os cest a schodišť ze sítě chodců: tam kmen být nemůže, ani když je cesta jen vyšlapaná.
+    Platí celá síť z posledního běhu (../uzly/site.py): lesní a turistické cesty v základní síti ještě nejsou."""
     o = np.zeros((h, w), np.uint8)
-    for e in json.load(open(OUT + "site0.json", encoding="utf-8"))["pe"]:
+    f = W + "site.json"
+    for e in json.load(open(f if os.path.exists(f) else OUT + "site0.json", encoding="utf-8"))["pe"]:
         if e[2] != 2 and len(e[3]) > 1:
             q = np.array([[x, -n] for x, n in e[3]])
             cv2.polylines(o, [np.round((q - (X0, Z0)) * 2 * 16 - 8).astype(np.int32)], False, 1, 3, 8, 4)
@@ -350,7 +352,8 @@ def main():
     q = np.zeros(len(p), b.dtype)
     q["x"], q["n"], q["h"], q["t"] = np.round(p[:, 0] * 10), np.round(-p[:, 1] * 10), np.round(p[:, 2] * 100), rng.integers(0, 256, len(p))
     b = np.concatenate([b, r, q])
-    b = b[~zast[np.clip((-b["n"] / 10 - Z0) * 2, 0, h - 1).astype(int), np.clip((b["x"] / 10 - X0) * 2, 0, w - 1).astype(int)]]
+    kj, ki = np.clip((-b["n"] / 10 - Z0) * 2, 0, h - 1).astype(int), np.clip((b["x"] / 10 - X0) * 2, 0, w - 1).astype(int)
+    b = b[~zast[kj, ki] & (dal(osy_cest(h, w))[kj, ki] / 2 > .45 * b["h"] / 100)]       # keř nezavře cestu, ani vyšlapanou v lese
     b.tofile(W + "kere.bin")
     # okraj lesa je vidět i z dálky, kam jednotlivé keře nedosáhnou: každý čtvrtý keř okraje jde mezi okolní stromy (koruna širší než vysoká)
     p = p[:ne][::4]

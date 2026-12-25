@@ -4,6 +4,7 @@ Auta ze snímku 5 cm (auta0.bin), která by v modelu stála na trávníku, se se
 (šedá, světlá nebo červená, hladká; ne zelená a ne hnědá hlína). Rozestavěná místa se vynechají, tam auta stojí na hlíně.
 Plochy přidá uzly/resic.py do pohledu shora jako „zpevnena“ s kódem 796.
 """
+import os
 import sys
 
 import cv2
@@ -14,7 +15,7 @@ from shapely import STRtree
 from shapely.geometry import Polygon
 
 import znaceni5 as Z5
-from spolecne import OUT, uloz, vystup
+from spolecne import OUT, X0, Z0, uloz, vystup
 
 MEKKE = ("trava", "pole", "les", "hriste")
 KOD = 796
@@ -46,6 +47,29 @@ def zpevneno(x0, z0, n):
     me = (l > 26) & ((u < -2.2) & (v > 7) | (u > 2.2) & (u < 8) & (v > 10.5) & (l < 63) | (u > -2.3) & (v > 11.5) & (l < 60))
     A, B = (cv2.GaussianBlur(q.astype(np.float32), (0, 0), .55 / K) for q in (zp, me & ~zp))
     return np.where(A + B < .08, 2, (A > B).astype(np.uint8)).astype(np.uint8)
+
+
+def bez_korun(G, auta_):
+    """Pod korunou stromu není zem vidět a holé větve jsou šedé jako asfalt: tam platí plocha jen těsně kolem auta (koruny.npy z posledního běhu stromy.py)."""
+    if not os.path.exists(OUT + "koruny.npy"):
+        return G
+    C, k, o = np.load(OUT + "koruny.npy", mmap_mode="r"), .5, []
+    el = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    for g in G:
+        x0, z0, x1, z1 = g.bounds
+        i0, j0 = int((z0 - Z0) / k) - 4, int((x0 - X0) / k) - 4
+        i1, j1 = int((z1 - Z0) / k) + 5, int((x1 - X0) / k) + 5
+        H = np.array(C[max(i0, 0):i1, max(j0, 0):j1], np.float32)
+        i0, j0 = max(i0, 0), max(j0, 0)
+        kor = cv2.morphologyEx((H > 3).astype(np.uint8), cv2.MORPH_CLOSE, el)
+        if kor.mean() < .02:
+            o.append(g)
+            continue
+        h, _ = cv2.findContours(cv2.resize(kor, None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        K_ = shapely.union_all([Polygon(c[:, 0] * k / 2 + (X0 + j0 * k + .12, Z0 + i0 * k + .12)).buffer(.3).simplify(.3) for c in h if len(c) > 6])
+        z = shapely.union(shapely.difference(g, K_), shapely.intersection(g, auta_)).buffer(-.9).buffer(1.5).buffer(-.6)
+        o += [q for q in shapely.get_parts(shapely.intersection(z, g).simplify(.15)) if q.geom_type == "Polygon" and q.area > 9 and q.intersects(auta_)]
+    return o
 
 
 def main():
@@ -103,6 +127,9 @@ def main():
         z = shapely.union_all(o).buffer(.6, join_style="mitre").buffer(-1.2, join_style="mitre").buffer(.6, join_style="mitre").simplify(.18)
         out += [q for q in shapely.get_parts(z) if q.geom_type == "Polygon" and q.area > 9]
     u = [q for q in shapely.get_parts(shapely.union_all(out)) if q.geom_type == "Polygon"]
+    pred = sum(q.area for q in u)
+    u = bez_korun(u, shapely.union_all(R[ix]).buffer(2.2))
+    print("bez ploch pod korunami stromů %.2f ha z %.2f" % (sum(q.area for q in u) / 1e4, pred / 1e4))
     uloz("dvory.pkl", u)
     uloz("dvory_tesne.pkl", shapely.union_all(R[ix]).buffer(3.5))        # v lese a na hřišti jen bezprostřední okolí aut (holé větve jsou taky šedé)
     print("aut na měkkém povrchu", len(ix), "skupin", len(sk), "ploch", len(u), "%.2f ha" % (sum(q.area for q in u) / 1e4), "bez plochy", bez)

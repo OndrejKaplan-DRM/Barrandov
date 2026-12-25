@@ -19,9 +19,6 @@ BARVA = {CH: CERVENA, KB: MODRA, PO: ZELENA, SB: BILA, GE: ZLUTA}
 # oblouky přes koleje: staničení a paty (e vlevo, e vpravo)
 OBLOUKY = {CH: ([2339.4, 2351., 2364.4, 2378., 2393.5, 2409.], -9.7, 4.7), KB: ([2785.2, 2796.4, 2808., 2815.8, 2823.6, 2831.3, 2843., 2854.4], -8.55, 6.1),
            SB: ([1514., 1525.7, 1537.4, 1549., 1560.6, 1572.3, 1583.8], -9., 6.3)}
-# žebrové přístřešky: (strana, od, do, zadní pata e, přední hrana e)
-ZEBRA = {CH: [(1, 2361., 2409., 4.62, 1.75), (1, 2339.5, 2353., 4.35, 1.75), (-1, 2339.5, 2353.5, -8.95, -5.75), (-1, 2360.5, 2409., -8.95, -5.75)],
-         KB: [(1, 2786.2, 2815.8, 5.3, 2.05), (1, 2823.6, 2855., 5.3, 2.05), (-1, 2786.2, 2815.8, -8.45, -5.35), (-1, 2823.6, 2855., -8.45, -5.35)]}
 # listové střechy: střed s, stožár (s, e), poloviční délky přední hrany a nosníku, e přední hrany, nosníku a vrcholu oblouku na každé straně
 LISTY = {PO: dict(s=St.OBLOUK[PO][0], st=(2055.3, -1.25), pred=13.4, nos=St.OBLOUK[PO][1], strany={1: (1.95, *St.OBLOUK[PO][2][1]), -1: (-5.6, *St.OBLOUK[PO][2][-1])}, sklo=(60, 132, 168), ocel=ZELENA, celo=TMZEL),
          GE: dict(s=St.OBLOUK[GE][0], st=(3256.4, -1.55), pred=14., nos=St.OBLOUK[GE][1], strany={1: (1.95, *St.OBLOUK[GE][2][1]), -1: (-5.65, *St.OBLOUK[GE][2][-1])}, sklo=(150, 164, 164), ocel=ZLUTA, celo=ZLUTA)}
@@ -164,58 +161,6 @@ class Stanice:
                 if b - a > 9:
                     for p, q in (((a, -4.4), (b, 2.4)), ((b, -4.4), (a, 2.4))):
                         G.trubka(self.T.bod(np.array([p[0], q[0]]), np.array([p[1], q[1]]), np.array([4.7, 4.7])), .012, 4)
-
-    # --- žebrový přístřešek (Chaplinovo náměstí, K Barrandovu) ---
-    def zebra(self, st, strana, a, b, zad, pred):
-        """Žebra tvaru C po 2 m, mezi nimi sklo, vpředu tlustá trubka; vzadu žulový sokl a lavičky."""
-        T, D, sm = self.T, abs(zad - pred), (-1. if strana > 0 else 1.)
-        x = D / 3.0
-        K = hladce([(0., .42), (-.20, 1.05), (-.17, 1.75), (.16, 2.45), (.74 * x, 2.92), (1.5 * x, 3.10), (2.3 * x, 3.06), (D, 2.93), (D + .30, 2.98)], 3)
-        n = max(2, int(round((b - a) / 2.)))
-        S = np.linspace(a, b, n + 1)
-        Q = np.array([T.bod(np.full(len(K), v), zad + sm * K[:, 0], K[:, 1] + VYSKA) for v in S])
-        G.b(BARVA[st], "kov")
-        sire = np.interp(np.arange(len(K)), [0, 6, 15, len(K) - 1], [.17, .15, .13, .05])
-        for v, q in zip(S, Q):
-            plocha_ocel(q, self.smer(v), sire, .085)
-        k = np.gradient(K, axis=0)                       # sklo leží na žebrech zvenku, zdola jsou žebra vidět celá
-        k = np.c_[-k[:, 1], k[:, 0]] / np.linalg.norm(k, axis=1, keepdims=True)
-        k *= np.sign(((K - [D / 2, 1.3]) * k).sum(1, keepdims=True))
-        K2 = K + k * (sire[:, None] / 2 + .02)
-        Q2 = np.array([T.bod(np.full(len(K), v), zad + sm * K2[:, 0], K2[:, 1] + VYSKA) for v in S])
-        roof = np.flatnonzero(K[:, 1] > 2.3)[0]
-        sk = [(roof, len(K) - 4, (126, 134, 142) if st == CH else (120, 160, 180), "plexi")]
-        if st == CH:
-            sk.append((int(np.flatnonzero(K[:, 1] > 1.0)[0]), roof, (176, 184, 186), "sklo"))
-        for i0, i1, barva, druh in sk:
-            G.b(barva, druh)
-            for i in range(i0, i1):
-                G.ctyrky(Q2[:-1, i], Q2[1:, i], Q2[1:, i + 1], Q2[:-1, i + 1])
-        G.b(BARVA[st], "kov")
-        for i in (roof, (roof + len(K)) // 2, len(K) - 4):
-            G.trubka(Q[:, i], .03, 6)
-        G.b(RUZOVA if st == CH else MODRA, "kov").trubka(np.r_[T.bod(np.array([a - .5]), pred, 2.93 + VYSKA - .02), Q[:, -4] - [0, .02, 0], T.bod(np.array([b + .5]), pred, 2.93 + VYSKA - .02)], .115, 10)
-        with zblizka():
-            G.b((255, 246, 226), "svitidlo")
-            for v in np.arange(a + 2, b - 1, 4.):
-                G.kvadr(T.bod(v, pred - sm * .22, 2.86 + VYSKA), self.smer(v)[[0, 2]], 1.25, .05, .10, dno=True)
-        s = np.linspace(a, b, max(2, int((b - a) / 3)))  # sokl z leštěné žuly
-        G.b(ZULA, "zula")
-        z0, z1 = zad - sm * .10, zad + sm * .22
-        self.pas(s, z1, z1, 0., VYSKA + .44)
-        self.pas(s, z0, z1, VYSKA + .44)
-        self.pas(s, z0, z0, 0., VYSKA + .44)
-        P = T.bod(s, zad, 0.)
-        prekazka(P[:, [0, 2]], P[:, 1] - .5, P[:, 1] + 2.4)
-        if st == KB:                                     # bílé výplně s modrým pruhem za lavičkami
-            for h0, h1, bar in ((.46, 1.3, PANEL), (1.3, 1.78, MODRA), (1.78, 2.35, PANEL)):
-                G.b(bar, "panel" if bar is PANEL else "hladka")
-                g = lambda h: zad + sm * np.interp(h, K[:12, 1], K[:12, 0]) + sm * .02
-                self.pas(S, g(h0), g(h1), h0 + VYSKA, h1 + VYSKA)
-        for v in np.arange(a + 3.2, b - 2, 6.2):
-            self.lavicka(v, zad + sm * .62, sm, BARVA[st] if st == CH else (70, 96, 140), 2.7)
-        for v in (a + 5, (a + b) / 2, b - 5) if b - a > 20 else ((a + b) / 2,):
-            self.jmenovka(st, v, pred - sm * .8, 2.42 + VYSKA, strana)
 
     def lavicka(self, s, e, sm, barva, l):
         """Lavička z ocelových latí s opěradlem; sm = směr k trati."""
@@ -487,7 +432,7 @@ class Stanice:
             o = V.T.bod(s, 0.)[:, [0, 2]]
             N *= np.sign(((C - o) * N).sum(1).mean())
             y0 = self.dole(w["dole"], s, *C.T)
-            y1 = np.maximum(np.max([V.vyska(*(C + N * k).T) for k in (1.8, 2.6)], 0) + .12, y0 + .3)
+            y1 = V.u_lavky(1 if np.mean(w["cara"], 0)[1] > 0 else -1)[1](*C.T) if w["nahore"] == "lavka" else np.maximum(np.max([V.vyska(*(C + N * k).T) for k in (1.8, 2.6)], 0) + .12, y0 + .3)
             self.zula_zed(C, N, y0, np.interp(np.arange(len(y1)), *_hladce1(y1)), w["zabradli"])
 
     def zula_zed(self, C, N, y0, y1, zabradli, deska=.34):
@@ -837,9 +782,8 @@ class Stanice:
         for st in OBLOUKY:
             self.oblouky(st)
             self.nosniky(st)
-        for st, Z in ZEBRA.items():
-            for z in Z:
-                self.zebra(st, *z)
+        import stanice_zebra
+        stanice_zebra.postav(self)
         for st in LISTY:
             self.list_strecha(st)
             self.lampy(st)

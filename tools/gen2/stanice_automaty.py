@@ -5,8 +5,9 @@ Mapa má body automatů často u hrany nástupiště nebo až za zdí; bere se z
 import numpy as np
 
 import mobiliar
-from stanice_foto import LISTY, OBLOUKY, ZEBRA
+from stanice_foto import LISTY, OBLOUKY
 from stanice_tvary import ROZSAH, SB, VYSKA, zadni_oblouk
+from stanice_zebra import ZEBRA, lavicky, otvory
 from stavby_zaklad import G, prekazka, zblizka
 
 
@@ -27,10 +28,10 @@ def mista(V, T):
     return o
 
 
-def volno(a, b, lavicky, s, l=1.35, w=.40):
-    """Nejbližší staničení k s, kde se vejde skříň mezi lavičky a kraje přístřešku."""
+def volno(a, b, lav, s, l=1.35, w=.40, otv=()):
+    """Nejbližší staničení k s, kde se vejde skříň mezi lavičky, průchody ke schodům a kraje přístřešku."""
     K = np.arange(a + .9, b - .9, .1)
-    K = K[[all(abs(k - v) > l + w + .12 for v in lavicky) for k in K]]
+    K = K[[all(abs(k - v) > l + w + .12 for v in lav) and all(k < u - w - .3 or k > v + w + .3 for u, v in otv) for k in K]]
     return float(K[np.argmin(np.abs(K - s))])
 
 
@@ -39,7 +40,8 @@ def poloha(st, strana, s):
     sm = -1. if strana > 0 else 1.                       # směr od zadní stěny ke kolejím
     if st in ZEBRA:
         a, b, zad, _ = min((z[1:] for z in ZEBRA[st] if z[0] == strana), key=lambda z: max(z[0] - s, s - z[1], 0))
-        return volno(a, b, np.arange(a + 3.2, b - 2, 6.2), s), zad + sm * .54
+        o = otvory(st, strana, a, b)
+        return volno(a, b, lavicky(a, b, o), s, otv=o), zad + sm * .54
     if st in LISTY:
         u = volno(-7.5, 7.5, (-5.2, 5.2), s - LISTY[st]["s"])
         return LISTY[st]["s"] + u, float(zadni_oblouk(st, strana, u)) + sm * .66

@@ -16,6 +16,7 @@ from zdroje import OUT, X0, Z0, vystup  # noqa: I001 (zdroje přidá cestu ke ge
 from spolecne import uloz  # noqa: E402
 
 NEJ_ZED = 2.6                                            # největší šířka zdi
+ZA = 1.2                                                 # jak daleko za koncem schodů má plocha výšku krajního stupně
 
 
 def sirka(p):
@@ -72,8 +73,8 @@ def zdi(P, vyska, vyhnout):
     return out
 
 
-def u_schodu(P, ramena):
-    """Zbytek plochy pod střechou, kterou vedou schody: vedle ramene má jeho sklon, za konci je ve výšce prvního a posledního stupně."""
+def u_schodu(P, ramena, vyska):
+    """Zbytek plochy, kterou vedou schody: vedle ramene má jeho sklon, těsně za konci výšku prvního a posledního stupně, dál od schodů platí změřená zem."""
     t = STRtree([r["obrys"] for r in ramena])
     out = []
     for p in P:
@@ -84,13 +85,19 @@ def u_schodu(P, ramena):
         for r in (ramena[k] for k in i):
             a, b, w = np.asarray(r["a"], float), np.asarray(r["b"], float), r["w"] / 2
             e = (b - a) / max(np.hypot(*(b - a)), 1e-9)
-            for u in np.arange(-5, r["L"] + 5.1, .5):
+            for u in np.arange(-ZA, r["L"] + ZA + .1, .5):
                 if u < 0 and np.hypot(*(np.array([r2["b"] for r2 in ramena]) - a).T).min() < 2 or u > r["L"] and np.hypot(*(np.array([r2["a"] for r2 in ramena]) - b).T).min() < 2:
                     continue                             # dál pokračuje další rameno
                 for v in (-w, 0, w):
                     B.append(a + e * u + np.array([-e[1], e[0]]) * v)
                     Y.append(np.interp(u, [0, r["L"]], [r["y0"], r["y1"]]) - .04)
-        out.append(zaplata(p, np.array(B), Y, id="u schodů"))
+        x0, z0, x1, z1 = p.bounds
+        D = np.stack(np.meshgrid(np.arange(x0, x1 + .7, .7), np.arange(z0, z1 + .7, .7)), -1).reshape(-1, 2)
+        D = D[shapely.dwithin(p, shapely.points(D), .1)]
+        D = D[cKDTree(np.array(B)).query(D)[0] > 1.1] if len(D) and len(B) else D[:0]
+        B, Y = np.r_[np.array(B).reshape(-1, 2), D], np.r_[Y, vyska(*D.T) if len(D) else []]
+        if len(B):
+            out.append(zaplata(p, B, Y, id="u schodů"))
     return out
 
 
@@ -111,6 +118,8 @@ def pasmo_zastavek():
     V = koleje.tvary()
     L = [shapely.LineString(V.xz(w["cara"])).buffer(.35) for w in St.ZULA]
     L += [V.vnitrek(jm).boundary.buffer(2.) for jm in St.ZAREZY] + [V.schody(jm)["obrys"].buffer(1.1) for jm in St.SCHODY]
+    from dominanty import PRELIV                         # šachtový přeliv se staví celý (dominanty.py)
+    L.append(shapely.Point(PRELIV[:2]).buffer(PRELIV[2] + .5))
     return shapely.union_all(L)
 
 
@@ -124,7 +133,7 @@ def main():
     st = [p for k, c, p in S if k == "stavba" and p.area > 1. and volne(p)]
     zdi_ = [p for k, c, p in S if k == "stavba" and c == 602 and p.area > 1.2 and sirka(p) < NEJ_ZED and volne(p)]
     vyh = [r["obrys"].buffer(-.03) for r in R["ramena"]] + [g.buffer(-.03) for g, _ in R["podesty"]] + [m["mostovka"] for m in R["mosty"]]
-    B = u_schodu(st, R["ramena"])
+    B = u_schodu(st, R["ramena"], hotovy)
     hot = {b["g"].wkb for b in B}
     kde = pasmo_zastavek()
     zdi_ = [q for p in zdi_ if p.wkb not in hot for q in (shapely.get_parts(p.difference(kde)) if p.intersects(kde) else [p]) if q.geom_type == "Polygon"]

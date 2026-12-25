@@ -98,6 +98,24 @@ class Uzly:
         print("schodiště: ramen", len(R), "stupňů", n, "podest", len(P))
 
     # --- zapuštěné rampy ---
+    def bez_vstupu(self, q, y, v, a, b):
+        """Úseky (od, do) stěny zářezu bez míst, kde za ní vede chodník v úrovni dna."""
+        if b - a < 1.5:
+            return [(a, b)]
+        if not hasattr(self, "chod"):
+            self.chod = shapely.STRtree([p for d, _, p in vystup("plochy.pkl") if d in ("chodnik", "zpevnena") and p.area > 6])
+        t = np.arange(a, b + .01, .25)
+        P = q(t, v)
+        je = np.zeros(len(t), bool)
+        je[np.unique(self.chod.query(shapely.points(P), predicate="within")[0])] = True
+        je &= self.zem(*P.T) - y(t) < .35
+        o, od = [], a
+        for i, j, m in self.S.useky(je):
+            if m and t[min(j, len(t) - 1)] - t[i] > 1.4:
+                o.append((od, t[i]))
+                od = t[min(j, len(t) - 1)]
+        return [k for k in [*o, (od, b)] if k[1] - k[0] > .12]
+
     def zarez(self, z, w, h):
         G = self.G
         U = np.array([b[0] for b in z["profil"]])
@@ -120,6 +138,7 @@ class Uzly:
                 K = [(u[0], m0), (m1, u[-1])]
                 t = np.array([m0, m1])
                 self.S.zed(q(t, v + sm * tl / 2), np.full(2, y(z["um"]) + h), np.interp(t, u, top), tl, BETON)
+            K = [k for a, b in K for k in self.bez_vstupu(q, y, v + sm * .7, a, b)]      # kde podél zářezu vede druhý chodník ve stejné výšce, stěna není
             for a, b in K:
                 if b - a < .12:
                     continue

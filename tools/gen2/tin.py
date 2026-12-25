@@ -43,6 +43,8 @@ def priprav():
     D["t"] = STRtree(D["p"])
     z = vystup("zdi.pkl")
     from koleje import portaly, zarezy
+    from stanice_tvary import KRYTI
+    D["kryti"] = KRYTI
     po = portaly()
     D["port"] = shapely.union_all(po).buffer(.35)         # v portálech tunelů se svislá stěna nestaví
     D["zar"] = [(g, cKDTree(p), y, nad) for g, p, y, nad in zarezy()]
@@ -403,7 +405,7 @@ def slozka(t):
         if g.intersects(ram):
             m = shapely.contains_xy(g, *(W[I].mean(1) + (cx, cz)).T)
             y_ = yk[tr.query(W[I[m]].reshape(-1, 2) + (cx, cz))[1]].reshape(-1, 3)
-            hv[m] = np.maximum(hv[m], y_ + 6.1) if nad else np.minimum(hv[m], y_ + .005)
+            hv[m] = np.maximum(hv[m], y_ + D["kryti"]) if nad else np.minimum(hv[m], y_ + .005)
     zapl = np.zeros(len(I), bool)
     if lod < 2:                                           # rampy, schodiště a podesty: přesné roviny
         pi, gi = D["zapt"].query(shapely.points(W[I].mean(1) + (cx, cz)), predicate="within")
@@ -427,6 +429,7 @@ def slozka(t):
     fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
     fn *= np.sign(fn[:, 1:2]) + (fn[:, 1:2] == 0)
     fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
+    mt = np.where((np.abs(fn[:, 1]) < .42) & np.isin(mt, [*CEST, M["asfalt"]]), M["beton"], mt)      # dlažba ani asfalt nestojí skoro svisle: u zářezu je to zeď
     u_zdi = sek.any(1) | zapl
     N[u_zdi] = fn[u_zdi][:, None]
     # pořadí proti směru hodin při pohledu shora (y nahoru)

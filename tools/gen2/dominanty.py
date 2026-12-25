@@ -21,6 +21,7 @@ PRUH = {"tobogan": [926207518, 926207519, 926207520], "bily": [926207521, 926207
 VYSKA = {"tobogan": ([0, 30, 43, 49, 59, 68, 76, 88, 95], [11., 8.6, 6.7, 5.2, 4.2, 3.5, 3.2, 2.3, 1.9]),
          "bily": ([0, 7, 12, 23, 26, 31, 36, 43, 54], [7.4, 5.4, 4.9, 4.4, 3.6, 3.1, 2.5, 2.1, 1.7])}
 BARVA = {"tobogan": (206, 150, 134), "bily": (206, 202, 194)}
+PRELIV = (-1853.2, -1229.4, 4.45, -20.5)                 # střed, poloměr a výška koruny šachtového přelivu
 SLOUPY = ((-719.4, 731.), (-719.6, 743.4), (-710., 749.4), (-700.8, 749.2), (-688., 745.6))     # podpěry s rameny uprostřed smyček
 
 
@@ -196,6 +197,21 @@ class Dominanty:
                 p = np.array([x, z]) + e * (i - 1) * a * .29
                 self.roura(p[0], p[1], g + v - .2, g + v + .45, .28, OCEL, "kov", 10, .2)
 
+    def preliv(self):
+        """Šachtový přeliv retenční nádrže v Dalejském údolí: betonový válec s nálevkou a šachtou, zapuštěný do hráze (kružnice z technické mapy, výška z měření terénu)."""
+        G, (x, z, r, y) = self.G, PRELIV
+        w = np.linspace(0, 2 * np.pi, 41)
+        kruh = lambda q, h: np.c_[x + q * np.cos(w), np.broadcast_to(h, w.shape), z + q * np.sin(w)]
+        dole = np.array([float(self.S.zem(*p)) - .6 for p in kruh(r + .3, 0.)[:, [0, 2]]])
+        for (q0, h0), (q1, h1), barva in (((r, dole), (r, y - .12), BETON), ((r, y - .12), (r - .12, y), BETON), ((r - .12, y), (3.35, y), (214, 210, 201)), ((3.35, y), (2.34, y - .55), (188, 184, 174)),
+                                          ((2.34, y - .55), (1.48, y - 1.9), (160, 156, 147)), ((1.48, y - 1.9), (1.48, y - 6.5), (92, 90, 85))):
+            a, b = kruh(q0, h0), kruh(q1, h1)
+            G.b(barva, "beton").ctyrky(a[:-1], a[1:], b[1:], b[:-1])
+        G.b((40, 42, 44), "hladka").deska(Point(x, z).buffer(1.5), y - 6.4, .1)
+        self.S.prekazka(kruh(r + .05, 0.)[:, [0, 2]], dole - 1, np.full(len(w), y + 1.1))
+        with self.S.zblizka():
+            self.S.zabradli_trubky(kruh(r - .25, 0.)[:, [0, 2]], 1.1, (150, 156, 160), 2.2, 2, y=lambda x, z: np.full(np.shape(x), y))
+
     def solary(self):
         """Řady solárních panelů na střechách obchodního domu: rozteč a směr řad ze snímku 5 cm, sklon 14 stupňů k jihu."""
         from spolecne import vystup
@@ -232,5 +248,6 @@ class Dominanty:
         self.zvonicka()
         self.ostatni()
         self.tobogany()
+        self.preliv()
         print("solárních panelů", self.solary())
         print("komíny kotelen, výšky", v, "stožárů", len(STOZARY), "tobogánů", len(PRUH))

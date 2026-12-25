@@ -10,6 +10,7 @@ import shutil
 
 import numpy as np
 
+import chuze
 import jizdni
 import mostni
 import shapely
@@ -199,7 +200,7 @@ def main():
         Y = [K[0]["y"] + .12, K[0]["y"] + .13, K[1]["y"] + .13, K[1]["y"] + .12]
         S["pe"].append([a, b, 0, [[round(float(x), 1), round(float(-z), 1)] for x, z in body], round(p["w"] / 2 - .5, 1), [round(float(y), 2) for y in Y]])
         novych += 1
-    M = [m for m in R["mosty"] if not m["oblast"].is_empty]
+    M = [m for m in R["mosty"] if not m["oblast"].is_empty or 1200000 <= m["id"] < 1300000]      # i nízké můstky přes potok
     for m in M:                                          # hrany po mostě: výška mostovky
         C = Z.cesty(m["obrys"], lambda t: uroven(t) > 0 and t.get("highway") in ("footway", "path", "pedestrian", "cycleway", "steps"))
         if not C:
@@ -239,6 +240,8 @@ def main():
     print("vyřazeno hran mimo vozovku", vyr)
     print("ulic s okraji podle skutečné vozovky", okraje(S["edges"], G, [q[0] for q in P]), "z", len(S["edges"]))
     print("cesty se vyhnou překážkám na", obejdi(S["pe"], prekazky(), G, [q[0] for q in P]), "místech")
+    n, zb = chuze.oprav(S, P, prekazky())
+    print("cest přetrasovaných mimo hrany zdí", n, "bez schůdné trasy", zb)
     json.dump(S, open(W + "site.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("hran podchodů", novych, "hran s výškou mostu", vysek)
 

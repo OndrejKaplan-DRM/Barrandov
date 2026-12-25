@@ -1,13 +1,13 @@
 """Trolejové vedení: trolejový drát, nosné lano s průvěsem mezi podporami a věšáky mezi nimi.
 
 Drát je mezi podporami rovný, na přímé se u podpor střídá vlevo a vpravo o 0,18 m (aby se sběrač opotřeboval rovnoměrně), v oblouku ho
-drží přídavná závěsná lana tak, aby se od osy koleje neodchýlil o víc než 0,3 m. Výška 5,5 m nad kolejnicí, v tunelu 4,85 m.
+drží přídavná závěsná lana tak, aby se od osy koleje neodchýlil o víc než 0,3 m. Výška 5,5 m nad kolejnicí, v tunelu a v jeho ústí pod překladem 4,25 m.
 """
 import numpy as np
 
 from smycky import KOLEJE
 
-VYSKA, TUNEL, LANO = 5.5, 4.85, 6.2
+VYSKA, TUNEL, LANO = 5.5, 4.25, 6.2
 
 
 def jedna_kolej(o, podpory, nejvic=58.):
@@ -16,10 +16,12 @@ def jedna_kolej(o, podpory, nejvic=58.):
     P = np.c_[np.interp(s, o["s"], o["P"][:, 0]), np.interp(s, o["s"], o["P"][:, 1])]
     y = np.interp(s, o["s"], o["y"]) + .10
     tun = np.array([str(x) for x in o["t"]])[np.clip(np.searchsorted(o["s"], s), 0, len(o["s"]) - 1)] == "T"
+    tun = np.convolve(tun, np.ones(7), "same") > 0       # i tři metry před ústím: překlad je 4,35 m nad kolejí
     t = np.gradient(P, axis=0)
     t /= np.maximum(np.hypot(*t.T)[:, None], 1e-9)
     n = np.c_[-t[:, 1], t[:, 0]]
     S = [0, len(s) - 1]
+    usti = np.array([int(i) + int(tun[i + 1]) for i in np.flatnonzero(np.diff(tun.astype(int)))], int)
     if len(podpory):
         for p in np.asarray(podpory):
             d = np.hypot(*(P - p).T)
@@ -28,6 +30,8 @@ def jedna_kolej(o, podpory, nejvic=58.):
                 S.append(i)
     S = np.unique(S)
     S = S[np.r_[True, np.diff(S) > 6]]
+    if len(usti):                                        # u ústí tunelu drží drát vždy
+        S = np.unique(np.r_[S[np.abs(S[:, None] - usti).min(1) > 6], usti])
     skutecne = {int(i) for i in S}
     while True:                                          # dlouhé rozpětí a tunel: doplnit závěsy v pravidelném kroku
         r = np.diff(S)

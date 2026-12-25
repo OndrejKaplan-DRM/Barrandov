@@ -259,7 +259,7 @@ def zarezy():
         g = shapely.intersection(U[jm], pas(z["portal"] - 24, z["portal"] + 24, 8.))
         O.append((max(shapely.get_parts(g), key=lambda q: q.area), T.P, y, False))
     for s0, s1, *_ in PORTALY:
-        g = shapely.difference(pas(s0 - 16, s1 + 16, 6.3), shapely.union_all(list(U.values())))
+        g = shapely.difference(pas(s0 - 1, s1 + 2, 5.6), shapely.union_all(list(U.values())))      # jen nad tubusem
         c = shapely.Point(V.xz([((s0 + s1) / 2, -2.)])[0])
         O.append(([q for q in shapely.get_parts(g) if q.contains(c)][0], T.P, y, True))
     return O
