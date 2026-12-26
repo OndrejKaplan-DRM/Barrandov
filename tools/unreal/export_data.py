@@ -2,7 +2,7 @@
 import os, sys, re, glob, json, gzip, struct, math; os.environ['OPENCV_IO_ENABLE_OPENEXR'] = '1'
 import numpy as np, cv2
 # Volby: okoli, lide, orient; „tex“ jen poprvé (povrchy, listí, kůra), fotky fasád a země z verze 1 se už nepoužívají
-W = '/home/claude/barrandov/web/data/'; Z = '/home/claude/ue/BarrandovUE/Zdroj/'; T = Z + 'tex/'; S = Z + 'site/'; os.makedirs(T, exist_ok=True)
+W = '/home/claude/barrandov/web/data/'; Z = os.environ.get('BARRANDOV_UE', '/home/claude/ue/BarrandovUE') + '/Zdroj/'; T = Z + 'tex/'; S = Z + 'site/'; os.makedirs(T, exist_ok=True)
 al = lambda x: (x + 3) & ~3
 pot = lambda n: 1 << max(6, round(math.log2(n) + .06))
 def rd(f): return cv2.imread(f, cv2.IMREAD_UNCHANGED)

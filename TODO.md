@@ -6,7 +6,7 @@ Vydaná verze **2.3.1** (stránka i program), čeká na lidskou kontrolu podle `
 2. **Vrstvy:** `node test/vrstvy.mjs` hlásí 193 střetů (mez 195 smí jen klesat): auta v autech 19, skříně hluboko ve zdi 15, stromy ve vozovce 10, lampy ve vozovce 8, zbytek po jednotkách. Opravovat ve výrobě dat.
    Povrch a rastr tříd se místy liší: u Krškovy 790 (−103, −124) se kreslí dlažba, rastr má trávu. Šedé zuby terénu u opěrné zdi pod Chaplinovým náměstím (74–92, −188 až −180): výškový skok 7,6 → 14 m rozložený do dvou metrů před zdí; patří do výroby povrchu.
 3. **Dvě meze na hraně:** lidé v Lamačově se překrývají 0,31 % času (mez 0,30); pes nesedí na zemi 1,8–2,1 % (mez 1,5), hlavně pod mostem (34, −241), kde je i šest známých schůdků z `test/uzly.mjs`.
-4. **Unreal:** `sh tools/unreal/sestav_ue.sh`, doplnit `unreal/BarrandovUE/PRECTI_ME.md`; psi, zvuky a nové vchody v něm nejsou.
+4. **Unreal:** balík ze světa 2.3.1 je hotový (`/home/claude/ue/BarrandovUE.zip`, `sh tools/unreal/sestav_ue.sh`, asi 5 minut), ve skutečném Unrealu nikdy neběžel. Chybí v něm psi, kočárky, zvuky, nové schody a podesty vchodů. Po každé přestavbě `src/` pustit aspoň `node tools/unreal/export_vozy.mjs`.
 5. **Technická mapa** má ještě staré polohy tří lamp (`tools/struktura/vrstvy.py`, pak `texty.py`).
 6. Průběh potrubí a kabelů, až server města odpoví (`python3 -P tools/struktura/stahni_site.py 1`).
 7. Techniky: kůra stromů z výškové mapy, víc listí koncem října, můry u lamp.
