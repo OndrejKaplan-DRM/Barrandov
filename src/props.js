@@ -27,7 +27,7 @@ export class Props {
    
     this.cesty(T); this.heads = lampy(this, O, at); this.street(O, at); mobiliar(this, O, at); B.kolize?.kruhy(hriste(this, O, at), 'hriste'); this.oznacniky(O); this.t = 0; return this;
   }
-  add(geo, items, dist, sh) { this.B.kolize?.predmety(geo, items); const i = new Inst(this.B, geo, items, dist, sh); this.I.push(i); return i; }
+  add(geo, items, dist, sh) { this.B.kolize?.predmety(geo, items); const i = new Inst(this.B, geo, items, dist, sh); i.jm = geo.jm; this.I.push(i); return i; }
   street(O, at) {
     const w = 0x7a5230; let g = new Geo().set(0x55595c, [.5, .3]); for (const s of [-.62, .62]) { g.box(.06, .42, .42, s, 0, 0).box(.05, .46, .05, s, .42, -.2); } g.set(w, [.75, .04]); for (let k = 0; k < 4; k++) g.box(1.7, .035, .085, 0, .43, -.12 + k * .105); for (let k = 0; k < 3; k++) g.box(1.7, .085, .035, 0, .54 + k * .12, -.21 - k * .02); g.jm = 'lavicka'; this.add(g, O.lavicky.map(l => ({ ...at(l), a: l[2] - Math.PI / 2 })), 150);
     g = new Geo().set(0x34483c, [.6, .1]).cyl(.2, .22, .78, 12, 0, .12, 0).set(0x20262a).cyl(.05, .05, .14, 6).set(0x2a3a30).cyl(.235, .2, .06, 12, 0, .9, 0); g.jm = 'kos'; this.add(g, O.kose.map(l => at(l)), 110);

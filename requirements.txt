@@ -14,3 +14,10 @@ triangle
 OpenEXR
 torch
 ultralytics
+# psi.py (zjednodušení sítě) a zvuky (tools/zvuky: popisy, výběr sítí CLAP, kontrola řeči)
+fast-simplification
+pyarrow
+requests
+onnxruntime
+tokenizers
+faster-whisper

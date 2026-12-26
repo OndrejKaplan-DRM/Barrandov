@@ -79,7 +79,7 @@ if (co.includes('vchody')) {
     const B = window.__B, K = B.kam, W = B.world, L = B.vchody.L.filter(v => v.t !== 1 && W.inHero(v.x, v.z)), O = [], ty = {}; const U = B.vozy; B.traffic.cars.length = 0;
     for (const v of L.map((v, i) => [(i * 7919) % 997, v]).sort((a, b) => a[0] - b[0]).map(q => q[1])) {
       const kl = v.t + '/' + v.n; if ((ty[kl] = (ty[kl] || 0) + 1) > (v.t === 2 ? 14 : 12)) continue; const s = Math.sin(v.a), c = Math.cos(v.a), D = 2.2 + v.n * .31 + 1.6, x = v.x + s * D, z = v.z + c * D, zp = W.hAt(x, z); if (!B.kolize.volno(x, z, zp, .35)) { ty.zatarasene = (ty.zatarasene || 0) + 1; continue; }
-      window.postav(x, z, Math.atan2(c, -s) + Math.PI / 2 * 0); K.yaw = Math.atan2(c, -s); window.tik(3); window.k('KeyW'); window.tik(170); window.k('KeyW', 0); window.tik(3); const dx = K.p.x - v.x, dz = K.p.z - v.z, zb = dx * s + dz * c, bok = dx * c - dz * s; O.push([v.t, v.n, +zb.toFixed(2), +bok.toFixed(2), +(K.nohy - v.y).toFixed(2), +v.x.toFixed(1), +v.z.toFixed(1), +(v.y - zp).toFixed(2), +(v.zved || 0).toFixed(2)]);
+      window.postav(x, z, Math.atan2(c, -s) + Math.PI / 2 * 0); K.yaw = Math.atan2(c, -s); window.tik(3); window.k('KeyW'); window.tik(170 + v.n * 16); window.k('KeyW', 0); window.tik(3); const dx = K.p.x - v.x, dz = K.p.z - v.z, zb = dx * s + dz * c, bok = dx * c - dz * s; O.push([v.t, v.n, +zb.toFixed(2), +bok.toFixed(2), +(K.nohy - v.y).toFixed(2), +v.x.toFixed(1), +v.z.toFixed(1), +(v.y - zp).toFixed(2), +(v.zved || 0).toFixed(2)]);
     } ty.zvednute = B.vchody.L.filter(v => v.zved).length; return { O, ty };
   });
   const jadro = r.O.filter(q => q[5] > -1950 && q[5] < 900), spatne = jadro.filter(q => q[2] > (q[0] === 3 ? .8 : 1.15) || (q[0] !== 2 && Math.abs(q[4]) > .12));

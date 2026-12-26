@@ -1,5 +1,5 @@
 // Překážky pro chodce: stěny domů, zdi, ploty a zábradlí jako úsečky, auta jako obdélníky, stromy a sloupy jako kruhy
-import * as A from './assets.js';
+import * as A from './assets.js'; import { prunik } from './prunik.js';
 const B = 8, kl = (i, j) => (i + 4096) * 8192 + j + 4096;
 /** Půdorys předmětu ve výšce těla (0,25–1,5 m) v jeho vlastních souřadnicích: { x, z, l, w, h }, nebo null, když nic nepřekáží (poklop, vpusť). */
 export function pudorys(p, I) {
@@ -30,6 +30,15 @@ export class Kolize {
     for (const t of pudorysy(geo.p, geo.i)) if (t.h > .3) for (const o of L) { const a = o.a || 0, c = Math.cos(a), s = Math.sin(a), q = { x: o.x + c * t.x + s * t.z, z: o.z - s * t.x + c * t.z, y: o.y, a, l: Math.max(.06, t.l), w: Math.max(.06, t.w), h: t.h, jm: geo.jm, zdroj: o }; this.obdelnik(q); }
   }
   obdelnik(q) { const R = Math.hypot(q.l, q.w) / 2; for (let i = Math.floor((q.x - R) / B); i <= Math.floor((q.x + R) / B); i++) for (let j = Math.floor((q.z - R) / B); j <= Math.floor((q.z + R) / B); j++) { const k = kl(i, j), e = this.P.get(k); e ? e.push(q) : this.P.set(k, [q]); } }
+  /** Předmět o se přestěhoval na (x, z): překážky jdou s ním. */
+  presun(o, x, z) { const S = new Set(); for (const L of this.P.values()) for (const q of L) if (q.zdroj === o) S.add(q); if (!S.size) return; for (const [k, L] of this.P) if (L.some(q => S.has(q))) this.P.set(k, L.filter(q => !S.has(q))); for (const q of S) { q.x += x - o.x; q.z += z - o.z; this.obdelnik(q); } }
+  /** Jak hluboko [m] sahá obdélník { x, z, a, l, w } ve výšce y do zdí, předmětů, stromů a sloupů. */
+  hloubka(q, y, vys = 1.4) {
+    const R = Math.hypot(q.l, q.w) / 2, D = this.D, n = this.n; let m = 0; for (let i = Math.floor((q.x - R) / B); i <= Math.floor((q.x + R) / B); i++) for (let j = Math.floor((q.z - R) / B); j <= Math.floor((q.z + R) / B); j++) { const k = kl(i, j);
+      for (const s of this.G.get(k) || []) { if (D[5 * n + s] / 50 < y + .4 || D[4 * n + s] / 50 > y + vys) continue; const x0 = D[s] / 50, z0 = D[n + s] / 50, x1 = D[2 * n + s] / 50, z1 = D[3 * n + s] / 50, L = Math.hypot(x1 - x0, z1 - z0); if (L > .05) m = Math.max(m, prunik(q, { x: (x0 + x1) / 2, z: (z0 + z1) / 2, a: Math.atan2(z0 - z1, x1 - x0), l: L, w: .04 })); }
+      for (const b of this.P.get(k) || []) if (b.y + b.h > y + .3 && b.y < y + vys) m = Math.max(m, prunik(q, b)); for (const b of this.K.get(k) || []) if (b.h === undefined || (b.y ?? y) + b.h > y + .3) m = Math.max(m, prunik(q, b)); }
+    return m;
+  }
   /* Vytlačí kruh o poloměru r z překážek. y = výška nohou, vys = výška těla, krok = co se dá překročit, auta = další překážky:
      obdélníky { x, y, z, a, l, w, h } a kruhy { x, y, z, r, h } (lidé). Vrací [x, z, narazil]. */
   vytlac(x, z, r, y, vys = 1.75, krok = .45, auta = null) {
