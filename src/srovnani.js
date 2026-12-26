@@ -16,7 +16,16 @@ function volnyProstor(B) {
 }
 const VYSKA = 1.6;                                                        // o kolik se smí lišit výška, aby šlo o stejné místo [m]
 const PRENOSNE = new Set(['kola', 'lavicka', 'kos', 'kontejnery', 'skrin', 'stoly', 'sloupky', 'nabijecky', 'schranky', 'tabule', 'rozcestniky', 'ohniste', 'pitko']);
-/** Upraví svět po načtení všech vrstev. Vrací počty: { auta, predmety, skrine }. */
+const KERE_PRYC = [[-103.5, -124.2, 5]];                                  // x, z, r [m]: povrch kreslí dlažbu, rastr hlásí trávu (Krškova 790); příčina ve výrobě povrchu, viz TODO
+/** Keře z cest pryč: přístupové cesty a pěšiny vznikly později než zeleň, rastr povrchu o nich neví. */
+function kereZCest(B) {
+  const V = B.veg, W = B.walkers, BUNKA = 64, KROK = .8; let n = 0; if (!V?.kc || !W?.E) return 0;
+  for (const e of W.E) { if (e.ty === 1 || e.ty === 3 || !B.world.inHero(e.mx, e.mz)) continue; const m = max(2, Math.ceil(e.L / KROK));
+    for (let i = 0; i <= m; i++) { const p = W.at(e, e.L * i / m), R = e.hw + .9; for (let a = floor((p[0] - R) / BUNKA); a <= floor((p[0] + R) / BUNKA); a++) for (let b = floor((p[1] - R) / BUNKA); b <= floor((p[1] + R) / BUNKA); b++) for (const j of V.kc.get(a * 4096 + b)?.i || []) { const k = V.K[j]; if (k.h < .01) continue; const d = hypot(k.x - p[0], k.z - p[1]); if (d < e.hw + k.r * .35) { k.h = k.r = .002; n++; } } } }
+  for (const [x, z, r] of KERE_PRYC) for (const k of V.K) if (k.h > .01 && hypot(k.x - x, k.z - z) < r) { k.h = k.r = .002; n++; }
+  return n;
+}
+/** Upraví svět po načtení všech vrstev. Vrací počty: { auta, predmety, skrine, kere }. */
 export function srovnej(B) {
   const K = B.kolize, W = B.world, O = { auta: 0, predmety: 0, skrine: 0 }; if (!K?.P?.size || !B.vchody?.L) return O;
   // 1) skříně u vchodu: vedle podesty, zády ke zdi
@@ -32,5 +41,6 @@ export function srovnej(B) {
     const q = { x: c.x, z: c.z, a: c.a, l: (AUTA[c.k]?.L ?? 5.4) - .1, w: 1.74 }; let zle = K.hloubka(q, c.y) > .3 || abs(c.y - W.hAt(c.x, c.z, c.y + .5)) > .3; if (!zle) for (const m of volno.kolem(q)) if (abs(c.y - m.y) < VYSKA && prunik(q, m) > .25) { zle = true; break; } if (!zle) for (const b of A.kolem(q)) if (abs(b.y - c.y) < 1.5 && prunik(q, b) > .22) { zle = true; break; }
     if (zle) ven.add(c); else A.dej({ ...q, y: c.y });
   }
-  if (ven.size) { B.parked.C = B.parked.C.filter(c => !ven.has(c)); for (const e of B.parked.G.values()) e.i = e.i.filter(c => !ven.has(c)); O.auta = ven.size; } return O;
+  if (ven.size) { B.parked.C = B.parked.C.filter(c => !ven.has(c)); for (const e of B.parked.G.values()) e.i = e.i.filter(c => !ven.has(c)); O.auta = ven.size; }
+  O.kere = kereZCest(B); return O;
 }

@@ -5,3 +5,5 @@ Program není podepsaný, takže Windows poprvé ukážou modré okno „Systém
 Na začátku si vybereš: *Barrandov - Architektonická 3D struktura* (technická a katastrální mapa s výškami, parcelami, sítěmi, kótami a vnitřky domů), nebo *Barrandov - virtuální procházka*. Mezi oběma jde přejít z nabídky a zůstaneš na stejném místě.
 
 Ovládání procházky: W A S D chůze, Shift běh, mezerník skok, myš rozhlížení, pravé tlačítko přiblížení, E nastoupí a vystoupí, F1 nápověda, F10 nastavení a kvalita obrazu, F11 celá obrazovka.
+
+Nové ve 2.3.0: psi a kočárky, skutečné zvuky (velká část z Prahy), vchody se schody až ke dveřím, zaparkovaná auta mimo zdi a dveře. Co vyzkoušet: `docs/KONTROLA.md`. Klávesa J zkopíruje odkaz na místo, kde právě jsi.

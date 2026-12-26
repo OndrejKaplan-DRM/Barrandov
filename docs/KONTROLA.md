@@ -1,4 +1,4 @@
-# Lidská kontrola verze 2.3.0
+# Lidská kontrola verze 2.3.1
 
 Asi 20 minut. Co stroj neumí posoudit: zvuk, plynulost a dojem. Když něco nesedí, zmáčkni **J** (zkopíruje odkaz na místo) a pošli ho s jednou větou.
 

@@ -1,15 +1,18 @@
 # TODO: co zbývá
 
-## Kde přesně pokračovat (25. 12. 2026, 15:00)
-Zadání a stav připomínek: `docs/ZADANI.md`. Co je hotové, je v `CHANGELOG.md` u 2.2.0. Technická mapa: `docs/VYKRES.md`. Stránka běží ve verzi `1798207279-64a1`, stejné soubory jsou v `/home/claude/w`.
-1. ☑ **Program 2.2.0 pro Windows** je v Releases (254,6 MB, zkouška ve Windows: načtení 12,7 s, bez chyb; techniky obrazu a mapa uvnitř, dlažba nástupišť ještě ne).
-   Postup příště: `sh tools/data_vetev.sh` (dlaždice po jedné!), pak push `main` do větve `vydani`.
-2. **Zkoušky, které po technikách obrazu neběžely:** `provoz.mjs`, `tools/sondy/diry.py`, `svet.py automaty`, pět sond. Prošly: kvality 24/24, obraz 13/13, rozcestník, přechod, hra, chodec, srážky, odkaz, vlaky.
-3. **Techniky:** kůra stromů z výškové mapy, víc listí na chodnících koncem října, můry u lamp.
-4. Artefakt: `python3 tools/sestav.py --cil /home/claude/w2`, porovnat s `/home/claude/w` (`/tmp/davky.py`) a poslat jen změněné soubory (nejvýš 256 a 64 MB najednou).
-5. Průběh potrubí a kabelů: server města od 24. 12. neodpovídá (`python3 -P tools/struktura/stahni_site.py 115`); až odpoví, nahradit odhadnuté spojnice.
-6. Unreal: `sh tools/unreal/sestav_ue.sh` nad hotovým světem, doplnit `unreal/BarrandovUE/PRECTI_ME.md`.
-7. Chodec: psi, kočárky, zvuky z nahrávek a vchody jsou hotové v kódu (25. 12. večer). Zbývá: `docs/CHODCI.md`, `docs/ZVUKY.md`, `test/psi_pohyb.mjs`, CREDITS a `credits.json`, zkoušky ve všech kvalitách (srazky, provoz, hra, obraz, rezimy, prechod), pak vydat stránku. Technická mapa má ještě staré polohy tří lamp.
+## Kde přesně pokračovat (26. 12. 2026, 05:00)
+Vydaná verze **2.3.0** (stránka i program), čeká na lidskou kontrolu podle `docs/KONTROLA.md`. Co je v ní, je v `CHANGELOG.md`. Stejné soubory jako stránka jsou v `/home/claude/w`.
+1. **Nálezy z Ondřejovy kontroly** mají přednost před vším ostatním.
+2. **Vrstvy:** `node test/vrstvy.mjs` hlásí 193 střetů (mez 195 smí jen klesat): auta v autech 19, skříně hluboko ve zdi 15, stromy ve vozovce 10, lampy ve vozovce 8, zbytek po jednotkách. Opravovat ve výrobě dat.
+   Povrch a rastr tříd se místy liší: u Krškovy 790 (−103, −124) se kreslí dlažba, rastr má trávu. Šedé zuby terénu u opěrné zdi pod Chaplinovým náměstím (74–92, −188 až −180): výškový skok 7,6 → 14 m rozložený do dvou metrů před zdí; patří do výroby povrchu.
+3. **Dvě meze na hraně:** lidé v Lamačově se překrývají 0,31 % času (mez 0,30); pes nesedí na zemi 1,8–2,1 % (mez 1,5), hlavně pod mostem (34, −241), kde je i šest známých schůdků z `test/uzly.mjs`.
+4. **Unreal:** `sh tools/unreal/sestav_ue.sh`, doplnit `unreal/BarrandovUE/PRECTI_ME.md`; psi, zvuky a nové vchody v něm nejsou.
+5. **Technická mapa** má ještě staré polohy tří lamp (`tools/struktura/vrstvy.py`, pak `texty.py`).
+6. Průběh potrubí a kabelů, až server města odpoví (`python3 -P tools/struktura/stahni_site.py 1`).
+7. Techniky: kůra stromů z výškové mapy, víc listí koncem října, můry u lamp.
+
+Vydání: `python3 tools/sestav.py --cil /home/claude/w2`, zkoušky s `WEB=/home/claude/w2` (hlavně `nahravky.mjs`: pracovní složka chybějící soubor neukáže), `python3 /tmp/davky.py`, poslat změněné soubory.
+Program: `sh tools/data_vetev.sh`, pak push `main` do větve `vydani` (asi 6 minut).
 
 Připomínky a jejich stav: `docs/ZADANI.md`. Důvody rozhodnutí: `DECISIONS.md`. Historie: `CHANGELOG.md`.
 
@@ -31,7 +34,7 @@ Připomínky a jejich stav: `docs/ZADANI.md`. Důvody rozhodnutí: `DECISIONS.md
 - [ ] Vnitřek vozů viděný zvenku je kreslený v shaderu (ploché profily cestujících), uvnitř vozu je jiný model s jiným rozmístěním lidí
 - [ ] Automaty na jízdenky mimo barevné zastávky a Hlubočepy nejsou; parkovací automaty mají jeden obecný tvar
 - [ ] Dveře autobusů a tramvají jsou jen vpravo; obousměrné vozy 15T4 mají ve skutečnosti dveře po obou stranách
-- [ ] Cyklisté ani psi se srážek neúčastní (nejsou v modelu)
+- [ ] Cyklisté v modelu nejsou; psi se srážek s auty neúčastní
 - [ ] Zídka u nástupiště K Barrandovu je lehce zvlněná podle bodů zaměření
 - [ ] Okna rodinných domů a domů za řekou jsou odhad podle druhu domu a počtu pater z RÚIAN (barva omítky je skutečná do x = 1 700 m)
 - [ ] Hala 173788 se světlíky tvaru M, pruhy na střeše ateliérů, čtyři haly u východního kraje (x 2 371–2 419), požární nádrž (1839, 1154) bez vody

@@ -1,8 +1,18 @@
 // Vegetace: 15 tisíc skutečných stromů (poloha, výška, koruna) – zblízka geometrie, dál snímky z 24 směrů; keře a tráva
 import * as THREE from 'three';
-import { mat, HGLSL, WX, like } from './world.js';
+import { mat, HGLSL, WX, like, TRIDA } from './world.js';
 import * as A from './assets.js';
 import { Proutky } from './proutky.js';
+const DLAZBA = new Set([TRIDA.vozovka, TRIDA.chodnik, TRIDA.parkoviste, TRIDA.zpevnena]), OKOLI = 2.5, SKUPINA = 6, SIDLISTE = [-1300, -700, 900, 900];     // x0, z0, x1, z1 [m]: tady jsou plochy zatříděné přesně
+/** Keř nesmí růst z dlažby ani vozovky. Větší skupina na „zpevněné“ ploše zůstane: tam bývá zeleň skutečná a plocha jen hrubě zatříděná. */
+function bezDlazby(K, W) {
+  const G = new Map(), kl = (x, z) => Math.floor(x / OKOLI) * 8192 + Math.floor(z / OKOLI); for (const k of K) { const q = kl(k.x, k.z); G.set(q, (G.get(q) || 0) + 1); }
+  return K.filter(k => {
+    const t = W.trida(k.x, k.z), r = Math.min(.9, k.r); if (!DLAZBA.has(t)) return true;
+    for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (!DLAZBA.has(W.trida(k.x + a, k.z + b))) return true;     // na kraji plochy smí přesahovat
+    if (t !== TRIDA.zpevnena || k.x > SIDLISTE[0] && k.z > SIDLISTE[1] && k.x < SIDLISTE[2] && k.z < SIDLISTE[3]) return false; let n = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) n += G.get(kl(k.x + i * OKOLI, k.z + j * OKOLI)) || 0; return n > SKUPINA;
+  });
+}
 const V = 8;                                                      // druhů stromů (9. = keř)
 // barvy listí podle období; k = druh
 const LEAF = /* glsl */`
@@ -83,7 +93,7 @@ export class Veg {
     for (const t of uvnitr) if (t.k < 8) this.doBunky(t); // i lesní stromy se zblízka kreslí geometrií a vrhají stín
   }
   async rgba(u, half) { const o = await A.raw(u, half), t = new THREE.DataTexture(o.d, o.w, o.h, THREE.RGBAFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return A.uvolni(t); }
-  bushes(buf) { const dv = new DataView(buf), n = buf.byteLength / 6; this.K = []; const W = this.B.world; for (let i = 0; i < n; i++) { const o = i * 6, x = dv.getInt16(o, true) / 10, z = -dv.getInt16(o + 2, true) / 10, h = dv.getUint8(o + 4) / 100, t = dv.getUint8(o + 5) / 255; if (this.B.props.onTrack(x, z, 2.4) || W.uzly.zakaz(x, z)) continue; this.K.push({ x, z, h: Math.max(.5, h * 1.25), r: Math.max(.55, h * .75), k: 8, con: 0, a: t * 2 * Math.PI, s: (t * 7.3) % 1 * .9 + .05, y: 0 }); } this.kc = new Map(); this.K.forEach((t, i) => { const c = Math.floor(t.x / 64), d = Math.floor(t.z / 64), k = c * 4096 + d; let e = this.kc.get(k); if (!e) this.kc.set(k, e = { i: [], x: c * 64 + 32, z: d * 64 + 32 }); e.i.push(i); }); }
+  bushes(buf) { const dv = new DataView(buf), n = buf.byteLength / 6; this.K = []; const W = this.B.world; for (let i = 0; i < n; i++) { const o = i * 6, x = dv.getInt16(o, true) / 10, z = -dv.getInt16(o + 2, true) / 10, h = dv.getUint8(o + 4) / 100, t = dv.getUint8(o + 5) / 255; if (this.B.props.onTrack(x, z, 2.4) || W.uzly.zakaz(x, z)) continue; this.K.push({ x, z, h: Math.max(.5, h * 1.25), r: Math.max(.55, h * .75), k: 8, con: 0, a: t * 2 * Math.PI, s: (t * 7.3) % 1 * .9 + .05, y: 0 }); } this.K = bezDlazby(this.K, W); this.kc = new Map(); this.K.forEach((t, i) => { const c = Math.floor(t.x / 64), d = Math.floor(t.z / 64), k = c * 4096 + d; let e = this.kc.get(k); if (!e) this.kc.set(k, e = { i: [], x: c * 64 + 32, z: d * 64 + 32 }); e.i.push(i); }); }
   shadow(vu, D) { // stíny: blízké stromy geometrií, ostatní snímkem otočeným ke slunci
     const S = this.B.sh.scene, U = this.B.U; const su = { ...vu, uOrtho: { value: 1 }, uView: U.uSun }; const FS = /* glsl */`in vec4 vU; in vec4 vU2; in vec4 vW; flat in vec4 vR; uniform sampler2D tI; void main(){ vec4 w=vW; float a=max(w.x+w.z>.5?texture(tI,w.x+w.y>.5?vU.xy:vU2.xy).a:0.,w.x+w.z>.5?0.:texture(tI,w.x+w.y>.5?vU.zw:vU2.zw).a); if(a<(mod(vR.w,2.)>.5?.24:.38))discard; oCol=vec4(1); }`; this.sg = this.imp.geometry.clone(); const n = this.smax = Math.min(16000, this.T.length); this.sa = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.sb = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.sg.setAttribute('iA', this.sa); this.sg.setAttribute('iB', this.sb); this.sm = new THREE.Mesh(this.sg, mat(U, IV, FS, su, { p: { side: THREE.DoubleSide } })); this.sm.frustumCulled = false; S.add(this.sm);
   }

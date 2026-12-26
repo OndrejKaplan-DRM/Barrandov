@@ -2,6 +2,11 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [2.3.1] – 2026-12-26
+
+### Opraveno
+- Keře nerostou z dlažby, vozovky ani uprostřed cest (přes tři tisíce kusů).
+
 ## [2.3.0] – 2026-12-26
 
 ### Přidáno
