@@ -1,7 +1,7 @@
 # TODO: co zbývá
 
 ## Kde přesně pokračovat (26. 12. 2026, 05:00)
-Vydaná verze **2.3.0** (stránka i program), čeká na lidskou kontrolu podle `docs/KONTROLA.md`. Co je v ní, je v `CHANGELOG.md`. Stejné soubory jako stránka jsou v `/home/claude/w`.
+Vydaná verze **2.3.1** (stránka i program), čeká na lidskou kontrolu podle `docs/KONTROLA.md`. Co je v ní, je v `CHANGELOG.md`. Stejné soubory jako stránka jsou v `/home/claude/w`.
 1. **Nálezy z Ondřejovy kontroly** mají přednost před vším ostatním.
 2. **Vrstvy:** `node test/vrstvy.mjs` hlásí 193 střetů (mez 195 smí jen klesat): auta v autech 19, skříně hluboko ve zdi 15, stromy ve vozovce 10, lampy ve vozovce 8, zbytek po jednotkách. Opravovat ve výrobě dat.
    Povrch a rastr tříd se místy liší: u Krškovy 790 (−103, −124) se kreslí dlažba, rastr má trávu. Šedé zuby terénu u opěrné zdi pod Chaplinovým náměstím (74–92, −188 až −180): výškový skok 7,6 → 14 m rozložený do dvou metrů před zdí; patří do výroby povrchu.
