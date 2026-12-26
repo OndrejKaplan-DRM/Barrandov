@@ -23,11 +23,11 @@ export class Kolize {
     this.K = new Map(); this.P = new Map(); return this;
   }
   // kruhové překážky: [{x, z, r, h}]
-  kruhy(L) { for (const o of L) { const k = kl(Math.floor(o.x / B), Math.floor(o.z / B)), a = this.K.get(k); a ? a.push(o) : this.K.set(k, [o]); } }
+  kruhy(L, jm) { for (const o of L) { o.jm ??= jm; const k = kl(Math.floor(o.x / B), Math.floor(o.z / B)), a = this.K.get(k); a ? a.push(o) : this.K.set(k, [o]); } }
   /** Předměty stejného tvaru (stavebnice geo) na místech L: [{ x, y, z, a }]; malé jako kruh, ostatní jako natočený obdélník. */
   predmety(geo, L) {
-    const t = pudorys(geo.p, geo.i); if (!t || t.h < .3) return; if (Math.max(t.l, t.w) < .5 && Math.hypot(t.x, t.z) < .15) return this.kruhy(L.map(o => ({ x: o.x, z: o.z, y: o.y, r: Math.max(t.l, t.w) / 2, h: t.h })));
-    for (const t of pudorysy(geo.p, geo.i)) if (t.h > .3) for (const o of L) { const a = o.a || 0, c = Math.cos(a), s = Math.sin(a), q = { x: o.x + c * t.x + s * t.z, z: o.z - s * t.x + c * t.z, y: o.y, a, l: Math.max(.06, t.l), w: Math.max(.06, t.w), h: t.h }; this.obdelnik(q); }
+    const t = pudorys(geo.p, geo.i); if (!t || t.h < .3) return; if (Math.max(t.l, t.w) < .5 && Math.hypot(t.x, t.z) < .15) return this.kruhy(L.map(o => ({ x: o.x, z: o.z, y: o.y, r: Math.max(t.l, t.w) / 2, h: t.h })), geo.jm);
+    for (const t of pudorysy(geo.p, geo.i)) if (t.h > .3) for (const o of L) { const a = o.a || 0, c = Math.cos(a), s = Math.sin(a), q = { x: o.x + c * t.x + s * t.z, z: o.z - s * t.x + c * t.z, y: o.y, a, l: Math.max(.06, t.l), w: Math.max(.06, t.w), h: t.h, jm: geo.jm, zdroj: o }; this.obdelnik(q); }
   }
   obdelnik(q) { const R = Math.hypot(q.l, q.w) / 2; for (let i = Math.floor((q.x - R) / B); i <= Math.floor((q.x + R) / B); i++) for (let j = Math.floor((q.z - R) / B); j <= Math.floor((q.z + R) / B); j++) { const k = kl(i, j), e = this.P.get(k); e ? e.push(q) : this.P.set(k, [q]); } }
   /* Vytlačí kruh o poloměru r z překážek. y = výška nohou, vys = výška těla, krok = co se dá překročit, auta = další překážky:

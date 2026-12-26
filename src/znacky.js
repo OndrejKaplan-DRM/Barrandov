@@ -31,5 +31,5 @@ export function znacky(B) {
   }
   const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); G.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); G.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(U), 2)); G.setIndex(new THREE.BufferAttribute(P.length / 3 > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1));
   const m = new THREE.Mesh(G, mat(B.U, 'out vec3 vP; out vec3 vN; out vec2 vU; void main(){ vP=position; vN=normal; vU=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', 'in vec3 vP; in vec3 vN; in vec2 vU; uniform sampler2D tI; void main(){ vec3 V=normalize(uCam-vP); Mat m; m.a=toLin(texture(tI,vU).rgb)*.86; m.n=normalize(vN); m.r=.38; m.f0=.04; m.ao=.9; m.em=m.a*.0010*uExp*uNight; m.sh=1.; m.sss=0.; m.so=0.; fin(lit(m,vP,V,2.),vP,0.); }', { tI: { value: t } }, { defines: { SHQ: B.q.shq } })); m.frustumCulled = false; m.renderOrder = 3; m.userData.znacky = c; B.world.scene.add(m);
-  const st = new THREE.Mesh(G, B.dm); st.frustumCulled = false; B.sh.scene.add(st); B.kolize?.kruhy(sloup); return m;
+  const st = new THREE.Mesh(G, B.dm); st.frustumCulled = false; B.sh.scene.add(st); B.kolize?.kruhy(sloup, 'znacka'); return m;
 }

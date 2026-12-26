@@ -35,11 +35,11 @@ if (co.includes('lide')) {
     const B = window.__B, K = B.kam, W = B.world, A = B.walkers, O = { pokusu: 0, prosel: 0, nej: 9, zpusoby: {} }; const e = A.E.filter(e => e.ty !== 3 && e.L > 24 && !e.Y && e.hw > .9 && W.inHero(e.mx, e.mz) && Math.abs(e.mx) < 900 && Math.abs(e.mz) < 700);
     const zkus = (st, beh, bok) => {
       const E = e[(O.pokusu * 37) % e.length], s = E.L / 2, p = A.at(E, s), y = W.hAt(p[0], p[1]); K.set('let'); K.p.set(p[0], y + 20, p[1]); tik(4); for (const w of A.A) if (Math.hypot(w.x - p[0], w.z - p[1]) < 12) w.dead = true; tik(1);
-      const w = A.mk({ e: E.i, d: 0, s, st: st === 'stoji' ? 'wait' : 'walk', c: 4, x: p[0], z: p[1], y, a: Math.atan2(-p[3], p[2]) }); w.qa = w; if (st === 'stoji') w.ttl = 60;
+      const w = A.mk({ e: E.i, d: 0, s, st: st === 'stoji' ? 'wait' : 'walk', c: 4, x: p[0], z: p[1], y, a: Math.atan2(-p[3], p[2]) }); w.qa = w; if (st === 'stoji') w.ttl = 60; if (/kocar|pes/.test(st)) B.venceni.prirad(w, st === 'pes' ? 'pes' : 'kocarek');
       const D = 4, x = p[0] + p[2] * D - p[3] * bok, z = p[1] + p[3] * D + p[2] * bok; if (!B.kolize.volno(x, z, W.hAt(x, z), .4)) { w.dead = true; return; } postav(x, z, Math.atan2(p[3], -p[2])); const y0 = K.yaw; k('ArrowUp'); if (beh) k('ShiftLeft'); let m = 9, za = false; const n0 = [K.p.x, K.p.z];
       for (let i = 0; i < 130; i++) { K.yaw = y0; tik(1); const q = A.A.find(q => q === w); if (!q) break; const dd = Math.hypot(K.p.x - w.x, K.p.z - w.z); m = Math.min(m, dd); if (dd < .30) za = true; } k('ArrowUp', 0); k('ShiftLeft', 0); w.dead = true; O.pokusu++; if (za) O.prosel++; O.nej = Math.min(O.nej, m); const kl = st + (beh ? ' běh' : ' chůze'); (O.zpusoby[kl] ??= []).push(+m.toFixed(2)); O.dosel ??= []; O.dosel.push(+Math.hypot(K.p.x - n0[0], K.p.z - n0[1]).toFixed(1));
     };
-    for (let i = 0; i < 6; i++) for (const st of ['stoji', 'jde']) for (const b of [0, 1]) zkus(st, b, [0, .12, -.2][i % 3]); return O;
+    for (let i = 0; i < 6; i++) for (const st of ['stoji', 'jde', 'kocar', 'pes']) for (const b of [0, 1]) zkus(st, b, [0, .12, -.2][i % 3]); return O;
   });
   zk('lidmi se nedá projít', d.pokusu > 12 && d.prosel === 0, `pokusů ${d.pokusu}, prošel ${d.prosel}, nejblíž ${d.nej.toFixed(2)} m ${JSON.stringify(d.zpusoby)}`); zk('člověk, do kterého vrážíš, nakonec uhne', d.dosel?.filter(v => v > 5).length >= d.pokusu * .7, JSON.stringify(d.dosel));
 }
@@ -53,7 +53,7 @@ if (co.includes('teren')) {
       for (let j = 0; j < 240; j++) { const x = K.p.x, z = K.p.z, y = K.nohy; tik(1); if (K.mode !== 'pesky') { O.rezim++; break; } const s = Math.hypot(K.p.x - x, K.p.z - z); O.m += s; H.push([K.p.x, K.p.z, K.nohy]);
         if (K.nohy - y > .56) O.skok.push([+K.p.x.toFixed(1), +K.p.z.toFixed(1), +(K.nohy - y).toFixed(2)]);
         const u = H.length - 13; if (u >= 0) { const h = K.nohy - H[u][2], l = Math.hypot(K.p.x - H[u][0], K.p.z - H[u][1]); if (h > .9 && h > l * 1.15 && !(O.strme.length && Math.hypot(O.strme.at(-1)[0] - K.p.x, O.strme.at(-1)[1] - K.p.z) < 6)) O.strme.push([+K.p.x.toFixed(1), +K.p.z.toFixed(1), +h.toFixed(2), +l.toFixed(2)]); }
-        const st = K.roof.at(K.p.x, K.p.z); if (st > K.nohy + 2.2 && B.world.cisla.at(K.p.x, K.p.z) >= 0 && W.trida(K.p.x, K.p.z) === 10) O.uvnitr.push([+K.p.x.toFixed(1), +K.p.z.toFixed(1)]); }
+        const st = K.roof.at(K.p.x, K.p.z); if (st > K.nohy + 2.2 && B.world.cisla.at(K.p.x, K.p.z) >= 0 && W.dum(K.p.x, K.p.z)) O.uvnitr.push([+K.p.x.toFixed(1), +K.p.z.toFixed(1)]); }
       k('ArrowUp', 0);
     } B.stav.pauza = false; K.set('let'); return O;
   }, MIST);

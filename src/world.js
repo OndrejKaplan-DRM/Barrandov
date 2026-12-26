@@ -9,6 +9,8 @@ import { Balkony } from './balkony.js';
 import { Stavby } from './stavby.js';
 import { Uzly } from './uzly.js';
 
+/** Třídy povrchu v rastru 1 m; pořadí určuje tools/gen2/spolecne.py T. */
+export const TRIDA = { trava: 0, les: 1, pole: 2, vozovka: 3, chodnik: 4, parkoviste: 5, trat: 6, zpevnena: 7, hriste: 8, piskoviste: 9, voda: 10, dum: 11, ostatni: 12, obrubnik: 13, lem: 14, zeleznice: 15, cesta: 16, stavba: 17 };
 const V3 = THREE.Vector3;
 const RV = /* glsl */`
 #include <batching_pars_vertex>
@@ -53,6 +55,9 @@ export class World {
   async pochozi() { this.pochP = new Int32Array(0); this.poch = new Map(); this.pridejPochozi(new Int32Array(await A.bin('pochozi.bin'))); }
   /** Další pochozí trojúhelníky (podesty a schody u vchodů): devět čísel v cm na trojúhelník. */
   pridejPochozi(N) { const o = this.pochP.length, P = new Int32Array(o + N.length), M = this.poch; P.set(this.pochP); P.set(N, o); this.pochP = P; for (let t = o; t < P.length; t += 9) { const X = [P[t], P[t + 3], P[t + 6]], Z = [P[t + 2], P[t + 5], P[t + 8]]; for (let i = Math.floor(Math.min(...X) / 400); i <= Math.floor(Math.max(...X) / 400); i++) for (let j = Math.floor(Math.min(...Z) / 400); j <= Math.floor(Math.max(...Z) / 400); j++) { const k = i * 4096 + j; let c = M.get(k); if (!c) M.set(k, c = []); c.push(t); } } }
+  /** Je tu vozovka? Čísla tříd z tools/gen2/spolecne.py T: 0 tráva, 1 les, 2 pole, 3 vozovka, 4 chodník, 5 parkoviště … */
+  vozovka(x, z) { return this.trida(x, z) === TRIDA.vozovka; }
+  dum(x, z) { return this.trida(x, z) === TRIDA.dum; }
   cls(x, z) { return [0, 9, 7, 1, 3, 2, 6, 3, 3, 4, 0, 0, 0, 3, 3, 6, 3, 3][this.trida(x, z)] ?? 0; }
   // hrubá výška povrchu i s korunami a domy (celé okolí), vzdálenost od sídliště a nejbližší místo uvnitř
   top(x, z) { const s = this.strop; if (!s) return -1e9; const a = Math.max(0, Math.min(s.w - 1.001, (x - s.x0) / s.s - .5)), b = Math.max(0, Math.min(s.h - 1.001, (z - s.z0) / s.s - .5)), i = a | 0, j = b | 0, f = a - i, g = b - j, d = s.D, k = j * s.w + i; return ((d[k] * (1 - f) + d[k + 1] * f) * (1 - g) + (d[k + s.w] * (1 - f) + d[k + s.w + 1] * f) * g) * s.k + s.o; }

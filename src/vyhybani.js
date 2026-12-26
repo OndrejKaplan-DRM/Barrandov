@@ -39,7 +39,7 @@ export class Vyhybani {
     let o = 0, je = volno(0); for (let d = DIL; !je && d <= h + .3; d += DIL) { if (volno(d)) { o = d; je = true; } else if (volno(-d)) { o = -d; je = true; } }
     let a = o, b = o; if (je) { while (a - DIL >= -h && volno(a - DIL)) a -= DIL; while (b + DIL <= h && volno(b + DIL)) b += DIL; }
     else { /* cesta je celá zatarasená (auto, kontejnery, závora): obejde se kus vedle, ale ne vozovkou; u dveří na konci cesty se nic neobchází */
-      const T = this.B.world, voz = T.trida(p[0], p[1]) === 1, kraj = Math.min(s, e.L - s) < .8; if (!kraj) for (let d = h + .45; !je && d <= 3.3; d += DIL) for (const l of [d, -d]) if ((voz || T.trida(p[0] - p[3] * l, p[1] + p[2] * l) !== 1) && volno(l)) { a = b = l; je = true; for (let i = 0; i < 3 && volno(l + Math.sign(l) * DIL * (i + 1)); i++) l > 0 ? b += DIL : a -= DIL; break; }
+      const T = this.B.world, voz = T.vozovka(p[0], p[1]), kraj = Math.min(s, e.L - s) < .8; if (!kraj) for (let d = h + .45; !je && d <= 3.3; d += DIL) for (const l of [d, -d]) if ((voz || !T.vozovka(p[0] - p[3] * l, p[1] + p[2] * l)) && volno(l)) { a = b = l; je = true; for (let i = 0; i < 3 && volno(l + Math.sign(l) * DIL * (i + 1)); i++) l > 0 ? b += DIL : a -= DIL; break; }
       if (!je) this.zedi++; } q.lo[q.k] = a; q.hi[q.k] = b; if (++q.k < n) return false;
     const m = e.L / (n - 1) * UHYB, { lo, hi } = q; for (let i = 1; i < n; i++) { lo[i] = Math.max(lo[i], lo[i - 1] - m); hi[i] = Math.min(hi[i], hi[i - 1] + m); } for (let i = n - 2; i >= 0; i--) { lo[i] = Math.max(lo[i], lo[i + 1] - m); hi[i] = Math.min(hi[i], hi[i + 1] + m); }
     for (let i = 0; i < n; i++) if (lo[i] > hi[i]) lo[i] = hi[i] = (lo[i] + hi[i]) / 2; e.vp = q; e.vq = null; return true;

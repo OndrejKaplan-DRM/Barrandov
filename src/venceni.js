@@ -60,7 +60,7 @@ export class Venceni {
     } else {
       // místo vedle člověka nebo před ním; na konci cesty a u vozovky jde u nohy
       if (d.st === 'cichajde' && (d.T -= dt) < 0) d.st = 'jde'; let f = d.f0 + .32 * sin(T * .23) + .18 * sin(T * .61 + 2), s = d.str * (.56 + .16 * sin(T * .31 + 4)); if (e) { const zb = w.d ? w.s : e.L - w.s; if (zb < 2.4) f = min(f, .15); if (e.hw < .75 && f > 0) { s *= .45; f = max(f, .85); } } if (stoji || !e) { f = min(f, .05); s = d.str * .52; }
-      if ((d.tk = (d.tk ?? 0) - dt) < 0) { d.tk = .4; const vz = (k, F) => { const t = W.trida(w.x + hx * F - hz * k, w.z + hz * F + hx * k); return t === 1; }; d.vyh = W.trida(w.x, w.z) !== 1 && vz(s, max(f, .2)); if (d.vyh && !vz(-s, max(f, .2))) { d.str *= -1; s *= -1; d.vyh = false; } }
+      if ((d.tk = (d.tk ?? 0) - dt) < 0) { d.tk = .4; const vz = (k, F) => W.vozovka(w.x + hx * F - hz * k, w.z + hz * F + hx * k); d.vyh = !W.vozovka(w.x, w.z) && vz(s, max(f, .2)); if (d.vyh && !vz(-s, max(f, .2))) { d.str *= -1; s *= -1; d.vyh = false; } }
       if (d.vyh) { s *= .3; f = max(.7, f); if (stoji) f = -.55; } gx = w.x + hx * f - hz * s; gz = w.z + hz * f + hx * s; if (stoji) natoc = w.kouka ? atan2(w.z - (w.kouka.w?.z ?? w.z), (w.kouka.w?.x ?? w.x) - w.x) : w.a; if (d.st === 'sedi') { gx = d.x; gz = d.z; natoc = null; }
     }
     // rychlost: s člověkem a k místu; otáčí se nejvýš 3,6 rad/s a do protisměru nepoběží

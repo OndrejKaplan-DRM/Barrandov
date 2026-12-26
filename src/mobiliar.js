@@ -22,10 +22,10 @@ const TVARY = {
 const DAL = { sloupky: 90, tabule: 150, zavory: 220, stoly: 130, bloky: 150, krize: 170, kola: 110 };
 export function mobiliar(props, O, at) {
   const M = O.mob; if (!M) return;
-  for (const [k, f] of Object.entries(TVARY)) if (M[k]?.length) props.add(f(new Geo()), M[k].map(l => ({ ...at(l), a: l[2] })), DAL[k] || 110);
+  for (const [k, f] of Object.entries(TVARY)) if (M[k]?.length) { const g = f(new Geo()); g.jm = k; props.add(g, M[k].map(l => ({ ...at(l), a: l[2] })), DAL[k] || 110); }
   if (M.kola?.length) { // stojany na kola: řada oblouků podle kapacity
     const g = new Geo().set(...KOV).tube([[0, 0, -.38], [0, .72, -.38], [0, .80, -.28], [0, .80, .28], [0, .72, .38], [0, 0, .38]], .024, 7), L = [];
     for (const l of M.kola) for (let i = 0; i < l[3]; i++) { const d = (i - (l[3] - 1) / 2) * .85, p = at([l[0] + Math.cos(l[2]) * d, l[1] + Math.sin(l[2]) * d]); L.push({ ...p, a: l[2] }); }
-    props.add(g, L, DAL.kola);
+    g.jm = 'kola'; props.add(g, L, DAL.kola);
   }
 }

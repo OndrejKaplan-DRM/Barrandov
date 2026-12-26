@@ -36,7 +36,7 @@ export function lampy(props, O, at) {
     const t = tvarDruh(l[3]), h = l[4] ?? ZAKL[t], n = t ? l[5] ?? 1 : 1, o = { ...at(l, -.05), a: l[2], c: [1 + h - ZAKL[t], 1, 1] }, k = t * 10 + n; (T.get(k) ?? T.set(k, []).get(k)).push(o);
     const a = t ? RAMENO[t] + .4 : 0, c = Math.cos(l[2]), s = Math.sin(l[2]); for (const z of n > 1 ? [1, -1] : [1]) S.push({ hx: o.x + c * a * z, hz: o.z - s * a * z, hy: o.y + h + (t ? .1 : .2), y: o.y, t, e: E0[t] * (n > 1 ? .72 : 1) });
   }
-  for (const [k, L] of T) props.add(sloup(Math.floor(k / 10), k % 10), L, 420);
+  for (const [k, L] of T) { const g = sloup(Math.floor(k / 10), k % 10); g.jm = 'lampa'; props.add(g, L, 420); }
   props.bodyLamp = body(props.B, S); mapa(props.B, S); return S;
 }
 // svítící body lamp do dálky

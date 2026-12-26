@@ -38,15 +38,15 @@ export function svah(K, dt) {
 
 /** Lidé kolem hráče jako kruhové překážky pro kolize.vytlac; ležícího se dá překročit. */
 export function telaKolem(K, R = 4) {
-  const o = [], P = K.p; for (const w of K.B.walkers?.A || []) { const dx = w.x - P.x, dz = w.z - P.z; if (dx * dx + dz * dz > R * R || Math.abs(w.y - K.nohy) > 1.3 || w.sr) continue; o.push({ x: w.x, z: w.z, y: w.y, r: w.st === 'sit' ? .3 : TELO, h: w.st === 'sit' ? 1.3 : 1.65, w }); }
+  const o = [], P = K.p; for (const w of K.B.walkers?.A || []) { const dx = w.x - P.x, dz = w.z - P.z; if (dx * dx + dz * dz > R * R || Math.abs(w.y - K.nohy) > 1.3 || w.sr) continue; o.push({ x: w.x, z: w.z, y: w.y, r: w.st === 'sit' ? .3 : TELO, h: w.st === 'sit' ? 1.3 : 1.65, kdo: w }); }
   if (K.B.venceni) o.push(...K.B.venceni.prekazky(P.x, P.z, K.nohy, R)); return o;
 }
 
 /** Dotyk s lidmi: kdo do někoho vrazí, ten se zastaví; oslovený se ohlédne, po chvíli tlačení ustoupí o krok. sx, sz = kam hráč míří. */
 export function dotyk(K, L, dt, sx, sz) {
   const B = K.B, l = Math.hypot(sx, sz), v = Math.hypot(K.v.x, K.v.z);
-  for (const { w, r } of L) {
-    if (!w) continue;                                      // pes nebo kočárek: jen překážka
+  for (const { kdo: w, r } of L) {
+    if (!w) continue;                                      // pes nebo kočárek: jen překážka (jejich „w“ je šířka)
     const dx = w.x - K.p.x, dz = w.z - K.p.z, d = Math.hypot(dx, dz) || .01, celem = l > .01 ? (dx * sx + dz * sz) / (d * l) : 0; if (d > r + .42 || celem < .35) { if (w.tlak) w.tlak = Math.max(0, w.tlak - dt); continue; }
     if (K.narazV > 2.6 && !(w.lekl > B.traffic.t)) { w.lekl = B.traffic.t + 3; w.stuj = 1.1; w.kouka = { w: K.p, t: 1.7 }; K.otres = .22; B.zvuk?.naraz(w.x, w.z, 1.2); K.v.x *= .25; K.v.z *= .25; }
     w.tlak = (w.tlak || 0) + dt; if (w.tlak > .45 && !w.ust && !w.stranou && w.st !== 'sit') { w.tlak = 0; ustup(B, w, sx / l, sz / l); }
