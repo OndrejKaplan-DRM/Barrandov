@@ -2,6 +2,23 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [2.3.0] – 2026-12-26
+
+### Přidáno
+- **Psi:** sedm plemen, krok a klus podle měření skutečných psů, čichání, čekání u nohy, sed, prověšené vodítko. Ráno a pozdě večer jich potkáš nejvíc.
+- **Kočárky:** hluboký, sportovní a golfky; nejezdí po schodech a nedají se srazit. Karta člověka ukáže, koho vede nebo veze.
+- **Skutečné zvuky** místo syntézy: 126 nahrávek CC0, velká část z Prahy. Kroky podle povrchu, ptáci podle měsíce a hodiny, psi, děti a míč u hřiště, hovor, kočárek, sekačka,
+  listí, déšť, hrom, potok, cvrčci, průjezdy aut, autobusů a tramvají, zvonek a dveře, jízda uvnitř tramvaje, zvony v 12 a 18 h, siréna první středu v měsíci ve 12 h.
+
+### Opraveno
+- Vchody: po schodech se dojde až ke dveřím (podesta pod stříškou byla neviditelná zeď), schody sahají k zemi, přes dveře nevede zábradlí balkonu, skříně stojí vedle podesty.
+- Zaparkovaná auta nestojí ve zdech, stromech, kontejnerech, přede dveřmi ani na přechodech; stojany na kola nezavazí na schodech.
+- Lidé nechodí skrz zaparkovaná auta a kontejnery, obejdou je; psi jdou mimo vozovku.
+- Pád hry při dotyku s kočárkem. Dvě chybějící lampy.
+
+### Zkoušky
+- `test/vrstvy.mjs` hlídá, co se s čím překrývá v hotovém světě; `test/venceni.mjs`, `test/psi_pohyb.mjs`, `test/nahravky.mjs`, vchody v `test/chodec.mjs`.
+
 ## [2.2.0] – 2026-12-25
 
 ### Přidáno

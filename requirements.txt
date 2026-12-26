@@ -21,3 +21,5 @@ requests
 onnxruntime
 tokenizers
 faster-whisper
+soundfile
+duckdb

@@ -11,7 +11,7 @@ zk('podíl lidí se psem a s kočárkem podle hodiny', h.every(([t, , p, k]) => 
 // samí pejskaři a kočárky
 const d = await ev(MIN => {
   const B = window.__B, V = B.venceni, W = B.walkers, K = B.kolize; B.env.setLocal(2026, 5, 17, 15); const p0 = V.prirad; let n = 0; V.prirad = function (w) { return p0.call(this, w, n++ % 3 ? 'pes' : 'kocarek'); }; W.A.forEach(w => { w.dead = true; }); W.init = false; tik(5);
-  const S = { pesS: 0, zed: 0, auto: 0, lide: 0, vozovka: 0, vzduch: 0, dlouhe: 0, maxl: 0, cich: 0, sed: 0, noha: 0, stoj: 0, vp: [], vk: [], kS: 0, kzed: 0, kschod: 0, kvzduch: 0, skok: 0, otoc: 0, mist: [] }, G = [[-160, 40], [250, -150], [330, -120], [-600, 480], [30, -200], [740, -480]], mim = m => { if (S.mist.length < 14) S.mist.push(m); };
+  const S = { pesS: 0, zed: 0, auto: 0, lide: 0, vozovka: 0, vzduch: 0, dlouhe: 0, maxl: 0, cich: 0, sed: 0, noha: 0, stoj: 0, vp: [], vk: [], kS: 0, kzed: 0, kschod: 0, kvzduch: 0, skok: 0, otoc: 0, mist: [] }, G = [[-160, 40], [250, -150], [330, -120], [-600, 480], [30, -200], [740, -480]], mim = m => { if (S.mist.filter(q => q[0] === m[0]).length < 9 && !S.mist.some(q => q[0] === m[0] && Math.hypot(q[1] - m[1], q[2] - m[2]) < 1.5)) S.mist.push(m); /* od každého druhu jen různá místa */ };
   for (const [x, z] of G) {
     postav(x, z); W.A.forEach(w => { w.dead = true; }); W.init = false; tik(40, .1); const pred = new Map();
     for (let i = 0; i < MIN * 60 / .1 / G.length; i++) {

@@ -11,7 +11,7 @@ Stav: ☐ neuděláno, ◐ rozdělané, ☑ hotové (aktualizuj při každé zm�
 - ☑ Lampy, lavičky, koše, kontejnery, skříně, semafory a stojany jsou pevné (dřív se jimi procházelo).
 - ☑ Ostatní chodci: vyhýbají se sobě i překážkám, chodí ve dvojicích, k zastávce přicházejí po chodníku; oblečení v celých kusech jedné barvy, přirozená pleť.
 - ☑ Hráč má vlastní tělo a stín.
-- ☐ Podívat se z pozice chodce na další věci: psi a kočárky, zvuky blízkých lidí, vchody.
+- ☑ Podívat se z pozice chodce na další věci: psi a kočárky, zvuky blízkých lidí (skutečné nahrávky, ucho je ještě neslyšelo), vchody (po schodech až ke dveřím).
 
 ## 25. 12. 2026, 03:14 – dvanáct technik podruhé, s popisy
 - ☑ Zesílit šest slabších (dvojice bez / s ukládá `test/obraz.mjs`): Procedural Noise, Normal Mapping, Ambient Occlusion, Fresnel Rim Light, Volumetric Fog („dust and haze“), Emissive Bloom („glowing objects“).

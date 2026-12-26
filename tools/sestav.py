@@ -85,6 +85,9 @@ def main():
         kod += s
         hl = os.path.relpath(f, os.path.join(a.cil, "js")).count(os.sep) + 1
         open(f, "w", encoding="utf-8").write(s.replace("from 'three'", "from '%slib/three.module.min.js'" % ("../" * hl)))
+    for f in ("zvuky.json",):                                      # tabulky, které samy jmenují další soubory
+        q = os.path.join(a.data, f)
+        kod += open(q, encoding="utf-8").read() if os.path.exists(q) else ""
     n = 0
     for f in sorted(os.listdir(a.data)):
         if STARE.match(f):

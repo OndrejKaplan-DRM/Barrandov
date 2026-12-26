@@ -1,0 +1,13 @@
+# Lidská kontrola verze 2.3.0
+
+Asi 20 minut. Co stroj neumí posoudit: zvuk, plynulost a dojem. Když něco nesedí, zmáčkni **J** (zkopíruje odkaz na místo) a pošli ho s jednou větou.
+
+1. **Procházka, sluchátka (5 min).** Tilleho náměstí odpoledne: kroky, auta, hovor, ptáci. Zní něco divně, moc nahlas nebo se opakuje?
+2. **Déšť a bouřka (2 min).** Panel počasí → Bouřka. Déšť, hrom, mokrá silnice.
+3. **Tramvaj (3 min).** Nastup klávesou E, poslouchej jízdu, zvonek a dveře. Otoč se dozadu do vozu.
+4. **Psi a kočárky (3 min).** Čas 7:00 nebo 21:30: chůze psů, vodítko, čichání. Zkus do kočárku vrazit.
+5. **Vchody (3 min).** Projdi Lamačovu nebo Krškovu, vyjdi po schodech ke třem dveřím. Zastaví tě něco neviditelného?
+6. **Technická mapa (2 min).** Rozcestník → Architektonická 3D struktura, klikni na svůj dům.
+7. **Plynulost (2 min).** F10 → kvalita. Napiš počítač, kvalitu a jestli to trhá.
+
+Co ještě vadí a vím o tom: `TODO.md`, oddíl Známé vady.
