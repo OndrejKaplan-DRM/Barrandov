@@ -1,0 +1,12 @@
+{
+ "electron": "45.7.0",
+ "nactenoMs": 10920,
+ "stav": {
+  "kvalita": "usporna",
+  "volani": 395,
+  "trojuhelniku": 2138025,
+  "obal": true
+ },
+ "chyby": [],
+ "log": []
+}
