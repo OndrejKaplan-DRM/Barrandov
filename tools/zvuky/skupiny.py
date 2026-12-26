@@ -59,4 +59,6 @@ RUCNE = {
     "tram_odjezd": [497564],
     "tram_uvnitr": [(422126, 10.0)],                             # Praha, od 10. vteřiny: rozjezd skončil, bez hlasu (rec.py)
 }
+# vyřazené: nahrávka je dobrá, ale do skupiny nepatří (malý pes mezi velkými)
+VEN = {"stekot_velky": {420196}}
 ZAKAZ = ("music, melody or a song", "electronic synthesizer sound effect", "wind noise hitting a microphone", "white noise and hiss", "a radio or television", "clicks and handling noise of a recorder")

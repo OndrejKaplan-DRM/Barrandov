@@ -17,5 +17,8 @@ Strojově v `credits.json`. Vozidla, výdejní boxy a čerpací stanice jsou vla
 | Three.js r188 | autoři three.js | MIT | https://threejs.org | vykreslování |
 | Barlow Semi Condensed | Jeremy Tribby | OFL 1.1 | https://github.com/jpt/barlow | písmo |
 | Routed Gothic (upravené jako „Barrandov Výkres“) | Darren Embry | OFL 1.1 | https://webonastick.com/fonts/routed-gothic/ | písmo a popisky technické mapy; doplněná písmena ď ť, znaky △ ▽ ≈ ⌀ a čitelnější jednička |
+| Zvuky: 126 nahrávek (kroky, ptáci, psi, děti, vozidla, tramvaj, počasí, zvony, siréna) | 97 autorů na Freesound, seznam v `docs/zvuky_autori.csv` | CC0 1.0 | https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k | `src/nahravky.js`; výřezy, srovnaná hlasitost, smyčky |
+| Fotografie psů na Wikimedia Commons | autoři v `docs/CHODCI.md` | CC BY-SA, CC BY | https://commons.wikimedia.org | jen kontrola poměrů těla, snímky nejsou součástí programu |
+| CLAP, Whisper, Silero VAD | LAION; OpenAI a SYSTRAN; Silero | Apache 2.0; MIT; MIT | https://github.com/SYSTRAN/faster-whisper | jen při výrobě dat: výběr zvuků a kontrola, že v nich není řeč; v programu nejsou |
 | Ultralytics YOLO11s-OBB | Ultralytics | AGPL-3.0 | https://github.com/ultralytics/ultralytics | jen při výrobě dat: poloha zaparkovaných aut ze snímku; v programu není |
 | Electron | OpenJS Foundation | MIT | https://www.electronjs.org | obal pro Windows |

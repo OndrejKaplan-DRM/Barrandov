@@ -16,9 +16,8 @@ import scipy.signal as ss
 import soundfile as sf
 from tokenizers import Tokenizer
 
-from skupiny import RUCNE, SKUPINY, ZAKAZ, Z
+from skupiny import RUCNE, SKUPINY, VEN, ZAKAZ, Z
 
-PREDNOST = set()                                              # čísla nahrávek, které mají vyhrát i se slabší shodou
 SR, H = 48000, 240                                            # obálka po 5 ms
 
 
@@ -212,13 +211,12 @@ def vyber():
         R = []
         for i, k in enumerate(kl):
             q = DB[k]
-            if k[0] != jm or q["clip"] > .015 or q["r99"] < 2200 and jm not in ("hrom", "ruch_noc") or q["snr"] < 15:
+            if k[0] != jm or k[1] in VEN.get(jm, ()) or q["clip"] > .015 or q["r99"] < 2200 and jm not in ("hrom", "ruch_noc") or q["snr"] < 15:
                 continue
             zak = max(0, S[i, len(J):].max() - 1.2)
             v = S[i, gi] - .55 * zak + (.45 if "panska" in q["autor"].lower() or "prague" in q["nazev"].lower() else 0) + min(.5, (q["snr"] - 25) * .02 if q["snr"] < 90 else 0) - (.12 * max(0, q["klid"] - 1.5) if sm else 0) - 2 * max(0, q["pk"] > -.05 and q["clip"] > .002)
             if "kusy" in q:                                     # kroky: víc došlapů z jedné nahrávky zní jako jeden člověk
                 v += .22 * min(6, len(q["kusy"])) - 1.3
-            v += 1.2 if q["id"] in PREDNOST else 0
             R.append((float(v), k, float(S[i, gi]), float(zak)))
         R.sort(key=lambda r: -r[0])
         V, au, id_ = [], {}, set()

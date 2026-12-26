@@ -125,6 +125,36 @@
       "source": "https://github.com/TheRealMJP/BakingLab",
       "modified": "smíchání s původním odstínem, kontrast a závoj podle uličních fotek",
       "attribution": "ACES fit by Stephen Hill (@self_shadow), MIT"
+    },
+    {
+      "path": "data/zvuky*, data/dl_*, data/smy_*",
+      "what": "126 nahrávek: kroky, ptáci, psi, děti, vozidla, tramvaj, počasí, zvony, siréna",
+      "author": "97 autorů na Freesound, seznam v docs/zvuky_autori.csv",
+      "license": "CC0-1.0",
+      "source": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k",
+      "modified": "výřezy, propust, srovnaná hlasitost, smyčky, MP3"
+    },
+    {
+      "path": "vyroba:clap",
+      "what": "CLAP larger_clap_general (jen výběr zvuků, v programu není)",
+      "author": "LAION",
+      "license": "Apache-2.0",
+      "source": "https://huggingface.co/laion/larger_clap_general"
+    },
+    {
+      "path": "vyroba:whisper",
+      "what": "Whisper small přes faster-whisper a Silero VAD (jen kontrola, že v nahrávkách není řeč)",
+      "author": "OpenAI, SYSTRAN, Silero",
+      "license": "MIT",
+      "source": "https://github.com/SYSTRAN/faster-whisper"
+    },
+    {
+      "path": "podklad:psi",
+      "what": "Fotografie psů pro kontrolu poměrů těla (nejsou součástí programu)",
+      "author": "IDS.photos, Igor Bredikhin, gomagoti, Radosław Drożdżewski a autor snímku Border Collie 600, seznam v docs/CHODCI.md",
+      "license": "CC-BY-SA-4.0",
+      "source": "https://commons.wikimedia.org",
+      "modified": "jen prohlédnuto"
     }
   ]
 }
