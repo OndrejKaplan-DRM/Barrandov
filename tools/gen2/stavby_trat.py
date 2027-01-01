@@ -110,6 +110,7 @@ def vlakove_koleje():
     return pr
 
 
+DREVENE = (3737., 4784.)                                 # staničení dřevěných pražců
 SPOJKY = ((558.5, 582.),)                                # dvojitá kolejová spojka před zastávkou Holyně (snímek 5 cm)
 
 
@@ -187,6 +188,9 @@ def koleje(T):
                 ok &= hot.query(P[i])[0] > 1.6
             hot = cKDTree(P) if hot is None else cKDTree(np.vstack([hot.data, P]))
             X = np.c_[np.interp(ss, s, P[:, 0]), np.interp(ss, s, y), np.interp(ss, s, P[:, 1]), np.arctan2(n[i, 0], n[i, 1])]
+            if k in "AB":                              # na estakádách a v zastávce Hlubočepy jsou pražce dřevěné (snímky z kabiny): úhel zvětšený o 100
+                st = T.s[cKDTree(T.P).query(P[i])[1]]
+                X[(st > DREVENE[0]) & (st < DREVENE[1]), 3] += 100.
             PR.append(X[ok])
         return np.concatenate(PR)
 

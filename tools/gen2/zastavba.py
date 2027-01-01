@@ -163,7 +163,9 @@ def domy():
         y = np.array([float(vyska(*q)) for q in c])
         dno, zem = float(y.min()) - 1.2, float(np.median(y))
         T = []
-        if d["stupne"] and d["n"] and d["n"] > 5:        # terasové konce: jádro plné výšky, k jihu tři a k severu dva nižší stupně
+        if d["stupne"]:                                  # registr počítá i podzemní podlaží, střecha je podle fotky o patro níž (devonska.py)
+            d = dict(d, h=d["h"] - 3.05)
+        if d["stupne"] and d["n"] and d["n"] > 5:        # terasové konce: jádro plné výšky, k jihu i k severu dva nižší stupně
             m = shapely.minimum_rotated_rectangle(p)
             q = np.asarray(m.exterior.coords)
             e = q[1] - q[0] if np.hypot(*(q[1] - q[0])) > np.hypot(*(q[2] - q[1])) else q[2] - q[1]
@@ -172,7 +174,7 @@ def domy():
             L = np.ptp(u)
             n0 = np.array([-e[1], e[0]])
             st = p.centroid
-            for f0, f1, m_ in ((0., .07, 2), (.07, .15, 1), (.15, .68, 0), (.68, .77, 1), (.77, .86, 2), (.86, 1., 3)):
+            for f0, f1, m_ in ((0., .07, 2), (.07, .15, 1), (.15, .775, 0), (.775, .975, 1), (.975, 1., 2)):
                 a, b = u.min() + f0 * L - (.5 if f0 == 0 else 0), u.min() + f1 * L + (.5 if f1 == 1 else 0)
                 s = np.array([st.x, st.y])
                 s0 = s - e * (s @ e)

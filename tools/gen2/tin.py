@@ -199,7 +199,7 @@ def sit(i, j, lod):
     G, Gm, ram = b
     cx, cz = i * BUNKA, j * BUNKA
     if lod == 2:                                        # z dálky: příbuzné povrchy spojit, drobné plochy připojit k sousedům
-        sk = {M["louka"]: M["trava"], M["travnata_trat"]: M["trava"], **{M[k]: M["chodnik"] for k in ("ikona", "parketa", "dlazdice", "tvarnice", "kostky", "hmat", "obrubnik", "lem", "ruzova", "cervena", "svetla")}, M["trat_asfalt"]: M["asfalt"], M["koleje_panel"]: M["beton"], M["koleje_kostky"]: M["kostky"]}
+        sk = {M["louka"]: M["trava"], M["travnata_trat"]: M["trava"], **{M[k]: M["chodnik"] for k in ("ikona", "parketa", "dlazdice", "tvarnice", "kostky", "hmat", "obrubnik", "lem", "ruzova", "cervena", "svetla")}, M["trat_asfalt"]: M["asfalt"], M["koleje_panel"]: M["beton"], M["koleje_kostky"]: M["kostky"], M["koleje_cihla"]: M["kostky"]}
         Gm = np.array([sk.get(int(m), int(m)) for m in Gm])
         for mez in (6., 25.):
             G = [pl(shapely.union_all(G[Gm == m], grid_size=SLAB)) for m in np.unique(Gm)]
@@ -357,7 +357,7 @@ def smer_dlazby(t):
     """Natočení dlažby: směr nejbližší dlouhé hrany vlastní plochy (stupně 0–180)."""
     I, W, mt = t["I"], t["W"], t["mt"]
     out = np.zeros(len(I), np.uint8)
-    dl = np.isin(mt, [M["ikona"], M["parketa"], M["ruzova"], M["cervena"], M["svetla"], M["dlazdice"], M["kostky"], M["obrubnik"], M["lem"], M["beton"], M["hmat"], M["tvarnice"], M["koleje_kostky"], M["koleje_panel"]])
+    dl = np.isin(mt, [M["ikona"], M["parketa"], M["ruzova"], M["cervena"], M["svetla"], M["dlazdice"], M["kostky"], M["obrubnik"], M["lem"], M["beton"], M["hmat"], M["tvarnice"], M["koleje_kostky"], M["koleje_cihla"], M["koleje_panel"]])
     if not dl.any():
         return out
     gt = STRtree(t["G"])
@@ -417,7 +417,7 @@ def slozka(t):
             zapl |= m
     ang = smer_dlazby(t) if lod < 2 else np.zeros(len(I), np.uint8)
     sn = snizeni(W[:, 0] + cx, W[:, 1] + cz) if lod == 0 else np.ones(len(W))
-    voz = np.isin(mt, VOZ) | np.isin(mt, [M["travnata_trat"], M["sterk"], M["koleje_panel"], M["koleje_kostky"]])
+    voz = np.isin(mt, VOZ) | np.isin(mt, [M["travnata_trat"], M["sterk"], M["koleje_panel"], M["koleje_kostky"], M["koleje_cihla"]])
     lem = mt == M["lem"]
     zv = np.where(voz[:, None], 0., OBR * sn[I]) if lod == 0 else np.where(voz[:, None], 0., .05)
     if lod == 0:

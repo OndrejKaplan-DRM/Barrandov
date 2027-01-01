@@ -24,6 +24,7 @@ from stavby_trat import koleje, troleje, tunel_osa, tunely, vlakove_koleje  # no
 from stavby_zaklad import CEDULE, G, KOL, POCH, Trat, UZ, W, koruna, plot, prekazka, rovna_koruna, zabradli_trubky, zed, zem  # noqa: E402
 from stavitel import zabal  # noqa: E402
 import brany  # noqa: E402
+import drevena_stena  # noqa: E402
 import stavby_zaklad  # noqa: E402
 
 GAB = []
@@ -129,7 +130,7 @@ def hlukove_steny(T):
             if d < 12 and 1560 < s < 2130:               # betonový sokl, na něm bílá zahnutá žebra po 1,2 m nakloněná ke koleji a za nimi zelenavé sklo
                 zerava_stena(P, y, e, max(h, 3.6))
             elif d < 14 and 2830 < s < 3200:
-                zed(P, y - .4, yk + h, .18, (74, 58, 46), "drevo", rimsa=False)
+                drevena_stena.stena(P, h)
             else:
                 zed(P, y - .4, yk + h, .22, (176, 172, 162), "lamely")
     print("hlukové stěny", n)

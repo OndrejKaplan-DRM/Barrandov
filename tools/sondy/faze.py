@@ -23,7 +23,7 @@ MISTA = {
     "01": ("a87ed2e2", "zatazeno", 0, .05, "pesi", (0, 0), "parter s obchody, zámková dlažba, alej"),
     "02": ("7184c036", "oblacno", 0, .05, "auto", (0, 0), "ulice podél trati, záplaty asfaltu, obrubník"),
     "03": ("5e819c13", "zatazeno", 180, .06, "trat", (0, 0), "zastávka, koleje, panel přejezdu"),
-    "04": ("10864d2b", "zatazeno", 0, .05, "trat", (0, 0), "zatravněná trať, novostavby"),
+    "04": ("10864d2b", "zatazeno", 180, .05, "trat", (0, 0), "zatravněná trať, novostavby"),
     "05": ("104ded5c", "zatazeno", 0, .02, "pesi", (-4, -7), "chodník se štěrkem po zimě, plot, živý plot"),
     "06": ("6fdc62df", "jasno", 0, .08, "auto", (0, 0), "třída mezi paneláky v poledne"),
     "07": ("6a0ecd5d", "zatazeno", 0, .06, "auto", (0, 0), "zatáčka, dlouhý panelák, jehličnany"),
@@ -33,7 +33,11 @@ MISTA = {
     "11": ("4685d05a", "zatazeno", 0, .04, "", (0, 0), "chodník ze zámkové dlažby, holé stromy"),
     "12": ("a6838ca4", "oblacno", 0, .04, "auto", (0, 0), "nová zástavba"),
     "13": ("c6737f78", "zatazeno", 180, .05, "trat", (0, 0), "portály a troleje, zídka"),
-    "14": ("3fd96aa1", "polojasno", 0, .03, "trat", (0, 0), "trať na estakádě: betonové svodidlo, přídržnice, oblouky"),
+    "14": ("3c2862e9", "polojasno", 180, .04, "trat", (0, 0), "trať na estakádě: betonové zídky, červená roura, pojistné úhelníky"),
+    "15": ("40bdd6ae", "polojasno", 180, .04, "trat", (0, 0), "trať v zářezu: štěrk, pražce, betonový pás, borovice"),
+    "16": ("c745310a", "polojasno", 180, .06, "trat", (0, 0), "zastávka s dřevěnou střechou a pylonem"),
+    "17": ("f8a8ac1c", "polojasno", 180, .05, "trat", (0, 0), "zadlážděná trať, domek, poklop"),
+    "18": ("6bf0a321", "polojasno", 180, .05, "trat", (0, 0), "Hlubočepy: kostky, troleje, dům s věžičkou"),
 }
 # pohledy bez fotky: poloha (x, metrů nad zemí, z), kam se dívá, čas, počasí, co se hodnotí
 DRON = {
@@ -96,7 +100,7 @@ def main():
         t = datetime.fromisoformat(p[5]).astimezone(ZoneInfo("Europe/Prague"))
         a = math.radians(p[3] + da)
         x, z = p[1] + d[0], -p[2] + d[1]
-        L.append(dict(k=k, osa=osa, pos=[x, {"trat": 2.1, "auto": 1.35}.get(osa, 1.6), z], smer=[math.sin(a), math.tan(sk), -math.cos(a)], fov=52, time=[t.year, t.month - 1, t.day, t.hour + t.minute / 60], w=w))
+        L.append(dict(k=k, osa=osa, pos=[x, {"trat": 1.5, "auto": 1.35}.get(osa, 1.6), z], smer=[math.sin(a), math.tan(sk), -math.cos(a)], fov=52, time=[t.year, t.month - 1, t.day, t.hour + t.minute / 60], w=w))
         F.append(f)
     for k, (o, c, t, w, _) in DRON.items():
         if not jen or k in jen:
@@ -119,8 +123,8 @@ def main():
         R += [b] if c is None else [c, b]
     while len(R) % 4:
         R.append(np.zeros_like(R[0]))
-    cv2.imwrite(REPO + "/docs/faze/%s.jpg" % jm, cv2.resize(np.vstack([np.hstack(R[i:i + 4]) for i in range(0, len(R), 4)]), None, fx=.62, fy=.62, interpolation=cv2.INTER_AREA), [1, 82])
-    json.dump(M, open(REPO + "/docs/faze/%s.json" % jm, "w"), indent=0, ensure_ascii=False)
+    cv2.imwrite((("/tmp/%s.jpg" if jm[0] == "_" else REPO + "/docs/faze/%s.jpg") % jm), cv2.resize(np.vstack([np.hstack(R[i:i + 4]) for i in range(0, len(R), 4)]), None, fx=.62, fy=.62, interpolation=cv2.INTER_AREA), [1, 82])
+    json.dump(M, open((("/tmp/%s.json" if jm[0] == "_" else REPO + "/docs/faze/%s.json") % jm), "w"), indent=0, ensure_ascii=False)
     print("chyby konzole", M["chyby"], "| kreslení nejvýš", max(m["volani"] for m in M["mista"]), "| trojúhelníků nejvýš %.1f mil." % (max(m["troj"] for m in M["mista"]) / 1e6), "| procesor na snímek %.1f ms" % M["cpu"])
     for m in M["mista"]:
         print(m["k"], "posun", m.get("posun"), m["volani"], "%.1f mil." % (m["troj"] / 1e6), "model", m["model"], "fotka" if "fotka" in m else "", m.get("fotka", ""))

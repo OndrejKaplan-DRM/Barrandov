@@ -10,6 +10,7 @@ from shapely.geometry import LineString, Polygon
 from shapely import STRtree
 
 from spolecne import OUT, X0, X1, Z0, Z1, mosty3d, vystup
+import estakada
 from stavby_zaklad import G, plot, pochozi, useky, zblizka, zed, zem
 
 # --- mosty ---------------------------------------------------------------------------
@@ -207,7 +208,7 @@ def estakady(T):
                 continue
             i = np.unique(np.r_[np.arange(a, b, 4), b - 1])
             S, N = osa[i], T.n[i]
-            G.b((110, 103, 95), "sterk").tazeni(S, N, [(-ZLAB, -.2), (ZLAB, -.2)])
+            G.b((90, 86, 82), "sterk").tazeni(S, N, [(-ZLAB, -.2), (ZLAB, -.2)])
             f = lambda x, z, h=SLUZEBNI: T.y[strom.query(np.c_[x, z])[1]] + h
             for st in (-1, 1):
                 p = S[:, [0, 2]]
@@ -218,12 +219,11 @@ def estakady(T):
                 l, r = (u, v) if st > 0 else (v, u)
                 G.b((184, 178, 166), "beton").ctyrky(l[:-1], r[:-1], r[1:], l[1:])
                 pochozi(Polygon(np.r_[u, v[::-1]][:, [0, 2]]).buffer(0), f)
-                z = bod(np.full(len(p), st * ZLAB), 0)[:, [0, 2]]
-                zed(z, S[:, 1] - .8, S[:, 1] + .12, .2, (214, 211, 203), "beton", rimsa=False)
+                estakada.zidka(T, float(T.s[a]), float(T.s[b - 1]), st, ZLAB)
                 kr = bod(st * (w - .14), 0)[:, [0, 2]]
                 zed(kr, S[:, 1] - 1., S[:, 1] + SLUZEBNI + .13, .28, (190, 186, 176), "beton", rimsa=False)
-                plot(kr, 1.12, "tyce", (178, 62, 54), y=lambda x, z: f(x, z, SLUZEBNI + .12))
-                G.b((172, 50, 44), "kov").trubka(np.c_[kr[:, 0], S[:, 1] + SLUZEBNI + 1.25, kr[:, 1]], .035, 7)
+                estakada.roura(T, T.s[i], T.eb[i] / 2 + st * (w - .32), st)
+            estakada.uhelniky(T, float(T.s[a]), float(T.s[b - 1]))
             print("estakáda", k, "délka %.0f m" % (b - a), "šířka %.1f m" % (2 * w.mean()))
 
 

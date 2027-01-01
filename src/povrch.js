@@ -22,7 +22,7 @@ const MT = [
   ['kostky', .20, .193, .183, .8, 5, 2, 1, 1.2, .5, 1, 0, 0, 5, 0, 0, .3],
   ['beton', .32, .31, .285, .87, 12, 2.7, .6, .45, .4, 1, 0, 0, 23, .25, 1, .4],
   ['mlat', .27, .235, .18, .93, 7, 2, .9, .9, .8, .8, 0, 0, 19, .4, 1, .4],
-  ['sterk', .150, .141, .130, .92, 6, 2, 1.1, 1.3, .4, .4, 0, 0, 6, .3, 1, .3],
+  ['sterk', .104, .096, .086, .92, 6, 3, 1.25, 1.5, .25, .4, 0, 0, 6, .3, 1, .3],
   ['pisek', .42, .34, .22, .94, 16, 2.07, .8, .8, .4, .3, 0, 0, 16, .3, 1, .3],
   ['tartan', .215, .092, .073, .9, 17, 2, .5, .5, .8, 1, 0, 0, 17, .3, 1, .2],
   ['umela', .075, .128, .060, .95, 22, 2, .4, .5, .6, .6, 0, .2, 22, .3, 1, .2],
@@ -45,9 +45,12 @@ const MT = [
   ['ruzova', .262, .205, .172, .86, 3, 2.4, 1, 1, .6, 1, 0, 0, 3, 0, 0, .3],
   ['cervena', .225, .118, .088, .86, 3, 2.4, 1, 1, .6, 1, 0, 0, 3, 0, 0, .3],
   ['svetla', .285, .275, .255, .86, 3, 2.4, 1, 1, .6, 1, 0, 0, 3, 0, 0, .3],
+  ['koleje_cihla', .158, .136, .112, .86, 3, 2.4, 1.1, 1.1, .3, 1, 0, 0, 3, 0, 0, .45],
 ];
 // reliéf zblízka: hloubka spár v m (výšky povH.webp), zesílení sklonu, ztmavení prohlubní
-const RELIEF = { ikona: [.011, 1.5, .35], parketa: [.008, 1.7, .4], dlazdice: [.009, 1.5, .4], kostky: [.017, 1.7, .55], koleje_kostky: [.017, 1.7, .55], ruzova: [.008, 1.7, .4], cervena: [.008, 1.7, .4], svetla: [.008, 1.7, .4], sterk: [.022, 1.5, .55], mlat: [.01, 1.4, .4], tvarnice: [.016, 1.5, .55], asfalt: [0, 1.5, .22], chodnik: [0, 1.5, .22], trat_asfalt: [0, 1.5, .22], beton: [0, 1.4, .2], hlina: [.008, 1.3, .35], pole: [.012, 1.3, .4], les: [.012, 1.2, .4], pisek: [.01, 1.2, .3], antuka: [.004, 1.2, .2], dno: [.01, 1.2, .4] };
+const RELIEF = { ikona: [.011, 1.5, .35], parketa: [.008, 1.7, .4], dlazdice: [.009, 1.5, .4], kostky: [.017, 1.7, .55], koleje_kostky: [.017, 1.7, .55], ruzova: [.008, 1.7, .4], cervena: [.008, 1.7, .4], svetla: [.008, 1.7, .4], koleje_cihla: [.008, 1.7, .5], sterk: [.022, 1.5, .55], mlat: [.01, 1.4, .4], tvarnice: [.016, 1.5, .55], asfalt: [0, 1.5, .22], chodnik: [0, 1.5, .22], trat_asfalt: [0, 1.5, .22], beton: [0, 1.4, .2], hlina: [.008, 1.3, .35], pole: [.012, 1.3, .4], les: [.012, 1.2, .4], pisek: [.01, 1.2, .3], antuka: [.004, 1.2, .2], dno: [.01, 1.2, .4] };
+/** Štěrk trati pro pražce a estakády (stavby.js): barva a velikost dlaždice vzorku. */
+export const STERK_A = `vec3(${MT.find(m => m[0] === 'sterk').slice(1, 4)})`, STERK_M = MT.find(m => m[0] === 'sterk')[6].toFixed(1);
 export const TRIDA = Object.fromEntries(MT.map((m, i) => [m[0], i]));
 export function tabulka() {
   const n = MT.length, d = new Float32Array(n * 4 * 5); MT.forEach((m, i) => { for (let k = 0; k < 16; k++) d[((k >> 2) * n + i) * 4 + (k & 3)] = m[k + 1]; d.set(RELIEF[m[0]] || [0, 1.15, .2], (4 * n + i) * 4); });

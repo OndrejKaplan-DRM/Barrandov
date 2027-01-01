@@ -21,6 +21,7 @@ import walls  # noqa: E402
 import rady  # noqa: E402
 from budovy_data import Sit, Tab, vyvoz  # noqa: E402
 from budovy0 import dle_pudorysu, nacti_vse, orientuj, pudorys  # noqa: E402
+import devonska  # noqa: E402
 import hmoty  # noqa: E402
 import klin  # noqa: E402
 import strechy_barvy  # noqa: E402
@@ -350,7 +351,12 @@ def main():
             dd = float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
             dvr = dvere.get((k, round(u0, 1), round(dd, 1)), ())
             if je_novy and not (f is not None and f.get("rucni")):      # průčelí odečtené okem má přednost před rázem nových domů
-                P, yp, nk, O_, pole = novy(sir, y1 - g, np.random.RandomState((k * 31 + iw) % 2**31), None, STD, rada and (rada[0], y1 - rada[1]))
+                balk = {}
+                if k in devonska.DOMY and sir > 12:
+                    P, yp, nk, O_, pole, balk = devonska.fasada(sir, y1 - g, ex, T)
+                    balk = {id(O_[q_]): v_ for q_, v_ in balk.items()}
+                else:
+                    P, yp, nk, O_, pole = novy(sir, y1 - g, np.random.RandomState((k * 31 + iw) % 2**31), None, STD, rada and (rada[0], y1 - rada[1]))
                 ds = float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2]))
                 O_ = [o for o in O_ if not soused(*(ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * (ds + .9)), y1 - 1.5, k)]
                 if not nas:
@@ -363,7 +369,8 @@ def main():
                             o[8] &= ~(1 << kk)
                         if o[8] >> kk & 1:
                             b2 = ex * (u0 + (o[0] + o[1]) / 2) + np.array([n3[0], n3[2]]) * ds
-                            lodz.append([b2[0], y1 - fl, b2[1], float(np.arctan2(n3[0], n3[2])), o[1] - o[0], .75 if (iw + int(o[0])) % 3 == 0 else 0., o[10], (k * 7 + iw) % 97])
+                            pr_, br_, zd_ = balk.get(id(o)) or (.75 if (iw + int(o[0])) % 3 == 0 else 0., None, 0)
+                            lodz.append([b2[0], y1 - fl, b2[1], float(np.arctan2(n3[0], n3[2])), o[1] - o[0], pr_, br_[kk] if br_ else o[10], zd_ or (k * 7 + iw) % 97])
                 nad_zemi(O_, yp, P, y1, m, ex, sir)
                 O_ = [o for o in O_ if o[8]]
                 bez_oken(O_, dvr, yp, P)

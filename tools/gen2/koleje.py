@@ -182,7 +182,7 @@ def profil(osy):
 # povrch trati na cestě A podle staničení (z fotografií): do metru …
 TYPY = [(1075, "sterk"), (1405, "travnata_trat"), (1440, "sterk"), (1515, "koleje_panel"), (1615, "koleje_kostky"), (2015, "sterk"), (2035, "koleje_panel"), (2286, "sterk"), (2352, "travnata_trat"), (2420, "koleje_kostky"),
         (2600, "travnata_trat"), (3640, "sterk"), (3705, "koleje_panel"), (4715, "sterk"), (4850, "koleje_kostky"), (9999, "trat_asfalt")]
-DELTA = {"sterk": .205, "travnata_trat": .03, "koleje_panel": .006, "koleje_kostky": .006, "trat_asfalt": .004}
+DELTA = {"sterk": .205, "travnata_trat": .03, "koleje_panel": .006, "koleje_kostky": .006, "koleje_cihla": .006, "trat_asfalt": .004}
 PORTALY = [(2145.1, 2293.9, -7.4, 4.2), (2520.1, 2726.3, -8.5, 3.1)]   # staničení portálů podle technické mapy (76420), stěny vlevo a vpravo od koleje A
 
 
