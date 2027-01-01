@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as A from './assets.js';
 import { mat, WX } from './spolecne.js';
 import { rozbalPovrch as rozbal } from './rozbal.js';
+import { SKALA } from './skaly.js';
 
 export const BUNKA = 128;
 // materiály v pořadí tools/gen2/mat.py: albedo (lineární), drsnost | vrstva, velikost dlaždice m, kontrast, normála | podíl odstínu ze snímku, zpevněné, vozovka, prosvítání | druhá vrstva, její podíl, otočený vzorek, velké skvrny
@@ -65,7 +66,7 @@ vec2 pN(vec2 p,float l,float s,vec2 x,vec2 y){ return pNR(p,l,s,x,y).xy; }
 // hranice nepravidelných buněk (Worley): malé číslo = trhlina
 const TRHLINY = /* glsl */`float hrana(vec2 p){ vec2 i=floor(p),f=fract(p); float a=8.,b=8.; for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ vec2 g=vec2(x,y),d=g+h22(i+g)-f; float l=dot(d,d); if(l<a){ b=a; a=l; } else if(l<b)b=l; } return sqrt(b)-sqrt(a); }
 `;
-const PF = VZOR + WX + TRHLINY + /* glsl */`in vec3 vP; in vec3 vN; flat in float vM; flat in float vA; uniform sampler2D tMT,tOd,tHr; uniform vec4 uHr;
+const PF = VZOR + WX + TRHLINY + SKALA + /* glsl */`in vec3 vP; in vec3 vN; flat in float vM; flat in float vA; uniform sampler2D tMT,tOd,tHr; uniform vec4 uHr;
 void main(){ int id=int(vM+.5); vec4 c0=texelFetch(tMT,ivec2(id,0),0),c1=texelFetch(tMT,ivec2(id,1),0),c2=texelFetch(tMT,ivec2(id,2),0),c3=texelFetch(tMT,ivec2(id,3),0),c4=texelFetch(tMT,ivec2(id,4),0);
  vec3 V=uCam-vP; float dist=length(V); V/=dist; vec3 N=normalize(vN); bool svis=N.y<.35; vec2 q=svis?vec2(dot(vP.xz,normalize(vec2(-N.z,N.x)+1e-5)),vP.y):vP.xz; float cs=cos(vA),sn=sin(vA); vec2 T=vec2(cs,sn); if(!svis)q=vec2(dot(q,T),dot(q,vec2(-sn,cs))); vec2 gx=dFdx(q),gy=dFdy(q),dFx=dFdx(vP.xz),dFy=dFdy(vP.xz);
  vec2 hu=heroUv(vP); vec3 od=texture(tOd,hu).rgb*2.; float ao=textureLod(tAO,hu,0.).r;
@@ -109,6 +110,7 @@ void main(){ int id=int(vM+.5); vec4 c0=texelFetch(tMT,ivec2(id,0),0),c1=texelFe
  if(id==13){ a*=mix(vec3(1.),vec3(1.12,.95,.80),smoothstep(.4,.8,skv)); }
  if(zel&&id!=2)a=mix(a,seasonG(a,vP.xz),.75); if(id==2){ float f=dot(a,vec3(.3,.6,.1)); a=mix(f*vec3(1.30,1.0,.56),f*vec3(.85,1.20,.46),smoothstep(.40,.66,skv)*step(uSeason,2.6)); }
  if(id==22){ float z=vn(vP.xz*.8+3.)*.5+vn(vP.xz*2.9)*.3+vn(vP.xz*7.)*.2*k+.1*(1.-k),l=dot(a,vec3(.3,.6,.1)); a=mix(a,l*mix(vec3(1.42,1.02,.46),vec3(1.30,1.16,.42),smoothstep(.5,.7,vn(vP.xz*.5+8.)))*(.80+.45*z),smoothstep(.50,.74,z)*.55); }          // rozchodníky mezi kolejemi: zelená s rezavými polštáři
+ if(id<4||id==12){ float ny=normalize(vN).y,k_=smoothstep(.69,.57,ny+(vn(vP.xz*.21)-.5)*.14+(vn(vP.xz*.9)-.5)*.14+(vn(vP.xz*3.1)-.5)*.08); if(k_>.0){ vec3 sa=skB(vP,skU(vP),dist*.0012)*(.82+.36*fbm(vP.xy*.35+vP.z*.3)); a=mix(a,sa,k_); r=mix(r,.93,k_); } }      // strmý svah: holá skála
  vec3 nt=svis?vec3(nn.x*normalize(vec2(-N.z,N.x)+1e-5).x,nn.y,nn.x*normalize(vec2(-N.z,N.x)+1e-5).y):vec3(T.x*nn.x+sn*nn.y,0.,T.y*nn.x-cs*nn.y); gNg=N; N=normalize(N+nt*c1.w*k*.9*c4.y); a*=1.-uEfB.x*c4.z*k*smoothstep(.55,.0,hv);
  Mat m; m.a=max(a,vec3(.004)); m.n=N; m.r=r; m.f0=.04; m.ao=(ao*.94+.06)*mix(1.,clamp(dot(b,vec3(.33))*.5+.55,.6,1.),k); m.em=vec3(0); m.sh=sst; m.sss=c2.w; m.so=0.; float rf; wx(m,vP,pv,road,smoothstep(.985,.9995,normalize(vN).y),rf); m.r=clamp(m.r+nn.z*mix(.55,.95,pv)*k*(1.-min(rf*1.4,1.)),.05,1.); vec3 c=lit(m,vP,V,vP.y); fin(c,vP,zel&&rf<.02?-.6:rf); }`;      // tráva se závěrečným zastíněním koutů tmaví méně (stébla by dělala fleky)
 
