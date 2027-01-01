@@ -37,14 +37,16 @@ export class Vyhybani {
   auta(x, z) { const G = this.B.parked?.G, o = []; if (!G) return o; for (let i = Math.floor((x - 6) / 64); i <= Math.floor((x + 6) / 64); i++) for (let j = Math.floor((z - 6) / 64); j <= Math.floor((z + 6) / 64); j++) for (const c of G.get(i * 4096 + j)?.i || []) if (Math.abs(c.x - x) < 6 && Math.abs(c.z - z) < 6) o.push({ x: c.x, y: c.y, z: c.z, a: c.a, l: AUTA[c.k]?.L ?? 5.4, w: 1.84, h: 1.5 }); return o; }
   vzorek(e) {
     const q = e.vq ??= { k: 0, n: Math.max(2, Math.ceil(e.L / KROK) + 1) }, n = q.n; q.lo ??= new Float32Array(n); q.hi ??= new Float32Array(n);
-    const s = q.k / (n - 1) * e.L, p = this.W.at(e, s), y = this.W.vyska(e, s, p[0], p[1]), h = Math.max(.3, e.hw), A = this.auta(p[0], p[1]), volno = l => { const x = p[0] - p[3] * l, z = p[1] + p[2] * l; if (l && Math.abs(this.B.world.hAt(x, z, y + .3) - y) > .3 + Math.abs(l) * .25) return false; /* za hranou zdi už cesta není */ const r = this.B.kolize.vytlac(x, z, .24, y, 1.7, .3, A); return Math.abs(r[0] - x) + Math.abs(r[1] - z) < .02; };
+    const s = q.k / (n - 1) * e.L, p = this.W.at(e, s), y = this.W.vyska(e, s, p[0], p[1]), h = Math.max(.3, e.hw), A = this.auta(p[0], p[1]), volno = l => { const x = p[0] - p[3] * l, z = p[1] + p[2] * l; if (l && Math.abs(this.B.world.hAt(x, z, y + .3) - y) > .3 + Math.abs(l) * (e.V ? .12 : .25)) return false; /* za hranou zdi už cesta není */ const r = this.B.kolize.vytlac(x, z, .24, y, 1.7, .3, A); return Math.abs(r[0] - x) + Math.abs(r[1] - z) < .02; };
     let o = 0, je = volno(0); for (let d = DIL; !je && d <= h + .3; d += DIL) { if (volno(d)) { o = d; je = true; } else if (volno(-d)) { o = -d; je = true; } }
     let a = o, b = o; if (je) { while (a - DIL >= -h && volno(a - DIL)) a -= DIL; while (b + DIL <= h && volno(b + DIL)) b += DIL; }
     else { /* cesta je celá zatarasená (auto, kontejnery, závora): obejde se kus vedle, ale ne vozovkou; u dveří na konci cesty se nic neobchází */
       const T = this.B.world, voz = T.vozovka(p[0], p[1]), kraj = Math.min(s, e.L - s) < .8; if (!kraj) for (let d = h + .45; !je && d <= 3.3; d += DIL) for (const l of [d, -d]) if ((voz || !T.vozovka(p[0] - p[3] * l, p[1] + p[2] * l)) && volno(l)) { a = b = l; je = true; for (let i = 0; i < 3 && volno(l + Math.sign(l) * DIL * (i + 1)); i++) l > 0 ? b += DIL : a -= DIL; break; }
       if (!je) this.zedi++; } q.lo[q.k] = a; q.hi[q.k] = b; if (++q.k < n) return false;
     const m = e.L / (n - 1) * UHYB, { lo, hi } = q; for (let i = 1; i < n; i++) { lo[i] = Math.max(lo[i], lo[i - 1] - m); hi[i] = Math.min(hi[i], hi[i - 1] + m); } for (let i = n - 2; i >= 0; i--) { lo[i] = Math.max(lo[i], lo[i + 1] - m); hi[i] = Math.min(hi[i], hi[i + 1] + m); }
-    for (let i = 0; i < n; i++) if (lo[i] > hi[i]) lo[i] = hi[i] = (lo[i] + hi[i]) / 2; e.vp = q; e.vq = null; return true;
+    for (let i = 0; i < n; i++) if (lo[i] > hi[i]) lo[i] = hi[i] = (lo[i] + hi[i]) / 2;
+    if (e.V) { const L = lo.slice(), H = hi.slice(); for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); lo[i] = Math.max(L[a], L[i], L[b]); hi[i] = Math.min(H[a], H[i], H[b]); if (lo[i] > hi[i]) lo[i] = hi[i] = (L[i] + H[i]) / 2; } }      /* hrana zdi leží i mezi vzorky */
+    e.vp = q; e.vq = null; return true;
   }
   /** Nejbližší místo na síti cest, kam se dá z bodu dojít rovně a volně: { e, s, x, z } nebo null. */
   naSit(x, z, y, R = 26) {

@@ -4,7 +4,7 @@ import { KLIP } from './people.js';
 import { dvere } from './srazky.js';
 import { Vyhybani } from './vyhybani.js';
 import { podleSvahu, ustupuje } from './chodec.js';
-import { prubeh } from './vyskysite.js';
+import { prubeh, vrstvy } from './vyskysite.js';
 const R = Math.random, cl = (x, a, b) => Math.max(a, Math.min(b, x)), pick = a => a[Math.floor(R() * a.length)], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const DEST = [[.02, .02, .025], [.02, .02, .025], [.03, .05, .16], [.36, .02, .03], [.05, .16, .10], [.42, .40, .36], [.32, .16, .02], [.20, .05, .22]];
 export class Walkers {
@@ -19,7 +19,7 @@ export class Walkers {
   at(e, s) { // bod na chodníku a směr; u lomů se směr plynule stáčí, aby lidé jdoucí stranou neuskakovali
     const { P, s: S } = e, n = S.length; let i = 0; while (i < n - 2 && S[i + 1] < s) i++; const a = P[i], b = P[i + 1], l = S[i + 1] - S[i] || 1; s = cl(s, S[i], S[i + 1]); let dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; const u = s - S[i], v = S[i + 1] - s, x = a[0] + dx * u, z = a[1] + dz * u, r = Math.min(1.8, l * .5); let q, w, p, m; if (i && u < r) { q = P[i - 1]; w = .5 + u / r * .5; m = S[i] - S[i - 1] || 1; p = [(a[0] - q[0]) / m, (a[1] - q[1]) / m]; } else if (i < n - 2 && v < r) { q = P[i + 2]; w = .5 + v / r * .5; m = S[i + 2] - S[i + 1] || 1; p = [(q[0] - b[0]) / m, (q[1] - b[1]) / m]; } else return [x, z, dx, dz]; const ex = dx * w + p[0] * (1 - w), ez = dz * w + p[1] * (1 - w); m = Math.hypot(ex, ez); return m > .05 ? [x, z, ex / m, ez / m] : [x, z, dx, dz]; }
   // na lávkách, schodech a v podchodech má cesta vlastní výšku (src/vyskysite.js); skutečný povrch v tom místě rozhodne jen o drobném rozdílu
-  vyska(e, s, x, z) { const W = this.B.world, y = prubeh(e, s); if (y === null) return W.hAt(x, z); const h = W.hAt(x, z, y - .2); return Math.abs(h - y) < .6 ? h : y; }
+  vyska(e, s, x, z) { const W = this.B.world, y = prubeh(e, s); if (y === null) return W.hAt(x, z); let h = W.hAt(x, z, y - .2); if (Math.abs(h - y) > .15) for (const q of vrstvy(W, x, z)) if (Math.abs(q - y) < Math.abs(h - y)) h = q; return Math.abs(h - y) < .6 ? h : y; }      /* z povrchů nad sebou ten, po kterém cesta vede */
   kind() { const cold = this.cold(), r = R(); if (r < .10) return pick(this.K.d); if (r < .125 && !cold) return pick(this.K.b); return R() < (cold ? .97 : .45) ? pick(this.K.z) : pick(this.K.t); }
   cold() { const s = this.B.U.uSeason.value; return s > 1.55 || s < .55 || this.B.env.w.rain > .3; }
   mk(o) { const k = o.k ?? this.kind(), m = this.B.people.M.lide[k]; const u = R(), kd = m.kind; const base = kd === 3 ? KLIP.beh : u < .56 ? KLIP.chuze : u < .74 ? KLIP.prochazka : u < .90 ? KLIP.svizne : kd === 2 ? KLIP.beh : KLIP.telefonchuze; const w = { k, base, um: kd !== 2 && R() < .62 ? pick(DEST) : null, sc: (kd === 2 ? .86 + R() * .18 : .95 + R() * .09), t: R() * 20, lat: 0, tl: 0, x: 0, y: 0, z: 0, a: 0, v: 0, st: 'walk', id: this.nid = (this.nid || 0) + 1, seed: R(), ...o }; this.A.push(w); return w; }

@@ -2,7 +2,7 @@
 // a kočárek musí být na úrovni člověka i na povrchu. Kočárky a psi se zkoušejí skutečným kódem (venceni.usad).
 // node test/vyska.mjs [výstup.json]
 import { open } from './h.mjs'; import fs from 'fs';
-const MEZ = { uzel: 0, skok: 20, visi: 5, kocarek: 1, zive: .05 };           // visi v metrech z 203 km sítě, zive v procentech času; meze smějí jen klesat
+const MEZ = { uzel: 0, skok: 10, visi: 1, kocarek: 0, zive: .05 };           // visi v metrech z 203 km sítě, zive v procentech času; meze smějí jen klesat
 const o = await open({ w: 320, h: 180, q: 'usporna', page: 'index.html', init: () => { window.requestAnimationFrame = f => { window.__dal = f; return 1; }; }, cekej: () => window.__B?.ui && window.__dal });
 const r = await o.pg.evaluate(async () => {
   const { vrstvy, prubeh } = await import('/js/vyskysite.js'), B = __B, W = B.world, K = B.walkers, V = { uzel: [], skok: [], visi: [], kocarek: [] }, S = { metru: 0, prubeh: 0, sKocarkem: 0 }, { abs, min, max } = Math;

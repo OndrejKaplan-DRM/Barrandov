@@ -38,7 +38,7 @@ export function srovnej(B) {
   const zive = new Set(); for (const I of B.props.I) for (const o of I.items) zive.add(o); for (const v of B.vchody.L) zive.add(v); for (const [k, L] of K.P) K.P.set(k, L.filter(q => !q.zdroj || zive.has(q.zdroj)));
   // 3) zaparkovaná auta: ne do zdi, stromu, lampy, kontejneru, jiného auta, před dveře ani na přechod
   const A = new Mriz(), ven = new Set(); for (const c of B.parked.C) {
-    const q = { x: c.x, z: c.z, a: c.a, l: (AUTA[c.k]?.L ?? 5.4) - .1, w: 1.74 }; let zle = K.hloubka(q, c.y) > .3 || abs(c.y - W.hAt(c.x, c.z, c.y + .5)) > .3; if (!zle) for (const m of volno.kolem(q)) if (abs(c.y - m.y) < VYSKA && prunik(q, m) > .25) { zle = true; break; } if (!zle) for (const b of A.kolem(q)) if (abs(b.y - c.y) < 1.5 && prunik(q, b) > .22) { zle = true; break; }
+    const q = { x: c.x, z: c.z, a: c.a, l: (AUTA[c.k]?.L ?? 5.4) - .1, w: 1.74 }; let zle = K.hloubka(q, c.y) > .2 || abs(c.y - W.hAt(c.x, c.z, c.y + .5)) > .3; if (!zle) for (const m of volno.kolem(q)) if (abs(c.y - m.y) < VYSKA && prunik(q, m) > .25) { zle = true; break; } if (!zle) for (const b of A.kolem(q)) if (abs(b.y - c.y) < 1.5 && prunik(q, b) > .08) { zle = true; break; }
     if (zle) ven.add(c); else A.dej({ ...q, y: c.y });
   }
   if (ven.size) { B.parked.C = B.parked.C.filter(c => !ven.has(c)); for (const e of B.parked.G.values()) e.i = e.i.filter(c => !ven.has(c)); O.auta = ven.size; }

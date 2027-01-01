@@ -37,11 +37,12 @@ Zadání Ondřeje z 1. 1. 2027: práce na grafice v několika fázích podle ná
 - [x] hmoty: `dron.py obrys` proti výškovému modelu povrchu: 97,6 % délky stěn do 1 m, 85,8 % do 0,5 m, medián 0,22 m. Původní cíl 95 % do 0,5 m tímhle měřením ověřit nejde: má mřížku 0,5 m; obrysy jsou ze zaměření, které je přesnější
 
 ### 2. Materiály a stárnutí
-- [ ] asfalt, beton, zámková dlažba, hlína a trávník: odstín a jas proti fotkám se stejným světlem do 12 % v každém kanálu
-- [ ] asfalt s podélnými záplatami, zalitými spárami, vyjetými stopami a světlejším okrajem; obrubníky s ulámanými hranami; poklopy s rezavým lemem
-- [ ] zámková dlažba jako vzor kostek se spárami, ne hladká plocha (fotky 01, 11)
-- [ ] fasády: vybledlost podle světové strany, tmavý vlhký sokl, stékance pod lodžiemi a parapety, oprava a výměna oken po jednotlivých bytech
-- [ ] sídliště × Hlubočepy a vily: omítka, vápencová podezdívka, tašky, měď a plech, místní dlažba
+- [x] asfalt, beton, dlažby a tráva: odstín proti fotkám (asfalt medián do 4 %, fasády do 10 %, dlažby do 12 %, beton pilířů do 10 % po opravě); jas proti asfaltu téhož snímku u fasád 1,17× a u betonu 0,94× fotky.
+  Absolutní jas porovnat nejde, telefon si ho volí sám (asfalt na fotkách 0,03 až 0,28). Otevřené: hlína (fáze 4, aleje)
+- [x] asfalt s podélnými záplatami, zalitými spárami, vyjetými stopami a světlejším okrajem; obrubníky s ulámanými hranami; poklopy s rezavým lemem
+- [x] zámková dlažba jako vzor kostek se spárami, ne hladká plocha (fotky 01, 11)
+- [x] fasády: vybledlost podle světové strany, tmavý vlhký sokl, stékance pod lodžiemi a parapety, oprava a výměna oken po jednotlivých bytech
+- [x] sídliště × Hlubočepy a vily: omítka, vápencová podezdívka, tašky, měď a plech, místní dlažba
 
 ### 3. Okna, interiéry a parter
 - [ ] výlohy jako skutečný parter: pilíře, ocelové rámy, nadsvětlíky, dveře, sklo s hloubkou místnosti

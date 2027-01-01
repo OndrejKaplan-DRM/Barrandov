@@ -19,6 +19,8 @@ Fáze 2 grafické přestavby: materiály a stárnutí. Barvy jsou změřené pro
 - **Nezateplené paneláky** mají šedobéžová průčelí a hnědé štíty a atiku; dřív je přepálený letecký snímek dělal bílé nebo žlutohnědé. Severní štíty nejsou zelené.
 - Zatažený den je světlejší a ve stínu se oko přizpůsobí (nejvýš o 1,35 EV).
 - Červená věž na Trnkově náměstí je méně křiklavá.
+- **Chodci u hran zdí a v podchodech:** berou povrch, po kterém jejich cesta vede; ze 6,5 m visících cest je nula. Kočárky nejezdí tam, kde metr před člověkem chybí zem.
+- Zaparkovaná auta se nepřekrývají ani o kousek (o 23 méně z 6 853).
 
 ## [2.5.0] – 2027-01-01
 

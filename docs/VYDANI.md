@@ -6,4 +6,4 @@ Na začátku si vybereš: *Barrandov - Architektonická 3D struktura* (technick�
 
 Ovládání procházky: W A S D chůze, Shift běh, mezerník skok, myš rozhlížení, pravé tlačítko přiblížení, E nastoupí a vystoupí, F1 nápověda, F10 nastavení a kvalita obrazu, F11 celá obrazovka.
 
-Nové ve 2.5.0 (fáze 1 grafické přestavby): vápencové skály, trať a estakáda podle snímků z kabiny tramvaje, čisté svahy u opěrných zdí, nové domy u Devonské; rychlejší kreslení u vody. Co vyzkoušet: `docs/KONTROLA.md`. Klávesa J zkopíruje odkaz na místo, kde právě jsi.
+Nové ve 2.6.0 (fáze 2 grafické přestavby): asfalt, obrubníky, dlažby a fasády s barvami změřenými podle uličních fotek, nezateplené paneláky v betonu, staré domy a tašky v Hlubočepích. Ve 2.5.0 přibyly vápencové skály, trať a estakáda podle snímků z kabiny tramvaje. Co vyzkoušet: `docs/KONTROLA.md`. Klávesa J zkopíruje odkaz na místo, kde právě jsi.

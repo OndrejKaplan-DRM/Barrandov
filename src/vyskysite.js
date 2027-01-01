@@ -12,8 +12,8 @@ export function vrstvy(W, x, z) {
   }
   return L;
 }
-/** Cena úseku mezi dvěma výškami: co je nad běžný sklon, platí se desetkrát. */
-const cena = (a, b, ds, sk) => { const d = abs(a - b), m = d - sk * ds - .19; return d * .05 + (m > 0 ? m * 10 : 0); };
+/** Cena úseku mezi dvěma výškami: co je nad běžný sklon, platí se čtyřicetkrát. */
+const cena = (a, b, ds, sk) => { const d = abs(a - b), m = d - sk * ds - .19; return d * .05 + (m > 0 ? m * 40 : 0); };
 export function vyskySite(B, K) {
   const W = B.world, N = K.N, H = N.map(([x, z]) => vrstvy(W, x, z)), hr = []; let nej = 0;
   for (const e of K.E) {
@@ -33,7 +33,8 @@ export function vyskySite(B, K) {
   const vira = (n, krome) => { const o = H[n].map((h, i) => i ? .01 : 0); for (const [q, k] of U.get(n) || []) if (q !== krome) q.z[k].forEach((v, i) => { o[i] += v; }); return o; };
   for (let it = 0; it < 60; it++) { let zm = 0; for (const q of hr) { const a = vira(q.e.a, q), b = vira(q.e.b, q), nb = H[q.e.b].map((_, j) => min(...a.map((v, i) => v + q.M[i][j]))), na = H[q.e.a].map((_, i) => min(...b.map((v, j) => v + q.M[i][j]))); for (const [o, k] of [[nb, 0], [na, 1]]) { const m = min(...o); o.forEach((v, i) => { const w = min(60, v - m); zm = max(zm, abs(w - q.z[k][i])); q.z[k][i] = w; }); } } nej = it; if (zm < 1e-3) break; }
   const y = new Map(), uzel = n => { if (!y.has(n)) { const v = vira(n); y.set(n, H[n][v.indexOf(min(...v))]); } return y.get(n); };
-  for (const q of hr) { const { e, n, ds, V } = q, a = uzel(e.a), b = uzel(e.b), sk = SKLON[e.ty] ?? .42, { C, O } = pruchod(q, a, true); let j = 0, m = 1e9; C.forEach((c, k) => { const v = c + cena(V[n][k], b, .3, sk); if (v < m) { m = v; j = k; } }); const Yv = new Float32Array(n + 1); for (let i = n; i >= 0; i--) { Yv[i] = V[i][j]; if (i) j = O[i - 1][j]; } e.V = Yv; /* prudkost a skoky podle skutečného průběhu; kde kus povrchu chybí, tudy lidé nechodí */ let s2 = 0, sc = 0; for (let i = 1; i <= n; i++) { sc = max(sc, abs(Yv[i] - Yv[i - 1]) - sk * ds); if (i > 1) s2 = max(s2, abs(Yv[i] - Yv[i - 2]) / (2 * ds)); } e.sklon = e.ty === 1 ? 0 : s2; e.nejde = sc > .62; }
+  for (const q of hr) { const { e, n, ds, V } = q, a = uzel(e.a), b = uzel(e.b), sk = SKLON[e.ty] ?? .42, { C, O } = pruchod(q, a, true); let j = 0, m = 1e9; C.forEach((c, k) => { const v = c + cena(V[n][k], b, .3, sk); if (v < m) { m = v; j = k; } }); const Yv = new Float32Array(n + 1); for (let i = n; i >= 0; i--) { Yv[i] = V[i][j]; if (i) j = O[i - 1][j]; } e.V = Yv; /* prudkost a skoky podle skutečného průběhu; kde kus povrchu chybí, tudy lidé nechodí */ let s2 = 0, sc = 0; for (let i = 1; i <= n; i++) { sc = max(sc, abs(Yv[i] - Yv[i - 1]) - sk * ds); if (i > 1) s2 = max(s2, abs(Yv[i] - Yv[i - 2]) / (2 * ds)); } e.sklon = e.ty === 1 ? 0 : s2; e.nejde = sc > .62;
+    /* kočárek jede metr před člověkem: kde mu v zatáčce u hrany chybí povrch, tudy s ním lidé nechodí */ if (e.ty !== 1 && e.sklon <= .22) for (let i = 0; i <= n; i++) { const p = K.at(e, e.L * i / n); if ([-1, 1].some(f => { const [a, b] = [.60, 1.24].map(d => vrstvy(W, p[0] + p[2] * d * f, p[1] + p[3] * d * f).map(h => h - Yv[i]).sort((u, v) => abs(u) - abs(v))[0]); return abs(a) > .38 || abs(b) > .38 || abs(a - b) > .34; })) { e.sklon = .3; break; } } }
   const X = K.E.filter(e => e.nejde); return { hran: hr.length, kol: nej + 1, nejde: X.length, metru: Math.round(X.reduce((a, e) => a + e.L, 0)) };
 }
 /** Výška cesty v místě s: z dopočteného průběhu, nebo null, když je cesta prostá. */
