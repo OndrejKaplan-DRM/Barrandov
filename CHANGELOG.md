@@ -2,7 +2,7 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
-## [2.7.0] – 2027-01-02
+## [2.7.0] – 2027-01-01
 
 Fáze 3 grafické přestavby: okna, vnitřky a obchodní parter.
 
