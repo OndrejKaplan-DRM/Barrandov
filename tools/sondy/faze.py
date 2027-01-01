@@ -28,11 +28,12 @@ MISTA = {
     "06": ("6fdc62df", "jasno", 0, .08, "auto", (0, 0), "třída mezi paneláky v poledne"),
     "07": ("6a0ecd5d", "zatazeno", 0, .06, "auto", (0, 0), "zatáčka, dlouhý panelák, jehličnany"),
     "08": ("e6e36208", "zatazeno", 0, .06, "auto", (0, 0), "ulice se stromy a auty na podzim"),
-    "09": ("ae38d1c1", "zatazeno", 0, .04, "trat", (0, 0), "trať v zářezu, protihluková stěna"),
+    "09": ("ae38d1c1", "zatazeno", 180, .04, "trat", (0, 0), "trať v zářezu, protihluková stěna"),
     "10": ("3874901f", "zatazeno", 0, .02, "auto", (0, 0), "opotřebovaný asfalt, přechod"),
     "11": ("4685d05a", "zatazeno", 0, .04, "", (0, 0), "chodník ze zámkové dlažby, holé stromy"),
     "12": ("a6838ca4", "oblacno", 0, .04, "auto", (0, 0), "nová zástavba"),
     "13": ("c6737f78", "zatazeno", 180, .05, "trat", (0, 0), "portály a troleje, zídka"),
+    "14": ("3fd96aa1", "polojasno", 0, .03, "trat", (0, 0), "trať na estakádě: betonové svodidlo, přídržnice, oblouky"),
 }
 # pohledy bez fotky: poloha (x, metrů nad zemí, z), kam se dívá, čas, počasí, co se hodnotí
 DRON = {

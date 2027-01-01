@@ -1,22 +1,22 @@
 {
 "kvalita": "stredni",
 "chyby": 0,
-"cpu": 5.9,
+"cpu": 5.6,
 "mista": [
 {
 "k": "01",
 "posun": 5.7,
 "volani": 503,
-"troj": 2465159,
-"cpu": 4.6,
-"geometrie": 940,
+"troj": 2469801,
+"cpu": 5.1,
+"geometrie": 939,
 "textury": 66,
 "model": {
-"jas": 74.4,
-"sytost": 27.4,
+"jas": 77.8,
+"sytost": 28.6,
 "cerna": 0.1,
 "bila": 0.0,
-"kontrast": 199.0
+"kontrast": 200.0
 },
 "fotka": {
 "jas": 92.6,
@@ -29,14 +29,14 @@
 {
 "k": "02",
 "posun": 0.1,
-"volani": 562,
-"troj": 2729205,
-"cpu": 5.9,
-"geometrie": 994,
+"volani": 558,
+"troj": 2718226,
+"cpu": 5.3,
+"geometrie": 990,
 "textury": 66,
 "model": {
 "jas": 126.2,
-"sytost": 36.0,
+"sytost": 35.9,
 "cerna": 0.0,
 "bila": 0.3,
 "kontrast": 174.0
@@ -52,17 +52,17 @@
 {
 "k": "03",
 "posun": 5.7,
-"volani": 402,
-"troj": 2233924,
-"cpu": 4.7,
-"geometrie": 1077,
+"volani": 397,
+"troj": 2170989,
+"cpu": 4.5,
+"geometrie": 1075,
 "textury": 66,
 "model": {
-"jas": 117.4,
-"sytost": 26.3,
+"jas": 116.9,
+"sytost": 26.4,
 "cerna": 0.0,
 "bila": 0.0,
-"kontrast": 200.0
+"kontrast": 201.0
 },
 "fotka": {
 "jas": 110.9,
@@ -75,14 +75,14 @@
 {
 "k": "04",
 "posun": 2.6,
-"volani": 596,
-"troj": 3350517,
-"cpu": 3.9,
-"geometrie": 1281,
+"volani": 588,
+"troj": 3357907,
+"cpu": 4.1,
+"geometrie": 1275,
 "textury": 66,
 "model": {
-"jas": 96.6,
-"sytost": 68.8,
+"jas": 96.4,
+"sytost": 68.9,
 "cerna": 0.0,
 "bila": 0.0,
 "kontrast": 174.0
@@ -97,14 +97,14 @@
 },
 {
 "k": "05",
-"volani": 478,
-"troj": 2619295,
-"cpu": 4,
-"geometrie": 1325,
+"volani": 480,
+"troj": 2635759,
+"cpu": 4.7,
+"geometrie": 1320,
 "textury": 66,
 "model": {
-"jas": 116.3,
-"sytost": 68.6,
+"jas": 119.8,
+"sytost": 67.5,
 "cerna": 0.0,
 "bila": 0.0,
 "kontrast": 14.0
@@ -120,14 +120,14 @@
 {
 "k": "06",
 "posun": 4.2,
-"volani": 1113,
-"troj": 7264267,
-"cpu": 4,
-"geometrie": 1406,
+"volani": 1103,
+"troj": 7156703,
+"cpu": 4.2,
+"geometrie": 1400,
 "textury": 67,
 "model": {
 "jas": 147.0,
-"sytost": 31.7,
+"sytost": 31.6,
 "cerna": 0.0,
 "bila": 0.0,
 "kontrast": 159.0
@@ -143,15 +143,15 @@
 {
 "k": "07",
 "posun": 1.6,
-"volani": 857,
-"troj": 5967974,
-"cpu": 4.6,
-"geometrie": 1463,
+"volani": 858,
+"troj": 5965144,
+"cpu": 4.3,
+"geometrie": 1458,
 "textury": 67,
 "model": {
-"jas": 99.6,
-"sytost": 32.5,
-"cerna": 0.1,
+"jas": 99.7,
+"sytost": 32.4,
+"cerna": 0.0,
 "bila": 0.0,
 "kontrast": 157.0
 },
@@ -166,14 +166,14 @@
 {
 "k": "08",
 "posun": 0.3,
-"volani": 504,
-"troj": 2565485,
-"cpu": 4.2,
-"geometrie": 1461,
+"volani": 502,
+"troj": 2621482,
+"cpu": 4.5,
+"geometrie": 1459,
 "textury": 67,
 "model": {
 "jas": 104.3,
-"sytost": 31.0,
+"sytost": 30.9,
 "cerna": 0.1,
 "bila": 0.0,
 "kontrast": 173.0
@@ -189,14 +189,14 @@
 {
 "k": "09",
 "posun": 2.2,
-"volani": 505,
-"troj": 2703680,
-"cpu": 3.8,
-"geometrie": 1461,
+"volani": 750,
+"troj": 4103718,
+"cpu": 5.3,
+"geometrie": 1488,
 "textury": 67,
 "model": {
-"jas": 95.0,
-"sytost": 51.9,
+"jas": 96.1,
+"sytost": 57.6,
 "cerna": 0.0,
 "bila": 0.0,
 "kontrast": 184.0
@@ -212,14 +212,14 @@
 {
 "k": "10",
 "posun": 8.2,
-"volani": 1037,
-"troj": 5817881,
-"cpu": 4.3,
-"geometrie": 1514,
+"volani": 1061,
+"troj": 5817341,
+"cpu": 4.9,
+"geometrie": 1523,
 "textury": 67,
 "model": {
-"jas": 96.1,
-"sytost": 28.3,
+"jas": 96.2,
+"sytost": 27.6,
 "cerna": 0.1,
 "bila": 0.0,
 "kontrast": 180.0
@@ -234,17 +234,17 @@
 },
 {
 "k": "11",
-"volani": 643,
-"troj": 3248868,
-"cpu": 3.1,
-"geometrie": 1546,
+"volani": 652,
+"troj": 3302540,
+"cpu": 4,
+"geometrie": 1540,
 "textury": 67,
 "model": {
-"jas": 73.4,
-"sytost": 41.3,
-"cerna": 0.2,
+"jas": 73.2,
+"sytost": 42.1,
+"cerna": 0.1,
 "bila": 0.0,
-"kontrast": 108.0
+"kontrast": 97.0
 },
 "fotka": {
 "jas": 98.7,
@@ -256,17 +256,17 @@
 },
 {
 "k": "12",
-"volani": 344,
-"troj": 1719777,
-"cpu": 2.7,
-"geometrie": 1569,
+"volani": 340,
+"troj": 1722963,
+"cpu": 4.7,
+"geometrie": 1579,
 "textury": 67,
 "model": {
-"jas": 129.1,
-"sytost": 24.0,
+"jas": 128.1,
+"sytost": 24.3,
 "cerna": 0.0,
-"bila": 0.3,
-"kontrast": 148.0
+"bila": 0.2,
+"kontrast": 145.0
 },
 "fotka": {
 "jas": 125.9,
@@ -279,17 +279,17 @@
 {
 "k": "13",
 "posun": 3.4,
-"volani": 722,
-"troj": 3937922,
-"cpu": 4.2,
-"geometrie": 1622,
+"volani": 726,
+"troj": 3937050,
+"cpu": 5.6,
+"geometrie": 1621,
 "textury": 67,
 "model": {
-"jas": 120.5,
-"sytost": 53.2,
+"jas": 120.4,
+"sytost": 53.0,
 "cerna": 0.0,
 "bila": 0.0,
-"kontrast": 180.0
+"kontrast": 181.0
 },
 "fotka": {
 "jas": 109.4,
@@ -300,45 +300,68 @@
 }
 },
 {
-"k": "D1",
-"volani": 346,
-"troj": 1430488,
-"cpu": 1.6,
-"geometrie": 1662,
+"k": "14",
+"posun": 0.5,
+"volani": 412,
+"troj": 3336189,
+"cpu": 1.5,
+"geometrie": 1657,
 "textury": 67,
 "model": {
-"jas": 143.9,
-"sytost": 43.0,
+"jas": 147.2,
+"sytost": 40.5,
 "cerna": 0.0,
 "bila": 0.0,
-"kontrast": 134.0
+"kontrast": 158.0
+},
+"fotka": {
+"jas": 85.4,
+"sytost": 57.6,
+"cerna": 0.1,
+"bila": 0.2,
+"kontrast": 194.0
+}
+},
+{
+"k": "D1",
+"volani": 346,
+"troj": 1431703,
+"cpu": 2.2,
+"geometrie": 1682,
+"textury": 67,
+"model": {
+"jas": 143.7,
+"sytost": 42.6,
+"cerna": 0.0,
+"bila": 0.0,
+"kontrast": 131.0
 }
 },
 {
 "k": "D2",
-"volani": 478,
-"troj": 2513634,
-"cpu": 1.7,
-"geometrie": 1673,
+"volani": 474,
+"troj": 2500186,
+"cpu": 1.9,
+"geometrie": 1703,
 "textury": 67,
 "model": {
-"jas": 122.8,
-"sytost": 57.6,
+"jas": 122.6,
+"sytost": 56.5,
 "cerna": 0.0,
 "bila": 0.0,
-"kontrast": 145.0
+"kontrast": 143.0
 }
 },
 {
 "k": "D3",
-"volani": 578,
-"troj": 2066539,
-"cpu": 1.4,
-"geometrie": 1677,
+"volani": 579,
+"troj": 2068623,
+"cpu": 1.5,
+"geometrie": 1718,
 "textury": 67,
 "model": {
-"jas": 113.7,
-"sytost": 70.8,
+"jas": 113.8,
+"sytost": 70.1,
 "cerna": 0.0,
 "bila": 0.0,
 "kontrast": 145.0
@@ -347,16 +370,16 @@
 {
 "k": "D4",
 "volani": 922,
-"troj": 4670773,
-"cpu": 2.8,
-"geometrie": 1719,
+"troj": 4710701,
+"cpu": 2.9,
+"geometrie": 1759,
 "textury": 67,
 "model": {
-"jas": 80.0,
-"sytost": 67.2,
+"jas": 80.2,
+"sytost": 67.4,
 "cerna": 0.0,
 "bila": 0.0,
-"kontrast": 108.0
+"kontrast": 109.0
 }
 }
 ]

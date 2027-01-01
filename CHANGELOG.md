@@ -2,6 +2,19 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [2.4.0] – 2027-01-01
+
+Fáze 0 grafické přestavby (`docs/SPEC.md`): závazné zadání, rozpočet výkonu a vady, které našel Ondřej.
+
+### Opraveno
+- **Lidé stojí na zemi.** Chodci si nesli výšku místa, kde se objevili, a muž s kočárkem se vznášel pět metrů nad ním. Na mostech, v podchodech a na schodech teď mají plynulou výšku.
+- **Roh domu s Albertem na Trnkově náměstí:** otevřený rám s jediným pilířem na špici, trojúhelníkové terasy, průřezy v atice; obě průčelí červené věže a rotunda podle fotogrammetrie.
+- **Albert v Lamačově ulici:** cihlové pilíře před zdí, zelené rámy, skleněná stěna přes dvě podlaží, vnitřek prodejny za sklem, žluté pásy (bez log).
+- Kočárky nejezdí po schodech a na prudký svah.
+
+### Přidáno
+- Měřidlo fází: 14 míst s uliční fotkou a 4 pohledy, pokaždé stejné světlo, k tomu počty kreslení a čas procesoru.
+
 ## [2.3.1] – 2026-12-26
 
 ### Opraveno
