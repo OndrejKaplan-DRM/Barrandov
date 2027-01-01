@@ -85,6 +85,7 @@ k python3 zastavky.py oznacniky
 k python3 bazeny.py              # zahradní bazény ze snímku
 k python3 mobiliar.py            # lavičky, koše, stojany, sloupky, tabule… z mapy, správně natočené
 k python3 tabule.py              # nápisy nad provozovnami, malby na štítech, billboardy a portály (vlastní motivy, bez značek)
+k python3 vylohy.py              # podruhé: výlohy provozoven pod právě rozmístěnými nápisy
 MUZE=1 N=60 k python3 ../uzly/kontrola.py
 k python3 laky.py
 k python3 auta_park.py

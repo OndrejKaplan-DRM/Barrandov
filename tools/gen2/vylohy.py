@@ -2,7 +2,7 @@
 
 VYLOHY[(dům, stěna)] = seznam polí zleva při pohledu zvenku, míry v metrech, výšky shora od horní hrany stěny (f.y fasády):
     dict(x=(od, do), y=horní hrana, d=druh, n=sloupců skla, rada=vodorovných dílů navíc, pas=(výška, barva) nebo None, dv=(x od, x do) dveře uvnitř pole, ram=barva rámu)
-Druhy: 0 samoobsluha, 1 restaurace, 2 posilovna (tmavá fólie), 3 drogerie nebo lékárna, 4 kancelář nebo služba, 5 malý obchod, 6 prázdný (zakrytý papírem), 7 plné dveře, 8 temný vestibul; +10 = prosklené dveře.
+Druhy: 0 samoobsluha, 1 restaurace, 2 posilovna (tmavá fólie), 3 drogerie nebo lékárna, 4 kancelář nebo služba, 5 malý obchod, 6 prázdný (zakrytý papírem), 7 plné dveře, 8 temný vestibul, 9 kadeřnictví nebo prádelna; +10 = prosklené dveře.
 Míry jsou z kolmých pohledů do fotogrammetrie (tools/sondy/dvojice.py pruceli), členění a barvy z uličních snímků Panoramax (CC BY-SA 4.0).
 """
 import json
@@ -10,6 +10,7 @@ import os
 
 import numpy as np
 
+import vylohy_mista
 from spolecne import vystup
 from rozvrh import zem
 
@@ -58,17 +59,13 @@ def zaznam(w, v):
             podil = (b - a) / q["n"]
             kusy = [(s, e, q["d"], max(1, round((e - s) / podil))) for s, e in ((a, c), (d, b)) if e - s > .25] + [(c, d, dd, 2)]
         for s, e, dr, sl in kusy:
-            P.append([round(float(x), 3) for x in (s, e, q["y"], q.get("yd", -1), dr, sl, q.get("rada", 0), vp, q.get("sokl", .32 if dr < 10 and dr != 7 else .05), pod, nah, *q["ram"], *(pas or (-1, -1, -1)))])
+            P.append([round(float(x), 3) for x in (s, e, q["y"], q.get("yd", -1), dr, sl, q.get("rada", 0), vp, q.get("sokl", .32 if dr < 10 and dr != 7 else .05), pod, nah, *q["ram"], *(pas or (-1, -1, -1)), q.get("pod", 0))])
     return dict(r=[round(float(x), 3) for x in (r0[0], w["y1"], r0[1], *ex, *n3)], zed=v["zed"], vzor=v["vzor"], zdi=[[round(float(x), 3) for x in z] for z in v["zdi"]], p=P, d=[w["b"], w["w"]])
 
 
 def main():
     info = vystup("budovy.pkl")["info"]
-    try:
-        import vylohy_mista                              # zbylé obchody čtvrti podle bodů z mapy a uličních snímků
-        vse = {**vylohy_mista.vse(info), **VYLOHY}
-    except ImportError:
-        vse = VYLOHY
+    vse = {**vylohy_mista.vse(info), **VYLOHY}           # zbylé obchody čtvrti podle bodů z mapy
     o = [zaznam(w, vse[w["b"], w["w"]]) for w in info if (w["b"], w["w"]) in vse]
     json.dump(o, open(W + "vylohy.json", "w"), separators=(",", ":"))
     print("stěn s výlohami", len(o), "polí", sum(len(q["p"]) for q in o))
