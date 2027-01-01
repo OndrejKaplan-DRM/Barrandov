@@ -1,0 +1,137 @@
+"""Červená věž se samoobsluhou na Trnkově náměstí (170483): ostrý roh, který 3D model města zná jen jako plný hranol.
+
+Podle kolmých pohledů do fotogrammetrie (tools/sondy/dvojice.py pruceli, 1. 1. 2027) je klín nad přízemím otevřený: jediný pilíř na špici, tři trámy s parapety
+po dvou patrech, mezi nimi trojúhelníkové terasy a vložené balkony, nahoře atika s vodorovnými průřezy kolem celé věže. Skrz roh je vidět nebe.
+budovy.py stěny klínu sníží na přízemí (uprav), stavby.py postaví rám (Klin.vse), průčelí věže a rotundu popisují RUCNI ve fasady_rucne.py (pruceli).
+"""
+import numpy as np
+import shapely
+from shapely.geometry import Polygon
+
+from pruceli import zapisy
+
+DUM = 170483
+A, C, SPICE = np.array([-642.52, 263.2]), np.array([-639.6, 268.42]), np.array([-648.62, 270.3])      # paty klínu na věži a špice (x, z)
+PODLAHA, VRSEK = 28.45, 55.1                             # podlaha první terasy a horní hrana atiky
+TRAMY = ((28.2, 29.2), (33.6, 35.1), (39.6, 41.1), (45.65, 47.2), (54.35, VRSEK))
+TERASY, VLOZENE = (34.35, 40.35, 46.35), (31.35, 37.35, 43.35)
+CERVENA, TMAVA, PAS = (.47, .085, .042), (.17, .08, .07), (.62, .60, .55)
+RAM = (182, 83, 58)                                      # CERVENA v sRGB pro stavebnici
+
+
+def uprav(k, t):
+    """Trojúhelníky plného hranolu klínu (…, 3) sníží na podlahu první terasy; zadní stěna se tím protáhne dolů."""
+    if k != DUM:
+        return t
+    klin = Polygon([A, C, SPICE]).buffer(.35)
+    m = (np.abs(t[..., 1] - 46.31) < .12) & shapely.contains_xy(klin, t[..., 0], t[..., 2])
+    if m.any():
+        t = t.copy()
+        t[..., 1] = np.where(m, PODLAHA, t[..., 1])
+    return t
+
+
+def pruceli():
+    """Zápisy stěn věže a rotundy pro RUCNI."""
+    F = [28.35 + 2.99 * i for i in range(8)]
+    seda, spodek = (.24, .25, .26), [(-99, 99, -99, 28.2, TMAVA)]
+    out = zapisy(DUM, -634., 267.5, 173, F, okna=[(a, b, F[7], F[0], .85, 2.1) for a, b in ((-5.5, -3.1), (-.4, 1.4), (6.9, 9.7))],
+                 balkony=[(3.3, 5.8, F[5], [seda] * 6)], barvy=[(-99, 99, -99, 99, CERVENA)] + spodek + [(-99, 7.5, 25.1, 27.1, PAS)], P=2.99, mez=60., odchylka=.985, hloubka=(-1.6, 1.6))
+    out.update(zapisy(DUM, -635.5, 255.5, 308.8, F, okna=[(a, b, F[7], F[0], .85, 2.1) for a, b in ((-5.1, -2.2), (3.3, 5.), (7.7, 10.2))] + [(-1.1, 0., F[7], F[6], .85, 2.1)],
+                      balkony=[(-1.2, 1.7, F[5], [seda] * 6)], barvy=[(-99, 99, -99, 99, CERVENA)] + spodek + [(3.2, 99, 25.1, 27.1, PAS), (-1.2, 1.7, 24., 28.2, (.66, .66, .64))], P=2.99, mez=60., odchylka=.985, hloubka=(-1.6, 1.6)))
+    # přízemí klínu (horní hrana je po úpravě podlaha první terasy) a stěna bytů za terasami
+    y = PODLAHA
+    for i, a, b, c, d in ((16, 3.5, 99, 3.6, 5.9), (15, 0, 5.1, 2.6, 4.4)):
+        out[DUM, i] = dict(P=2.99, yp=.1, barvy=[(0, 99, -9, 99, TMAVA), (a, b, y - 27.1, y - 25.1, PAS)], okna=[(c, d, y - 26.9, y - 25.5)], lod=[])
+    out[DUM, 86] = dict(P=2.99, yp=(52.3 - 49.3) % 2.99, barvy=[(0, 99, -9, 99, CERVENA)], okna=[(a, b, 52.3 - f - 2.15, 52.3 - f - .1) for f in F for a, b in ((.5, 2.4), (3.4, 5.4))], lod=[])
+    return out
+
+
+def rotunda():
+    """Rotunda nad střešní zahradou: hnědočervené zdivo a dvě řady oken dokola, stěny 3D modelu mají různou výšku (střecha je šikmá)."""
+    import os
+    import pickle
+    from spolecne import DATA, O
+    out, CIHLOVA = {}, (.215, .078, .060)
+    if not os.path.exists(DATA + "fas/%d.pkl" % DUM):
+        return out
+    with open(DATA + "fas/%d.pkl" % DUM, "rb") as f:
+        W = pickle.load(f)["walls"]
+    for i, w in enumerate(W):
+        t = w["tri"].reshape(-1, 3)
+        x, z = t[:, 0] - O[0], O[1] - t[:, 1]
+        y1, n = w["z1"] - 300, np.array([w["n"][0], -w["n"][1]])
+        r = np.array([(x.min() + x.max()) / 2 + 623.8, (z.min() + z.max()) / 2 - 232.3])
+        if not (51.4 < y1 < 54. and np.hypot(*r) < 9.6 and n @ r / max(np.hypot(*r), .1) > .8):
+            continue
+        L = float(np.hypot(np.ptp(x), np.ptp(z)))
+        k = max(1, int(L / 1.25))
+        s = L / k
+        okna = [(a, b, y1 - h, y1 - d) for h, d in ((51.3, 49.65), (48.75, 46.95)) if y1 - h > .25 for j in range(k) for a, b in ((j * s + .12, (j + 1) * s - .12),)] if L > 1. else []
+        out[DUM, i] = dict(P=2.99, yp=(y1 - 49.1) % 2.99, barvy=[(0, 99, -9, 99, CIHLOVA)], okna=okna, lod=[])
+    return out
+
+
+class Klin:
+    def __init__(self, S):
+        self.S, self.G = S, S.G
+
+    def trubka(self, *P, r=.03):
+        self.G.b((150, 152, 154), "kov").trubka(P, r, 6)
+
+    def hranol(self, a, b, y0, y1, tl=.4, ven=.03):
+        """Trám mezi body a, b (x, z): lícem ven (vlevo od směru), tl do hloubky."""
+        d = (b - a) / np.hypot(*(b - a))
+        n = np.array([d[1], -d[0]])
+        m = (a + b) / 2 + n * (ven - tl / 2)
+        self.G.kvadr([m[0], y0, m[1]], d, float(np.hypot(*(b - a))), y1 - y0, tl, dno=True)
+
+    def zabradli(self, P, y):
+        """Skleněná výplň a madlo po lomené čáře."""
+        for a, b in zip(P[:-1], P[1:]):
+            d = (b - a) / np.hypot(*(b - a))
+            m = (a + b) / 2
+            self.G.b((96, 108, 112), "plexi").kvadr([m[0], y + .08, m[1]], d, float(np.hypot(*(b - a))) - .06, .86, .02)
+            self.trubka([a[0], y + 1.02, a[1]], [b[0], y + 1.02, b[1]])
+            for q in (a, b):
+                self.trubka([q[0], y, q[1]], [q[0], y + 1.02, q[1]], r=.022)
+
+    def vse(self):
+        G, zem = self.G, self.S.zem
+        a, c = (A - SPICE) / np.hypot(*(A - SPICE)), (C - SPICE) / np.hypot(*(C - SPICE))
+        g = float(zem(*SPICE)) - .6
+        G.b(RAM, "omitka")
+        pil = Polygon([SPICE, SPICE + a * 1.45, SPICE + c * 1.45])
+        G.deska(pil, VRSEK, VRSEK - g)
+        self.S.prekazka(np.asarray(pil.exterior.coords)[:-1], np.full(3, g), np.full(3, g + 3.))
+        for y0, y1 in TRAMY:                             # obě strany klínu; pořadí bodů tak, aby líc mířil ven
+            for p, q in ((SPICE + a * 1.3, A), (C, SPICE + c * 1.3)):
+                G.b(RAM, "omitka")
+                self.hranol(p, q, y0, y1)
+                G.b((168, 172, 174), "kov")
+                self.hranol(p, q, y1, y1 + .04, .46, .06)      # oplechování parapetu
+        troj = Polygon([A + (SPICE - A) * .0, C, SPICE]).buffer(-.3, join_style="mitre")
+        for y in TERASY:
+            G.b((196, 190, 180), "dlazba").deska(troj, y, .32)
+        for y in VLOZENE:
+            p, q = A - a * 4.3, C - c * 4.3
+            G.b((196, 190, 180), "beton").deska(Polygon([A, p, q, C]), y, .24)
+            self.zabradli([A - a * .1, p, q, C - c * .1], y)
+        # atika věže: nad střechou plný pás, vodorovné průřezy a horní trám
+        rohy = (C, C + np.array([.996, -.091]) * 16.29, A + np.array([.628, -.778]) * 16.03, A)
+        for (p, q, prurezy) in ((rohy[0], rohy[1], ((1.1, 7.3), (8.9, 15.6))), (rohy[3], rohy[2], ((1.1, 7.5),))):
+            d, L = (q - p) / np.hypot(*(q - p)), float(np.hypot(*(q - p)))
+            obr = (lambda u, v: (p + d * v, p + d * u)) if p is rohy[0] else (lambda u, v: (p + d * u, p + d * v))      # líc ven
+            G.b(RAM, "omitka")
+            self.pas(obr, 0., L, 52.2, 53.3)
+            self.pas(obr, 0., L, 54.4, VRSEK)
+            kraje = [0., *[v for s in prurezy for v in s], L]
+            for u, v in zip(kraje[::2], kraje[1::2]):
+                self.pas(obr, u, v, 53.3, 54.4)
+            G.b((168, 172, 174), "kov")
+            self.pas(obr, 0., L, VRSEK, VRSEK + .04)
+        print("klín na Trnkově náměstí: trámů", 2 * len(TRAMY), "teras", len(TERASY) + len(VLOZENE))
+
+    def pas(self, ob, u, v, y0, y1):
+        if v - u > .05:
+            self.hranol(*ob(u, v), y0, y1, .35, .02)

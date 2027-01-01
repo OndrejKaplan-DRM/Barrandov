@@ -22,6 +22,7 @@ import rady  # noqa: E402
 from budovy_data import Sit, Tab, vyvoz  # noqa: E402
 from budovy0 import dle_pudorysu, nacti_vse, orientuj, pudorys  # noqa: E402
 import hmoty  # noqa: E402
+import klin  # noqa: E402
 import strechy_barvy  # noqa: E402
 import fasady_rucne
 import natery
@@ -108,7 +109,7 @@ def main():
     # půdorysy všech 3D domů
     D = {}
     for k, q in B.items():
-        t = np.stack([q[..., 0] - O[0], q[..., 2] - 300, O[1] - q[..., 1]], -1)
+        t = klin.uprav(k, np.stack([q[..., 0] - O[0], q[..., 2] - 300, O[1] - q[..., 1]], -1))
         p = pudorys(t)
         c = t.reshape(-1, 3)
         if p.is_empty or p.area < 3 or c[:, 0].min() < X0 + 2 or c[:, 0].max() > X1 - 2 or c[:, 2].min() < Z0 + 2 or c[:, 2].max() > Z1 - 2:
@@ -311,7 +312,7 @@ def main():
                 continue
             n3 = np.array([w["n"][0], 0., -w["n"][1]])
             ex = np.array([w["ex"][0], -w["ex"][1]])
-            t = T3(w["tri"])
+            t = klin.uprav(k, T3(w["tri"]))
             f = typ_b[k].get(iw) if je_a else None
             if f is None and 800000 <= k < 880000 and SO.trn(n, t, n3, ex, p):
                 trnu += 1
@@ -460,7 +461,7 @@ def main():
             stena(si, k, t, n3, ex, u0, y1, pid)
         # střechy
         if len(stT):
-            t = T3(stT)
+            t = klin.uprav(k, T3(stT))
             nn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
             l = np.linalg.norm(nn, axis=1)
             t, nn = t[l > 1e-6], (nn / np.maximum(l, 1e-9)[:, None])[l > 1e-6]

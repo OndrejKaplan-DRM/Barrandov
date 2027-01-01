@@ -26,8 +26,9 @@ Zadání Ondřeje z 1. 1. 2027: práce na grafice v několika fázích podle ná
 ### 0. Smlouva, rozpočet, nalezené vady
 - [x] tenhle dokument, měřidlo `tools/sondy/faze.py`, výchozí stav `docs/faze/f0_pred.*`
 - [x] lidé stojí na zemi: nejvýš 0,05 % vzorků chůze u lávek a podchodů mimo povrch (bylo 44 %), žádný skok výšky v uzlu sítě (bylo 16)
-- [ ] dům s Albertem (Lamačova): parter podle fotek; je to vzor pro fázi 3
-- [ ] odrazivost všech povrchů v mezích 0,02–0,85
+- [x] dům s Albertem v Lamačově ulici: parter podle uličních fotek; je to vzor pro fázi 3
+- [x] dům s Albertem na Trnkově náměstí: otevřený roh červené věže (pilíř na špici, trámy, terasy, průřezy v atice), průčelí věže a rotunda podle fotogrammetrie
+- [x] odrazivost všech povrchů v mezích 0,02–0,85 (mez je ve společném osvětlení `lit`)
 
 ### 1. Topografie a makroblok
 - [ ] zlomy: svah u zdí bez „zubů“; žádné místo, kde se povrch trhá od zdi víc než 0,3 m na délce nad 2 m
@@ -50,6 +51,7 @@ Zadání Ondřeje z 1. 1. 2027: práce na grafice v několika fázích podle ná
 ### 4. Vegetace a geologie
 - [ ] vápencové skály: vrstvy, praskliny, suť pod stěnou, suchomilné trsy na římsách
 - [ ] tráva s delším okrajem u zdí, plotů a obrubníků, suchá místa, vyšlapané cestičky, hlína pod alejemi
+- [ ] střešní zahrada u rotundy na Trnkově náměstí (živé ploty, keře, tráva)
 - [ ] podzim: barvy po druzích podle fotek 04 a 08, spadané listí u obrubníků a pod stromy
 - [ ] koruny alejí nad výškou postavy (volný kmen aspoň 1,8 m u stromů v dlažbě a u parkování)
 - [ ] vítr: kmen stojí, větve se kývou, listí a vysoká tráva se chvějí

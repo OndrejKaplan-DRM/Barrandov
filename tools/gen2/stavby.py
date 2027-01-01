@@ -363,6 +363,7 @@ def main():
     osy = uzly.vse()
     from drobne import Drobne
     from dominanty import Dominanty
+    from klin import Klin
     import dopravni_hriste
     import namesti
     from kulisy_film import Kulisy
@@ -375,6 +376,7 @@ def main():
     dr.vse()
     Velke(stavby_zaklad, dr).vse()
     Dominanty(stavby_zaklad).vse()
+    Klin(stavby_zaklad).vse()
     Pamatky(stavby_zaklad).vse()
     dopravni_hriste.Stavby(stavby_zaklad).vse()
     namesti.Namesti(stavby_zaklad).vse()

@@ -10,6 +10,7 @@ Barvy jsou obdélníky (x od, x do, y od, y do, barva) přes sebe, "hlavni" = ba
 import numpy as np
 
 import kaskady
+import klin
 import pruceli_dalsi
 import vlny
 from pruceli import barva_steny
@@ -252,12 +253,6 @@ for k_, v_ in {(169841, 3): [(0, 3.1, 16.8), (3.1, 99, 19.6)], (169841, 4): [(0,
 ZATEPLENE = {164364, 162395, 169012, 329394, 168427}
 ZDENE = {170325: (.70, .70, .68)}                         # domy s plným zděným zábradlím teras: barva
 PASY_BARVY = {(170483, -625, 262): CERVENA, (170483, -631, 247): CERVENA, (170483, -578, 287): BILA, (170483, -592, 283): BILA}      # předsazená průčelí podle středu
-# klín věže u náměstí: červený rám s lodžiemi přes dvě patra, dole světlý pás s oknem
-TMAVY = (.17, .08, .07)
-for i_, a_, svetly in ((16, 3.9, (3.3, 99)), (15, 2.9, (0, 5.1))):
-    RUCNI[170483, i_] = dict(P=2.965, yp=2.1, rezy=(18.5,), barvy=[(0, 99, -9, 18.6, CERVENA), (0, 99, 18.6, 99, TMAVY), (*svetly, 18.7, 21.2, (.62, .52, .40))], okna=pas(.3, 8.1, 4, (.9, 6.83, 12.76), 1.1) + rada((a_,), (19.4,), 1.9, 1.4),
-                             lod=[(.3, 8.1, k, k) for k in (1, 3, 5)])
-RUCNI[170483, 86] = dict(P=2.965, yp=3., barvy=[(0, 99, -9, 99, CERVENA)], okna=[])
 RUCNI[170325, 0] = RUCNI[170325, 1]      # protější průčelí téhož domu je stejné
 # západní čelo nad parkovištěm: průběžné bílé terasy přes celou šířku, pod nimi otevřený podchod se sloupy
 RUCNI[170325, "pás", 20] = dict(P=3.02, yp=.62, rezy=(10.4,), barvy=[(0, 99, -9, 10.6, BILA), (0, 99, 10.6, 99, (.16, .17, .18)), (0, .7, 10.6, 99, BILA), (4.9, 7., 10.6, 99, (.30, .15, .10)), (12.4, 13.4, 10.6, 99, (.30, .15, .10))],
@@ -265,6 +260,8 @@ RUCNI[170325, "pás", 20] = dict(P=3.02, yp=.62, rezy=(10.4,), barvy=[(0, 99, -9
 VILADOMY, USTOUPENE = (170498, 170499, 170500, 170506), 40.9      # čtyři stejné domy: písková omítka, nad touto výškou světlé ustoupené patro
 RUCNI.update(vlny.pruceli())                             # domy s vlnitými balkony
 RUCNI.update(kaskady.pruceli())
+RUCNI.update(klin.pruceli())                             # červená věž se samoobsluhou a rotunda na Trnkově náměstí
+RUCNI.update(klin.rotunda())
 RUCNI.update(pruceli_dalsi.vse())
 # díly domů v jiné barvě než zbytek: dva ze čtyř bloků nových domů jsou z grafitových cihel, tělocvičny školy světlé, jídelna žlutá
 TMAVE_CIHLY = (.085, .08, .082)
