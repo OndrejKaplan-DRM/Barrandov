@@ -22,6 +22,7 @@ import rady  # noqa: E402
 from budovy_data import Sit, Tab, vyvoz  # noqa: E402
 from budovy0 import dle_pudorysu, nacti_vse, orientuj, pudorys  # noqa: E402
 import devonska  # noqa: E402
+import domy_fotky  # noqa: E402
 import hmoty  # noqa: E402
 import klin  # noqa: E402
 import strechy_barvy  # noqa: E402
@@ -97,7 +98,7 @@ def main():
             if not len(B[k]):
                 del B[k]
     fas, bar = vystup("fasady3.pkl"), vystup("barvy.pkl")
-    barvy_s, omitky = vystup("strechy_barvy.pkl"), vystup("omitky.pkl")      # omítky malých domů ze snímků stěn (fasady_novostavby.py)
+    barvy_s, omitky = {**vystup("strechy_barvy.pkl"), **domy_fotky.STRECHY}, vystup("omitky.pkl")      # omítky malých domů ze snímků stěn (fasady_novostavby.py)
     dvere = {}
     for jm in ("dvere.pkl", "vrata.pkl"):                # z předchozího běhu (vchody2.py, drobne.py): kde jsou dveře a vrata, není okno
         if os.path.exists(OUT + jm):
@@ -201,7 +202,7 @@ def main():
                               and k < 700000 and ((roky.get(k) or (None,))[0] or 1980) < 1994})
     if os.path.exists(OUT + "spary.pkl"):                    # štíty, na kterých snímek ukázal přetmelené spáry (spary.py)
         nove = {k for k in vystup("spary.pkl") if k in bar and k in typ_b} - holy - fasady_rucne.ZATEPLENE
-        holy = (holy | nove) - fasady_rucne.ZATEPLENE
+        holy = (holy | nove | fasady_rucne.SYROVE) - fasady_rucne.ZATEPLENE
         print("nezateplené podle spár na štítu navíc:", sorted(nove))
     bar.update({k: (bar[k][0], natery.syrovy(cteni[k], ruc.get(k, ()), bar[k][0])) for k in holy})
     novych = 0
@@ -242,6 +243,8 @@ def main():
         slito += slouc(zd, typ_b[k] if je_a else None)
         if je_a:
             J, pal = bar[k]
+            if k in domy_fotky.DOMY:
+                pal = np.tile(domy_fotky.DOMY[k], (len(pal), 1))
             hlavni = omitka(J, pal)
             if dum_ in bar and hlavni.max() < .15 and omitka(*bar[dum_]).min() > .3:      # předsazená část přečtená jen v hlubokém stínu dvora: omítka celého domu
                 h_ = omitka(*bar[dum_])
@@ -256,6 +259,8 @@ def main():
         rk = roky.get(dz_) or (None, None, None)
         if druh in ("hala", "bouda") and 0 < (rk[0] or 0) < 1950 and (rk[2] or 0) > 0 and p.area > 60 and dum_ is None and not nas:      # starý statek s byty není průmyslová hala bez oken
             druh = "rd" if p.area < 220 else "bytovy"
+        if druh == "bouda" and je_a and any(f_["okna"] for f_ in typ_b[k].values()):       # domek s okny přečtenými ze snímku (u trati pod Prokopským údolím) není bouda bez oken
+            druh = "rd"
         if druh == "market":
             hlavni, styl = np.array([[.68, .69, .70], [.60, .60, .58], [.52, .54, .56]][r.randint(3)]) * r.uniform(.95, 1.05), STYL["plech"]
         elif druh in ("hala", "bouda"):
@@ -464,7 +469,11 @@ def main():
                 hl = [o for o in hl if o[8]]
                 nad_zemi(hl, yp, P, y1, m, ex, sir)
                 bez_oken(hl, dvr, yp, P)
-                pid = T.panel(sir, y1 - y0, P, yp, nk, styl, hl, None, zakl=hlavni)
+                fo = domy_fotky.STENY.get((k, iw))
+                fo = fo and fo(sir)
+                if fo and fo["okna"] is not None:
+                    hl = fo["okna"]
+                pid = T.panel(sir, y1 - y0, P, yp, nk, styl, hl, domy_fotky.pole(fo["barvy"], sir, P, yp, nk, T.barva) if fo else None, zakl=hlavni)
                 (info_n if nas else info).append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in hl]))
             U = OT.useky(ex, np.array([n3[0], n3[2]]), u0, u1, float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), True) if sir > .6 and y0 < g + 2 and not nas else ()
             if U:

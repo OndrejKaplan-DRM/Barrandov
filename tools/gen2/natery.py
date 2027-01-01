@@ -70,12 +70,12 @@ def syrovy(pal, rucni=(), J=None):
         if L > .02 and not any(np.abs(np.asarray(r) - c).max() < .004 for r in rucni):
             teply = np.log(max(c[0], 1e-3) / max(c[2], 1e-3))
             if L < .66 * L0 and teply > -.08:
-                h = np.array([.238, .121, .100]) * np.clip((L / (.5 * L0)) ** .35, .75, 1.25)
+                h = np.array([.180, .116, .112]) * np.clip((L / (.5 * L0)) ** .35, .75, 1.25)
                 o[i] = np.clip(h, .03, .5)
             else:
                 h = c / L
                 if teply > -.25:                         # vymývaný beton je béžový, ne šedý
-                    h = .35 * h + .65 * np.array([1.145, 1., .785])
+                    h = .2 * h + .8 * np.array([1.065, 1., .915])
                 o[i] = np.clip(h * .276 * (L / .597) ** .44, .03, .5)
     return o
 

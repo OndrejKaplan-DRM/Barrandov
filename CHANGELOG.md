@@ -2,6 +2,24 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [2.6.0] – 2027-01-01
+
+Fáze 2 grafické přestavby: materiály a stárnutí. Barvy jsou změřené proti 21 uličním fotkám ze stejných míst.
+
+### Přidáno
+- **Asfalt jde s ulicí:** vyjeté stopy kol, překopy napříč, podélné výkopy, zalité spáry a praskliny, pás béžového prachu u obrubníku. Každá ulice má vlastní osu a staničení.
+- **Obrubníky** se spárami, ulámanými hranami, mechem a šmouhami od pneumatik; poklopy v betonovém prstenci s rezavým rámem.
+- **Hlubočepy a staré domy:** vápenná omítka s opadanými místy, pod kterými je cihla nebo kámen, vlhký pruh u země, šambrány, římsa a sokl z lomového vápence.
+  Cihlová věž zámečku u smyčky, bílý domek u trati, statky s okny místo plechových hal.
+- **Tašky:** každá má jiný odstín, tu a tam je vyměněná, na severní straně roste mech.
+- **Okna po bytech:** hnědé, antracitové a zažloutlé rámy tam, kde si je nechal vyměnit jeden byt.
+- Druh dlažby podle fotek (parkety, růžová, litý asfalt), rozevřené pilíře tramvajové estakády.
+
+### Opraveno
+- **Nezateplené paneláky** mají šedobéžová průčelí a hnědé štíty a atiku; dřív je přepálený letecký snímek dělal bílé nebo žlutohnědé. Severní štíty nejsou zelené.
+- Zatažený den je světlejší a ve stínu se oko přizpůsobí (nejvýš o 1,35 EV).
+- Červená věž na Trnkově náměstí je méně křiklavá.
+
 ## [2.5.0] – 2027-01-01
 
 Fáze 1 grafické přestavby: terén, skály, trať a hmoty domů.

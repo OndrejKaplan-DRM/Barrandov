@@ -213,7 +213,7 @@ RUCNI = {
 
 
 # Jen barvy (okna přečtená ze snímku platí): stín přes stěnu nebo stěna celá ve stínu dala jinou omítku, než jakou dům má.
-CERVENA = (.47, .085, .042)                             # poměr k bílé omítce vedle, na slunci i ve stínu stejný
+CERVENA = (.42, .105, .062)                             # poměr k bílé omítce vedle, na slunci i ve stínu stejný
 VEZ = [(0, 99, -9, 24.9, CERVENA), (0, 99, 24.9, 99, (.17, .08, .07)), (8.9, 99, 25.1, 26.9, (.62, .52, .40))]
 CERV_P, SEDE_B, PARTER = (.42, .08, .06), (.55, .55, .59), (.33, .30, .27)
 VEZAK, VEZAK_Z = ([(0, 99, -9, 99, BILA)] + [(0, 99, y, z, c) for y, z in ((-9, 4.7), (6., 11.7), (18.6, 20.2))] for c in (CERV_P, (.78, .65, .28)))      # barevné rohy věže, uprostřed bílý sloupec balkonů
@@ -251,6 +251,7 @@ for k_, v_ in {(169841, 3): [(0, 3.1, 16.8), (3.1, 99, 19.6)], (169841, 4): [(0,
     BARVY[k_] = [(0, 99, -9, 99, SEDA_L), (0, 99, -9, .55, VINOVA)] + [(a, b, y, 99, VINOVA) for a, b, y in v_]
 # domy, u kterých hledání spár (spary.py) našlo mříž, ale jsou zateplené nebo nové
 ZATEPLENE = {164364, 162395, 169012, 329394, 168427}
+SYROVE = {165248, 165467, 165682, 165901}                # řada, kterou ulice ukazuje s odhaleným betonem (foto 6a0ecd5d), snímek shora ji přepálil do běla
 ZDENE = {170325: (.70, .70, .68)}                         # domy s plným zděným zábradlím teras: barva
 PASY_BARVY = {(170483, -625, 262): CERVENA, (170483, -631, 247): CERVENA, (170483, -578, 287): BILA, (170483, -592, 283): BILA}      # předsazená průčelí podle středu
 RUCNI[170325, 0] = RUCNI[170325, 1]      # protější průčelí téhož domu je stejné
