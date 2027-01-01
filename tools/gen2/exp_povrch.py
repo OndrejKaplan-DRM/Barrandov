@@ -28,7 +28,7 @@ def dva(a):
 
 
 def zabal(V, I):
-    """Vrcholy (x, y, z, materiál, natočení, nx, nz) a trojúhelníky → rozdílově uložený blok."""
+    """Vrcholy (x, y, z, materiál, natočení, nx, nz, staničení v ulici) a trojúhelníky → rozdílově uložený blok."""
     I = I.reshape(-1).astype(np.int64)
     # vrcholy přečíslovat podle prvního použití
     u, prv = np.unique(I, return_index=True)
@@ -37,10 +37,12 @@ def zabal(V, I):
     inv[por] = np.arange(len(por))
     V, I = V[por], inv[I]
     o = struct.pack("<II", len(V), len(I) // 3)
+    if V.shape[1] < 8:                                   # buňka za krajem ulic ze staršího výpočtu
+        V = np.c_[V, np.zeros(len(V), V.dtype)]
     x = np.clip(V[:, 0], 0, 65535)
     y = np.clip(V[:, 1] + 32768, 0, 65535)
     z = np.clip(V[:, 2], 0, 65535)
-    for a in (x, y, z):
+    for a in (x, y, z, V[:, 7]):
         o += dva(zz(np.diff(a, prepend=0)))
     for a in (V[:, 5], V[:, 6], V[:, 3], V[:, 4] - 128):
         o += (np.diff(a, prepend=0) & 255).astype(np.uint8).tobytes()

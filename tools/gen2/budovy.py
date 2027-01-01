@@ -44,6 +44,7 @@ from volne_prizemi import steny_uzlu  # noqa: E402
 from spolecne import BUNKA, DATA, O, OUT, X0, X1, Z0, Z1, rucni_fasady, uloz, vystup  # noqa: E402
 
 W_ = "/home/claude/barrandov/web/data/"
+STARA = 9                                                    # vápenná omítka domu z doby před rokem 1950: opadaná místa, vzlínající vlhkost, šambrány, kamenný sokl
 NOVY = .3                                                    # omítka novostavby: bez větracích otvorů pod atikou
 STYL = {"omitka": 0, "panel": 1, "cihla": 2, "plech": 3, "drevo": 4, "dvere": 5, "vrata": 6, "vyloha": 7}
 DRUH = {"stena": 0, "plocha": 1, "taska": 2, "plech": 3, "atika": 4, "hladka": 5, "zelen": 6}
@@ -202,7 +203,7 @@ def main():
         nove = {k for k in vystup("spary.pkl") if k in bar and k in typ_b} - holy - fasady_rucne.ZATEPLENE
         holy = (holy | nove) - fasady_rucne.ZATEPLENE
         print("nezateplené podle spár na štítu navíc:", sorted(nove))
-    bar.update({k: (bar[k][0], natery.syrovy(cteni[k], ruc.get(k, ()))) for k in holy})
+    bar.update({k: (bar[k][0], natery.syrovy(cteni[k], ruc.get(k, ()), bar[k][0])) for k in holy})
     novych = 0
     for n, k in enumerate(ids):
         if k in pryc:
@@ -252,6 +253,9 @@ def main():
             hlavni = OMITKY[r.randint(len(OMITKY))] * r.uniform(.9, 1.05)
             styl = STYL["omitka"]
         druh = DR(kod, d["at"].get("OBRYS", p), vyska_d, None if 800000 <= k < 900000 else d["at"].get("POCET_PODLAZI"))[0]        # u domů z měření je počet podlaží jen odhad z výšky
+        rk = roky.get(dz_) or (None, None, None)
+        if druh in ("hala", "bouda") and 0 < (rk[0] or 0) < 1950 and (rk[2] or 0) > 0 and p.area > 60 and dum_ is None and not nas:      # starý statek s byty není průmyslová hala bez oken
+            druh = "rd" if p.area < 220 else "bytovy"
         if druh == "market":
             hlavni, styl = np.array([[.68, .69, .70], [.60, .60, .58], [.52, .54, .56]][r.randint(3)]) * r.uniform(.95, 1.05), STYL["plech"]
         elif druh in ("hala", "bouda"):
@@ -293,6 +297,8 @@ def main():
                 hlavni, styl = np.array(NASTAVBY[nas]), STYL["plech"]
             elif not je_novy:
                 hlavni, styl = np.clip(np.array(hlavni) * .5 + .24, .1, .7), STYL["omitka"]
+        if styl < .2 and not je_novy and druh in ("rd", "bytovy", "kancelar", "cinzovni", "skola", "bouda") and 0 < ((roky.get(dz_) or (0,))[0] or 0) < 1950 and abs(dz_) * 7919 % 100 < 62:
+            styl = STARA
         ndum += 1
         druhy_fasad[k] = (druh, bool(je_a or druh == "rucni"), p)
         mx = T.barva(hlavni)

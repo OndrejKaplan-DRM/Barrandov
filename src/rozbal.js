@@ -1,9 +1,9 @@
 // Rozbalení sítí ze souborů web/data (rozdílové kódování po složkách) a opačný směr pro nástroje. Bez závislosti na Three.js, čte ho i tools/gen2/daleko.mjs.
 const zig = d => (d & 1 ? -(d + 1) >> 1 : d >> 1);
-/** Povrch: P poloha uint16 × 4, N normála xz + druh + sklon int8 × 4, I indexy; n vrcholů, t trojúhelníků. */
+/** Povrch: P poloha a staničení v ulici uint16 × 4, N normála xz + druh + sklon int8 × 4, I indexy; n vrcholů, t trojúhelníků. */
 export function rozbalPovrch(u8, o = 0) {
   const v = new DataView(u8.buffer, u8.byteOffset + o), n = v.getUint32(0, true), t = v.getUint32(4, true); let p = o + 8; const P = new Uint16Array(n * 4), N = new Int8Array(n * 4);
-  for (let k = 0; k < 3; k++) { let a = 0; for (let i = 0; i < n; i++) { a = (a + zig(u8[p + i] | u8[p + n + i] << 8)) & 65535; P[i * 4 + k] = a; } p += 2 * n; }
+  for (let k = 0; k < 4; k++) { let a = 0; for (let i = 0; i < n; i++) { a = (a + zig(u8[p + i] | u8[p + n + i] << 8)) & 65535; P[i * 4 + k] = a; } p += 2 * n; }
   for (let k = 0; k < 4; k++) { let a = 0; for (let i = 0; i < n; i++) { a = (a + u8[p + i]) & 255; N[i * 4 + k] = a << 24 >> 24; } p += n; }
   const I = n > 65535 ? new Uint32Array(t * 3) : new Uint16Array(t * 3); let hw = 0; for (let i = 0; i < t * 3; i++) { const d = u8[p + i] | u8[p + t * 3 + i] << 8; I[i] = hw - d; if (d === 0) hw++; } p += 6 * t;
   return { P, N, I, n, t, end: p };

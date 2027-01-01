@@ -15,7 +15,7 @@ function zjPovrch(P, A, I, mez) { const [R] = S.simplifyWithAttributes(I, P, 3, 
 function ulozPovrch(P, N, I, m) { // P v celých krocích uint16 × 3
   const R = Uint32Array.from(I), [mapa, n] = E.reorderMesh(R, true, false), p = new Uint16Array(n * 3), q = new Int8Array(n * 4);
   for (let v = 0; v < mapa.length; v++) { const w = mapa[v]; if (w === 0xffffffff) continue; for (let c = 0; c < 3; c++) p[w * 3 + c] = P[v * 3 + c]; for (let c = 0; c < 4; c++) q[w * 4 + c] = N[v * 4 + c]; }
-  m.t += R.length / 3; const u = new Uint8Array(q.buffer); return zabal([n, R.length / 3], n, [0, 1, 2].map(c => [p, 3, c]), [0, 1, 2, 3].map(c => [u, 4, c]), R, 2);
+  m.t += R.length / 3; const u = new Uint8Array(q.buffer); return zabal([n, R.length / 3], n, [...[0, 1, 2].map(c => [p, 3, c]), [new Uint16Array(n), 1, 0]], [0, 1, 2, 3].map(c => [u, 4, c]), R, 2);
 }
 function povrch() {
   const j = JSON.parse(cti('povrch.json')); if (j.zj) return console.log('povrch už zjednodušený je'); const b = rozb(cti('povrch2.bin.txt')), casti = [], B = new Map(), m0 = { t: 0 }, m1 = { t: 0 }, m2 = { t: 0 }; let o = 0;

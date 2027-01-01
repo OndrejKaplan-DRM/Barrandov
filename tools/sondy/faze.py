@@ -21,7 +21,7 @@ PX = os.environ.get("BARRANDOV_DATA", "/home/claude/barrandov/data") + "/panoram
 # číslo: začátek jména snímku, počasí, oprava směru ve stupních, sklon pohledu, osa, ke které se kamera přichytí (poloha snímku má chybu až 8 m), oprava polohy (dx, dz), co se na něm hodnotí
 MISTA = {
     "01": ("a87ed2e2", "zatazeno", 0, .05, "pesi", (0, 0), "parter s obchody, zámková dlažba, alej"),
-    "02": ("7184c036", "oblacno", 0, .05, "auto", (0, 0), "ulice podél trati, záplaty asfaltu, obrubník"),
+    "02": ("7184c036", "zatazeno", 0, .05, "auto", (0, 0), "ulice podél trati, záplaty asfaltu, obrubník"),
     "03": ("5e819c13", "zatazeno", 180, .06, "trat", (0, 0), "zastávka, koleje, panel přejezdu"),
     "04": ("10864d2b", "zatazeno", 180, .05, "trat", (0, 0), "zatravněná trať, novostavby"),
     "05": ("104ded5c", "zatazeno", 0, .02, "", (0, 0), "chodník se štěrkem po zimě, plot, živý plot"),
@@ -31,13 +31,16 @@ MISTA = {
     "09": ("ae38d1c1", "zatazeno", 180, .04, "trat", (0, 0), "trať v zářezu, protihluková stěna"),
     "10": ("3874901f", "zatazeno", 180, .02, "auto", (0, 0), "opotřebovaný asfalt, přechod"),
     "11": ("4685d05a", "zatazeno", 0, .04, "", (2.2, -2.1), "chodník ze zámkové dlažby, holé stromy"),
-    "12": ("a6838ca4", "oblacno", 0, .04, "auto", (0, 0), "nová zástavba"),
+    "12": ("a6838ca4", "zatazeno", 0, .04, "auto", (0, 0), "nová zástavba"),
     "13": ("c6737f78", "zatazeno", 180, .05, "trat", (0, 0), "portály a troleje, zídka"),
     "14": ("3c2862e9", "polojasno", 180, .04, "trat", (0, 0), "trať na estakádě: betonové zídky, červená roura, pojistné úhelníky"),
     "15": ("40bdd6ae", "polojasno", 180, .04, "trat", (0, 0), "trať v zářezu: štěrk, pražce, betonový pás, borovice"),
     "16": ("c745310a", "polojasno", 180, .06, "trat", (0, 0), "zastávka s dřevěnou střechou a pylonem"),
     "17": ("f8a8ac1c", "polojasno", 180, .05, "trat", (0, 0), "zadlážděná trať, domek, poklop"),
     "18": ("6bf0a321", "polojasno", 180, .05, "trat", (0, 0), "Hlubočepy: kostky, troleje, dům s věžičkou"),
+    "19": ("3bf19e7b", "zatazeno", 180, .05, "", (-6, 9.4), "Hlubočepy: staré domy s omítkou a taškami, prach u obrubníku"),
+    "20": ("d0a6bdc0", "zatazeno", 191, .03, "", (2.2, .9), "údolí: asfalt zblízka, obrubník, holý les"),
+    "21": ("c7c9f439", "zatazeno", 175, .06, "", (-5.1, -2.1), "silnice pod estakádou: beton, tráva u obrubníku"),
 }
 # pohledy bez fotky: poloha (x, metrů nad zemí, z), kam se dívá, čas, počasí, co se hodnotí
 DRON = {

@@ -58,14 +58,25 @@ def zatepleny(k):
     return .01 + .08 * np.random.RandomState((abs(int(k)) + 11) % 2**31).rand()
 
 
-def syrovy(pal, rucni=()):
+def syrovy(pal, rucni=(), J=None):
     """Nezateplený panel: na snímku stěny je na slunci přepálený do béžova a ve stínu skoro černý. Skutečná odrazivost podle uliční fotky
     pod mrakem (věžák 170246: průčelí .28, hnědý štít .12) leží v užším rozsahu; poměr složek přečetl snímek správně, sytost se nepřidává."""
     o = np.array(pal, float)
+    lum = o @ (.2126, .7152, .0722)
+    n = np.bincount(np.concatenate([np.ravel(q) for q in J.values()]), minlength=len(o)) if J else np.ones(len(o))
+    L0 = lum[np.argmax(n * (lum > .05))]                 # pole průčelí; tmavší díly jsou na všech třech uličních fotkách cihlově hnědé (štíty, atika, svislé pruhy)
     for i, c in enumerate(o):
-        L = float(c @ (.2126, .7152, .0722))
+        L = float(lum[i])
         if L > .02 and not any(np.abs(np.asarray(r) - c).max() < .004 for r in rucni):
-            o[i] = np.clip(c * (.276 * (L / .597) ** .44 / L), .03, .5)
+            teply = np.log(max(c[0], 1e-3) / max(c[2], 1e-3))
+            if L < .66 * L0 and teply > -.08:
+                h = np.array([.238, .121, .100]) * np.clip((L / (.5 * L0)) ** .35, .75, 1.25)
+                o[i] = np.clip(h, .03, .5)
+            else:
+                h = c / L
+                if teply > -.25:                         # vymývaný beton je béžový, ne šedý
+                    h = .35 * h + .65 * np.array([1.145, 1., .785])
+                o[i] = np.clip(h * .276 * (L / .597) ** .44, .03, .5)
     return o
 
 

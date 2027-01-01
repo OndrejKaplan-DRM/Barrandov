@@ -3,6 +3,7 @@ import json
 import numpy as np
 import schodiste
 import shapely
+from scipy.spatial import cKDTree
 from volne_prizemi import WEB, nacti_vchody, sirka_vrat, useky_sten, zadni_stena
 from shapely import STRtree
 from spolecne import vystup
@@ -242,8 +243,29 @@ class Uzly:
             hor = np.minimum(np.linspace(top, y + .35, 4), np.maximum(te + .25, y + .3))
             self.S.zed(Q, np.full(4, y - .4), hor, .28, BETON)
 
+    def pilir_y(self, c, g, y0, lo):
+        """Pilíř tramvajové estakády: dole hranol, v posledních 3,6 m se napříč plynule rozevírá na dvojnásobek (uliční fotka c7c9f439)."""
+        i = self.trat.query(c)[1]
+        t = self.trat_p[min(i + 2, len(self.trat_p) - 1)] - self.trat_p[max(i - 2, 0)]
+        t = t / np.hypot(*t)
+        n = np.array([-t[1], t[0]])
+        d = shapely.get_coordinates(g) - c
+        w, h = np.abs(d @ n).max() * .96, min(np.abs(d @ t).max() * .92, 1.)
+        u = np.r_[0, np.linspace(0, 1, 9)]
+        y = np.r_[y0 - .6, np.maximum(lo - 3.6, y0 + .2) + (lo + .05 - np.maximum(lo - 3.6, y0 + .2)) * u[1:]]
+        W = w + 1.45 * u ** 2.1
+        P = lambda a, b: np.c_[c[0] + n[0] * a + t[0] * b, y, c[1] + n[1] * a + t[1] * b]
+        self.G.b((176, 175, 170), "beton")
+        for a, b, a2, b2 in ((W, -h, -W, -h), (-W, h, W, h), (-W, -h, -W, h), (W, h, W, -h)):
+            A, B = P(a, np.full(len(y), b) if np.isscalar(b) else b), P(a2, np.full(len(y), b2) if np.isscalar(b2) else b2)
+            self.G.ctyrky(A[:-1], B[:-1], B[1:], A[1:])
+
     # --- pilíře pod mosty ---
     def pilire(self):
+        from stavby_zaklad import Trat
+        T = Trat()
+        self.trat_p, tr = T.P, (T.s > 3737) & (T.s < 4784)
+        self.trat = cKDTree(np.where(tr[:, None], T.P, 1e7))
         G, n = self.G, 0
         for r in self.R["mosty"]:
             if r["oblast"].is_empty or not r["pilire"]:
@@ -261,6 +283,11 @@ class Uzly:
                 if lo - y0 < 1.2:
                     continue
                 m = shapely.get_coordinates(shapely.minimum_rotated_rectangle(g))[:3]
+                if self.trat.query(c)[0] < 3.5:          # estakáda do Hlubočep
+                    if 4 < g.area < 14:
+                        self.pilir_y(c, g, y0, lo)
+                        self.S.prekazka(shapely.get_coordinates(g.exterior.simplify(.05)), y0 - 1, lo)
+                    continue
                 hl = .55 if uzky else .0
                 G.b(SVETLY, "beton").deska(shapely.set_precision(g, .005), lo - hl + .02, lo - hl - y0 + .6)
                 self.S.prekazka(shapely.get_coordinates(g.exterior.simplify(.05)), y0 - 1, lo)

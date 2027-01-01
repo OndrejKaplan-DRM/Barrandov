@@ -183,6 +183,7 @@ def zlab_u_trati(out, S):
 
 def main():
     import dlazba
+    import dlazba_fotky
     import lesni_zem
     import strisky
     stani = list(strisky.obrysy().values())
@@ -241,7 +242,8 @@ def main():
         for mm, g in ((m, shapely.difference(p, sv, grid_size=.002)), (M["louka"], shapely.intersection(p, sv, grid_size=.002))):
             out += [(mm, q) for q in shapely.get_parts(g) if q.geom_type == "Polygon" and q.area > .01]
     print("zarostlé svahy u železnice: %.0f m2" % sv.area)
-    out = lesni_zem.pouzij(out, M)
+    out = dlazba_fotky.pouzij(lesni_zem.pouzij(out, M))
+    out = [(M["trava"] if m == M["pole"] and 2 * p.area / p.length < 3. and p.area < 400 else m, p) for m, p in out]      # úzký pruh „orné půdy“ u trati a silnice je trávník
     diry = [s[2] for s in S if s[1] == 1999]
     if diry:
         diry = shapely.union_all(diry).buffer(.001)

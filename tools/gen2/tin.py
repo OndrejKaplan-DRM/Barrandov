@@ -61,6 +61,18 @@ def priprav():
     D["zt"] = STRtree(D["zl"])
     kn = np.array([shapely.get_coordinates(l)[[0, -1]] for l in D["zl"]])      # které konce zdí jsou volné
     kt = cKDTree(kn.reshape(-1, 2))
+    import json
+    os_ = [np.asarray(e[7], float)[:, :2] * [1, -1] for e in json.load(open(os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/") + "site.json"))["edges"] if len(e[7]) > 1]
+    from povrchy import osm_cesty                         # mimo sídliště síť ulic pro auta není, tam platí osa z mapy
+    sit_ = shapely.union_all([shapely.LineString(p) for p in os_]).buffer(5)
+    for l, a in zip(*osm_cesty()):
+        if a["highway"] in ("motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "service", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link") and a.get("service") != "parking_aisle":
+            os_ += [shapely.get_coordinates(q) for q in shapely.get_parts(shapely.difference(l, sit_)) if q.geom_type == "LineString" and q.length > 6]
+    os_ = [p[np.r_[True, np.hypot(*np.diff(p, axis=0).T) > .05]] for p in os_]
+    os_ = [p for p in os_ if len(p) > 1]
+    D["osy"] = np.array([shapely.LineString(p) for p in os_], object)          # osy vozovek: podél nich jsou v asfaltu stopy, spáry a záplaty
+    D["osd"] = np.array([shapely.LineString(np.r_[[p[0] + (p[0] - p[1]) / np.hypot(*(p[0] - p[1])) * 15], p, [p[-1] + (p[-1] - p[-2]) / np.hypot(*(p[-1] - p[-2])) * 15]]) for p in os_], object)
+    D["ost"] = STRtree(D["osy"])
     D["zk"] = (np.array([len(x) for x in kt.query_ball_point(kn.reshape(-1, 2), .03)]) < 2).reshape(-1, 2)
     sn = np.array(vystup("snizeni.pkl")).reshape(-1, 3)   # x, z, poloměr sníženého obrubníku
     D["sn"] = sn
@@ -458,6 +470,29 @@ def smer_dlazby(t):
     return out
 
 
+def podel_vozovky(t):
+    """Asfalt: pro každý roh trojúhelníku vzdálenost od osy ulice (1/8 m, vlevo záporná) a staničení (1/8 m); 0 a 0 = bez osy (parkoviště, dvory)."""
+    I, W = t["I"], t["W"] + (t["cx"], t["cz"])
+    e8, s8 = np.zeros(I.shape, int), np.zeros(I.shape, int)
+    k = np.flatnonzero(np.isin(t["mt"], [M["asfalt"], M["trat_asfalt"]]))
+    if not len(k):
+        return e8, s8
+    i, j = D["ost"].query_nearest(shapely.points(W[I[k]].mean(1)), max_distance=11., all_matches=False)
+    if not len(i):
+        return e8, s8
+    k, L = np.repeat(k[i], 3).reshape(-1, 3), np.repeat(D["osd"][j], 3)
+    X = W[I[k[:, 0]]].reshape(-1, 2)
+    s = shapely.line_locate_point(L, shapely.points(X))
+    q = shapely.get_coordinates(shapely.line_interpolate_point(L, s))
+    a, b = (shapely.get_coordinates(shapely.line_interpolate_point(L, np.clip(s + d, 0, shapely.length(L)))) for d in (-.4, .4))
+    u, v = b - a, X - q
+    e = np.hypot(*v.T) * np.sign(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0])
+    ok = (np.abs(e.reshape(-1, 3)) < 15.5).all(1)
+    e8[k[ok, 0]] = np.clip(128 + np.round(e * 8), 1, 255).astype(int).reshape(-1, 3)[ok]
+    s8[k[ok, 0]] = (1 + np.repeat(j * 7919 % 32768, 3) + np.round(s * 8).astype(int)).reshape(-1, 3)[ok]
+    return e8, s8
+
+
 def normaly(x, z):
     e = 1.
     gx = (vyska(x + e, z) - vyska(x - e, z)) / (2 * e)
@@ -487,6 +522,11 @@ def slozka(t):
             hv[m] = D["vz"](D["zap"][k], W[I[m]][..., 0] + cx, W[I[m]][..., 1] + cz, vyska)
             zapl |= m
     ang = smer_dlazby(t) if lod < 2 else np.zeros(len(I), np.uint8)
+    an3 = np.repeat(ang[:, None], 3, 1).astype(int)
+    st3 = np.zeros_like(an3)
+    if lod < 2:
+        e8, s8 = podel_vozovky(t)
+        an3, st3 = np.where(e8 > 0, e8, an3), s8
     sn = snizeni(W[:, 0] + cx, W[:, 1] + cz) if lod == 0 else np.ones(len(W))
     voz = np.isin(mt, VOZ) | np.isin(mt, [M["travnata_trat"], M["sterk"], M["koleje_panel"], M["koleje_kostky"], M["koleje_cihla"], M["zlab"]])
     lem = mt == M["lem"]
@@ -506,11 +546,11 @@ def slozka(t):
     # pořadí proti směru hodin při pohledu shora (y nahoru)
     ot = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])[:, 1] < 0
     I = I.copy()
-    for A in (I, y, sek, N):
+    for A in (I, y, sek, N, an3, st3):
         A[ot] = A[ot][:, [0, 2, 1]]
     klic, vx = {}, []
-    def vrchol(x, yy, z, m, a, n):
-        q = (int(round(x * 500)), int(round(yy * 200)), int(round(z * 500)), int(m), int(a), int(round(n[0] * 127)), int(round(n[2] * 127)))
+    def vrchol(x, yy, z, m, a, n, s=0):
+        q = (int(round(x * 500)), int(round(yy * 200)), int(round(z * 500)), int(m), int(a), int(round(n[0] * 127)), int(round(n[2] * 127)), int(s))
         i = klic.get(q)
         if i is None:
             i = klic[q] = len(vx)
@@ -518,7 +558,7 @@ def slozka(t):
         return i
     T_ = []
     for k in range(len(I)):
-        T_.append([vrchol(W[I[k, c], 0], y[k, c], W[I[k, c], 1], mt[k], ang[k], N[k, c]) for c in range(3)])
+        T_.append([vrchol(W[I[k, c], 0], y[k, c], W[I[k, c], 1], mt[k], an3[k, c], N[k, c], st3[k, c]) for c in range(3)])
     # svislé plochy mezi sousedy s různou výškou (obrubníky, zdi)
     hr = {}
     for k in range(len(I)):
