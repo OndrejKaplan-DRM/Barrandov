@@ -10,7 +10,7 @@ import geo  # noqa: E402
 
 from hriste_povrch import barva  # noqa: E402
 from mat import DIRA, M  # noqa: E402
-from spolecne import X0, X1, Z0, Z1, uloz, vystup  # noqa: E402
+from spolecne import OUT, T, X0, X1, Z0, Z1, uloz, vystup  # noqa: E402
 
 POVRCH = {"asphalt": "chodnik", "paving_stones": "parketa", "concrete": "beton", "concrete:plates": "beton", "sett": "kostky", "cobblestone": "kostky", "unhewn_cobblestone": "kostky",
           "compacted": "mlat", "fine_gravel": "mlat", "gravel": "mlat", "unpaved": "mlat", "dirt": "hlina", "ground": "hlina", "grass": "trava", "earth": "hlina", "sand": "pisek"}
@@ -149,6 +149,38 @@ def hriste(tri):
     return o
 
 
+def svahy_zeleznice(S):
+    """Strmé svahy uvnitř drážního pozemku: mapa celý pozemek vede jako kolejiště, štěrk ale leží jen pod kolejemi a svah je zarostlý."""
+    import cv2
+    H = np.load(OUT + "vyska.npy").astype(np.float32)
+    gx, gz = (cv2.Sobel(H, cv2.CV_32F, *d, ksize=3) / 8 for d in ((1, 0), (0, 1)))
+    s = cv2.GaussianBlur(np.degrees(np.arctan(np.hypot(gx, gz))), (0, 0), 1.2)
+    m = (s > 24) & (np.load(OUT + "trida.npy", mmap_mode="r")[1::2, 1::2][:H.shape[0], :H.shape[1]] == T["zeleznice"] + 1)
+    R = []
+    for j in np.nonzero(m.any(1))[0]:                    # řádek po řádku souvislé běhy
+        d = np.flatnonzero(np.diff(np.r_[0, m[j].astype(np.int8), 0]))
+        R += [shapely.box(a + X0, j + Z0, b + X0, j + Z0 + 1) for a, b in zip(d[::2], d[1::2])]
+    g = shapely.union_all(R).buffer(1.2).buffer(-1.5).simplify(.45)
+    kol = shapely.union_all([shapely.LineString(p) for p, *_ in vystup("vlakove_osy.pkl")]).buffer(2.3)
+    return shapely.union_all([p for p in shapely.get_parts(g.difference(kol)) if p.area > 25])
+
+
+def zlab_u_trati(out, S):
+    """Úzký pás betonu těsně podél koleje (žlab, kabelovod) je na uličních fotkách v rovině se štěrkem a stejně tmavý jako on, ne světlý obrubník."""
+    from scipy.spatial import cKDTree
+    from stavby_zaklad import Trat
+    t = cKDTree(Trat().P)
+    tr = shapely.union_all([p for d, _, p in S if d == "trat"]).buffer(.2)
+    shapely.prepare(tr)
+    o, n = [], 0.
+    for m, p in out:
+        if m == M["beton"] and p.length > 16 and 2 * p.area / p.length < 1.1 and tr.intersects(p) and t.query(p.representative_point().coords[0])[0] < 7 and p.exterior.intersection(tr).length > .3 * p.length:
+            m, n = M["zlab"], n + p.length / 2
+        o.append((m, p))
+    print("žlab podél trati: %d m" % n)
+    return o
+
+
 def main():
     import dlazba
     import lesni_zem
@@ -200,7 +232,15 @@ def main():
         m = {797: "hlina", 799: "hlina", 798: "mlat", 794: "sterk"}.get(kod, m)          # pěšiny a mlatové cesty (druhy.py, zastavba.py)
         out.append((M[m], p))
     tri = dlazba.pouzij(hriste([(s[0], *q) for s, q in zip(S, out)]), M)           # povrch hřišť a barva dlažby ze snímku
-    out = zalivy(pred_portaly(trat_materialy([q[1:] for q in tri])))
+    out = zlab_u_trati(zalivy(pred_portaly(trat_materialy([q[1:] for q in tri]))), S)
+    sv = svahy_zeleznice(S)
+    shapely.prepare(sv)
+    dr = [(m, p) for m, p in out if m == M["sterk"] and sv.intersects(p)]
+    out = [(m, p) for m, p in out if not (m == M["sterk"] and sv.intersects(p))]
+    for m, p in dr:
+        for mm, g in ((m, shapely.difference(p, sv, grid_size=.002)), (M["louka"], shapely.intersection(p, sv, grid_size=.002))):
+            out += [(mm, q) for q in shapely.get_parts(g) if q.geom_type == "Polygon" and q.area > .01]
+    print("zarostlé svahy u železnice: %.0f m2" % sv.area)
     out = lesni_zem.pouzij(out, M)
     diry = [s[2] for s in S if s[1] == 1999]
     if diry:

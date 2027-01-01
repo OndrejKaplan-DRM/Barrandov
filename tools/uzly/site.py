@@ -178,6 +178,27 @@ def rozsir(S, vychod=1240.):
     print("síť chodců: hran", len(pe) - len(nove), "+", len(S["pe"]) - len(pe) + len(nove), "km %.1f" % (sum(LineString(e[3]).length for e in S["pe"]) / 1000))
 
 
+def mimo_koleje(S):
+    """Cesty vedené v ose koleje nebo těsně podél ní (v mapě nepřesný zákres): nikdo nechodí třicet metrů po trati."""
+    from stavby_zaklad import Trat
+    o = Trat().o
+    t = cKDTree(np.concatenate([o[k]["P"] for k in "AB"]))
+    zle = set()
+    for i, e in enumerate(S["pe"]):
+        l = LineString([(x, -n) for x, n, *_ in e[3]]) if len(e[3]) > 1 else None
+        if l is None or l.length < 25:
+            continue
+        q = shapely.get_coordinates(shapely.line_interpolate_point(l, np.arange(0, l.length, 1.)))
+        if (t.query(q)[0] < 2.9).mean() > .5:
+            zle.add(i)
+    pe = [e for i, e in enumerate(S["pe"]) if i not in zle]
+    n = len(S["pn"])
+    k = connected_components(coo_matrix((np.ones(len(pe)), ([e[0] for e in pe], [e[1] for e in pe])), shape=(n, n)), directed=False)[1]
+    hl = collections.Counter(k[e[0]] for e in pe).most_common(1)[0][0]
+    S["pe"] = [e for e in pe if k[e[0]] == hl]
+    return len(zle)
+
+
 def main():
     if not os.path.exists(OUT + "site0.json"):
         shutil.copy(W + "site.json", OUT + "site0.json")
@@ -240,6 +261,7 @@ def main():
     print("vyřazeno hran mimo vozovku", vyr)
     print("ulic s okraji podle skutečné vozovky", okraje(S["edges"], G, [q[0] for q in P]), "z", len(S["edges"]))
     print("cesty se vyhnou překážkám na", obejdi(S["pe"], prekazky(), G, [q[0] for q in P]), "místech")
+    print("cest podél koleje vyřazeno", mimo_koleje(S))
     n, zb = chuze.oprav(S, P, prekazky())
     print("cest přetrasovaných mimo hrany zdí", n, "bez schůdné trasy", zb)
     json.dump(S, open(W + "site.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

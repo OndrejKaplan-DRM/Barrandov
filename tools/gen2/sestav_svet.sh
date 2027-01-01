@@ -60,6 +60,7 @@ if [ "$OD" != budovy ]; then
   k python3 povrchy.py
   k python3 tin.py vse
   k python3 exp_povrch.py tin
+  k python3 skaly.py               # skalní stěny ze strmých přírodních svahů (kreslí src/skaly.js)
 fi
 [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/spary.pkl" ] || k python3 spary.py       # nezateplené paneláky podle přetmelených spár na štítech
 [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/lampy.pkl" ] || k python3 lampy.py       # výšky a ramena lamp ze stínů

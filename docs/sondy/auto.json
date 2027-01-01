@@ -16,8 +16,8 @@
    "pravidlo": ""
   },
   "strom ve vozovce": {
-   "hodnota": 3.0,
-   "jednotka": " z 74741",
+   "hodnota": 2.0,
+   "jednotka": " z 74783",
    "pravidlo": ""
   },
   "lampy ve vozovce": {
@@ -61,7 +61,7 @@
    "pravidlo": ""
   },
   "kraj vozovky mimo rovinu o víc než 0,25 m": {
-   "hodnota": 0.111,
+   "hodnota": 0.117,
    "jednotka": "%",
    "pravidlo": "0"
   },
@@ -100,7 +100,7 @@
    0
   ],
   "strom ve vozovce": [
-   2,
+   1,
    1
   ],
   "lampy ve vozovce": [
@@ -132,12 +132,12 @@
    12
   ],
   "příčný sklon vozovky": [
-   15,
+   16,
    12
   ],
   "kraj vozovky v jiné výšce": [
-   23,
-   30
+   24,
+   31
   ],
   "čára šikmo k ulici": [
    85,

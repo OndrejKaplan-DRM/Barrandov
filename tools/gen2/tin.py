@@ -59,9 +59,20 @@ def priprav():
     shapely.prepare(D["bez"])
     D["zl"] = np.concatenate([D["zl"], np.array([p for c in r["cary"] for p in shapely.get_parts(c)], object)])
     D["zt"] = STRtree(D["zl"])
+    kn = np.array([shapely.get_coordinates(l)[[0, -1]] for l in D["zl"]])      # které konce zdí jsou volné
+    kt = cKDTree(kn.reshape(-1, 2))
+    D["zk"] = (np.array([len(x) for x in kt.query_ball_point(kn.reshape(-1, 2), .03)]) < 2).reshape(-1, 2)
     sn = np.array(vystup("snizeni.pkl")).reshape(-1, 3)   # x, z, poloměr sníženého obrubníku
     D["sn"] = sn
     import koleje
+    o = []                                               # osy kolejí po půl metru: poloha, výška temene, leží na zemi (ne most ani tunel)
+    for q in (vystup("osy.pkl")[k] for k in koleje.smycky.KOLEJE):       # C a D jsou starší kopie s jinou výškou
+        s = np.arange(0, q["s"][-1], .5)
+        zem = np.array([str(x) == "." for x in q["t"]])
+        o.append(np.c_[np.interp(s, q["s"], q["P"][:, 0]), np.interp(s, q["s"], q["P"][:, 1]), np.interp(s, q["s"], q["y"]) + .10, zem[np.clip(np.searchsorted(q["s"], s), 0, len(zem) - 1)]])
+    o = np.concatenate(o)
+    D["kt"], D["ky"], D["kz"] = cKDTree(o[:, :2]), o[:, 2], o[:, 3] > 0
+    D["kd"] = np.array([koleje.DELTA.get({v: k for k, v in M.items()}.get(i, ""), np.nan) for i in range(max(M.values()) + 1)])
     volno = koleje.tvary().bez_nateru()                  # na nástupištích, v zářezech a na rampách zastávek žádný nátěr není
     zn = [q for q in vystup("znaceni.pkl") if not q[1].centroid.within(volno)]   # vodorovné značení [(barva, polygon)]
     D["zn"], D["znm"] = np.array([q[1] for q in zn], object), np.array([M[q[0]] for q in zn])
@@ -199,7 +210,7 @@ def sit(i, j, lod):
     G, Gm, ram = b
     cx, cz = i * BUNKA, j * BUNKA
     if lod == 2:                                        # z dálky: příbuzné povrchy spojit, drobné plochy připojit k sousedům
-        sk = {M["louka"]: M["trava"], M["travnata_trat"]: M["trava"], **{M[k]: M["chodnik"] for k in ("ikona", "parketa", "dlazdice", "tvarnice", "kostky", "hmat", "obrubnik", "lem", "ruzova", "cervena", "svetla")}, M["trat_asfalt"]: M["asfalt"], M["koleje_panel"]: M["beton"], M["koleje_kostky"]: M["kostky"], M["koleje_cihla"]: M["kostky"]}
+        sk = {M["louka"]: M["trava"], M["travnata_trat"]: M["trava"], **{M[k]: M["chodnik"] for k in ("ikona", "parketa", "dlazdice", "tvarnice", "kostky", "hmat", "obrubnik", "lem", "ruzova", "cervena", "svetla")}, M["trat_asfalt"]: M["asfalt"], M["koleje_panel"]: M["beton"], M["zlab"]: M["sterk"], M["koleje_kostky"]: M["kostky"], M["koleje_cihla"]: M["kostky"]}
         Gm = np.array([sk.get(int(m), int(m)) for m in Gm])
         for mez in (6., 25.):
             G = [pl(shapely.union_all(G[Gm == m], grid_size=SLAB)) for m in np.unique(Gm)]
@@ -337,6 +348,9 @@ def strany(t):
         v = I[k, c]
         N = sousedi[v]
         if len(N) < 2:
+            r = np.abs(W[v] - BUNKA / 2).max() > BUNKA / 2 - .01 and na_kraji(W[v] + (cx, cz), tc[k] + (cx, cz))
+            if r:                                   # zeď pokračuje v sousední buňce
+                hv[k, c], sek[k, c] = r, 8
             continue                                # konec zdi: jedna výška
         u = np.sort([np.arctan2(*(W[b] - W[v])[::-1]) for b in N])
         a = np.arctan2(*(tc[k] - W[v])[::-1])
@@ -351,6 +365,62 @@ def strany(t):
         hv[k, c] = vyska(x, z)
         sek[k, c] = s + 1
     return hv, sek
+
+
+DAL = 1.32                                          # metrové pole má skok zdi rozmazaný asi na metr; dál už platí
+
+
+def na_kraji(v, tc):
+    """Výška vrcholu, kde zeď protíná kraj buňky: podle směru celé zdi, aby v obou buňkách vyšla stejně."""
+    l = D["zl"][D["zt"].query_nearest(shapely.Point(v), all_matches=False)[0]]
+    s = l.project(shapely.Point(v))
+    if l.distance(shapely.Point(v)) > .03 or min(s, l.length - s) < .05 and not l.is_closed:
+        return None
+    a, b = (np.array(l.interpolate(q).coords[0]) for q in (max(s - .3, 0), min(s + .3, l.length)))
+    n = np.array([a[1] - b[1], b[0] - a[0]])
+    n *= np.sign(n @ (tc - v)) / max(np.hypot(*n), 1e-9)
+    return float(vyska(*(v + n * DAL)))
+
+
+def u_zdi_blizko(t, hv, sek):
+    """Vrcholy kousek od zdi (kraj dlažby, obruba) berou výšku ze své strany: jinak 6 cm od zdi začínala hromada z rozmazaného skoku."""
+    X = t["W"] + (t["cx"], t["cz"])
+    i, k = D["zt"].query_nearest(shapely.points(X), max_distance=DAL - .02, all_matches=False)
+    if not len(i):
+        return hv, sek
+    L = D["zl"][k]
+    s = shapely.line_locate_point(L, shapely.points(X[i]))
+    q = shapely.get_coordinates(shapely.line_interpolate_point(L, s))
+    v = X[i] - q
+    r = np.hypot(*v.T)
+    ok = (r > .021) & ~((s < .02) & D["zk"][k, 0] | (s > shapely.length(L) - .02) & D["zk"][k, 1])      # za volným koncem zdi se obě úrovně spojují
+    i, q, v, r = i[ok], q[ok], v[ok] / r[ok, None], r[ok]
+    a, b = q + v * DAL, q - v * DAL
+    ha, hb = vyska(*a.T), vyska(*b.T)
+    w = np.clip((np.abs(ha - hb) - .2) / .3, 0, 1)
+    j, _ = D["zt"].query(shapely.linestrings(np.stack([q + v * np.maximum(.02, r - .01)[:, None], a], 1)), predicate="intersects")
+    w[j] = 0                                            # mezi dvěma zdmi blízko sebe rozhodují přesné pruhy (uzke.py)
+    u = np.zeros(len(X))
+    h = np.zeros(len(X))
+    u[i], h[i] = w, ha
+    m = u[t["I"]]
+    return hv * (1 - m) + h[t["I"]] * m, np.where(m > 0, np.where(sek > 0, sek, 9), sek)
+
+
+def podle_koleji(t, hv):
+    """Štěrk, dlažba a panely trati mají výšku od kolejnic. Metrové pole ji u nástupiště a u zdi míchá se sousedem a štěrk pak zakryje pražce."""
+    d = D["kd"][t["mt"]]
+    k = np.flatnonzero(np.isfinite(d))
+    if not len(k):
+        return hv
+    q = t["W"][t["I"][k]] + (t["cx"], t["cz"])
+    r, i = D["kt"].query(q.reshape(-1, 2), k=3)
+    v = 1 / (r + .1) ** 2
+    y = ((D["ky"][i] * v).sum(1) / v.sum(1)).reshape(-1, 3) - d[k][:, None]
+    w = np.where(D["kz"][i].all(1), np.clip((4.9 - r[:, 0]) / 1.2, 0, 1), 0).reshape(-1, 3)
+    w[np.abs(y - hv[k]) > .6] = 0                        # jiná úroveň: trať nad silnicí nebo pod lávkou
+    hv[k] = hv[k] * (1 - w) + y * w
+    return hv
 
 
 def smer_dlazby(t):
@@ -399,7 +469,8 @@ def normaly(x, z):
 def slozka(t):
     """Trojúhelníky → vrcholy s výškou, materiálem a natočením, svislé stěny obrubníků, sukně na kraji."""
     W, I, mt, cx, cz, lod = t["W"], t["I"], t["mt"], t["cx"], t["cz"], t["lod"]
-    hv, sek = strany(t)
+    hv, sek = u_zdi_blizko(t, *strany(t)) if lod < 2 else strany(t)
+    hv = podle_koleji(t, hv)
     ram = shapely.box(cx, cz, cx + BUNKA, cz + BUNKA)
     for g, tr, yk, nad in D["zar"]:                       # portály: před tunelem dno zářezu, nad tunelem povrch
         if g.intersects(ram):
@@ -417,7 +488,7 @@ def slozka(t):
             zapl |= m
     ang = smer_dlazby(t) if lod < 2 else np.zeros(len(I), np.uint8)
     sn = snizeni(W[:, 0] + cx, W[:, 1] + cz) if lod == 0 else np.ones(len(W))
-    voz = np.isin(mt, VOZ) | np.isin(mt, [M["travnata_trat"], M["sterk"], M["koleje_panel"], M["koleje_kostky"], M["koleje_cihla"]])
+    voz = np.isin(mt, VOZ) | np.isin(mt, [M["travnata_trat"], M["sterk"], M["koleje_panel"], M["koleje_kostky"], M["koleje_cihla"], M["zlab"]])
     lem = mt == M["lem"]
     zv = np.where(voz[:, None], 0., OBR * sn[I]) if lod == 0 else np.where(voz[:, None], 0., .05)
     if lod == 0:

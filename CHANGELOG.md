@@ -2,6 +2,24 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [2.5.0] – 2027-01-01
+
+Fáze 1 grafické přestavby: terén, skály, trať a hmoty domů.
+
+### Přidáno
+- **Vápencové skály** místo zelených kopců: 8,9 ha stěn s vrstvami, prasklinami a převisy (Barrandovské skály, okraj Prokopského údolí, zářezy drah).
+- **Trať podle snímků z kabiny a snímku 5 cm:** tvarované betonové pražce, dřevěné na estakádách, pojistné úhelníky, betonové zídky s výřezy, červená roura, dřevěná protihluková stěna,
+  štěrk, kostky, cihlová dlažba a tráva na správných úsecích, černé stožáry a převěsy v Hlubočepích, ojeté hlavy kolejnic, tmavý starý žlab podél trati.
+- Čtyři nové domy u Devonské podle fotek, severní průčelí a terasy domu na Trnkově náměstí.
+
+### Opraveno
+- **U opěrných zdí už nejsou hromady a zuby:** výška se na každé straně zdi bere z vlastní strany (4 385 → 2 167 m v měřidle, zbytek jsou skutečné svahy).
+- V zastávkách štěrk nezakrývá pražce. Svahy u železnice jsou zarostlé, štěrk leží jen pod kolejemi.
+- Nikdo nechodí po trati: dvě cesty zakreslené v mapě do osy koleje zmizely.
+
+### Výkon
+- Odraz na hladině se počítá, jen když je hladina opravdu vidět. Nejnáročnější místo ve vysoké kvalitě: 1 345 → 960 volání kreslení, 10,9 → 6,9 mil. trojúhelníků.
+
 ## [2.4.0] – 2027-01-01
 
 Fáze 0 grafické přestavby (`docs/SPEC.md`): závazné zadání, rozpočet výkonu a vady, které našel Ondřej.

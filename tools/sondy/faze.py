@@ -24,13 +24,13 @@ MISTA = {
     "02": ("7184c036", "oblacno", 0, .05, "auto", (0, 0), "ulice podél trati, záplaty asfaltu, obrubník"),
     "03": ("5e819c13", "zatazeno", 180, .06, "trat", (0, 0), "zastávka, koleje, panel přejezdu"),
     "04": ("10864d2b", "zatazeno", 180, .05, "trat", (0, 0), "zatravněná trať, novostavby"),
-    "05": ("104ded5c", "zatazeno", 0, .02, "pesi", (-4, -7), "chodník se štěrkem po zimě, plot, živý plot"),
-    "06": ("6fdc62df", "jasno", 0, .08, "auto", (0, 0), "třída mezi paneláky v poledne"),
-    "07": ("6a0ecd5d", "zatazeno", 0, .06, "auto", (0, 0), "zatáčka, dlouhý panelák, jehličnany"),
+    "05": ("104ded5c", "zatazeno", 0, .02, "", (0, 0), "chodník se štěrkem po zimě, plot, živý plot"),
+    "06": ("6fdc62df", "jasno", 180, .08, "auto", (0, 0), "třída mezi paneláky v poledne"),
+    "07": ("6a0ecd5d", "zatazeno", 180, .06, "auto", (0, 0), "zatáčka, dlouhý panelák, jehličnany"),
     "08": ("e6e36208", "zatazeno", 0, .06, "auto", (0, 0), "ulice se stromy a auty na podzim"),
     "09": ("ae38d1c1", "zatazeno", 180, .04, "trat", (0, 0), "trať v zářezu, protihluková stěna"),
-    "10": ("3874901f", "zatazeno", 0, .02, "auto", (0, 0), "opotřebovaný asfalt, přechod"),
-    "11": ("4685d05a", "zatazeno", 0, .04, "", (0, 0), "chodník ze zámkové dlažby, holé stromy"),
+    "10": ("3874901f", "zatazeno", 180, .02, "auto", (0, 0), "opotřebovaný asfalt, přechod"),
+    "11": ("4685d05a", "zatazeno", 0, .04, "", (2.2, -2.1), "chodník ze zámkové dlažby, holé stromy"),
     "12": ("a6838ca4", "oblacno", 0, .04, "auto", (0, 0), "nová zástavba"),
     "13": ("c6737f78", "zatazeno", 180, .05, "trat", (0, 0), "portály a troleje, zídka"),
     "14": ("3c2862e9", "polojasno", 180, .04, "trat", (0, 0), "trať na estakádě: betonové zídky, červená roura, pojistné úhelníky"),
@@ -106,10 +106,13 @@ def main():
         if not jen or k in jen:
             L.append(dict(k=k, pos=list(o), cil=list(c), fov=52, time=list(t), w=w))
             F.append(None)
-    r = subprocess.run(["node", REPO + "/test/faze.mjs", kv, json.dumps(L)], capture_output=True, text=True)
-    if r.returncode:
-        raise SystemExit(r.stdout[-1500:] + r.stderr[-1500:])
-    M = json.loads(r.stdout.strip().split("\n")[-1])
+    M = None
+    for i in range(0, len(L), 8):                        # po osmi: celé měřidlo v jedné stránce se v sandboxu nevejde do paměti
+        r = subprocess.run(["node", REPO + "/test/faze.mjs", kv, json.dumps(L[i:i + 8])], capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit(r.stdout[-1500:] + r.stderr[-1500:])
+        m = json.loads(r.stdout.strip().split("\n")[-1])
+        M = m if M is None else dict(kvalita=kv, chyby=M["chyby"] + m["chyby"], cpu=max(M["cpu"], m["cpu"]), mista=M["mista"] + m["mista"])
     R = []
     for l, f, m in zip(L, F, M["mista"]):
         b = cv2.imread("/tmp/faze_%s.jpg" % l["k"])

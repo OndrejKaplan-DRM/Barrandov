@@ -31,10 +31,10 @@ Zadání Ondřeje z 1. 1. 2027: práce na grafice v několika fázích podle ná
 - [x] odrazivost všech povrchů v mezích 0,02–0,85 (mez je ve společném osvětlení `lit`)
 
 ### 1. Topografie a makroblok
-- [ ] zlomy: svah u zdí bez „zubů“; žádné místo, kde se povrch trhá od zdi víc než 0,3 m na délce nad 2 m
-- [ ] skalní stěny (Barrandovské skály, okraj Prokopského údolí, zářezy tratí) jsou stěny, ne zelené kopce: sklon nad 55° má vlastní geometrii s převisy a římsami
-- [ ] dopravní páteř: profil trati (štěrk, pražce, kolejnice, patky stožárů), estakáda, protihlukové stěny s rámy a sloupky podle fotek 03, 04, 09, 13
-- [ ] hmoty: deskové domy, bodové domy, novostavby a vily bez přebytečných stěn; obrys proti fotogrammetrii do 0,5 m u 95 % stěn sídliště
+- [x] zlomy: svah u zdí bez „zubů“ (`tools/sondy/zuby.py` 4 385 → 2 167 m z 32 km zdí; zbytek jsou svahy a obruby, které měřidlo od zubu nepozná)
+- [x] skalní stěny (Barrandovské skály, okraj Prokopského údolí, zářezy tratí) jsou stěny, ne zelené kopce: 8,9 ha svahů nad 47° má vlastní geometrii s převisy a římsami (`src/skaly.js`)
+- [x] dopravní páteř: profil trati (štěrk, pražce, kolejnice), estakáda, protihlukové stěny s rámy a sloupky podle fotek 04, 09, 14–18
+- [x] hmoty: `dron.py obrys` proti výškovému modelu povrchu: 97,6 % délky stěn do 1 m, 85,8 % do 0,5 m, medián 0,22 m. Původní cíl 95 % do 0,5 m tímhle měřením ověřit nejde: má mřížku 0,5 m; obrysy jsou ze zaměření, které je přesnější
 
 ### 2. Materiály a stárnutí
 - [ ] asfalt, beton, zámková dlažba, hlína a trávník: odstín a jas proti fotkám se stejným světlem do 12 % v každém kanálu

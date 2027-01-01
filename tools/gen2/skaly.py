@@ -9,11 +9,11 @@ import os
 import cv2
 import numpy as np
 
-from spolecne import OUT, X0, Z0
+from spolecne import OUT, X0, Z0, vystup
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 D, MEZ, PLOCHA = 64, 47., 45
-PRIRODNI, TVRDE = (0, 1, 2, 12), (3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 15, 17)       # třídy povrchu podle spolecne.T (src/world.js TRIDA)
+PRIRODNI, TVRDE = (0, 1, 2, 12, 15), (3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 17)       # třídy povrchu podle spolecne.T (src/world.js TRIDA)
 
 
 def main():
@@ -21,7 +21,10 @@ def main():
     T = np.load(OUT + "trida.npy", mmap_mode="r")[::2, ::2][:H.shape[0], :H.shape[1]].astype(int) - 1
     gx, gz = (cv2.Sobel(H, cv2.CV_32F, *d, ksize=3) / 8 for d in ((1, 0), (0, 1)))
     s = cv2.GaussianBlur(np.degrees(np.arctan(np.hypot(gx, gz))), (0, 0), .9)
-    tvrde = cv2.dilate(np.isin(T, TVRDE).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    kol = np.zeros(T.shape, np.uint8)                    # drážní pozemek je i na svazích; tvrdé je jen kolejiště
+    for p, *_ in vystup("vlakove_osy.pkl"):
+        cv2.polylines(kol, [np.round((np.asarray(p) - (X0, Z0) - .5) * 8).astype(np.int32)], False, 1, 7, shift=3)
+    tvrde = cv2.dilate(np.isin(T, TVRDE).astype(np.uint8) | kol, np.ones((3, 3), np.uint8)) > 0
     m = ((s > MEZ) & np.isin(T, PRIRODNI) & ~tvrde).astype(np.uint8)
     m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)) * (~tvrde).astype(np.uint8)
     n, l, st, _ = cv2.connectedComponentsWithStats(m)

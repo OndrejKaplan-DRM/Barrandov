@@ -1,7 +1,7 @@
 {
  "miry": {
   "cest bez povrchu na zemi": {
-   "hodnota": 1.564,
+   "hodnota": 1.56,
    "jednotka": "%",
    "pravidlo": "cíl do 3 %"
   },
@@ -16,12 +16,12 @@
    "pravidlo": ""
   },
   "docházka na zastávku, medián": {
-   "hodnota": 454.968,
+   "hodnota": 454.454,
    "jednotka": "m",
    "pravidlo": "Praha: do 400 m k autobusu, 600 m k tramvaji"
   },
   "vchodů do 600 m od zastávky": {
-   "hodnota": 57.293,
+   "hodnota": 57.331,
    "jednotka": "%",
    "pravidlo": ""
   },
@@ -61,7 +61,7 @@
    "pravidlo": "> 90"
   },
   "koruny mimo porost": {
-   "hodnota": 9.363,
+   "hodnota": 9.364,
    "jednotka": " %",
    "pravidlo": "< 15"
   },
@@ -152,19 +152,19 @@
    0
   ],
   "vchod bez cesty": [
-   22,
+   25,
    14
   ],
   "vchod míří do zdi": [
-   9,
+   6,
    3
   ],
   "vchod daleko od sítě cest": [
-   53,
-   654
+   52,
+   653
   ],
   "dům bez vchodu": [
-   25,
+   24,
    117
   ],
   "přechod z mapy bez zebry": [
@@ -184,8 +184,8 @@
    39
   ],
   "porost bez stromu": [
-   573,
-   213
+   591,
+   229
   ],
   "trasa mimo síť cest": [
    9,

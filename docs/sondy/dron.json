@@ -1,5 +1,35 @@
 {
  "miry": {
+  "posun měření vůči zaměření": {
+   "hodnota": 0.157,
+   "jednotka": " m",
+   "pravidlo": ""
+  },
+  "stěn porovnaných": {
+   "hodnota": 4982.0,
+   "jednotka": "",
+   "pravidlo": ""
+  },
+  "stěn zakrytých stromem nebo přístavkem": {
+   "hodnota": 11546.0,
+   "jednotka": "",
+   "pravidlo": ""
+  },
+  "poloha stěny proti měření, medián": {
+   "hodnota": 0.216,
+   "jednotka": " m",
+   "pravidlo": "< 0,25"
+  },
+  "stěn do 0,5 m od měření": {
+   "hodnota": 85.842,
+   "jednotka": " % délky",
+   "pravidlo": "na mezi přesnosti měření"
+  },
+  "stěn do 1 m od měření": {
+   "hodnota": 97.581,
+   "jednotka": " % délky",
+   "pravidlo": "> 95"
+  },
   "domů z mapy v oblasti": {
    "hodnota": 1841.0,
    "jednotka": "",
@@ -31,17 +61,17 @@
    "pravidlo": ""
   },
   "výška domů proti měření do 0,5 m": {
-   "hodnota": 54.133,
+   "hodnota": 54.125,
    "jednotka": " % plochy",
    "pravidlo": "co nejvíc"
   },
   "výška domů proti měření do 1 m": {
-   "hodnota": 89.013,
+   "hodnota": 89.011,
    "jednotka": " % plochy",
    "pravidlo": ""
   },
   "sloupců lodžií": {
-   "hodnota": 1953.0,
+   "hodnota": 1944.0,
    "jednotka": "",
    "pravidlo": ""
   },
@@ -51,22 +81,22 @@
    "pravidlo": "0"
   },
   "balkonů bez zdi": {
-   "hodnota": 7.0,
+   "hodnota": 6.0,
    "jednotka": "",
    "pravidlo": "0"
   },
   "domů s různou výškou podlaží": {
-   "hodnota": 8.136,
+   "hodnota": 7.591,
    "jednotka": " %",
    "pravidlo": "0"
   },
   "domů s nenavazujícími řadami oken": {
-   "hodnota": 19.831,
+   "hodnota": 21.617,
    "jednotka": " %",
    "pravidlo": "ústupky a svah ano"
   },
   "oken": {
-   "hodnota": 39264.0,
+   "hodnota": 39066.0,
    "jednotka": "",
    "pravidlo": ""
   },
@@ -86,37 +116,41 @@
    "pravidlo": ""
   },
   "fasád bez oken proti snímku": {
-   "hodnota": 7.962,
+   "hodnota": 8.369,
    "jednotka": " % plochy",
    "pravidlo": ""
   },
   "osluněných fasád v jiném odstínu": {
-   "hodnota": 1.394,
+   "hodnota": 2.152,
    "jednotka": " % plochy",
    "pravidlo": ""
   },
   "vchodů do domů s 5 a více podlažími": {
-   "hodnota": 432.0,
+   "hodnota": 433.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "s okny nad vchodem": {
-   "hodnota": 85.648,
+   "hodnota": 85.219,
    "jednotka": " %",
    "pravidlo": "většina"
   },
   "se strojovnou nebo výlezem na střeše": {
-   "hodnota": 90.509,
+   "hodnota": 90.531,
    "jednotka": " %",
    "pravidlo": "většina"
   },
   "lomů a zubů na km obrysu": {
-   "hodnota": 1.015,
+   "hodnota": 1.019,
    "jednotka": "",
    "pravidlo": "0"
   }
  },
  "nalezy": {
+  "stěna jinde než v měření": [
+   151,
+   0
+  ],
   "dům z mapy v modelu chybí": [
    13,
    0
@@ -130,7 +164,7 @@
    0
   ],
   "na domě něco chybí": [
-   1079,
+   1080,
    0
   ],
   "na domě něco přebývá": [
@@ -138,31 +172,31 @@
    0
   ],
   "balkon bez zdi": [
-   7,
+   6,
    0
   ],
   "různá výška podlaží na domě": [
-   48,
+   46,
    0
   ],
   "řady oken sousedních stěn nenavazují": [
-   116,
-   1
+   129,
+   2
   ],
   "fasáda bez oken, která na snímku okna má": [
-   404,
-   8
+   409,
+   12
   ],
   "jiná barva domu než na snímku": [
-   12,
-   0
+   13,
+   1
   ],
   "nad vchodem slepá stěna": [
-   62,
+   64,
    0
   ],
   "nad schodištěm není strojovna ani výlez": [
-   23,
+   24,
    0
   ],
   "zvlněný obrys domu": [

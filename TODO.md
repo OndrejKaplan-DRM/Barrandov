@@ -1,8 +1,9 @@
 # TODO: co zbývá
 
-## Kde přesně pokračovat (26. 12. 2026, 05:00)
-Vydaná verze **2.3.1** (stránka i program), čeká na lidskou kontrolu podle `docs/KONTROLA.md`. Co je v ní, je v `CHANGELOG.md`. Stejné soubory jako stránka jsou v `/home/claude/w`.
+## Kde přesně pokračovat (1. 1. 2027)
+**Grafická přestavba po fázích** podle `docs/SPEC.md` (pokyn Ondřeje z 1. 1. 2027). Hotové: fáze 0 (2.4.0) a fáze 1 (2.5.0). Teď fáze 2: materiály a stárnutí. Co je ve verzích, je v `CHANGELOG.md`; stejné soubory jako stránka jsou v `/home/claude/w`.
 1. **Nálezy z Ondřejovy kontroly** mají přednost před vším ostatním.
+   Z porovnání s fotkami zbývá pro další fáze: barva a jas fasád v zatažené zimě (modely 11, 01, 03 o 20–40 % tmavší než fotka, hlavně expozice), nebe béžové místo šedomodrého, domek u trati na místě 17 má mít bílou omítku, oranžový oblouk a bílé zděné pilířky na místě 13, bohatší zastávka Geologická (16).
 2. **Vrstvy:** `node test/vrstvy.mjs` hlásí 193 střetů (mez 195 smí jen klesat): auta v autech 19, skříně hluboko ve zdi 15, stromy ve vozovce 10, lampy ve vozovce 8, zbytek po jednotkách. Opravovat ve výrobě dat.
    Povrch a rastr tříd se místy liší: u Krškovy 790 (−103, −124) se kreslí dlažba, rastr má trávu. Šedé zuby terénu u opěrné zdi pod Chaplinovým náměstím (74–92, −188 až −180): výškový skok 7,6 → 14 m rozložený do dvou metrů před zdí; patří do výroby povrchu.
 3. **Dvě meze na hraně:** lidé v Lamačově se překrývají 0,31 % času (mez 0,30); pes nesedí na zemi 1,8–2,1 % (mez 1,5), hlavně pod mostem (34, −241), kde je i šest známých schůdků z `test/uzly.mjs`.

@@ -139,7 +139,7 @@ def povrch():
     K = np.array([jm[k] for k, _ in P])
     t = STRtree(G)
     mimo = cel = 0
-    TEL = ("sterk", "travnata_trat", "koleje_panel", "koleje_kostky", "koleje_cihla", "trat_asfalt", "asfalt", "kostky", "beton")
+    TEL = ("sterk", "travnata_trat", "koleje_panel", "koleje_kostky", "koleje_cihla", "trat_asfalt", "zlab", "asfalt", "kostky", "beton")
     for k in KOLEJE:
         c = osa(k)
         i, j = t.query(shapely.points(c["P"]), predicate="within")

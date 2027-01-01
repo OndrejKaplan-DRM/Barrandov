@@ -440,8 +440,65 @@ def pudorys():
     Z.mira("lomů a zubů na km obrysu", 1000 * z_ / n, "", "0")
 
 
+def obrys():
+    """Poloha stěn proti měření: kde v řezu napříč stěnou padá povrch ze střechy na zem, v modelu a ve výškovém modelu povrchu.
+
+    Řezy jsou po půl metru podél stěny, platí jejich medián; strom u zdi posune měření ven a rozprostře ho, takové stěny se nepočítají."""
+    from scipy.ndimage import map_coordinates
+    H, M = _povrch(), _model()
+    M = np.where(M < -900, cv2.resize(np.asarray(S.H, np.float32), M.shape[::-1], interpolation=cv2.INTER_LINEAR), M)      # mimo domy terén
+    e = np.arange(-3., 3.01, .125)
+    rez = lambda R, x, z: map_coordinates(R, [(z - Z0) * 2 - .5, (x - X0) * 2 - .5], order=1, mode="nearest")
+
+    def hrana(p):                                        # první průchod polovinou výšky od střechy ven
+        k = np.flatnonzero((p[:-1] >= 0) & (p[1:] < 0))
+        return e[k[0]] + .125 * p[k[0]] / (p[k[0]] - p[k[0] + 1]) if len(k) else np.nan
+    lo = np.asarray(vystup("steny.pkl")["lodz"], float)
+    tl = cKDTree(lo[:, [0, 2]])
+    O, mimo = [], 0
+    for b, W in _steny().items():
+        for w in W:
+            l, n, ex = w["sir"], np.asarray(w["n"], float), np.asarray(w["ex"], float)
+            if l < 4 or b >= 900000:
+                continue
+            u = np.arange(w["u0"] + .75, w["u0"] + l - .7, .5)
+            x, z = (ex[q] * u[:, None] + n[q] * (w["d"] + e[None]) for q in (0, 1))
+            if not (X0 + 5 < x.mean() < HRANICE and Z0 + 5 < z.mean() < Z1 - 5):
+                continue
+            m, h = rez(M, x, z), rez(H, x, z)
+            st, ze = np.median(m[:, :8]), np.median(m[:, -8:])
+            if st - ze < 5 or abs(np.median(h[:, :8]) - st) > 1.5 or abs(np.median(h[:, -8:]) - ze) > 1.5:      # dvůr, přístavek nebo strom u zdi
+                mimo += 1
+                continue
+            a, c = (np.array([hrana(r - (st + ze) / 2) for r in q]) for q in (m, h))
+            d = c - a
+            if np.isfinite(d).sum() < 5 or np.nanpercentile(d, 80) - np.nanpercentile(d, 20) > .8:
+                mimo += 1
+                continue
+            d = float(np.nanmedian(d))
+            p = np.c_[x[:, 24], z[:, 24]]
+            if d > .6 and (tl.query(p)[0] < 1.2).mean() > .25:        # měření vidí kraj balkonů, ne zeď
+                mimo += 1
+                continue
+            O.append((d, l, b, *p.mean(0), *n))
+    O = np.array(O, float)
+    d, l = O[:, 0], O[:, 1]
+    A, m, q = np.c_[O[:, 5:7], np.ones(len(d))], np.abs(d) < 1.2, np.sqrt(l)
+    c = np.linalg.lstsq(A[m] * q[m, None], d[m] * q[m], rcond=None)[0]       # měření je celé posunuté a o kousek širší (přesah atik, mřížka 0,5 m)
+    d = np.abs(d - A @ c)
+    for v, (_, w, b, x, z, *n) in zip(d, O):
+        if v > 1:
+            Z.nalez("stěna jinde než v měření", x, z, v, "o %.1f m, šířka %.0f m, dům %d" % (v, w, b), tuple(n))
+    Z.mira("posun měření vůči zaměření", float(np.hypot(*c[:2])), " m")
+    Z.mira("stěn porovnaných", len(d))
+    Z.mira("stěn zakrytých stromem nebo přístavkem", mimo)
+    Z.mira("poloha stěny proti měření, medián", float(np.median(d)), " m", "< 0,25")
+    Z.mira("stěn do 0,5 m od měření", 100 * l[d < .5].sum() / l.sum(), " % délky", "na mezi přesnosti měření")
+    Z.mira("stěn do 1 m od měření", 100 * l[d < 1].sum() / l.sum(), " % délky", "> 95")
+
+
 def main():
-    vse = dict(chybi=chybi, navic=navic, mosty=mosty, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, dominanty=dominanty, fasady=fasady, odstiny=odstiny, schodiste=schodiste, pudorys=pudorys)
+    vse = dict(obrys=obrys, chybi=chybi, navic=navic, mosty=mosty, strechy=strechy, tvar=tvar, balkony=balkony, patra=patra, okna=okna, dominanty=dominanty, fasady=fasady, odstiny=odstiny, schodiste=schodiste, pudorys=pudorys)
     for k in sys.argv[1:] or vse:
         vse[k]()
     Z.uloz(8)

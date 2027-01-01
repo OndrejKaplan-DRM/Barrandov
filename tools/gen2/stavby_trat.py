@@ -118,8 +118,12 @@ SPOJKY = ((558.5, 582.),)                                # dvojitá kolejová sp
 def kolejnice(S, n, volna=True):
     """Dvě kolejnice podél osy S (temeno); volna = ve štěrku s viditelnou stojinou, jinak zapuštěná se žlábkem."""
     for e in (.7535, -.7535):
-        G.b((150, 150, 150), "kov")
-        G.tazeni(S, n, [(e - .036, -.012), (e - .030, 0), (e + .030, 0), (e + .036, -.012)])
+        u = .006 if e < 0 else -.006                     # ojetý pás je blíž k vnitřní hraně, kraje hlavy zůstávají tmavé
+        G.b((126, 130, 136), "kov")
+        G.tazeni(S, n, [(e + u - .017, 0), (e + u + .017, 0)])
+        G.b((74, 68, 64), "hladka")
+        G.tazeni(S, n, [(e - .036, -.012), (e + u - .017, 0)])
+        G.tazeni(S, n, [(e + u + .017, 0), (e + .036, -.012)])
         G.b((92, 70, 56), "hladka")
         G.tazeni(S, n, [(e - .075, -.17), (e - .070, -.155), (e - .010, -.13), (e - .010, -.045), (e - .036, -.035), (e - .036, -.012)])
         G.tazeni(S, n, [(e + .036, -.012), (e + .036, -.035), (e + .010, -.045), (e + .010, -.13), (e + .070, -.155), (e + .075, -.17)])

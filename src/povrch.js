@@ -46,6 +46,7 @@ const MT = [
   ['cervena', .225, .118, .088, .86, 3, 2.4, 1, 1, .6, 1, 0, 0, 3, 0, 0, .3],
   ['svetla', .285, .275, .255, .86, 3, 2.4, 1, 1, .6, 1, 0, 0, 3, 0, 0, .3],
   ['koleje_cihla', .158, .136, .112, .86, 3, 2.4, 1.1, 1.1, .3, 1, 0, 0, 3, 0, 0, .45],
+  ['zlab', .118, .108, .088, .92, 12, 2.7, .9, .7, .2, 1, 0, 0, 7, .4, 1, .55], // starý beton podél trati, zanesený hlínou a mechem
 ];
 // reliéf zblízka: hloubka spár v m (výšky povH.webp), zesílení sklonu, ztmavení prohlubní
 const RELIEF = { ikona: [.011, 1.5, .35], parketa: [.008, 1.7, .4], dlazdice: [.009, 1.5, .4], kostky: [.017, 1.7, .55], koleje_kostky: [.017, 1.7, .55], ruzova: [.008, 1.7, .4], cervena: [.008, 1.7, .4], svetla: [.008, 1.7, .4], koleje_cihla: [.008, 1.7, .5], sterk: [.022, 1.5, .55], mlat: [.01, 1.4, .4], tvarnice: [.016, 1.5, .55], asfalt: [0, 1.5, .22], chodnik: [0, 1.5, .22], trat_asfalt: [0, 1.5, .22], beton: [0, 1.4, .2], hlina: [.008, 1.3, .35], pole: [.012, 1.3, .4], les: [.012, 1.2, .4], pisek: [.01, 1.2, .3], antuka: [.004, 1.2, .2], dno: [.01, 1.2, .4] };
