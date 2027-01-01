@@ -12,6 +12,7 @@ from smycky import KOLEJE
 from spolecne import X0, X1, Z0, Z1, nacti, scena, uloz
 from stavby_mosty import MOSTOVKA
 from stavby_zaklad import G, prekazka, useky, zblizka, zem
+import prevesy
 import smycky
 import trolejove_vedeni
 
@@ -209,7 +210,7 @@ STOZARY = ((128.7, 4.4), (160.1, 4.6), (192.9, 4.6), (226.1, 4.5), (259., 4.6), 
 
 def troleje(T, Tn):
     """Oblouky a stožáry na zaměřených místech, trolejové dráty."""
-    S = []
+    S, sloupy = [], []
     for f in nacti("dtm/body.pkl"):
         k = f["attributes"]["CTMTP_KOD"]
         if k in (26015, 26010, 76010):                  # druhá pata oblouku bývá vedená jako obyčejný sloup
@@ -218,9 +219,12 @@ def troleje(T, Tn):
             if X0 < p[0] < X1 and Z0 < p[1] < Z1:
                 s, e, d = T.stan(p)
                 eb = float(np.interp(s, T.s, T.eb))
+                sloupy.append((k, s, e, p[0], p[1]))
                 if d < 11 and eb - 8.5 < e < 8.5:
                     S.append((s, e, p[0], p[1], k == 26015))
-    S = [q for q in S if min(abs(abs(v) - q[0]) for v in OBLOUKY) > 5]
+    paru = prevesy.dvojice(T, sloupy)
+    ve_dvojici = {(q[3], q[4]) for d in paru for q in d}
+    S = [q for q in S if min(abs(abs(v) - q[0]) for v in OBLOUKY) > 5 and (q[2], q[3]) not in ve_dvojici]
     for v in OBLOUKY:
         for ds in (-.42, .42) if v < 0 else (0.,):
             for e in (-6.35, 6.35):
@@ -297,8 +301,10 @@ def troleje(T, Tn):
             G.trubka([[x, y + 6.7, z], q], .03, 6)
             G.trubka([[x, y + v - .1, z], (np.array([x, y + 6.7, z]) + q * 2) / 3 + [0, .02, 0]], .012, 4)
     podpory = [(a[2:4] + b[2:4]) / 2 for i, (a, b) in enumerate(obl) if not i or abs(a[0] - obl[i - 1][0][0]) > 1.2] + [q[2:4] for q in stoz]
+    podpory += prevesy.postav(G, T, paru)
     drzaky, ve_smycce = smycky.zavesy(G, T)
     draty = trolejove_vedeni.postav(G, T, np.array(podpory + drzaky, float))
     uloz("troleje.pkl", dict(draty=draty, stozary=[tuple(map(float, u[2:4])) for a, b in obl for u in (a, b)] + [tuple(map(float, q[2:4])) for q in stoz] + ve_smycce))
+    print("převěsů v Hlubočepích", len(paru))
     print("oblouků", len(obl), "stožárů", len(stoz))
     return obl

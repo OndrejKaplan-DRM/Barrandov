@@ -134,6 +134,8 @@ def zlutost(P, krok=8):
 
 # úseky, kde snímek ruší stíny přístřešků a svah zářezu; ověřeno na fotografiích a narovnaném snímku (staničení koleje A)
 PRESNE = [(2296, 2331.5, "travnata_trat"), (2331.5, 2337.4, "koleje_panel"), (2337.4, 2414.6, "koleje_kostky"), (2414.6, 2524, "travnata_trat"),
+          (958.5, 964, "sterk"), (971, 1006, "sterk"), (1006, 1092, "koleje_panel"), (1447, 1514, "koleje_cihla"), (1584, 1590, "koleje_cihla"), (1590, 1595, "sterk"),
+          (1902, 1940, "koleje_cihla"), (1940, 2016, "sterk"), (3191, 3220.5, "koleje_panel"), (3220.5, 3290, "sterk"), (3290, 3298, "koleje_cihla"), (3298, 3306, "sterk"),
           (3670, 3737, "koleje_cihla"), (4715, 4783, "sterk"), (4783, 4803, "trat_asfalt"), (4803, 4930, "koleje_kostky")]      # od Hlubočep podle snímků z kabiny (Panoramax 3. 3. 2026)
 
 

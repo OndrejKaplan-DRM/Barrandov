@@ -12,6 +12,7 @@ W = "/home/claude/barrandov/web/data/"
 H = np.load(OUT + "vyska.npy", mmap_mode="r")
 G = Stavitel()
 CEDULE = []
+ZDI = []                                                 # všechny zdi pro kontrolu, že je terén neprotíná (tools/sondy/zuby.py)
 POCH = []                                                # pochozí plochy nad zemí: trojúhelníky (x, y, z)
 KOL = []                                                 # překážky pro chodce: úsečky (x0, z0, x1, z1, od, do)
 
@@ -195,6 +196,7 @@ def plot(P, h, druh="pletivo", barva=(96, 110, 100), y=None, sloupky=True):
 def zed(P, dole, nahore, tl=.3, barva=(168, 164, 156), druh="beton", rimsa=True):
     """Zeď mezi dolní a horní výškou (pole pro body P)."""
     P = np.asarray(P, float)
+    ZDI.append((P, np.broadcast_to(dole, len(P)).astype(float), np.broadcast_to(nahore, len(P)).astype(float), druh))
     prekazka(P, dole, nahore)
     d = np.gradient(P, axis=0)
     d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)

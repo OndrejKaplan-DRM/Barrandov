@@ -6,7 +6,7 @@ from stavby_zaklad import G, prekazka, zblizka
 
 VRCH = .68                                               # horní hrana zídky nad temenem kolejnice
 VYREZY = {-1: 3973.5, 1: 3975.}                          # staničení jednoho výřezu na každé straně, další po 20 m
-BETON, ROURA, UHELNIK, SPARA = (206, 203, 194), (186, 54, 40), (98, 70, 56), (74, 72, 68)
+BETON, ROURA, UHELNIK, SPARA = (206, 203, 194), (186, 54, 40), (78, 60, 50), (74, 72, 68)
 
 
 def _pas(T, s, e, h0, h1, e1, otoc):

@@ -262,6 +262,7 @@ RUCNI.update(vlny.pruceli())                             # domy s vlnitými balk
 RUCNI.update(kaskady.pruceli())
 RUCNI.update(klin.pruceli())                             # červená věž se samoobsluhou a rotunda na Trnkově náměstí
 RUCNI.update(klin.rotunda())
+RUCNI.update(klin.severni())
 RUCNI.update(pruceli_dalsi.vse())
 # díly domů v jiné barvě než zbytek: dva ze čtyř bloků nových domů jsou z grafitových cihel, tělocvičny školy světlé, jídelna žlutá
 TMAVE_CIHLY = (.085, .08, .082)

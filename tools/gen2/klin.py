@@ -47,6 +47,22 @@ def pruceli():
     return out
 
 
+def severni():
+    """Severní a západní průčelí téhož domu: dole béžové, nahoře bílé, lodžie mezi okny (kolmé pohledy do fotogrammetrie, azimuty 332 a 242)."""
+    bezova, bila, seda, zabr = (.58, .50, .385), (.66, .67, .68), (.50, .50, .52), (.34, .37, .39)
+    a = dict(x=-606., z=214., az=332)
+    out = zapisy(DUM, F=(33.65, 30.65, 27.65), okna=[(u, v, 33.65, 27.65, .85, 2.3) for u, v in ((-3.1, -.9), (1.4, 3.6), (10.8, 13.1), (16.1, 18.1))], balkony=[(4.3, 9.2, 33.65, [zabr] * 3)],
+                 barvy=[(-99, 99, -99, 99, bila), (-99, 99, 26.9, 37.6, bezova), (-99, 99, -99, 26.9, seda), (-99, 99, -99, 23., (.17, .17, .18))], hloubka=(10., 13.6), mez=20., **a)
+    out.update(zapisy(DUM, F=(44.35, 41.35, 38.35), okna=[(u, v, 44.35, 38.35, .85, 2.1) for u, v in ((-3.3, -1.7), (.9, 2.6), (5.1, 8.), (10.2, 11.7), (12.1, 13.6))],
+                      barvy=[(-99, 99, -99, 99, bila)], hloubka=(-21., -19.), mez=20., **a))
+    F = (42.85, 39.85, 36.85, 33.85, 30.85, 24.6)
+    out.update(zapisy(DUM, -628., 222., 242, F, okna=[(u, v, 42.9, 42.8, .85, 2.3) for u, v in ((-7.5, -5.4), (-.3, 1.2), (1.7, 4.2), (12.7, 14.), (14.6, 16.5), (17.6, 21.4))]
+                      + [(u, v, 42.9, 30.8, .85, 2.3) for u, v in ((6.3, 7.6), (7.9, 10.5))] + [(u, v, 24.7, 24.5, 1., 2.4) for u, v in ((-5., -3.2), (.2, 2.), (13., 15.4), (17., 18.7))],
+                      balkony=[(-7.5, -1.3, 39.9, [zabr] * 2), (-.9, 5.3, 39.9, [zabr] * 2), (11.6, 16.9, 39.9, [zabr] * 4), (17.3, 22.2, 39.9, [zabr] * 4)],
+                      barvy=[(-99, 99, -99, 99, bila), (-99, 5.3, -99, 34.6, (.68, .62, .53)), (-99, 99, -99, 22.6, (.20, .20, .21))], hloubka=(10.5, 11.5), mez=100.))
+    return out
+
+
 def rotunda():
     """Rotunda nad střešní zahradou: hnědočervené zdivo a dvě řady oken dokola, stěny 3D modelu mají různou výšku (střecha je šikmá)."""
     import os

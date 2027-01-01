@@ -271,6 +271,7 @@ def uloz_vse(prazce, tun, podchody=()):
     for (i, j), L in cele.items():
         od = np.r_[0, np.cumsum([len(q[0]) for q in L])]
         bunka(1, i, j, *(np.concatenate([q[k] for q in L]) for k in range(4)), np.concatenate([q[4] + o for q, o in zip(L, od)]))
+    uloz("stavby_zdi.pkl", stavby_zaklad.ZDI)
     uloz("stavby_sit.pkl", ven)                          # pro vývoz do Unrealu
     B = defaultdict(list)
     for x, y, z, a in prazce:

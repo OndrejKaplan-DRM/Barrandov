@@ -13,7 +13,7 @@ from shapely import STRtree
 from spolecne import X0, X1, Z0, Z1
 
 KROK = 1.
-TEMENO = .34                                             # temeno kolejnice nad štěrkem (pražec + kolejnice)
+TEMENO = .205                                            # temeno kolejnice nad štěrkem (pražec + kolejnice)
 
 
 def spojite(L):
