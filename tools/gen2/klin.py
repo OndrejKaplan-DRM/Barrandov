@@ -6,9 +6,11 @@ budovy.py stěny klínu sníží na přízemí (uprav), stavby.py postaví rám 
 """
 import numpy as np
 import shapely
+import shapely.affinity
 from shapely.geometry import Polygon
 
 from pruceli import zapisy
+from spolecne import vystup
 
 DUM = 170483
 A, C, SPICE = np.array([-642.52, 263.2]), np.array([-639.6, 268.42]), np.array([-648.62, 270.3])      # paty klínu na věži a špice (x, z)
@@ -17,6 +19,29 @@ TRAMY = ((28.2, 29.2), (33.6, 35.1), (39.6, 41.1), (45.65, 47.2), (54.35, VRSEK)
 TERASY, VLOZENE = (34.35, 40.35, 46.35), (31.35, 37.35, 43.35)
 CERVENA, TMAVA, PAS = (.47, .085, .042), (.17, .08, .07), (.62, .60, .55)
 RAM = (182, 83, 58)                                      # CERVENA v sRGB pro stavebnici
+
+
+# střešní zahrada kolem rotundy: body ze snímku 5 cm (po dvacetinách metru od −652, 204); střecha je o 28 m výš než terén, na snímku proto posunutá
+ZAHRADA_Y = 46.08                                        # rovina střechy je 42 cm pod horní hranou atiky (strechy.py)
+_sn = lambda P: np.array(P, float) / 20 + (-652 + 1.7, 204 + 3.8)
+ROTUNDA = shapely.affinity.rotate(shapely.affinity.scale(shapely.Point(-623.8, 232.3).buffer(1., 24), 9.3, 7.9), -18)
+ZAHRADA = [Polygon(_sn(P)).difference(ROTUNDA) for P in ([(180, 262), (385, 165), (460, 95), (548, 80), (600, 185), (700, 350), (640, 335), (560, 328), (480, 345), (410, 390), (365, 450), (352, 520), (330, 525)],
+                                                          [(352, 560), (385, 620), (430, 640), (500, 650), (560, 770), (490, 800), (350, 590)])]
+# výška, poloměr: dva stromky se světlou korunou, keře a živý plot podél atiky
+ROSTLINY = [(490, 120, 3.2, 2.1), (275, 245, 3.4, 2.2), (235, 308, 1.8, .9), (418, 160, 1.6, .8), (330, 215, 1.5, 1.), (350, 290, 1.7, 1.1), (245, 360, 1.2, 1.2), (290, 350, 1.1, 1.2), (325, 385, 1.6, 1.1),
+            (300, 440, 1.5, 1.2), (325, 480, 1.5, 1.), (285, 400, 1.3, 1.), (200, 270, 1.1, .9), (540, 165, 1.2, .9), (505, 165, 1., .8), (600, 235, 1.1, .7), (440, 655, 1.4, 1.), (510, 765, 1.5, 1.1),
+            (470, 730, 1., .8), (500, 690, .7, .7), (225, 290, .9, .9), (380, 200, .9, .8), (555, 120, .9, .7), (640, 290, .9, .7)]
+
+
+def plocha_zahrady():
+    """Zahrada dotažená k atice: kus střechy kolem ploch ze snímku."""
+    st = max((p for p, y, k, _ in vystup("budovy.pkl")["strechy"] if k == DUM and abs(y - 46.5) < .05), key=lambda p: p.area)
+    return [g for g in shapely.get_parts(st.buffer(-.42, join_style="mitre").intersection(shapely.union_all(np.array(ZAHRADA, object)).buffer(2.2)).difference(ROTUNDA)) if g.area > 4]
+
+
+def zahrada():
+    """Rostliny střešní zahrady pro aplikaci: [[x, y, z, výška, poloměr], …]."""
+    return [[round(float(x), 2), ZAHRADA_Y + .25, round(float(z), 2), v, r] for (x, z), (_, _, v, r) in zip(_sn([p[:2] for p in ROSTLINY]), ROSTLINY)]
 
 
 def uprav(k, t):
@@ -146,6 +171,23 @@ class Klin:
                 self.pas(obr, u, v, 53.3, 54.4)
             G.b((168, 172, 174), "kov")
             self.pas(obr, 0., L, VRSEK, VRSEK + .04)
+        for g in plocha_zahrady():                       # kačírek podél atiky, uvnitř zemina
+            G.b((188, 184, 176), "sterk").deska(g, ZAHRADA_Y + .06, .06)
+            for q in shapely.get_parts(g.buffer(-.5, join_style="mitre")):
+                if q.area > 2:
+                    G.b((104, 100, 62), "sterk").deska(q, ZAHRADA_Y + .24, .2)
+        s, d = _sn([(432, 245)])[0], np.array([.91, -.41])
+        n = np.array([-d[1], d[0]])
+        G.b((126, 92, 66), "drevo")
+        for u in (-1.45, 1.45):
+            for v in (-1.9, 1.9):
+                q = s + d * u + n * v
+                G.kvadr([q[0], ZAHRADA_Y + .2, q[1]], d, .12, 2.2, .12)
+            q = s + d * u
+            G.kvadr([q[0], ZAHRADA_Y + 2.4, q[1]], n, 4.3, .16, .08, dno=True)
+        for v in np.linspace(-1.95, 1.95, 11):
+            q = s + n * v
+            G.kvadr([q[0], ZAHRADA_Y + 2.56, q[1]], d, 3.4, .12, .05, dno=True)
         print("klín na Trnkově náměstí: trámů", 2 * len(TRAMY), "teras", len(TERASY) + len(VLOZENE))
 
     def pas(self, ob, u, v, y0, y1):

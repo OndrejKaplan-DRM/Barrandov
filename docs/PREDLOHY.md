@@ -61,3 +61,9 @@ Tramvajová zastávka Geologická, nástupiště do centra · Barrandov, zastáv
 Interiér tramvaje Škoda 15T · DOD vozovna Strašnice, 9328, interiér · Interior of tram T3R.P, Prague · Modřany, interiér tramvaje
 (vše commons.wikimedia.org, prohlédnuto 24. 12. 2026)
 Uliční snímky: Panoramax (panoramax.fr), CC BY-SA 4.0, 2019–2026.
+
+## Barrandovská skála (fáze 4, 1. 1. 2027)
+- Snímek zblízka: T. Kebert (Nefronus), „Aurinia saxatilis TK 2022-04-21 4“, CC BY-SA 4.0; celek: Zp, „NPP Barrandova skála“, CC BY-SA 2.5 (obojí Wikimedia Commons).
+- **Vrstvy** jsou tenké (5 až 50 cm), strmě ukloněné, rozlámané napříč na hranoly; líce bloků jsou každý jinak nakloněný, proto mají různý jas.
+- **Spáry** nejsou obrysy: místy mizí, místy jsou široké a černé, schod vrstvy vrhá stín jen na jednu stranu.
+- **Barva:** středně šedá, čerstvé lomy světlé, povlaky slabě hnědé. Na římsách trsy a na jaře žlutá tařice skalní.

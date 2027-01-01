@@ -13,6 +13,7 @@ import numpy as np
 import shapely
 from shapely import STRtree
 
+import klin
 from budovy import W_, zem
 from pasy import je_pas
 from spolecne import vystup
@@ -218,6 +219,8 @@ def main():
         if not hr and p.area > 420 and (h < 14 or r.rand() < .3):       # obchody, školy, haly: jednotky vzduchotechniky
             for _ in range(int(min(9, p.area / 260))):
                 dej("vzt", r.uniform(-.42, .42) * L, r.uniform(-.38, .38) * W, rr=1.6)
+    for k, V in O.items():                               # ve střešní zahradě u rotundy žádné jednotky nejsou
+        O[k] = [c for i in range(0, len(V), 4) if not (abs(V[i + 1] - klin.ZAHRADA_Y) < 3 and any(p.buffer(.4).contains(shapely.Point(V[i], V[i + 2])) for p in klin.ZAHRADA)) for c in V[i:i + 4]]
     vysilace(B, O)
     json.dump(O, open(W_ + "strechy_veci.json", "w"), separators=(",", ":"))
     print("střech s hlavicemi podle snímku", videno, {k: len(v) // 4 for k, v in O.items()})

@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 SONDY = ("auto", "tram", "chodec", "dron", "architekt")
 # (sonda, míra nebo druh nálezu, největší povolená hodnota, chyba, kterou hlídá)
 MEZE = [
@@ -64,6 +65,23 @@ def automaty():
     return bool(zle or v or n or len(M) < 9)
 
 
+def zabaleno():
+    """Aplikace čte zabalené .bin.txt: musí odpovídat .bin a kvetoucí stromy a keře musí v souborech opravdu být."""
+    import base64
+    import gzip
+    zle = []
+    for n in ("stromy", "kere", "okolni", "domy", "auta"):
+        f = os.path.join(W, n + ".bin")
+        if os.path.exists(f) and gzip.decompress(base64.b64decode(open(f + ".txt").read())) != open(f, "rb").read():
+            zle.append(n)
+    K = json.load(open(os.path.join(W, "kvety.json")))
+    for s, n, v in (("s", "stromy", 8), ("k", "kere", 6), ("o", "okolni", 8)):
+        if max([-1, *(i for q in K[s].values() for i in q)]) >= os.path.getsize(os.path.join(W, n + ".bin")) / v:
+            zle.append("kvety " + n)
+    print("%s zabalená data odpovídají původním a kvetoucí rostliny existují %s" % ("✗" if zle else "✓", zle or ""))
+    return bool(zle)
+
+
 def strisky():
     """Pod volnou střechou (čerpací stanice, stání, pergola) nesmí stát dům: stěny z modelu města ji dřív vyplnily až k zemi."""
     sys.path.insert(0, os.path.join(R, "tools", "gen2"))
@@ -86,6 +104,8 @@ def strisky():
 def main():
     if "vybaveni" in sys.argv:
         return int(vybaveni())
+    if "zabaleno" in sys.argv:
+        return int(zabaleno())
     if "strisky" in sys.argv:
         return int(strisky())
     if "automaty" in sys.argv:
@@ -93,6 +113,7 @@ def main():
     zle = subprocess.run([sys.executable, os.path.join(R, "tools", "uzly", "kontrola.py")]).returncode != 0
     zle |= vybaveni()
     zle |= strisky()
+    zle |= zabaleno()
     zle |= automaty()
     for s in SONDY:
         subprocess.run([sys.executable, s + ".py"], cwd=os.path.join(R, "tools", "sondy"), check=True, stdout=subprocess.DEVNULL)

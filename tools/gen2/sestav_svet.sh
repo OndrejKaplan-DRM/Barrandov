@@ -2,7 +2,8 @@
 # Celý přepočet světa od zaměřených ploch po data aplikace (~50 min na dvou jádrech).
 # Předpoklad: stažená data (docs/PODKLADY.md), surové čáry značení (znaceni.py a znaceni5.py vse, ~20 min) a čtení fasád
 # (fasady1.py, fasady3.py, fasady4.py, pasy.py, fasady5.py, foto_barvy.py, barvy.py; z hotového fasady1.pkl ~5 min).
-# OD=uzly přeskočí třídění ploch, OD=pesi navíc značení (vozovka se nezměnila), OD=teren začne výškami kolem uzlů, OD=budovy až domy (když se mění jen domy, vchody a stavby).
+# OD=uzly přeskočí třídění ploch, OD=pesi navíc značení (vozovka se nezměnila), OD=teren začne výškami kolem uzlů, OD=budovy až domy (když se mění jen domy, vchody a stavby),
+# OD=strechy až věci na střechách, stavby a zeleň (stěny domů zůstávají).
 # Každý krok píše do vlastního záznamu a při chybě se řetěz zastaví: další kroky by jinak tiše počítaly nad starými daty.
 cd "$(dirname "$0")" || exit 1
 Z=${TMPDIR:-/tmp}/krok.log
@@ -13,6 +14,7 @@ k() {
   grep -v Warning "$Z" | tail -"${N:-4}"
   [ $r = 0 ] || [ -n "$MUZE" ] || { echo "KONEC S CHYBOU: $* ($r)"; exit 1; }
 }
+dk() { [ "$OD" = strechy ] || k "$@"; }                   # kroky domů, které OD=strechy přeskočí
 [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/uzly/uzly.json" ] || k python3 ../uzly/najdi.py   # druhy.py už potřebuje vědět, kde jsou mosty
 if [ -z "$OD" ]; then
   k python3 plochy.py              # technická mapa rozdělená zaměřenými hranami → plochy_tm.pkl
@@ -50,7 +52,7 @@ if [ -z "$OD" ] || [ "$OD" = uzly ] || [ "$OD" = pesi ]; then
   N=12 k python3 koleje.py         # osy, niveleta, povrch trati ze snímku (svrsek.py)
   k python3 ulice_vyska.py         # vozovky bez vln: plynulý podélný profil, příčný sklon do 6 %
 fi
-if [ "$OD" != budovy ]; then
+if [ "$OD" != budovy ] && [ "$OD" != strechy ]; then
   k python3 potoky.py              # hladiny a koryta potoků podle výškopisu
   k python3 ../uzly/teren.py
   k python3 ../uzly/zdi_teren.py   # výškopis těsně u opěrných zdí bez rozmazaného skoku
@@ -64,13 +66,13 @@ if [ "$OD" != budovy ]; then
 fi
 [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/spary.pkl" ] || k python3 spary.py       # nezateplené paneláky podle přetmelených spár na štítech
 [ -f "${BARRANDOV_OUT:-/home/claude/barrandov/v2}/lampy.pkl" ] || k python3 lampy.py       # výšky a ramena lamp ze stínů
-k python3 vlozky.py               # barevné výplně mezi okny a falešná okna na sytých stěnách
-k python3 budovy.py               # okna vynechává podle dveří a vrat z předchozího běhu, proto dvakrát
-k python3 vchody2.py
-k python3 budovy.py
-k python3 vylohy.py              # obchodní parter podle fotek: pilíře, rámy, výlohy (kreslí src/parter.js)
-k python3 vchody2.py
-k python3 domy_uvnitr.py          # druhy domů, byty na patře, dispozice a garáže do karty domu
+dk python3 vlozky.py               # barevné výplně mezi okny a falešná okna na sytých stěnách
+dk python3 budovy.py               # okna vynechává podle dveří a vrat z předchozího běhu, proto dvakrát
+dk python3 vchody2.py
+dk python3 budovy.py
+dk python3 vylohy.py             # obchodní parter podle fotek: pilíře, rámy, výlohy (kreslí src/parter.js)
+dk python3 vchody2.py
+dk python3 domy_uvnitr.py          # druhy domů, byty na patře, dispozice a garáže do karty domu
 k python3 strecha_veci.py
 k python3 kominy.py              # komíny na šikmých střechách z povrchu fotogrammetrie (kreslí stavby.py)
 k python3 stresni_okna.py        # střešní okna a sluneční panely na šikmých střechách ze snímku 5 cm (kreslí stavby.py)
@@ -79,7 +81,9 @@ k python3 rastry.py
 k python3 stavby.py
 k python3 vlaky.py               # jízdy vlaků po osách kolejí, které uložily stavby.py; přejezdy
 k python3 stromy.py
+k python3 kvety.py                # co v dubnu kvete a které stromy na snímku nejsou
 k python3 ../uzly/site.py
+k python3 pesinky.py             # vyšlapané pěšinky přes trávník
 k python3 ../uzly/predmety.py
 k python3 zastavky.py oznacniky
 k python3 bazeny.py              # zahradní bazény ze snímku

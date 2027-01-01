@@ -2,6 +2,24 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [2.8.0] – 2027-01-02
+
+Fáze 4 grafické přestavby: zeleň a skály.
+
+### Přidáno
+- **Jaro, které sedí na skutečnost:** na dubnovém leteckém snímku je vidět, co kde kvete. 57 sakur a slivoní kvete růžově, přes 490 třešní a trnek bíle a 260 zlatic žlutě, každá na svém místě.
+- **Podzim po druzích:** javor mléč, červený javor, lípa s břízou, jasan a dub mají vlastní barvy i dobu opadu. Alej je jeden druh, dvě jsou podle podzimních fotek.
+- **Vápencové skály** jsou z tenkých zvrásněných a rozlámaných vrstev jako skutečná Barrandovská skála, s nerovnými spárami, světlými lomy a tmavými stékanci.
+  Pod stěnou leží suť, na římsách rostou trsy trávy a na jaře kvete tařice skalní.
+- **Střešní zahrada u rotundy** na Trnkově náměstí: dva stromky, keře, pergola a pás kačírku.
+- **Hlína**, kde se chodí: jedenáct vyšlapaných pěšinek odečtených ze snímku a okolí kmenů v trávníku. U zdí a obrubníků je tráva delší, sekačka tam nedosáhne.
+
+### Opraveno
+- **Větve už chodcům nevisí v obličeji:** stromy u chodníků, parkovišť a silnic mají koruny vyvětvené do dvou metrů a víc.
+- 164 stromů, které na leteckém snímku nejsou (střechy, kontejnery, staveniště), zmizelo.
+- Ve větru se kývou větve, kmen stojí.
+- Holá místa v trávníku už nejsou zelená.
+
 ## [2.7.0] – 2027-01-01
 
 Fáze 3 grafické přestavby: okna, vnitřky a obchodní parter.

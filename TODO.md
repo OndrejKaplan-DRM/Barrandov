@@ -1,7 +1,7 @@
 # TODO: co zbývá
 
 ## Kde přesně pokračovat (1. 1. 2027)
-**Grafická přestavba po fázích** podle `docs/SPEC.md` (pokyn Ondřeje z 1. 1. 2027). Hotové: fáze 0 (2.4.0), fáze 1 (2.5.0), fáze 2 (2.6.0) a fáze 3 (2.7.0). Teď fáze 4: vegetace a geologie. Co je ve verzích, je v `CHANGELOG.md`; stejné soubory jako stránka jsou v `/home/claude/w`.
+**Grafická přestavba po fázích** podle `docs/SPEC.md` (pokyn Ondřeje z 1. 1. 2027). Hotové: fáze 0 (2.4.0), fáze 1 (2.5.0), fáze 2 (2.6.0), fáze 3 (2.7.0) a fáze 4 (2.8.0). Teď fáze 5: doprava, mobiliář, lidé. Co je ve verzích, je v `CHANGELOG.md`; stejné soubory jako stránka jsou v `/home/claude/w`.
 1. **Nálezy z Ondřejovy kontroly** mají přednost před vším ostatním.
    Z porovnání s fotkami zbývá pro další fáze: barva a jas fasád v zatažené zimě (modely 11, 01, 03 o 20–40 % tmavší než fotka, hlavně expozice), nebe béžové místo šedomodrého, oranžový oblouk a bílé zděné pilířky na místě 13, bohatší zastávka Geologická (16).
 2. **Vrstvy:** `node test/vrstvy.mjs` hlásí 188 střetů (mez 190 smí jen klesat): auta v autech 12, skříně hluboko ve zdi 15, stromy ve vozovce 14, lampy ve vozovce 8, zbytek po jednotkách. Opravovat ve výrobě dat.

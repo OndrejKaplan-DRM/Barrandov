@@ -50,12 +50,12 @@ Zadání Ondřeje z 1. 1. 2027: práce na grafice v několika fázích podle ná
 - [x] dvojskla s mírně zvlněným odrazem okolí, žaluzie, sítě, různé rámy
 
 ### 4. Vegetace a geologie
-- [ ] vápencové skály: vrstvy, praskliny, suť pod stěnou, suchomilné trsy na římsách
-- [ ] tráva s delším okrajem u zdí, plotů a obrubníků, suchá místa, vyšlapané cestičky, hlína pod alejemi
-- [ ] střešní zahrada u rotundy na Trnkově náměstí (živé ploty, keře, tráva)
-- [ ] podzim: barvy po druzích podle fotek 04 a 08, spadané listí u obrubníků a pod stromy
-- [ ] koruny alejí nad výškou postavy (volný kmen aspoň 1,8 m u stromů v dlažbě a u parkování)
-- [ ] vítr: kmen stojí, větve se kývou, listí a vysoká tráva se chvějí
+- [x] vápencové skály: vrstvy, praskliny, suť pod stěnou, suchomilné trsy na římsách
+- [x] tráva s delším okrajem u zdí, plotů a obrubníků, suchá místa, vyšlapané cestičky, hlína pod alejemi
+- [x] střešní zahrada u rotundy na Trnkově náměstí (živé ploty, keře, tráva)
+- [x] podzim: barvy po druzích podle fotek 04 a 08, spadané listí u obrubníků a pod stromy
+- [x] koruny alejí nad výškou postavy (volný kmen aspoň 1,8 m u stromů v dlažbě a u parkování)
+- [x] vítr: kmen stojí, větve se kývou, listí a vysoká tráva se chvějí
 
 ### 5. Doprava, mobiliář, obyčejný život
 - [ ] auta: špína na prazích a zadku, brzdový prach v kolech, lesk laku; rozdíl mezi čistým a špinavým autem je vidět

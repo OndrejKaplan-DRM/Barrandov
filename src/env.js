@@ -18,7 +18,7 @@ export class Env {
   set(name, now) { this.name = name; this.target = POCASI[name]; if (now) { this.w = { ...this.target }; this.wet = this.target.rain > 0 ? 1 : 0; this.snowC = this.target.snow > 0 ? .85 : 0; } }
   local() { const d = new Date(this.ms), o = pragueOffset(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours()), l = new Date(this.ms + o * 3600000); return { y: l.getUTCFullYear(), m: l.getUTCMonth(), d: l.getUTCDate(), h: l.getUTCHours() + l.getUTCMinutes() / 60 + l.getUTCSeconds() / 3600 + l.getUTCMilliseconds() / 3.6e6, dow: l.getUTCDay(), off: o }; }
   setLocal(y, m, d, h) { const o = pragueOffset(y, m, d, h | 0); this.ms = Date.UTC(y, m, d) + (h - o) * 3600000; }
-  seasonAuto() { const l = this.local(), t = l.m + l.d / 30.5; return t < 1.9 ? 3 : t < 3 ? 3 + (t - 1.9) / 1.1 : t < 4.6 ? 0 + (t - 3) * .0 : t < 5.4 ? (t - 4.6) / .8 : t < 8.7 ? 1 : t < 10 ? 1 + Math.pow((t - 8.7) / 1.3, 1.5) : t < 10.35 ? 2 : t < 11.2 ? 2 + (t - 10.35) / .85 : 3; }
+  seasonAuto() { const l = this.local(), t = l.m + l.d / 30.5; return t < 2.2 ? 3 : t < 3.75 ? 3 + (t - 2.2) / 1.55 : t < 4.6 ? 0 : t < 5.4 ? (t - 4.6) / .8 : t < 8.7 ? 1 : t < 10 ? 1 + Math.pow((t - 8.7) / 1.3, 1.5) : t < 10.35 ? 2 : t < 11.2 ? 2 + (t - 10.35) / .85 : 3; }
   update(dt, vdt, cam) {
     const U = this.U, w = this.w, T = this.target, k = 1 - Math.exp(-vdt / 7); for (const p in T) if (typeof T[p] === 'number') w[p] = mix(w[p] ?? T[p], T[p], k); for (const p in w) if (!(p in T)) w[p] = mix(w[p], p === 'fogH' ? .0016 : 0, k);
     const A = this.A = astro(this.ms), s = A.sun, L = this.local(); const t0 = transmit(s.y, .32, w.mie), sunVis = ss(-.012, .02, s.y);
