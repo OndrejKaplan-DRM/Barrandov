@@ -66,6 +66,7 @@ k python3 vlozky.py               # barevné výplně mezi okny a falešná okna
 k python3 budovy.py               # okna vynechává podle dveří a vrat z předchozího běhu, proto dvakrát
 k python3 vchody2.py
 k python3 budovy.py
+k python3 vylohy.py              # obchodní parter podle fotek: pilíře, rámy, výlohy (kreslí src/parter.js)
 k python3 vchody2.py
 k python3 domy_uvnitr.py          # druhy domů, byty na patře, dispozice a garáže do karty domu
 k python3 strecha_veci.py

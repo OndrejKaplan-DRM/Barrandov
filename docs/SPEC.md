@@ -1,0 +1,72 @@
+# SPEC: grafika po fázích
+
+Zadání Ondřeje z 1. 1. 2027: práce na grafice v několika fázích podle návrhu od Gemini, ne v jedné iteraci.
+**Pravidlo:** dokud fáze N nesplní svá kritéria a nezobrazí čistou scénu bez chyb, nezačíná fáze N+1. Každá fáze končí vlastní verzí, kterou jde otevřít.
+
+## Mantinely (platí ve všech fázích)
+| Věc | Hodnota |
+|---|---|
+| Prostředí | Three.js 0.188, WebGL 2, GLSL 3; program pro Windows je táž stránka v Electronu; Unreal dostává tatáž data |
+| Souřadnice | 1 jednotka = 1 m, UTM 33N, počátek (455400, 5542500), y = výška − 300 m |
+| Rozsah | 4,5 × 2,8 km: sídliště na plošině, Holyně, Hlubočepy, okraj Prokopského údolí, řeka a protější břeh |
+| Rozpočet kreslení (nejhorší místo měřidla) | úsporná ≤ 520 volání a 2,6 mil. trojúhelníků · střední ≤ 1 170 a 7,7 mil. · vysoká ≤ 1 430 a 11,6 mil. (výchozí stav + 5 %) |
+| Procesor | ≤ 8 ms na snímek v sandboxu (výchozí stav 6,6–8,0) |
+| Cíl plynulosti | 60 snímků/s na běžné grafice ve střední kvalitě; měřit může jen Ondřej, v sandboxu grafika není |
+| Instance | stromy, lampy, auta, okna, mobiliář jen jako instance nebo slité dávky |
+| Odrazivost (albedo) | 0,02–0,85, hlídá ji společné osvětlení (`lit` v `src/glsl.js`) |
+| Shadery | žádná derivace ani `texture()` uvnitř podmínky, jedno kreslení pod 2 s |
+
+## Kontrolní smyčka (po každé fázi)
+1. `python3 tools/sondy/faze.py fN` – 13 míst s uliční fotkou (stejné místo, den, hodina, počasí) a 4 pohledy bez fotky; **podívat se na dvojice**, sepsat, co ještě nesedí.
+2. Konzole bez chyb a varování, rozpočet v mezích ve třech kvalitách.
+3. `test/vyska.mjs`, `test/vrstvy.mjs`, `test/hra.mjs`, `test/chodec.mjs`, `test/kvality.mjs`; u změny světa `test/svet.py`.
+4. Zápis do deníku, verze v `CHANGELOG.md`, stránka a program.
+
+## Fáze
+### 0. Smlouva, rozpočet, nalezené vady
+- [x] tenhle dokument, měřidlo `tools/sondy/faze.py`, výchozí stav `docs/faze/f0_pred.*`
+- [x] lidé stojí na zemi: nejvýš 0,05 % vzorků chůze u lávek a podchodů mimo povrch (bylo 44 %), žádný skok výšky v uzlu sítě (bylo 16)
+- [ ] dům s Albertem (Lamačova): parter podle fotek; je to vzor pro fázi 3
+- [ ] odrazivost všech povrchů v mezích 0,02–0,85
+
+### 1. Topografie a makroblok
+- [ ] zlomy: svah u zdí bez „zubů“; žádné místo, kde se povrch trhá od zdi víc než 0,3 m na délce nad 2 m
+- [ ] skalní stěny (Barrandovské skály, okraj Prokopského údolí, zářezy tratí) jsou stěny, ne zelené kopce: sklon nad 55° má vlastní geometrii s převisy a římsami
+- [ ] dopravní páteř: profil trati (štěrk, pražce, kolejnice, patky stožárů), estakáda, protihlukové stěny s rámy a sloupky podle fotek 03, 04, 09, 13
+- [ ] hmoty: deskové domy, bodové domy, novostavby a vily bez přebytečných stěn; obrys proti fotogrammetrii do 0,5 m u 95 % stěn sídliště
+
+### 2. Materiály a stárnutí
+- [ ] asfalt, beton, zámková dlažba, hlína a trávník: odstín a jas proti fotkám se stejným světlem do 12 % v každém kanálu
+- [ ] asfalt s podélnými záplatami, zalitými spárami, vyjetými stopami a světlejším okrajem; obrubníky s ulámanými hranami; poklopy s rezavým lemem
+- [ ] zámková dlažba jako vzor kostek se spárami, ne hladká plocha (fotky 01, 11)
+- [ ] fasády: vybledlost podle světové strany, tmavý vlhký sokl, stékance pod lodžiemi a parapety, oprava a výměna oken po jednotlivých bytech
+- [ ] sídliště × Hlubočepy a vily: omítka, vápencová podezdívka, tašky, měď a plech, místní dlažba
+
+### 3. Okna, interiéry a parter
+- [ ] výlohy jako skutečný parter: pilíře, ocelové rámy, nadsvětlíky, dveře, sklo s hloubkou místnosti
+- [ ] nejméně 6 druhů pokojů a 6 druhů provozoven, večer různá teplota a míra světla; obchody studené, byty teplé
+- [ ] dvojskla s mírně zvlněným odrazem okolí, žaluzie, sítě, různé rámy
+
+### 4. Vegetace a geologie
+- [ ] vápencové skály: vrstvy, praskliny, suť pod stěnou, suchomilné trsy na římsách
+- [ ] tráva s delším okrajem u zdí, plotů a obrubníků, suchá místa, vyšlapané cestičky, hlína pod alejemi
+- [ ] podzim: barvy po druzích podle fotek 04 a 08, spadané listí u obrubníků a pod stromy
+- [ ] koruny alejí nad výškou postavy (volný kmen aspoň 1,8 m u stromů v dlažbě a u parkování)
+- [ ] vítr: kmen stojí, větve se kývou, listí a vysoká tráva se chvějí
+
+### 5. Doprava, mobiliář, obyčejný život
+- [ ] auta: špína na prazích a zadku, brzdový prach v kolech, lesk laku; rozdíl mezi čistým a špinavým autem je vidět
+- [ ] kontejnery občas přeplněné nebo posunuté, lampy a značky lehce nakloněné, hřiště s herními prvky a barevnými plochami
+- [ ] lidé: různá rychlost, ukotvení chodidel na svahu, měkký kontaktní stín
+
+### 6. Atmosféra, světlo a kamera
+- [ ] zatažená obloha šedomodrá s kresbou mraků (fotky 03, 04, 09, 13), ne béžová; jas obrazu do 12 % od fotky, podíl černé a vypálené do 3 %
+- [ ] vzdušná perspektiva: plány údolí, řeky a protějšího břehu odlišené oparem
+- [ ] počasí „po dešti“: kaluže odrážejí lampy a fasády, mokrý asfalt tmavne
+- [ ] plynulé přizpůsobení expozice při výhledu ze stínu, tónování AgX jako volba vedle ACES
+
+## Co dělám jinak než návrh a proč
+- **Okna**: návrh říká nemodelovat je. Zůstává ostění, parapet a rám v hloubce (počítá je shader fasády, bez trojúhelníků), za sklem je vnitřek promítnutý do místnosti.
+- **Kočičí hlavy, oční rohovka, kůže**: vynechané, souhlasím s návrhem. Kaustika vody zůstává jen u řeky a vypíná se volbou.
+- **Troleje**: návrh je chce posílit, patří do fáze 1 (síť závěsů, oblouky, stožáry).
+- **Popisky**: cizí loga, reklamní grafika a texty firem se nepřekreslují; provozovny mají vlastní jednoduché nápisy.
