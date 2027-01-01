@@ -18,7 +18,7 @@ export class Venceni {
   /** Novému chodci přidá psa nebo kočárek (nebo nic). */
   prirad(w, vynut) {
     const { B } = this, m = B.people.M.lide[w.k]; if (m.kind > 1 || w.base === KLIP.beh || w.base === KLIP.telefonchuze && !vynut) return; const l = B.env.local(), E = B.env.w, e = B.walkers.E[w.e], zle = min(1, E.rain * 1.6 + E.snow * .3), r = R(), pk = podil(KOC, l.h) * (1 - .8 * zle) * (B.walkers.cold() ? .75 : 1) * 1.15, pp = podil(PSI, l.h) * 1.15;
-    if (vynut === 'kocarek' || !vynut && r < pk) { if (e && e.ty === 1) return; this.kocarek(w); } else if (vynut === 'pes' || !vynut && r < pk + pp) { const n = R() < .12 ? 2 : 1; for (let i = 0; i < n; i++) this.pes(w, i, n); }
+    if (vynut === 'kocarek' || !vynut && r < pk) { if (e && (e.ty === 1 || e.sklon > .22)) return; this.kocarek(w); } else if (vynut === 'pes' || !vynut && r < pk + pp) { const n = R() < .12 ? 2 : 1; for (let i = 0; i < n; i++) this.pes(w, i, n); }
   }
   kocarek(w) { const d = R() < .45 ? 0 : R() < .62 ? 1 : 2, k = { d, w, x: w.x, y: w.y, z: w.z, a: w.a, v: 0, sk: 0, dr: R() * 3, c: barvaLatky(R()), id: -w.id - .5, vud: w }; w.koc = k; w.um = null; w.sc = 1; if (w.base !== KLIP.prochazka) w.base = KLIP.chuze; this.K.push(k); this.usad(k); return k; }
   pes(w, i = 0, n = 1, b) {
@@ -35,7 +35,7 @@ export class Venceni {
     for (const k of this.K) { k.dr += k.w.v * dt; this.usad(k); this.pruchod(k, dt); }
     for (const d of this.L) this.krokPsa(d, dt, (d.x - P.x) ** 2 + (d.z - P.z) ** 2 < 14400);
   }
-  usad(k) { const w = k.w, W = this.B.world, c = cos(w.a), s = -sin(w.a); k.a = w.a; k.v = w.v; k.x = w.x + c * ODSTUP; k.z = w.z + s * ODSTUP; const h1 = W.hAt(k.x + c * .33, k.z + s * .33, w.y + .5), h2 = W.hAt(k.x - c * .25, k.z - s * .25, w.y + .5); k.sk = atan2(cl(h1 - h2, -.25, .25), .58); k.y = h2 + (h1 - h2) * .43; }
+  usad(k) { const w = k.w, W = this.B.world, c = cos(w.a), s = -sin(w.a); k.a = w.a; k.v = w.v; k.x = w.x + c * ODSTUP; k.z = w.z + s * ODSTUP; const u = (x, z) => { const h = W.hAt(x, z, w.y); return abs(h - w.y) < .55 ? h : w.y; }; /* kde pod kočárkem povrch chybí nebo je o patro jinde, jede ve výšce člověka */ const h1 = u(k.x + c * .33, k.z + s * .33), h2 = u(k.x - c * .25, k.z - s * .25); k.sk = atan2(cl(h1 - h2, -.25, .25), .58); k.y = h2 + (h1 - h2) * .43; }
   // kočárek je širší než člověk: kde by zavadil, tam člověk uhne stranou
   pruchod(k, dt) {
     const { B } = this, w = k.w; if (w.st !== 'walk' || w.v < .1) return; const e = B.walkers.E[w.e], A = B.walkers.V.auta(k.x, k.z), [x, z, nar] = B.kolize.vytlac(k.x + cos(k.a) * .12, k.z - sin(k.a) * .12, .31, k.y, 1, .2, A); if (!nar) return;
@@ -74,7 +74,7 @@ export class Venceni {
       const c = cos(d.a), s = -sin(d.a); let [x, z] = B.kolize.vytlac(d.x, d.z, d.r, d.y, max(.45, d.vel), .24, A); const [fx, fz] = B.kolize.vytlac(x + c * d.pul, z + s * d.pul, d.r * .8, d.y, max(.45, d.vel), .24, A); x = fx - c * d.pul; z = fz - s * d.pul; const po = hypot(x - d.x, z - d.z); d.x = x; d.z = z; d.zas = po > .4 * dt && dl > d.l + .25 ? d.zas + dt : max(0, d.zas - dt * .5);
       if (d.zas > 1.5) { d.zas = 0; d.x = w.x - hx * .6; d.z = w.z - hz * .6; d.a = w.a; this.zapsano.presunu++; }                    // zeď mezi psem a člověkem: vrátí se za něj
     } else if (dl > d.l + 1) { d.x = w.x + hx * .4 - hz * d.str * .5; d.z = w.z + hz * .4 + hx * d.str * .5; }
-    const c = cos(d.a), s = -sin(d.a), h1 = W.hAt(d.x + c * d.pul, d.z + s * d.pul, d.y + .45), h2 = W.hAt(d.x - c * d.pul, d.z - s * d.pul, d.y + .45), sk = atan2(cl(h1 - h2, -.5, .5), 2 * d.pul); d.sk += (sk - d.sk) * min(1, dt * 9); d.y += (cl((h1 + h2) / 2, w.y - 2, w.y + 2) - d.y) * min(1, dt * 14);
+    const c = cos(d.a), s = -sin(d.a), u = (x, z) => { const h = W.hAt(x, z, max(d.y, w.y - .6) + .2); return abs(h - w.y) < 1.3 ? h : w.y; }, h1 = u(d.x + c * d.pul, d.z + s * d.pul), h2 = u(d.x - c * d.pul, d.z - s * d.pul), sk = atan2(cl(h1 - h2, -.5, .5), 2 * d.pul); d.sk += (sk - d.sk) * min(1, dt * 9); d.y += (cl((h1 + h2) / 2, w.y - 2, w.y + 2) - d.y) * min(1, dt * 14);
     // klip podle rychlosti; otáčení na místě přešlapuje
     const vk = max(d.v, abs(om) * .26), kk = M.kk * (d.kl === PK.klus ? .90 : 1.06); let kl = vk > .10 ? (d.st === 'cichajde' && vk < 1 ? PK.cichakrok : vk > kk ? PK.klus : PK.krok) : d.st === 'cicha' || d.st === 'cichajde' ? PK.cicha : d.st === 'noha' ? PK.noha : d.st === 'sedi' ? PK.sed : PK.stoj; if (d.st === 'kcili' && hypot(ex, ez) < .5) kl = vk > .10 ? PK.cichakrok : PK.cicha;
     if (kl !== d.kl && (d.drzi = (d.drzi ?? 0) + dt) > .09) { d.pr = B.psi.radky(d)[0]; d.pk = 1; if (!(kl <= 2 && kl > 0 && d.kl <= 2 && d.kl > 0)) d.t = kl === PK.krok || kl === PK.klus ? .1 : 0; d.kl = kl; d.drzi = 0; } else if (kl === d.kl) d.drzi = 0; if (d.pk > 0) d.pk = max(0, d.pk - dt / .26);

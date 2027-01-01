@@ -26,11 +26,13 @@ export class Vyhybani {
   rozestup(w, e, dt, f) { const px = Math.cos(w.a), pz = -Math.sin(w.a); for (const o of this.kolem(w.x, w.z)) { if (o === w || o.sr || o.vud === w) continue; const dx = o.x - w.x, dz = o.z - w.z; if (dx * dx + dz * dz > .36 || Math.abs(o.y - w.y) > 1) continue; const b = dz * px - dx * pz; w.tl = cl(w.tl + (Math.abs(b) < .02 ? (w.id > o.id ? 1 : -1) : b > 0 ? -1 : 1) * f * dt * .7, -e.hw - .4, e.hw + .4); w.uhyb = .3; return; } }
   /** Udrží cíl do strany ve volném pruhu cesty; dokud pruh není spočítaný, zařadí cestu do fronty. */
   omez(w, e) {
-    const P = e.vp; if (!P) { if (!e.vf) { e.vf = true; this.fronta.push(e); } return; }
+    const P = e.vp ?? (e.V ? this.hned(e) : null); if (!P) { if (!e.vf) { e.vf = true; this.fronta.push(e); } return; }
     const k = cl(Math.round(w.s / e.L * (P.n - 1)), 0, P.n - 1), m = w.koc ? Math.min(.10, (P.hi[k] - P.lo[k]) / 2) : 0, lo = P.lo[k] + m, hi = P.hi[k] - m; if (w.tl < lo) w.tl = lo; else if (w.tl > hi) w.tl = hi; if (w.lat < lo - .03 || w.lat > hi + .03) w.uhyb = .3;
   }
+  /** Volný pruh hned: na lávkách, schodech a v podchodech by krok vedle okraje znamenal krok do vzduchu. */
+  hned(e) { if (e.V && !e.vp) { while (!this.vzorek(e)); } return e.vp; }
   /** Počítá pruhy po malých kouscích, aby nezdržely snímek. */
-  priprav(ms) { const t = performance.now(); while (this.fronta.length && performance.now() - t < ms) if (this.vzorek(this.fronta[0])) this.fronta.shift(); }
+  priprav(ms) { const t = performance.now(); while (this.fronta.length && performance.now() - t < ms) if (this.fronta[0].vp || this.vzorek(this.fronta[0])) this.fronta.shift(); }
   // zaparkovaná auta u místa jako obdélníky
   auta(x, z) { const G = this.B.parked?.G, o = []; if (!G) return o; for (let i = Math.floor((x - 6) / 64); i <= Math.floor((x + 6) / 64); i++) for (let j = Math.floor((z - 6) / 64); j <= Math.floor((z + 6) / 64); j++) for (const c of G.get(i * 4096 + j)?.i || []) if (Math.abs(c.x - x) < 6 && Math.abs(c.z - z) < 6) o.push({ x: c.x, y: c.y, z: c.z, a: c.a, l: AUTA[c.k]?.L ?? 5.4, w: 1.84, h: 1.5 }); return o; }
   vzorek(e) {

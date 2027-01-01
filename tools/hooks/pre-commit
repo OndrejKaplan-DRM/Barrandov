@@ -3,6 +3,7 @@
 # Zapnout v každém klonu: git config core.hooksPath tools/hooks
 # Úprava pod rozlišovací schopností deníku (překlep, přejmenování): DENIK=drobnost git commit …
 git diff --cached --name-only | grep -qE '^(src|tools|test|shell|unreal)/' || exit 0
+if command -v node >/dev/null; then node tools/komentare.mjs >/tmp/komentare.txt || { cat /tmp/komentare.txt; exit 1; }; fi
 [ -n "$DENIK" ] && exit 0
 python3 - "$(git log -1 --format=%ct 2>/dev/null || echo 0)" <<'P'
 import datetime, json, sys
