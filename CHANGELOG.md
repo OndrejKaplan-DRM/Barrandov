@@ -2,6 +2,22 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [2.7.0] – 2027-01-02
+
+Fáze 3 grafické přestavby: okna, vnitřky a obchodní parter.
+
+### Přidáno
+- **Obchody mají skutečný parter:** asi 80 stěn místo tří. Kde je v mapě provozovna, tam jsou výlohy s rámy, dveřmi a vnitřkem podle oboru: samoobsluha, drogerie a lékárna, pekárna, květinářství,
+  oděvy, vinotéka, knihovna, nářadí a elektro, kavárna a restaurace s barem, kadeřnictví, prádelna, kancelář, fitness. Nápisy říkají jen druh, bez značek.
+- **Byty mají sedm druhů pokojů:** obývák, kuchyň s linkou, ložnice, dětský pokoj, pracovna s knihami, jídelna a prázdný byt. Uprostřed stojí stůl, lampa nebo monitor, takže je za sklem hloubka.
+- Večer padá z výloh světlo na chodník a po zavření zhasne. Kuchyně svítí bíleji, ložnice tlumeně, obchody studeně.
+- Květináče na parapetech, venkovní rolety, sítě proti hmyzu, mírně zvlněný odraz ve dvojskle.
+- Dům z rezavého plechu u náměstí na konci Štěpařské podle fotek.
+
+### Opraveno
+- **Přes sto vchodů bylo schovaných uvnitř domů**, na stěnách nad střechou nižší části. Teď jsou na stěnách, které stojí na zemi; s nimi i nápisy obchodů.
+- Nápisy nad domy s pilíři už pilíře neřežou.
+
 ## [2.6.0] – 2027-01-01
 
 Fáze 2 grafické přestavby: materiály a stárnutí. Barvy jsou změřené proti 21 uličním fotkám ze stejných míst.

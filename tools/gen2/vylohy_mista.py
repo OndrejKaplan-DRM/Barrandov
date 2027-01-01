@@ -20,7 +20,7 @@ DRUH = {
     "ZMRZLINA": (5, 2, 3.5, 0), "TISK A TABÁK": (5, 0, 3.5, 1), "VINOTÉKA": (5, 5, 4.5, 0), "KREJČOVSTVÍ": (5, 3, 3.5, 0), "PRÁDELNA": (9, 1, 4.5, 0), "KADEŘNICTVÍ": (9, 0, 4.5, 0),
     "KOSMETIKA": (9, 0, 3.8, 0), "RESTAURACE": (1, 0, 9., 0), "KAVÁRNA": (1, 0, 6., 0), "HOSPODA": (1, 0, 7., 0), "BAR": (1, 0, 5., 0), "OBČERSTVENÍ": (1, 0, 5., 0),
     "BANKA": (4, 0, 7., 0), "POŠTA": (4, 0, 7., 1), "PŮJČOVNA": (4, 0, 4., 0), "ORDINACE": (4, 0, 3.5, 0), "ZUBNÍ ORDINACE": (4, 0, 4., 0), "VETERINA": (4, 0, 4.5, 0),
-    "JAZYKOVÁ ŠKOLA": (4, 0, 4.5, 0), "KNIHOVNA": (5, 6, 9., 0), "FITNESS": (2, 0, 8., 0), "BOWLING": (2, 0, 5., 0), "AUTOSALON": (4, 7, 18., 0),
+    "JAZYKOVÁ ŠKOLA": (4, 0, 4.5, 0), "KNIHOVNA": (5, 6, 9., 0), "FITNESS": (2, 0, 8., 0), "BOWLING": (2, 0, 5., 0),
 }
 DVERE, MIN = .78, 1.5                                       # půl šířky volného místa u skutečného vchodu, nejužší výloha [m]
 
@@ -29,7 +29,7 @@ def _stena(info, x, z, az):
     n = np.array([np.sin(az), np.cos(az)])
     best = None
     for w in info:
-        if np.dot(w["n"], n) < .96:
+        if np.dot(w["n"], n) < .96 or w.get("y0", -999) > w["g"] + 1.2:
             continue
         d, u = abs(np.dot(w["n"], (x, z)) - float(w["d"])), np.dot(w["ex"], (x, z)) - float(w["u0"])
         if d < .4 and -.2 < u < w["sir"] + .2 and (best is None or d < best[0]):
@@ -90,6 +90,11 @@ def vse(info):
             if zem - hor < 1.9:
                 continue
             hor = max(hor, zem - 3.3)
+            for q in w["okna"]:                               # vyšší okna fasády by nad výlohou vykukovala: sklo sahá až k jejich horní hraně
+                for kk in range(int(w["nk"])):
+                    d = w["yp"] + kk * w["P"] - q[2]
+                    if int(q[8]) >> kk & 1 and q[1] > a and q[0] < b and d > hor + .3 and hor - 1. < d - q[3] < hor + .05:
+                        hor = d - q[3] - .06
             ram = (ANTRACIT, BILA, HNEDA, HLINIK, ANTRACIT, ZELENA)[(k[0] + i * 3 + len(text)) % 6] if dr != 1 else (HNEDA, ANTRACIT, ZELENA)[(k[0] + i) % 3]
             kusy = _volno(a, b, [(v - DVERE - .12, v + DVERE + .12) for v in vch if a - 1 < v < b + 1])
             moje = not any(a - .6 < v < b + .6 for v in vch)      # vlastní dveře jen tam, kde na stěně žádné nejsou

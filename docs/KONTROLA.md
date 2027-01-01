@@ -1,10 +1,11 @@
-# Lidská kontrola verze 2.6.0
+# Lidská kontrola verze 2.7.0
 
 Asi 20 minut. Co stroj neumí posoudit: zvuk, plynulost a dojem. Když něco nesedí, zmáčkni **J** (zkopíruje odkaz na místo) a pošli ho s jednou větou.
 
 0. **Nové ve fázi 0 (3 min).** Trnkovo náměstí: roh červené věže nad Albertem. Lamačova: výlohy Alberta. Lávky a podchody: nevznáší se nikdo?
    **Nové ve fázi 1 (4 min).** Jízda tramvají ze Sídliště Barrandov do Hlubočep s pohledem dopředu: trať, estakáda, zastávky. Barrandovské skály od řeky (1900, 420). Opěrné zdi u trati: nevyčnívá z nich tráva?
    **Nové ve fázi 2 (4 min).** Hlubočepy u smyčky a staré statky: omítka, tašky, cihlová věž. Lamačova a Krškova: asfalt, obrubníky, nezateplené paneláky. Jsou barvy takové, jak je znáš?
+   **Nové ve fázi 3 (4 min).** Čas 18:45: projdi Tilleho náměstí, Lamačovu a náměstí na konci Štěpařské, dívej se do výloh i do oken bytů. Je někde obchod, který tam není, nebo chybí?
 1. **Procházka, sluchátka (5 min).** Tilleho náměstí odpoledne: kroky, auta, hovor, ptáci. Zní něco divně, moc nahlas nebo se opakuje?
 2. **Déšť a bouřka (2 min).** Panel počasí → Bouřka. Déšť, hrom, mokrá silnice.
 3. **Tramvaj (3 min).** Nastup klávesou E, poslouchej jízdu, zvonek a dveře. Otoč se dozadu do vozu.

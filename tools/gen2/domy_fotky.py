@@ -16,7 +16,9 @@ def _vez(W):
 # {(dům, stěna): šířka stěny → barvy a okna (None = okna podle typu domu)}; foto 6bf0a321
 STENY = {(156586, i): _vez for i in (3, 4, 11, 15)}
 STENY[156586, 0] = lambda W: dict(barvy=[(0, W, -9, 99, KREM), (0, 12.6, -9, 99, BILA)], okna=None)      # čelo do náměstí: bílá dvoupatrová část, krémový střed
+STENY.update({(800035, i): lambda W: dict(barvy=[(0, W, -9, 99, (.140, .058, .037))], okna=None if i else []) for i in range(8)})      # rezavý plech (foto 586b2f73)
 STRECHY = {(156586, 1912, -1019): (.40, .165, .125)}                                      # vybledlé tašky jehlanu
+KANCELARE = {800035}                                     # nový dům bez bytů: žádné lodžie ani bytová okna
 DOMY = {166438: (.70, .705, .70)}                        # domek u trati pod Prokopským údolím: jedna bílá omítka, pruhy na leteckém snímku jsou stíny stromů; foto f8a8ac1c
 
 

@@ -96,7 +96,7 @@
    "pravidlo": "ústupky a svah ano"
   },
   "oken": {
-   "hodnota": 39272.0,
+   "hodnota": 39254.0,
    "jednotka": "",
    "pravidlo": ""
   },
@@ -126,17 +126,17 @@
    "pravidlo": ""
   },
   "vchodů do domů s 5 a více podlažími": {
-   "hodnota": 433.0,
+   "hodnota": 434.0,
    "jednotka": "",
    "pravidlo": ""
   },
   "s okny nad vchodem": {
-   "hodnota": 85.219,
+   "hodnota": 85.484,
    "jednotka": " %",
    "pravidlo": "většina"
   },
   "se strojovnou nebo výlezem na střeše": {
-   "hodnota": 90.531,
+   "hodnota": 90.323,
    "jednotka": " %",
    "pravidlo": "většina"
   },
@@ -192,11 +192,11 @@
    1
   ],
   "nad vchodem slepá stěna": [
-   64,
+   63,
    0
   ],
   "nad schodištěm není strojovna ani výlez": [
-   24,
+   25,
    0
   ],
   "zvlněný obrys domu": [

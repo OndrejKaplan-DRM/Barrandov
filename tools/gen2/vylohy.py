@@ -15,7 +15,7 @@ from spolecne import vystup
 from rozvrh import zem
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
-ZELENA, CIHLA, ZLUTA, CERVENA, BILA, SEDA = (.010, .085, .070), (.34, .115, .055), (.72, .49, .145), (.30, .018, .035), (.70, .69, .66), (.16, .165, .17)
+ZELENA, CIHLA, ZLUTA, CERVENA, BILA, SEDA = (.010, .085, .070), (.27, .108, .072), (.72, .49, .145), (.30, .018, .035), (.70, .69, .66), (.16, .165, .17)
 KONEC = 999.
 
 
@@ -35,7 +35,29 @@ def lamacova(y_t, y_n, pole, sirka, zdi=CIHLA):
     return dict(zed=zdi, vzor=1, zdi=z, pole=o)
 
 
+KORTEN, TMAVY_PANEL = (.140, .058, .037), (.055, .060, .070)
+
+
+def korten(sirka, vchod, druhy, krok=3.05, sklo=2.5, x0=.55):
+    """Dům s pilastry z rezavého plechu u Štěpařské (foto 586b2f73): mezi nimi výlohy až k zemi, tmavý panel a okna patra v tmavých rámech."""
+    o, z, kraj = [], [[0., sirka, 0., .6]], 0.
+    for i, d in enumerate(druhy):
+        a, b = x0 + krok * i, x0 + krok * i + sklo
+        if b > sirka - .1:
+            break
+        z.append([kraj, a, .6, -1])
+        o.append(dict(x=(a, b), y=.6, yd=2.9, d=4, n=2, ram=TMAVY_PANEL, sokl=0.))
+        if a - .2 < vchod < b + .2:                      # dveře domu: kolem nich plech, nahoře tmavý panel
+            z.append([a, b, 2.9, -1])
+        else:
+            o.append(dict(x=(a, b), y=2.9, d=d[0], pod=d[1], n=2, pas=(1.95, TMAVY_PANEL), ram=TMAVY_PANEL, sokl=.06))
+        kraj = b
+    z.append([kraj, sirka, .6, -1])
+    return dict(zed=KORTEN, vzor=2, zdi=z, pole=o)
+
+
 VYLOHY = {
+    (800035, 0): korten(31.2, 22.9, [(4, 0), (4, 0), (4, 0), (2, 0), (2, 0), (2, 0), (5, 2), (4, 0), (9, 0), (9, 0)]),
     (170325, 0): lamacova(9.7, 13.3, [(.35, 5.95, "n", 4, 3, SEDA), (6.45, 12.05, "v", 3, 4, None, (9.2, 11.2, 7)), (12.45, 18.15, "v", 5, 4, None, (13.9, 15.7, 15)), (18.75, 24.25, "v", 0, 4, ZLUTA), (24.65, 30.2, "n", 0, 3, ZLUTA)], 30.5),
     (170325, 1): lamacova(9.7, 13.3, [(.35, 5.95, "n", 6, 3, None), (6.45, 12.05, "v", 6, 4, None, (9.2, 11.2, 7)), (12.45, 18.15, "v", 2, 4, CERVENA), (18.75, 24.25, "v", 2, 4, CERVENA), (24.65, 30.2, "n", 2, 3, CERVENA, (27.1, 28.9, 12))], 30.5),
     (890000, 1): lamacova(9.75, 13.65, [(.05, 1.45, "n", 0, 1, ZLUTA), (2.1, 7.4, "n", 0, 3, ZLUTA, (3.3, 6.0, 10)), (8.1, 13.4, "n", 0, 3, ZLUTA), (14.1, 19.4, "v", 0, 4, ZLUTA), (20.1, 25.3, "v", 3, 4, None, (21.2, 22.6, 13))], 27.2),

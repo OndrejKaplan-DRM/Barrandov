@@ -84,7 +84,7 @@ def vedlejsi(I, a, L, ex, n, st, cesta, hotove):
 def main():
     B = vystup("budovy.pkl")
     cesta = Cesta()
-    I = [w for w in B["info"] if w["sir"] > 1.7 and w["y1"] - w["g"] > 2.35]
+    I = [w for w in B["info"] if w["sir"] > 1.7 and w["y1"] - w["g"] > 2.35 and w.get("y0", -999) < w["g"] + 1.2]      # stěna nad střechou nižší části domu na zem nedosáhne
     ex, n = np.array([w["ex"] for w in I]), np.array([w["n"] for w in I])
     d, u0, L = np.array([w["d"] for w in I]), np.array([w["u0"] for w in I]), np.array([w["sir"] for w in I])
     a = ex * u0[:, None] + n * d[:, None]               # levý kraj stěny

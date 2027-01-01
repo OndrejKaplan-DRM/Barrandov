@@ -16,12 +16,12 @@
    "pravidlo": ""
   },
   "docházka na zastávku, medián": {
-   "hodnota": 454.454,
+   "hodnota": 454.106,
    "jednotka": "m",
    "pravidlo": "Praha: do 400 m k autobusu, 600 m k tramvaji"
   },
   "vchodů do 600 m od zastávky": {
-   "hodnota": 57.331,
+   "hodnota": 57.347,
    "jednotka": "%",
    "pravidlo": ""
   },
@@ -152,8 +152,8 @@
    0
   ],
   "vchod bez cesty": [
-   25,
-   14
+   28,
+   17
   ],
   "vchod míří do zdi": [
    6,
@@ -165,7 +165,7 @@
   ],
   "dům bez vchodu": [
    24,
-   117
+   118
   ],
   "přechod z mapy bez zebry": [
    18,

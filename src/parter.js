@@ -11,7 +11,7 @@ void main(){ vP=position; vN=nn; vF=uf; v0=a0; v1=a1; v2=a2; k0=c0; k1=c1; vG=hA
 const PF = WX + OKNO + /* glsl */`in vec3 vP; in vec2 vF; in float vG; flat in vec3 vN; flat in vec4 v0; flat in vec4 v1; flat in vec4 v2; flat in vec3 k0; flat in vec3 k1;
 const vec3 ZB[8]=vec3[8](vec3(.62,.58,.50),vec3(.50,.36,.20),vec3(.62,.46,.12),vec3(.42,.07,.05),vec3(.10,.22,.10),vec3(.70,.68,.64),vec3(.10,.15,.30),vec3(.30,.16,.09));
 /* zboží na regálu: u podél, v výška nad podlahou; kusy v řadách po 38 cm, z dálky splynou */
-vec3 zbozi(vec2 q,float s,float px){ float r=floor(q.y/.38),w=.09+.11*hs(vec3(r,s,3.)),c=floor(q.x/w),g=floor(c/7.); vec3 b=ZB[int(hs(vec3(g,r,s))*7.99)]*(.55+.6*hs(vec3(c,r,s+5.))); float l=fract(q.y/.38); b=mix(b,vec3(.30,.26,.21),smoothstep(.04,.2,px)*.75); return b*smoothstep(.0,.10,l)*mix(1.,.28,smoothstep(.66,.94,l)); }
+vec3 zbozi(vec2 q,float s,float px){ float r=floor(q.y/.38),w=.09+.11*hs(vec3(r,s,3.)),c=floor(q.x/w),g=floor(c/4.); vec3 b=ZB[int(hs(vec3(g,r,s))*7.99)]*(.55+.6*hs(vec3(c,r,s+5.))); b=mix(vec3(dot(b,vec3(.3,.6,.1)))*vec3(1.08,1.,.88),b,.58); b*=mix(1.,.55,step(.86+.1*hs(vec3(c,r,s+8.)),fract(q.x/w)))*mix(1.,.62,step(.50+.16*hs(vec3(c,r,s+9.)),fract(q.y/.38))); float l=fract(q.y/.38); b=mix(b,vec3(.30,.26,.21),smoothstep(.04,.2,px)*.75); return b*smoothstep(.0,.10,l)*mix(1.,.28,smoothstep(.66,.94,l)); }
 /* zboží podle oboru: 1 květiny, 2 pečivo, 3 oděvy, 4 nářadí a elektro, 5 víno, 6 knihy; jinak pestré krabice */
 vec3 oborove(vec2 q,float s,float px,int pt){
  if(pt==0||pt>6)return zbozi(q,s,px); float bl=smoothstep(.05,.16,px),l=fract(q.y/.38),r=floor(q.y/.38),pol=smoothstep(.0,.10,l)*mix(1.,.28,smoothstep(.66,.94,l)); vec3 b,pr;
@@ -25,7 +25,7 @@ vec3 oborove(vec2 q,float s,float px,int pt){
 /* vnitřek prodejny: bod na skle (x podél stěny, y dolů), směr sl na metr hloubky, podlaha yf, strop yc, druh; vrací světlo, které vyjde ven */
 vec3 prodejna(vec2 q,vec2 sl,float yf,float yc,int dr,int pt,float sd,vec3 N,float ao,float px){
  float od=dr==1?10.5:dr==2?6.:7.,ot=smoothstep(od-.3,od,uHour)*(1.-smoothstep(dr==1?23.:dr==2?22.:21.,dr==1?23.3:dr==2?22.3:21.3,uHour));
- vec3 lc=dr==1||pt==5?vec3(1.,.72,.42):pt==2?vec3(1.,.77,.50):pt==4||pt==6?vec3(.97,.98,.94):dr==5?vec3(1.,.86,.68):dr==9?vec3(1.,.94,.84):vec3(.96,1.,.97); float D=dr==0?13.:dr==2?10.:dr==4||dr==9?(pt==7?11.:5.):7.5,sil=dr==6?.02:mix(.06,1.,ot); vec3 zv=amb(N)/PI; float noc=.0105*uExp,den=dot(zv,vec3(.3,.6,.1))*(1.-uNight); vec3 sv=lc*(noc*uNight+den*.26)*sil;
+ vec3 lc=dr==1||pt==5?vec3(1.,.72,.42):pt==2?vec3(1.,.77,.50):pt==4||pt==6?vec3(.97,.98,.94):dr==5?vec3(1.,.86,.68):dr==9?vec3(1.,.94,.84):vec3(.96,1.,.97); float D=dr==0?13.:dr==2?10.:dr==4||dr==9?(pt==7?11.:5.):7.5,sil=dr==6?.02:mix(.06,1.,ot); vec3 zv=amb(N)/PI; float noc=.0105*uExp,den=dot(zv,vec3(.3,.6,.1))*(1.-uNight); vec3 sv=lc*(noc*uNight+den*.42)*sil;
  float zs=D; int kam=0; if(sl.y<-1e-4){ float z=(yf-q.y)/-sl.y; if(z<zs){ zs=z; kam=1; } } if(sl.y>1e-4){ float z=(q.y-yc)/sl.y; if(z<zs){ zs=z; kam=2; } }
  vec3 Z=dr==0?vec3(1.1,3.6,7.2):dr==1?vec3(1.4,3.2,5.4):vec3(1.1,3.,5.4);
  for(int i=0;i<3;i++){ float z=Z[i]; if(z>zs)break; vec2 h=q-sl*z; float v=yf-h.y; if(v<0.)break; float bun=dr==0?3.4:2.1,lx=fract(h.x/bun+float(i)*.37)*bun,je=hs(vec3(floor(h.x/bun+float(i)*.37),float(i),sd)),d=1./(1.+.05*z*z),dx=abs(lx-1.05);
@@ -45,7 +45,7 @@ vec3 prodejna(vec2 q,vec2 sl,float yf,float yc,int dr,int pt,float sd,vec3 N,flo
 void main(){ vec3 V=uCam-vP; float dist=length(V); V/=dist; vec3 N=vN; gNg=N; vec3 T=normalize(vec3(N.z,1e-5,-N.x)); vec2 gx=dFdx(vF),gy=dFdy(vF),fw=abs(gx)+abs(gy); float px=max(fw.x,fw.y),w=fw.x+fw.y,ho=vP.y-vG,rf=0.; float aoG=textureLod(tAO,heroUv(vP+N*2.2),0.).r; if(ho<-.5)discard;
  Mat r; r.em=vec3(0); r.sh=1.; r.sss=0.; r.so=0.; r.f0=.05; r.r=.42; r.n=N; r.ao=(aoG*.85+.15)*mix(.72,1.,clamp(ho/1.6,0.,1.)); int dr=int(floor(v1.x+.5)); vec2 f=vF;
  if(dr<0){ // zeď parteru: cihlový obklad 25 × 7,5 cm s rozpitou spárou, nebo hladký kámen
-  vec3 a=k0; float sm=smoothstep(.55,.85,vn(vec2(f.x*3.1,f.y*.35))); if(v2.w>.5){ float ra=floor(f.y/.075),cx=f.x/.255+.5*mod(ra,2.),cq=floor(cx); vec2 sp=vec2(min(fract(cx),1.-fract(cx))*.255,min(fract(f.y/.075),1.-fract(f.y/.075))*.075); a*=mix(1.,.74+.52*hs(vec3(cq,ra,floor(v2.z))),smoothstep(.12,.02,px)); a=mix(a,vec3(.25,.235,.21),(1.-smoothstep(.004,.008,min(sp.x,sp.y)))*.8*(1.-smoothstep(.006,.03,px))); } else { float e=min(fract(f.x/1.2),1.-fract(f.x/1.2))*1.2; a*=(.9+.16*hs(vec3(floor(f.x/1.2),floor(f.y/.6),v2.z)))*mix(1.,.55,(1.-smoothstep(.004,.008,e))*(1.-smoothstep(.01,.04,px))); }
+  vec3 a=k0; float sm=smoothstep(.55,.85,vn(vec2(f.x*3.1,f.y*.35))); if(v2.w>1.5){ /* rezavý plech: tabule se spárou a nýty, skvrny a stékance rzi */ float n1=fbm(f*vec2(1.3,.9)+v2.z),n2=vn(f*vec2(9.,2.2)+v2.z*3.),n3=vn(f*31.); a*=mix(vec3(.66,.62,.68),vec3(1.38,1.26,1.02),smoothstep(.22,.80,n1*.70+n2*.20+n3*.10))*(.86+.28*n3); float ys=abs(fract((f.y-.35)/1.25+.5)-.5)*1.25; a*=1.-.72*(1.-smoothstep(.006,.006+w,ys)); vec2 ny=vec2(abs(fract(f.x/.42)-.5)*.42,abs(ys-.045)); a*=1.-.45*(1.-smoothstep(.008,.008+w,length(ny)))*(1.-smoothstep(.01,.05,px)); } else if(v2.w>.5){ float ra=floor(f.y/.075),cx=f.x/.255+.5*mod(ra,2.),cq=floor(cx); vec2 sp=vec2(min(fract(cx),1.-fract(cx))*.255,min(fract(f.y/.075),1.-fract(f.y/.075))*.075); a*=mix(1.,.74+.52*hs(vec3(cq,ra,floor(v2.z))),smoothstep(.12,.02,px)); a=mix(a,vec3(.25,.235,.21),(1.-smoothstep(.004,.008,min(sp.x,sp.y)))*.8*(1.-smoothstep(.006,.03,px))); } else { float e=min(fract(f.x/1.2),1.-fract(f.x/1.2))*1.2; a*=(.9+.16*hs(vec3(floor(f.x/1.2),floor(f.y/.6),v2.z)))*mix(1.,.55,(1.-smoothstep(.004,.008,e))*(1.-smoothstep(.01,.04,px))); }
   a*=mix(vec3(1.),vec3(.72,.70,.66),sm*.55)*mix(vec3(.62,.60,.56),vec3(1.),smoothstep(.0,.45+.5*vn(vec2(f.x*1.7,3.)),ho)); r.a=a; r.r=.86; r.f0=.04; wx(r,vP,.9,0.,0.,rf); fin(lit(r,vP,V,vG),vP,0.); return; }
  bool dve=dr>=10; if(dve)dr-=10; vec2 p=f-v0.xz,wh=vec2(v0.y-v0.x,v0.w-v0.z); float cn=max(v1.y,1.),rn=v1.z,tH=v1.w,nl=dot(N,uSun),shw=nl>0.?shadow(vP,N,nl):0.; vec3 rc=k0*(.92+.12*vn(f*vec2(5.,2.)));
  if(dr==7){ float e=min(min(p.x,wh.x-p.x),p.y),st=abs(p.x-wh.x*.5); r.a=rc*mix(1.,.55,(1.-smoothstep(.035,.035+w,abs(e-.07)))*.6+(1.-smoothstep(.004,.004+w,st))*step(1.3,wh.x)); wx(r,vP,.6,0.,0.,rf); fin(lit(r,vP,V,vG),vP,0.); return; }
@@ -54,6 +54,7 @@ void main(){ vec3 V=uCam-vP; float dist=length(V); V/=dist; vec3 N=vN; gNg=N; ve
  if(k1.x>=0.&&p.y<tH){ r.a=k1*(.94+.1*hs(vec3(sk,v2.z))); r.r=.30; r.em=r.a*(uNight*.0016*uExp); c=lit(r,vP,V,vG); r.em=vec3(0); }        // neprůhledný barevný pás nad výlohou
  else { vec3 zv=amb(N)/PI,in_=dr==8?vec3(.012)*zv:prodejna(f,sl,v2.y,min(v2.y-3.25,v0.z+.05),dr,int(v2.w+.5),v2.z,N,r.ao,px); float pl=hs(vec3(sk,v2.z+3.)),xx=fract(p.x/bx)*bx;
   if(!dve&&dr!=2&&dr<8&&pl<.14&&v>.9&&v<1.75&&xx>.25&&xx<min(.85,bx-.12))in_=mix(vec3(.62,.60,.55),ZB[int(pl*50.)],step(.35,fract(v*3.1+pl*9.)))*(zv*.45+uSunCol*max(nl,0.)*shw*.20);        // plakáty zevnitř na skle
+  if(dr==4&&!dve&&pl>.30)in_=mix(in_,mix(vec3(.60,.66,.66),vec3(.42,.58,.60),smoothstep(1.9,.9,v))*(zv*.75+uSunCol*max(nl,0.)*shw*.22),step(.72,v)*step(v,1.95)*.72);        // mléčná fólie
   if(dr==2||dr==6)in_=mix(in_,(dr==2?vec3(.012,.012,.014):vec3(.36,.34,.30)*(.8+.3*vn(f*vec2(1.7,2.3))))*(zv*.8+uSunCol*max(nl,0.)*shw*.28),step(v,2.55)*.97);        // tmavá fólie, nebo papír přes prázdnou výlohu
   oknoP=vP.xz+sk*3.; c=glass(V,N,shw,in_,(hs(vec3(sk,v2.z+7.))-.5)*.018); c+=zrc(reflect(-V,N))*.055; }
  if(fr>0.||sok>0.){ r.a=rc*mix(1.,.72,sok*smoothstep(.10,.0,ho)); c=mix(c,lit(r,vP,V,vG),max(fr,sok)); }
@@ -61,6 +62,25 @@ void main(){ vec3 V=uCam-vP; float dist=length(V); V/=dist; vec3 N=vN; gNg=N; ve
  c*=mix(.5,1.,smoothstep(0.,.14,p.y))*mix(.75,1.,smoothstep(0.,.07,min(p.x,wh.x-p.x))); fin(c,vP,0.); }`;        // překlad a pilíře vrhají na sklo úzký stín
 
 const CIHLA_VEN = .15, SKLO_VEN = .045, POD = 1.4;                           // jak daleko před zdí leží obklad a sklo; kolik metrů pod zem sahá vrstva
+/** Večer padá z výloh světlo na chodník: pruh před sklem v mapě osvětlení (lampy.js), teplé provozovny do prvního kanálu, studené do druhého. */
+function rozsvit(B, J) {
+  const T = B.U.tLamp.value, W = B.world; if (!T?.image) return null; const d = T.image.data, tma = d.slice(), w = T.image.width, h = T.image.height;
+  for (const s of J) {
+    const [x, , z, ex, ez, nx, nz] = s.r;
+    for (const [a, b, , , dr0, , , , , , , , , , , , , obor = 0] of s.p) {
+      const dr = dr0 >= 10 ? dr0 - 10 : dr0; if (dr === 2 || dr >= 6 && dr <= 8) continue; const ch = dr === 1 || obor === 2 || obor === 5 ? 0 : 1, I = dr === 0 || dr === 3 ? 1.5 : 1.05, n = Math.max(1, Math.round((b - a) / 1.5)), R = 6.5;
+      for (let k = 0; k < n; k++) {
+        const u = a + (b - a) * (k + .5) / n, cx = (x + ex * u + nx * .9 - W.X0) / 2, cz = (z + ez * u + nz * .9 - W.Z0) / 2;
+        for (let j = Math.max(0, Math.floor(cz - R / 2)); j <= Math.min(h - 1, cz + R / 2); j++) for (let i = Math.max(0, Math.floor(cx - R / 2)); i <= Math.min(w - 1, cx + R / 2); i++) {
+          const dx = (i + .5 - cx) * 2, dz = (j + .5 - cz) * 2, r2 = dx * dx + dz * dz; if (r2 > R * R || dx * nx + dz * nz < -1.6) continue;
+          const q = (j * w + i) * 2 + ch, l = d[q] / 255; d[q] = Math.min(255, Math.sqrt(l * l + I * (1 - r2 / (R * R)) ** 2 / (1 + r2 * .22) / 2.2 / Math.sqrt(n) * 1.3) * 255);
+        }
+      }
+    }
+  }
+  const sviti = d.slice(); let bylo = true; T.needsUpdate = true;
+  /* po zavření obchodů chodník zhasne */ return hod => { const ma = hod > 6.5 && hod < 22.2; if (ma === bylo) return; bylo = ma; d.set(ma ? sviti : tma); T.needsUpdate = true; };
+}
 /** Načte výlohy a postaví z nich jednu síť. */
 export async function parter(B) {
   const J = await A.json('vylohy.json').catch(() => null); if (!J?.length) return null; const S = [], W = B.world;
@@ -76,6 +96,7 @@ export async function parter(B) {
     for (const [a, b, t, d0, dr, sl, ra, pas, sokl, pod, nah, r, g, m, pr, pg, pb, obor = 0] of s.p) { const d = d0 < 0 ? Math.max(zem(a), zem(b)) : d0, v = dr >= 10 || dr === 7 ? SKLO_VEN - .02 : SKLO_VEN; ctyr([bod(a, t, v), bod(a, d, v), bod(b, d, v), bod(b, t, v)], [[a, t], [a, d], [b, d], [b, t]], [nx, 0, nz], { a0: [a, b, t, d], a1: [dr, sl, ra, pas], a2: [sokl, pod, nah, obor], c0: [r, g, m], c1: [pr, pg, pb] }); }
     S.push(s.d);
   }
+  const update = rozsvit(B, J);
   const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, new THREE.Float32BufferAttribute(D[k], at[k])); g.setIndex(I); g.computeBoundingSphere();
-  const m = new THREE.Mesh(g, mat(B.U, PV, PF, { uLit: B.U.uLit }, { defines: { SHQ: B.q.shq, ...(B.q.id === 'usporna' ? { LITE: 1 } : {}) }, p: { side: THREE.DoubleSide } })); m.matrixAutoUpdate = false; m.renderOrder = 1; W.scene.add(m); return { m, steny: S, poli: J.reduce((a, s) => a + s.p.length, 0) };
+  const m = new THREE.Mesh(g, mat(B.U, PV, PF, { uLit: B.U.uLit }, { defines: { SHQ: B.q.shq, ...(B.q.id === 'usporna' ? { LITE: 1 } : {}) }, p: { side: THREE.DoubleSide } })); m.matrixAutoUpdate = false; m.renderOrder = 1; W.scene.add(m); return { m, update, steny: S, poli: J.reduce((a, s) => a + s.p.length, 0) };
 }

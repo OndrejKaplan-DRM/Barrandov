@@ -289,6 +289,8 @@ def main():
                 hlavni = np.clip(hlavni / max(hlavni.max(), 1e-3) * np.clip(hlavni.max(), dole, .72), .05, .74)
             STD = raz_noveho(r, T, hlavni, np.hypot(c.x + 1100, c.y - 330) < 95)
             styl = NOVY
+        if k in domy_fotky.KANCELARE:
+            druh, je_novy = "kancelar", False
         if k in KOTELNY:
             hlavni, styl = np.array(KOTELNY[k]), STYL["plech"]
         if k in rucni:
@@ -387,7 +389,7 @@ def main():
                 bez_oken(O_, dvr, yp, P)
                 O_.sort(key=lambda o: o[0])
                 pid = T.panel(sir, y1 - y0, P, yp, nk, styl, O_, pole)
-                (info_n if nas else info).append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=ds, y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in O_]))
+                (info_n if nas else info).append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=ds, y1=y1, y0=y0, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in O_]))
             elif f is not None and iw in J and (f["okna"] or f["lod"] or sir > 3):
                 dily = [(f, iw, t)]
                 while DIL * len(dily) + iw in typ_b[k]:     # díl s jinými okny (výkladce v přízemí, ustoupené patro) je samostatný panel pod vodorovným řezem
@@ -457,7 +459,7 @@ def main():
                         st_, pole = (8, np.full_like(pole, T.barva(vlozky.PLAST))) if sir > 13.5 else (STYL["plech"], np.full_like(pole, T.barva(vlozky.RAMPA)))
                     pid = T.panel(sir, y1 - y0, P, yp, nk, st_, O_, pole, spary=sp)
                     if ij == iw:
-                        info.append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=1, okna=[o[:9] for o in O_]))
+                        info.append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, y0=y0, g=g, sir=sir, P=P, yp=yp, nk=nk, A=1, okna=[o[:9] for o in O_]))
                     if ij != dily[-1][1]:                # spodní díl nakreslí společný konec smyčky i s průchody
                         stena(si, k, t, n3, ex, u0, y1, pid)
             else:
@@ -474,7 +476,7 @@ def main():
                 if fo and fo["okna"] is not None:
                     hl = fo["okna"]
                 pid = T.panel(sir, y1 - y0, P, yp, nk, styl, hl, domy_fotky.pole(fo["barvy"], sir, P, yp, nk, T.barva) if fo else None, zakl=hlavni)
-                (info_n if nas else info).append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in hl]))
+                (info_n if nas else info).append(dict(b=k, w=iw, pid=pid, u0=u0, ex=ex.tolist(), n=[n3[0], n3[2]], d=float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), y1=y1, y0=y0, g=g, sir=sir, P=P, yp=yp, nk=nk, A=int(je_a), okna=[o[:9] for o in hl]))
             U = OT.useky(ex, np.array([n3[0], n3[2]]), u0, u1, float(np.mean(t[..., 0] * n3[0] + t[..., 2] * n3[2])), True) if sir > .6 and y0 < g + 2 and not nas else ()
             if U:
                 t = OT.vyrizni(t, ex, np.array([n3[0], n3[2]]), U)

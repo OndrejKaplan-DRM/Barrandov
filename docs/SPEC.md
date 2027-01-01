@@ -45,9 +45,9 @@ Zadání Ondřeje z 1. 1. 2027: práce na grafice v několika fázích podle ná
 - [x] sídliště × Hlubočepy a vily: omítka, vápencová podezdívka, tašky, měď a plech, místní dlažba
 
 ### 3. Okna, interiéry a parter
-- [ ] výlohy jako skutečný parter: pilíře, ocelové rámy, nadsvětlíky, dveře, sklo s hloubkou místnosti
-- [ ] nejméně 6 druhů pokojů a 6 druhů provozoven, večer různá teplota a míra světla; obchody studené, byty teplé
-- [ ] dvojskla s mírně zvlněným odrazem okolí, žaluzie, sítě, různé rámy
+- [x] výlohy jako skutečný parter: pilíře, ocelové rámy, nadsvětlíky, dveře, sklo s hloubkou místnosti
+- [x] nejméně 6 druhů pokojů a 6 druhů provozoven, večer různá teplota a míra světla; obchody studené, byty teplé
+- [x] dvojskla s mírně zvlněným odrazem okolí, žaluzie, sítě, různé rámy
 
 ### 4. Vegetace a geologie
 - [ ] vápencové skály: vrstvy, praskliny, suť pod stěnou, suchomilné trsy na římsách

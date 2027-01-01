@@ -32,6 +32,7 @@ NAPISY = {
     "ice_cream": ("ZMRZLINA", 0), "language_school": ("JAZYKOVÁ ŠKOLA", 2), "arts_centre": ("KULTURNÍ CENTRUM", 3), "community_centre": ("KOMUNITNÍ CENTRUM", 1),
     "car_wash": ("MYČKA", 2), "hotel": ("HOTEL", 5), "guest_house": ("PENZION", 6), "fitness_centre": ("FITNESS", 5), "sports_centre": ("SPORTOVNÍ CENTRUM", 2),
     "sports_hall": ("SPORTOVNÍ HALA", 2), "bowling_alley": ("BOWLING", 5), "carpenter": ("TRUHLÁŘSTVÍ", 6), "key_cutter": ("VÝROBA KLÍČŮ", 4)}
+PILIRE = {170325, 890000, 800035}                        # před zdí vystupují pilíře (vylohy.py), nápis visí až před nimi
 ZNAK = .24                                               # šířka znaku na metr výšky písma .36
 # malby: dům, stěna, od levého kraje, od horní hrany, šířka, výška, motiv (0 váleček, 1 skály a trilobiti, 2 bílá deska)
 MALBY = ((171243, 2, 1.0, 1.0, 9.2, 9.2, 0), (172352, 3, 1.3, 1.9, 15.2, 7.6, 1), (168080, 5, .4, 2.1, 5.3, 3.9, 2))
@@ -67,6 +68,8 @@ def steny():
     """Stěny domů u země: {dům: [(počátek, směr, šířka, normála, horní hrana, zem)]}."""
     o = {}
     for q in vystup("budovy.pkl")["info"]:
+        if q.get("y0", -999) > q["g"] + 1.2:              # stěna nad střechou nižší části domu
+            continue
         ex, n = np.array(q["ex"], float), np.array(q["n"], float)
         o.setdefault(q["b"], []).append((ex * q["u0"] + n * float(q["d"]), ex, float(q["sir"]), n, float(q["y1"]), float(q["g"]), q["w"]))
     return o
@@ -111,7 +114,7 @@ def obchody(M, S, V):
                 q = u + du * (sirka + .4)
                 if sirka / 2 <= q <= sir - sirka / 2 and all(abs(q - a) > (sirka + c) / 2 + .25 for a, c, t_ in L if t_ != text) and not any(t_ == text for _, _, t_ in L):
                     L.append((q, sirka, text))
-                    c = p0 + ex * q + n * .09
+                    c = p0 + ex * q + n * (.18 if v[8] in PILIRE else .09)
                     o.append([round(float(c[0]), 2), round(float(y), 2), round(float(c[1]), 2), round(float(np.arctan2(n[0], n[1])), 3), round(sirka, 2), round(vyska, 2), text, barva])
                     break
             else:

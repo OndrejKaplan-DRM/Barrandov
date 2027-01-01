@@ -40,7 +40,9 @@ vec3 pokoj(vec2 q,vec2 wh,vec2 sl,vec3 N,float sd,float lt,vec3 lc,float ao,floa
  if(cs<.26){ float s=.50+.14*fold+.12*smoothstep(.2,1.,cq.y/wh.y); vec3 cl=vec3(.80,.79,.75)*sv*.55+lc*.0075*uExp*lt; in_=mix(in_,cl*(.88+.12*fold),s); }
  else if(cs<.40){ float cw=wh.x*(.16+.2*fract(sd*51.)); float s=max(step(cq.x,cw),step(wh.x-cw,cq.x)); vec3 cc=mix(vec3(.55,.22,.16),mix(vec3(.30,.36,.46),vec3(.70,.62,.44),fract(sd*61.)),fract(sd*57.)); in_=mix(in_,cc*(sv*.55+lc*.007*uExp*lt)*(.72+.28*fold),s*.95); }
  else if(cs<.54){ float by=wh.y*fract(sd*67.)*1.1; if(cq.y<by){ float sl2=smoothstep(.35,.65,abs(fract(cq.y/.05)-.5)*2.); in_=mix(in_,vec3(.72,.71,.68)*(sv*.60+lc*.006*uExp*lt),mix(.93,.75,sl2)); } }
- if(cs>.20&&cs<.70){ float kv=wh.y-.02-cq.y; float n=vn(vec2(cq.x*9.+sd*50.,cq.y*9.)); float hh=.12+.16*vn(vec2(cq.x*3.1+sd*31.,1.)); in_=mix(in_,vec3(.05,.10,.03)*sv*2.,step(kv,hh)*step(.42,n)*step(.55,fract(sd*83.+floor(cq.x*2.5)*.37))); }
+ if(cs>.20&&cs<.70){ float kv=wh.y-.02-cq.y; float gk=cq.x/.37+sd*7.,gi=floor(gk),h1=hs(vec3(gi,sd*41.,1.)),h3=fract(h1*17.3),cx=(fract(gk)-.5)*.37+(h3-.5)*.10; if(h1>.48){ /* květináč a rostlina: kulaté listy, nebo vysoké úzké */
+  float H=.11+.20*h3,po=step(abs(cx),.040+.022*kv/.10)*step(kv,.10); vec2 e=vec2(cx,kv-.09-H*.55); float an=atan(e.y,e.x),rd=H*(h1>.78?.26+.34*pow(abs(sin(an*2.5+h1*30.)),.6)*step(-.2,e.y/H+.4):.42+.16*sin(an*(4.+floor(h3*4.))+h1*40.)+.06*sin(an*11.+h3*9.)),li=smoothstep(rd+.012,rd-.006,length(e*vec2(1.,h1>.78?.62:1.05)));
+  in_=mix(in_,mix(vec3(.045,.085,.028),vec3(.10,.14,.045),vn(e*60.+gi))*sv*2.+lc*.0006*uExp*lt,li); in_=mix(in_,mix(vec3(.34,.15,.08),vec3(.55,.54,.50),step(.5,fract(h1*31.)))*sv*.9,po); } }
  return in_;
 #endif
 }`;
