@@ -2,7 +2,7 @@
 
 ## Kde přesně pokračovat (2. 1. 2027)
 **Grafická přestavba po fázích** podle `docs/SPEC.md` (pokyn Ondřeje z 1. 1. 2027). Hotové: fáze 0 (2.4.0), fáze 1 (2.5.0), fáze 2 (2.6.0), fáze 3 (2.7.0), fáze 4 (2.8.0), fáze 5 (2.9.0) a fáze 6 (3.0.0). **Všechny fáze jsou hotové a 3.0.0 je vydaná** (stránka 2. 1. 2027 4:23, program z větve `vydani`); další práci určí Ondřejova kontrola (`docs/KONTROLA.md`). Ondřej 2. 1. 2027: „Tohle bude náš výchozí materiál, který budeme dál vylepšovat.“
-**3.1.0 (2. 1. 2027 odpoledne): rychlost vykreslování.** Kreslí se jen to, co je z místa oka vidět; celý snímek v úsporné 2,39 → 0,74 mil. trojúhelníků a 734 → 233 kreslení (průměr 25 míst). Popis, čísla, hraniční případy a co ještě jde: `docs/vykon/README.md`.
+**3.1.1 (2. 1. 2027 odpoledne): rychlost vykreslování** (3.1.1 vrací úsporné kvalitě mříže a věci na lodžiích). Kreslí se jen to, co je z místa oka vidět; celý snímek v úsporné 2,39 → 0,74 mil. trojúhelníků a 734 → 233 kreslení (průměr 25 míst). Popis, čísla, hraniční případy a co ještě jde: `docs/vykon/README.md`.
 Vydáno 2. 1. 2027 v 16:27 (stránka, verze artefaktu `1798903620-8251`; program z větve `vydani`).
 **Čeká na Ondřeje:** Nastavení → Měření vykreslování → Změřit rychlost na T460 a poslat text. Podle něj určit, co brzdí doopravdy (procesor, počet kreslení, nebo body obrazu), a teprve potom ladit dál.
 **Nová sešna:** `CLAUDE.md` → tento soubor → `docs/PAMET.md`; průběh dosavadní práce je v `docs/predavky/2027-01-02.md`, čti ho jen při nejasnosti. Co je ve verzích, je v `CHANGELOG.md`; stejné soubory jako stránka jsou v `/home/claude/w`.

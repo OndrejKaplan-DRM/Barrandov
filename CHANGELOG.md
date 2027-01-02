@@ -2,6 +2,11 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [3.1.1] – 2027-01-02
+
+### Opraveno
+- **Mříže v přízemí, věci na lodžiích, vyklopená křídla oken a bleskosvody** jsou v úsporné kvalitě zpátky. Verze 3.1.0 je vynechala spolu s prací, kterou šetřila.
+
 ## [3.1.0] – 2027-01-02
 
 Rychlost vykreslování: kreslí se jen to, co je z daného místa opravdu vidět. Obraz zůstává stejný.

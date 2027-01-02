@@ -22,6 +22,7 @@ Stejných 25 míst a stejné trasy, verze 3.0.0 proti 3.1.0. Počty jsou z `test
 
 **Shadery** (odhad pro HD 520 ze skutečného ovladače Mesa, `tools/shader/`, na celou obrazovku 0,75 mil. bodů): povrch 37,7 → 16,4 ms, stavby 27,2 → 10,9 ms, výlohy 37,6 → 24,4 ms.
 Fasády měly 66 tisíc instrukcí a přes pět tisíc odkládání registrů do paměti, teď 3 700 a žádné. Zlehčení povrchu a fasád platí jen pro úspornou kvalitu (`LITE`), výlohy a hledání spáry pro všechny.
+Úsporná fasáda kreslí totéž co plná, liší se jen poloha skvrn, opadané omítky a stop po pneumatikách (levnější šum). Mříže a věci na lodžiích verze 3.1.0 omylem vynechala, 3.1.1 je vrátila za 0,7 ms. Po každém zásahu do shaderu: `sh tools/vydani/dvojice.sh`.
 
 ## Jak se rozhoduje
 Všechno jde přes jedno místo, `src/vid/viditelnost.js`. Pořadí od nejlevnějšího:

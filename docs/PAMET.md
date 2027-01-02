@@ -62,6 +62,7 @@ Převedeno z dlouhé sešny 22. 12. 2026 až 2. 1. 2027. Stav a plán: `TODO.md`
 |---|---|
 | `W=960 H=540 WEB=/home/claude/w2 sh tools/sondy/snimky.sh '[{"pos":[x,1.7,z],"look":[x,1,z],"fov":60,"time":[2026,9,20,13],"w":"podesti"}]'` | snímky z libovolných míst do `/tmp/sk.jpg`; výšky nad zemí, `"abs":true` výšky scény, měsíc od nuly |
 | `node tools/sondy/lide.mjs vysoka '[{"x":…,"z":…,"time":[…],"w":"jasno","svah":1}]'` | nejbližší chodec u místa zblízka |
+| `STARY=… WEB=… sh tools/vydani/dvojice.sh kvalita` | všech 25 míst, staré a nové vydání vedle sebe; projít očima po každém zásahu do shaderu |
 | `node test/trasa.mjs kvalita` | čtyři zátěžové trasy (estakáda, svah, bloky, otočka); `WEB=` jiná verze |
 | `node test/shoda.mjs kvalita 24` | nechybí něco? obraz se zahazováním a bez něj bod po bodu na náhodných místech |
 | `python3 -P tools/sondy/faze.py jméno kvalita` | 21 míst proti fotkám, rozpočet; bez jména se ukončí |

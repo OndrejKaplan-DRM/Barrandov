@@ -9,9 +9,9 @@
   },
   "D2": {
     "value": {
-      "cycle_growth_pct": 2.6
+      "cycle_growth_pct": 5.8
     },
     "date": "2027-01-02",
-    "note": "test/cyklus.mjs, 4 cykly po zahřátí, složka 3.0.0, SwiftShader, 2027-01-02"
+    "note": "test/cyklus.mjs, 4 cykly po zahřátí, složka 3.1.0, SwiftShader, 2027-01-02; pozdější první nahrání, ne únik"
   }
 }
