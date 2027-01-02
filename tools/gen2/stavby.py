@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from exp_povrch import sklad  # noqa: E402
 from plochy import cary  # noqa: E402
 from spolecne import OUT, X0, Z0, uloz, vystup  # noqa: E402
+from stanice_foto import ODJEZDY  # noqa: E402
 from stavby_mosty import MOSTOVKA, estakady, mosty  # noqa: E402
 from stavby_stanice import konecna, lavka_pylon, nastupiste, schody, stanice_nova  # noqa: E402
 from stavby_trat import koleje, troleje, tunel_osa, tunely, vlakove_koleje  # noqa: E402
@@ -280,7 +281,7 @@ def uloz_vse(prazce, tun, podchody=()):
     for k, p in bl.items():
         v += sklad("s_%d_%d" % k, p)
     v2 = sklad("s_hrube", hr)
-    json.dump(dict(bunky=info, cedule=CEDULE, tunely=tun, podchody=podchody), open(W + "stavby.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(dict(bunky=info, cedule=CEDULE, odjezdy=ODJEZDY, tunely=tun, podchody=podchody), open(W + "stavby.json", "w"), ensure_ascii=False, separators=(",", ":"))
     np.asarray(prazce, np.float32).tofile(W + "prazce.bin")
     otv = STRtree([LineString(h).buffer(.18, cap_style="flat") for v in vystup("uzly/reseni.pkl")["pruchody"] for h in v["hrany"]])
     for p in vystup("plochy.pkl"):                       # domy podle zaměřeného půdorysu

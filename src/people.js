@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mat, HGLSL, WX } from './world.js';
 import { Geo } from './geo.js';
+import { Kontakt } from './kontakt.js';
 import * as A from './assets.js';
 export const KLIP = { chuze: 0, prochazka: 1, svizne: 2, beh: 3, klid: 4, rozhlizi: 5, telefon: 6, hovor: 7, sedi: 8, destnik: 9, telefonchuze: 10, kocarek: 11, kocarekstoj: 12, voditko: 13, voditkostoj: 14 };
 const mul = (a, b, o) => { for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + (c === 3 ? a[12 + r] : 0); o[3] = o[7] = o[11] = 0; o[15] = 1; return o; };
@@ -29,7 +30,11 @@ mat4x3 skin(){ float fz=iQ.z-2.*floor(iQ.z*.5),s=0.; mat4x3 m=mat4x3(0.); for(in
  *we[i]; s+=we[i]; } return m*(1./max(s,.01)); }
 /* náklon celé postavy kolem chodidel: 1–63 dopředu, 65–127 dozadu; je v celé části iQ.z */
 vec3 nakl(vec3 p){ float k=floor(iQ.z*.5); if(k<.5)return p; float t=(k>63.5?64.-k:k)*.024933,c=cos(t),s=sin(t); return vec3(p.x*c+p.y*s,p.y*c-p.x*s,p.z); }
-vec3 place(vec3 p){ p=nakl(p*iQ.w); p.y+=step(.5,iQ.z*.5)*.10*abs(sin((iQ.z>127.?64.-floor(iQ.z*.5):floor(iQ.z*.5))*.024933)); float a=cos(iP.w),b=sin(iP.w); return vec3(a*p.x+b*p.z,p.y,-b*p.x+a*p.z)+iP.xyz; }\n`;
+vec3 place(vec3 p){ p=nakl(p*iQ.w);
+#ifdef LERP
+ { /* na svahu stojí níž položené chodidlo níž: posun slábne ke kolenům a u pasu zmizí */ float h=hAt(iP.xz); if(abs(h-iP.y)<.4&&iQ.z<2.){ float ca=cos(iP.w),sa=sin(iP.w); vec2 u=vec2(ca,-sa)*.55,v=vec2(sa,ca)*.55; float f=1.-smoothstep(.08,.95*iQ.w,p.y); p.y+=f*(clamp((hAt(iP.xz+u)-hAt(iP.xz-u))*.91,-.35,.35)*p.x+clamp((hAt(iP.xz+v)-hAt(iP.xz-v))*.91,-.35,.35)*p.z); } }
+#endif
+ p.y+=step(.5,iQ.z*.5)*.10*abs(sin((iQ.z>127.?64.-floor(iQ.z*.5):floor(iQ.z*.5))*.024933)); float a=cos(iP.w),b=sin(iP.w); return vec3(a*p.x+b*p.z,p.y,-b*p.x+a*p.z)+iP.xyz; }\n`;
 const PV = HGLSL + SK + /* glsl */`in vec3 nor; in vec2 uv2; out vec3 vP; out vec3 vN; out vec3 vU; out float vH; flat out float vS; flat out vec2 vO; uniform float uL; void main(){ float ku=floor(pos4.w*32767.+.5); vO=vec2(mod(ku,8.),floor(ku/8.)/31.);      /* kus oblečení (tools/gen2/obleceni.py): 0 vršek, 1 hlava, 2 kalhoty nebo sukně, 3 boty, 4 ruce; průměrný jas látky */
   mat4x3 m=skin(); vec3 p=m*vec4(pos4.xyz*2.18446,1.); vec3 n=nakl(mat3(m)*nor); vH=p.y; vP=place(p); float a=cos(iP.w),b=sin(iP.w); vN=vec3(a*n.x+b*n.z,n.y,-b*n.x+a*n.z); vU=vec3(uv2,uL+(abs(vO.x-1.)<.5?1.:0.)); vS=fract(iQ.w*1371.3+uL*.377); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const PF = WX + /* glsl */`in vec3 vP; in vec3 vN; in vec3 vU; in float vH; flat in float vS; flat in vec2 vO; uniform sampler2DArray tP;
@@ -55,7 +60,7 @@ export class People {
     const cap = [12, 34, 90], N = q.people; this.P = M.lide.map((p, i) => { const L = p.lod.map(([o, nv, ni], l) => { const g = new THREE.InstancedBufferGeometry(), s = new Int16Array(bin, o, nv * 12), b8 = new Int8Array(bin, o, nv * 24), u8 = new Uint8Array(bin, o, nv * 24), u16 = new Uint16Array(bin, o, nv * 12); const I = (a, st, n, of, nr) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, st), n, of, nr); g.setAttribute('pos4', I(s, 12, 4, 0, true)); g.setAttribute('position', g.getAttribute('pos4')); g.setAttribute('nor', I(b8, 24, 3, 8, true)); g.setAttribute('uv2', I(u16, 12, 2, 6, true)); g.setAttribute('jo', I(u8, 24, 4, 16, false)); g.setAttribute('we', I(u8, 24, 4, 20, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin, o + nv * 24, ni), 1)); return { g, l, tri: ni / 3 }; });
       const inst = (g, n) => { const G = new THREE.InstancedBufferGeometry(); G.index = g.index; for (const k in g.attributes) G.setAttribute(k, g.attributes[k]); const a = {}; for (const k of ['iP', 'iQ']) { a[k] = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a[k].setUsage(THREE.DynamicDrawUsage); G.setAttribute(k, a[k]); } G.instanceCount = 0; return { G, a, n: 0, cap: n }; };
       const uL = { value: i * 2 }; const o = { L: L.map(({ g, l }) => { const e = inst(g, cap[l]); const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: ML[l].vertexShader, fragmentShader: ML[l].fragmentShader, defines: { ...ML[l].defines }, side: THREE.DoubleSide }); m.uniforms = { ...ML[l].uniforms, uL }; e.m = new THREE.Mesh(e.G, m); e.m.frustumCulled = false; e.m.renderOrder = 3; B.world.scene.add(e.m); return e; }) }; o.S = inst(L[2].g, 60); o.S.m = new THREE.Mesh(o.S.G, DV); o.S.m.frustumCulled = false; B.sh.scene.add(o.S.m); return o; });
-    this.umbrella(); this.telo(); return this;
+    this.umbrella(); this.telo(); this.kon = new Kontakt(B); return this;
   }
   // tělo hráče: nejjemnější postava bez hlavy a ramen (kamera je v ní), kreslí se jedna
   telo() {
@@ -71,9 +76,10 @@ export class People {
   speed(k, c) { const p = this.M.lide[k], q = this.clip(k, c); return q.v * p.leg / q.leg; }
   /** Kde má postava pravou ruku (konec vodítka): [x, y, z] ve světě. */
   kdeRuka(k, x, y, z, a, c, t, s = 1) { const q = this.clip(k, c), f = (t / q.d % 1 + 1) % 1 * q.N, i = Math.floor(f) % q.N, r = this.M.lide[k].row[c], g = f - Math.floor(f), h = this.hand, v = j => (h[(r + i) * 3 + j] * (1 - g) + h[(r + (i + 1) % q.N) * 3 + j] * g) * s, X = v(0) + .055, Z = v(2), ca = Math.cos(a), sa = Math.sin(a); return [x + ca * X + sa * Z, y + v(1) - .045, z - sa * X + ca * Z]; }
-  begin(cam) { this.cam = cam.position; for (const p of this.P) { for (const l of p.L) l.n = 0; p.S.n = 0; } this.um.n = 0; const q = this.B.q.veg; this.d = [11 * q, 42 * q, 300 * Math.max(.6, q)]; }
+  begin(cam) { this.cam = cam.position; this.kon.begin(); for (const p of this.P) { for (const l of p.L) l.n = 0; p.S.n = 0; } this.um.n = 0; const q = this.B.q.veg; this.d = [11 * q, 42 * q, 300 * Math.max(.6, q)]; }
   // k postava, c klip, t čas klipu (s), umb barva deštníku nebo null, nk náklon při pádu (−1 na záda … 1 na břicho)
   add(k, x, y, z, a, c, t, s = 1, vis = true, umb = null, nk = 0) { const d = Math.hypot(x - this.cam.x, y - this.cam.y, z - this.cam.z); if (d > this.d[2]) return; const cl = this.clip(k, c), f = (t / cl.d % 1 + 1) % 1 * cl.N, i = Math.floor(f) % cl.N, r = this.M.lide[k].row[c], r0 = r + i, r1 = r + (i + 1) % cl.N, fr = f - Math.floor(f), P = this.P[k], nz = nk ? 2 * (Math.round(Math.abs(nk) * 63) + (nk < 0 ? 64 : 0)) : 0; const put = e => { if (e.n >= e.cap) return false; const o = e.n++ * 4, p = e.a.iP.array, q = e.a.iQ.array; p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = a; q[o] = r0; q[o + 1] = r1; q[o + 2] = fr + nz; q[o + 3] = s; return true; }; if (d < 90) put(P.S); if (vis) { let l = d < this.d[0] ? 0 : d < this.d[1] ? 1 : 2; while (l < 3 && !put(P.L[l])) l++; }
+    if (d < 60 && vis && !nk) this.kon.add(x, y, z, a, .46 * s, .34 * s, .60 * Math.min(1, (60 - d) / 15));
     if (umb && d < 160 && this.um.n < this.um.cap) { const e = this.um, o = e.n++ * 4, h = this.hand, hx = (h[r0 * 3] * (1 - fr) + h[r1 * 3] * fr) * s, hy = (h[r0 * 3 + 1] * (1 - fr) + h[r1 * 3 + 1] * fr) * s, hz = (h[r0 * 3 + 2] * (1 - fr) + h[r1 * 3 + 2] * fr) * s, ca = Math.cos(a), sa = Math.sin(a); const p = e.a.iP.array, q = e.a.iC.array; p[o] = x + ca * hx + sa * hz; p[o + 1] = y + hy + .06; p[o + 2] = z - sa * hx + ca * hz; p[o + 3] = a; q[o] = umb[0]; q[o + 1] = umb[1]; q[o + 2] = umb[2]; q[o + 3] = 1; } }
-  end() { const fl = e => { const G = e.G; G.instanceCount = e.n; e.m.visible = e.n > 0; if (e.s) e.s.visible = e.n > 0; if (e.n) for (const k in e.a) { const a = e.a[k]; a.clearUpdateRanges(); a.addUpdateRange(0, e.n * 4); a.needsUpdate = true; } }; for (const p of this.P) { p.L.forEach(fl); fl(p.S); } fl(this.um); }
+  end() { const fl = e => { const G = e.G; G.instanceCount = e.n; e.m.visible = e.n > 0; if (e.s) e.s.visible = e.n > 0; if (e.n) for (const k in e.a) { const a = e.a[k]; a.clearUpdateRanges(); a.addUpdateRange(0, e.n * 4); a.needsUpdate = true; } }; for (const p of this.P) { p.L.forEach(fl); fl(p.S); } fl(this.um); this.kon.end(); }
 }

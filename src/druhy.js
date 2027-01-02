@@ -2,7 +2,7 @@
 import { TRIDA } from './world.js';
 
 const ZPEV = new Set([TRIDA.vozovka, TRIDA.chodnik, TRIDA.parkoviste, TRIDA.zpevnena]), B = 16;
-/** 0 javor mléč (žlutooranžová), 1 červený javor a třešeň (oranžovočervená), 2 lípa a bříza (žlutá), 3 jasan (žlutozelená, opadá brzy), 4 dub a habr (rezavohnědá, drží dlouho) */
+/** 0 javor mléč (žlutooranžová), 1 červený javor a třešeň (oranžovočervená), 2 lípa a bříza (žlutá; štíhlá osamělá = bříza, t.br), 3 jasan (žlutozelená, opadá brzy), 4 dub a habr (rezavohnědá, drží dlouho) */
 const PODIL = { alej: [.34, .24, .24, .08, .10], volny: [.24, .14, .32, .12, .18], les: [.16, .05, .26, .15, .38] };
 /** Aleje, u kterých druh prozradily podzimní fotky (Panoramax): x0, z0, x1, z1, druh. */
 const RUCNE = [[-980, 228, -900, 246, 1], [-792, 360, -778, 392, 4]];
@@ -22,6 +22,7 @@ export function druhy(T, W) {
   });
   let n = 0, u = 0; T.forEach((t, i) => {
     const r = rada[i] ? T[koren(i)] : t, q = nah(r.x, r.z), m = .5 + .25 * Math.sin(t.x * .021 + 1.3) + .25 * Math.sin(t.z * .027 + t.x * .008); t.d = rada[i] ? vyber(PODIL.alej, q) : vyber(t.les > .55 ? PODIL.les : PODIL.volny, t.les > .55 ? .5 * q + .5 * m : q); n += rada[i]; if (t.kv) t.d = t.kv === 1 ? 1 : t.kv === 2 ? 0 : 3; else for (const [x0, z0, x1, z1, d] of RUCNE) if (t.x > x0 && t.x < x1 && t.z > z0 && t.z < z1) t.d = d;
+    t.br = !rada[i] && t.d === 2 && !t.kv && (t.k === 0 || t.k === 4) && nah(t.x + 3, t.z) < .7 ? 1 : 0;
     if (t.d === 4) t.s = .45 + .54 * t.s; else if (t.d === 3) t.s *= .55;
     if (t.k < 6 && t.les < .6 && t.h > 3.4) for (let a = 0; a < 8 && !t.ul; a++) if (ZPEV.has(W.trida(t.x + Math.cos(a * .785) * Math.max(1.9, t.r * .95), t.z + Math.sin(a * .785) * Math.max(1.9, t.r * .95)))) { t.ul = 1; u++; }
   });

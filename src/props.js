@@ -3,23 +3,18 @@ import { svetla } from './uzly.js';
 import { mobiliar } from './mobiliar.js';
 import { hriste } from './hriste.js';
 import { lampy } from './lampy.js';
+import { kontejnery } from './kontejnery.js';
 import * as THREE from 'three';
 import { Geo, propMat, depthMat } from './geo.js';
 import * as A from './assets.js';
 // skupina instancí s výběrem podle vzdálenosti
 export class Inst {
   constructor(B, geo, items, dist, shadow = true) { this.B = B; this.items = items; this.dist = dist; const g = this.g = geo.build(true), n = Math.max(1, items.length); this.a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.c = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage); this.c.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.a); g.setAttribute('iC', this.c); g.instanceCount = 0; this.m = new THREE.Mesh(g, B.pmI); this.m.frustumCulled = false; this.m.renderOrder = 3; B.world.scene.add(this.m); if (shadow) { this.s = new THREE.Mesh(g, B.dmI); this.s.frustumCulled = false; B.sh.scene.add(this.s); } }
-  update(P, k = 1) { const d2 = (this.dist * k) ** 2, a = this.a.array, c = this.c.array; let n = 0; for (const t of this.items) { const x = t.x - P.x, z = t.z - P.z; if (x * x + z * z > d2) continue; const o = n * 4; a[o] = t.x; a[o + 1] = t.y; a[o + 2] = t.z; a[o + 3] = t.a || 0; const q = t.c || W1; c[o] = q[0]; c[o + 1] = q[1]; c[o + 2] = q[2]; c[o + 3] = t.e ?? 1; n++; } this.g.instanceCount = n; this.a.needsUpdate = this.c.needsUpdate = true; this.m.visible = n > 0; if (this.s) this.s.visible = n > 0; }
+  update(P, k = 1) { const d2 = (this.dist * k) ** 2, a = this.a.array, c = this.c.array; let n = 0; for (const t of this.items) { const x = t.x - P.x, z = t.z - P.z; if (x * x + z * z > d2) continue; const o = n * 4; a[o] = t.x; a[o + 1] = t.y; a[o + 2] = t.z; a[o + 3] = (t.a || 0) + (t.nk || 0) * 62.83185307; const q = t.c || W1; c[o] = q[0]; c[o + 1] = q[1]; c[o + 2] = q[2]; c[o + 3] = t.e ?? 1; n++; } this.g.instanceCount = n; this.a.needsUpdate = this.c.needsUpdate = true; this.m.visible = n > 0; if (this.s) this.s.visible = n > 0; }
 }
+/** Co nestojí úplně svisle: 1 = nepatrně (lampy), 2 = víc (sloupky, tabule); velikost náklonu si shader vezme z místa. */
+const NAKLON = { lampa: 1, sloupky: 2, tabule: 2, rozcestniky: 2, schranky: 1, psi: 2, kos: 2, parkomaty: 1, kola: 1 };
 const W1 = [1, 1, 1], STEEL = 0x8b9196, GAL = 0xa6abad;
-// kontejner 1 100 l: zkosené tělo s prolisy a lemem, oblé víko, madla, kolečka, u tříděného odpadu vhozový otvor a nálepka
-function kontejner(g, x, barva, d) {
-  const T = [.045, .048, .050], telo = d < 4 ? new THREE.Color(barva).toArray() : [.050, .053, .055], viko = new THREE.Color(barva).toArray(), q = (y, w, h) => [[x - w, y, h], [x + w, y, h], [x + w, y, -h], [x - w, y, -h]], A = q(.20, .56, .40), B_ = q(1.08, .66, .52); g.at().set(telo, [.62, .045]);
-  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; g.quad(A[i], A[j], B_[j], B_[i]); } for (const s of [-.42, -.14, .14, .42]) for (const z of [1, -1]) g.quad(...(z > 0 ? [[x + s - .03, .24, .418], [x + s + .03, .24, .418], [x + s + .035, 1.0, .522], [x + s - .035, 1.0, .522]] : [[x + s + .03, .24, -.418], [x + s - .03, .24, -.418], [x + s - .035, 1.0, -.522], [x + s + .035, 1.0, -.522]]));
-  g.box(1.38, .06, 1.10, x, 1.06, 0); g.set(viko, [.5, .05]); const n = 7, V = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI; V.push([Math.cos(a) * .55, 1.12 + Math.sin(a) * .24]); } for (let i = 0; i < n; i++) g.quad([x + .69, V[i][1], V[i][0]], [x + .69, V[i + 1][1], V[i + 1][0]], [x - .69, V[i + 1][1], V[i + 1][0]], [x - .69, V[i][1], V[i][0]]); for (const s of [1, -1]) for (let i = 1; i < n; i++) { const p = [[x + .69 * s, 1.12, 0], [x + .69 * s, V[i][1], V[i][0]], [x + .69 * s, V[i + 1][1], V[i + 1][0]]]; g.quad(p[0], s > 0 ? p[2] : p[1], s > 0 ? p[1] : p[2], p[0]); }
-  if (d < 4) { g.set(T, [.8]); if (d === 2) g.at(x, 1.24, .46, 0, -.75).cyl(.12, .12, .02, 14).at(); else g.at(x, 1.26, .42, 0, -.75).box(.62, .02, .13).at(); g.set([.62, .62, .60], [.6]).quad([x - .20, .56, .474], [x + .20, .56, .474], [x + .20, .84, .508], [x - .20, .84, .508]).set(viko, [.6]).quad([x - .17, .60, .481], [x + .17, .60, .481], [x + .17, .72, .496], [x - .17, .72, .496]); }
-  g.set(T, [.7]); for (const s of [1, -1]) { g.tube([[x + .70 * s, .98, .30], [x + .77 * s, .98, .22], [x + .77 * s, .98, -.22], [x + .70 * s, .98, -.30]], .018, 5); for (const z of [.30, -.30]) { g.at(x + .42 * s, .095, z, 0, Math.PI / 2).cyl(.095, .095, .05, 12, 0, -.025, 0).at().box(.07, .12, .07, x + .42 * s, .10, z); } }
-}
 export class Props {
   constructor(B) { this.B = B; this.I = []; }
   async load() {
@@ -27,11 +22,11 @@ export class Props {
    
     this.cesty(T); this.heads = lampy(this, O, at); this.street(O, at); mobiliar(this, O, at); B.kolize?.kruhy(hriste(this, O, at), 'hriste'); this.oznacniky(O); this.t = 0; return this;
   }
-  add(geo, items, dist, sh) { this.B.kolize?.predmety(geo, items); const i = new Inst(this.B, geo, items, dist, sh); i.jm = geo.jm; this.I.push(i); return i; }
+  add(geo, items, dist, sh) { if (NAKLON[geo.jm]) for (const o of items) o.nk = NAKLON[geo.jm]; this.B.kolize?.predmety(geo, items); const i = new Inst(this.B, geo, items, dist, sh); i.jm = geo.jm; this.I.push(i); return i; }
   street(O, at) {
     const w = 0x7a5230; let g = new Geo().set(0x55595c, [.5, .3]); for (const s of [-.62, .62]) { g.box(.06, .42, .42, s, 0, 0).box(.05, .46, .05, s, .42, -.2); } g.set(w, [.75, .04]); for (let k = 0; k < 4; k++) g.box(1.7, .035, .085, 0, .43, -.12 + k * .105); for (let k = 0; k < 3; k++) g.box(1.7, .085, .035, 0, .54 + k * .12, -.21 - k * .02); g.jm = 'lavicka'; this.add(g, O.lavicky.map(l => ({ ...at(l), a: l[2] - Math.PI / 2 })), 150);
     g = new Geo().set(0x34483c, [.6, .1]).cyl(.2, .22, .78, 12, 0, .12, 0).set(0x20262a).cyl(.05, .05, .14, 6).set(0x2a3a30).cyl(.235, .2, .06, 12, 0, .9, 0); g.jm = 'kos'; this.add(g, O.kose.map(l => at(l)), 110);
-    g = new Geo(); [[0x1f4f86, 0], [0xb8941c, 1], [0x2c6b38, 2], [0xb5632a, 3]].forEach(([c, k]) => kontejner(g, k * 1.46 - 2.2, c, k)); kontejner(g, 3.7, 0x2b2d2f, 4); g.jm = 'kontejnery'; this.add(g, O.trideny.map((l, i) => ({ ...at(l), a: l[2] ?? i * 1.3 })), 170);
+    kontejnery(this, O.trideny.map((l, i) => ({ ...at(l), a: l[2] ?? i * 1.3 })));
     g = new Geo().set([.30, .305, .30], [.75]).box(.84, .14, .36).set([.36, .37, .365], [.55, .06]).box(.78, .98, .30, 0, .14, 0).box(.86, .05, .38, 0, 1.12, 0).set([.12, .12, .12], [.8]).box(.008, .90, .004, 0, .18, .152).box(.70, .006, .004, 0, .18, .152).box(.70, .006, .004, 0, 1.08, .152); for (let k = 0; k < 5; k++) g.box(.22, .010, .004, -.2, .30 + k * .03, .152); g.set([.55, .42, .02], [.6]).quad([.12, .78, .1535], [.24, .78, .1535], [.18, .88, .1535], [.18, .88, .1535]).set([.16, .16, .165], [.4, .3]).box(.03, .10, .02, .06, .60, .158); g.jm = 'skrin'; this.add(g, O.skrine.map((l, i) => ({ ...at(l), a: l[2] ?? (i * 2.4) % (2 * Math.PI) })), 90, false);
     // kanály a vpusti: ploché kotouče těsně nad vozovkou
     g = new Geo().set(0x8b8478, [.93, .03]).cyl(.425, .43, .007, 18).set(0x6a4a34, [.85, .06]).cyl(.35, .35, .0095, 18).set(0x46413c, [.6, .16]).cyl(.325, .325, .013, 18).set(0x2a2725, [.66, .14]);      /* betonový prstenec, zrezivělý rám, litinový poklop */ for (let k = -2; k <= 2; k++) g.box(.46, .004, .035, 0, .012, k * .1); this.add(g, O.sachty.filter(l => !this.onTrack(l[0], -l[1], 1.9)).map(l => at(l, .004)), 60, false); g = new Geo().set(0x3a3c3d, [.55, .2]).box(.5, .012, .5).set(0x0c0d0d, [.9, .02]); for (let k = -4; k <= 4; k++) g.box(.42, .004, .024, 0, .011, k * .048); this.add(g, O.vpusti.map(l => at(l, .004)), 60, false);

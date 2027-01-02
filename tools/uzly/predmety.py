@@ -13,7 +13,8 @@ from shapely import STRtree
 
 from zdroje import OUT
 
-from telesa import Telesa  # noqa: E402  (cestu ke gen2 přidává zdroje)
+import prejezd  # noqa: E402  (cestu ke gen2 přidává zdroje)
+from telesa import Telesa  # noqa: E402
 
 W = os.environ.get("BARRANDOV_WEB", "/home/claude/barrandov/web/data/")
 DRUHY = ("lampy", "lavicky", "kose", "trideny", "skrine", "busstop")
@@ -119,6 +120,7 @@ def main():
             L.append(o)
         O[k] = L
     print("ze zdí domů ven", zdi)
+    O["skrine"] = [o for o in O["skrine"] if all(np.hypot(o[0] - x, -o[1] - z) > .8 for x, z in prejezd.SKRINE)]
     if os.path.exists(W + "objekty.json"):                # mobiliář, značky, cedule a počty doplňují pozdější kroky: samostatné spuštění tohoto skriptu je nesmí smazat
         with open(W + "objekty.json", encoding="utf-8") as f:
             for k, v in json.load(f).items():

@@ -12,6 +12,7 @@ from smycky import KOLEJE
 from spolecne import X0, X1, Z0, Z1, nacti, scena, uloz
 from stavby_mosty import MOSTOVKA
 from stavby_zaklad import G, prekazka, useky, zblizka, zem
+import prejezd
 import prevesy
 import smycky
 import trolejove_vedeni
@@ -253,13 +254,14 @@ def troleje(T, Tn):
             pouz[i] = True
             continue
         j = [j for j in range(len(S)) if j != i and not pouz[j] and abs(S[j, 0] - S[i, 0]) < 3.2 and (S[j, 1] - eb / 2) * (S[i, 1] - eb / 2) < 0 and 6 < abs(S[j, 1] - S[i, 1]) < 17] if ven else []
-        if j and S[i, 0] > 1500:
+        rovny = min(abs(S[i, 0] - v) for v in prejezd.ROVNE) < 1.5
+        if j and S[i, 0] > 1500 and not rovny:
             j = j[0]
             pouz[i] = pouz[j] = True
             obl.append((S[i], S[j]))
         else:
             pouz[i] = True
-            if S[i, 4]:
+            if S[i, 4] or rovny:
                 stoz.append(S[i])
     sed = (134, 138, 142)
     par = None
@@ -292,8 +294,9 @@ def troleje(T, Tn):
     for s, e, x, z, _ in stoz:
         y = float(T.bod(s, 0.)[1])
         eb = float(np.interp(s, T.s, T.eb))
-        v = 7.6
-        G.b((112, 116, 118) if s > 1430 else (84, 90, 96), "kov").trubka([[x, y - .4, z], [x, y + v * .5, z], [x, y + v, z]], .11, 9)
+        rovny = min(abs(s - v) for v in prejezd.ROVNE) < 1.5
+        v = 8.7 if rovny else 7.6
+        G.b((104, 86, 74) if rovny else (112, 116, 118) if s > 1430 else (84, 90, 96), "kov").trubka([[x, y - .4, z], [x, y + v * .5, z], [x, y + v, z]], .11, 9)
         cile = [0., eb] if eb - 1 < e < 1 else ([0., eb] if e > 0 else [eb, 0.])
         if any(abs(q[0] - s) < 1.5 and (q[1] - eb / 2) * (e - eb / 2) < 0 for q in stoz):      # stožár na každé straně: každý drží svou kolej
             cile = cile[:1]
@@ -306,6 +309,7 @@ def troleje(T, Tn):
             G.trubka([[x, y + v - .1, z], (np.array([x, y + 6.7, z]) + q * 2) / 3 + [0, .02, 0]], .012, 4)
     podpory = [(a[2:4] + b[2:4]) / 2 for i, (a, b) in enumerate(obl) if not i or abs(a[0] - obl[i - 1][0][0]) > 1.2] + [q[2:4] for q in stoz]
     podpory += prevesy.postav(G, T, paru)
+    prejezd.postav(G, T)
     drzaky, ve_smycce = smycky.zavesy(G, T)
     draty = trolejove_vedeni.postav(G, T, np.array(podpory + drzaky, float))
     uloz("troleje.pkl", dict(draty=draty, stozary=[tuple(map(float, u[2:4])) for a, b in obl for u in (a, b)] + [tuple(map(float, q[2:4])) for q in stoz] + ve_smycce))

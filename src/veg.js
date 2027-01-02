@@ -15,7 +15,7 @@ function bezDlazby(K, W) {
   });
 }
 /** Druh modelu a v setinách druh pro podzim (0–4) a barva květů (0–3); v shaderu je rozbalí leafCol. */
-const kod = t => t.k + .01 * ((t.d || 0) + 5 * (t.kv || 0));
+const kod = t => t.k + .01 * ((t.d || 0) + 5 * (t.kv || 0)) + (t.br ? .4 : 0);      // br = bříza (bílá kůra)
 /** Keře ve skupinách po osmi metrech: stálezelené, červené a hnědé; zlatice podle snímku. */
 const KER = (x, z, t, kv) => { if (kv) return { d: 3, kv }; const v = Math.sin(Math.floor(x / 8) * 41.3 + Math.floor(z / 8) * 17.9) * 9173.7, u = (v - Math.floor(v)) * .8 + t * .2; return { d: u < .24 ? 1 : u < .62 ? 4 : u < .78 ? 2 : 3, con: u > .80 ? 1 : 0 }; };
 const V = 8;                                                      // druhů stromů (9. = keř)
@@ -35,7 +35,7 @@ in float iY; uniform float uCut;
 #endif
 in vec4 iA; in vec4 iB; uniform vec4 uVar[9]; uniform float uBare; uniform vec2 uAt; out vec3 vP; out vec4 vU; out vec4 vU2; out vec4 vW; flat out vec4 vR; out vec2 vQ; flat out float vW2; flat out float vGn; out vec2 vL; flat out vec3 vUl;
 uniform vec3 uView; uniform float uOrtho;
-void main(){ int k=int(iB.x+.5); vec4 vr=uVar[k]; float H=iA.z,R=iA.w; float rad=vr.y*H; float sx=clamp(R/(vr.x*H),.72,1.75); vUl=vec3(floor(fract(iB.x+.004)*100.+.1),iB.z>50.?min(2.15+.5*fract(iB.w*31.),H*.45):0.,(.03*H+.06)/rad);
+void main(){ int k=int(iB.x+.5); vec4 vr=uVar[k]; float H=iA.z,R=iA.w; float rad=vr.y*H; float sx=clamp(R/(vr.x*H),.72,1.75); vUl=vec3(floor(mod(fract(iB.x+.004),.4)*100.+.1),iB.z>50.?min(2.15+.5*fract(iB.w*31.),H*.45):0.,(.03*H+.06)/rad);
 #ifdef OKOLI
 
  float gy=iY; if(uCut>0.&&distance(uCam,vec3(iA.x,clamp(uCam.y,gy,gy+H),iA.y))<uCut){ gl_Position=vec4(2.,2.,2.,1.); vP=vec3(0); vU=vU2=vW=vec4(0); vR=vec4(0); vQ=vL=vec2(0); vW2=vGn=0.; return; }
@@ -43,7 +43,7 @@ void main(){ int k=int(iB.x+.5); vec4 vr=uVar[k]; float H=iA.z,R=iA.w; float rad
  float gy=hAt(iA.xy);
 #endif
  vec3 c=vec3(iA.x,gy+H*.5-.05*H,iA.y); vec3 d=uOrtho>.5?uView:normalize(uCam-c); float ds=distance(uCam,c); float el=asin(clamp(d.y,-1.,1.)); vec3 r=normalize(vec3(-d.z,0,d.x)*-1.),u=cross(d,r); u=normalize(u); if(u.y<0.)u=-u; vec2 q=position.xy; float sway=sin(uTime*1.3+iA.x*.13+iA.y*.17)*length(uWind)*.0022*H*max(q.y,0.); vP=c+r*(q.x*rad*sx+sway)+u*q.y*rad; 
- float az=atan(d.z,d.x)-iB.z; float a=az/(PI*.25); a=a-8.*floor(a/8.); float a0=floor(a),fa=a-a0; float bare=(iB.y<.5&&uBare>iB.w&&(uSeason<3.5||fract(iB.x+.004)<.05))?1.:0.; if(k==8)bare=0.; float e=degrees(el); float er=e<20.?clamp((e-6.)/28.,0.,1.):e<51.?clamp((e-6.)/28.,0.,2.):clamp(1.+(e-34.)/34.,0.,2.); float e0=min(floor(er),1.),fe=er-e0; float base=float(k)*6.+bare*3.; 
+ float az=atan(d.z,d.x)-iB.z; float a=az/(PI*.25); a=a-8.*floor(a/8.); float a0=floor(a),fa=a-a0; float bare=(iB.y<.5&&uBare>iB.w&&(uSeason<3.5||mod(fract(iB.x+.004),.4)<.05))?1.:0.; if(k==8)bare=0.; float e=degrees(el); float er=e<20.?clamp((e-6.)/28.,0.,1.):e<51.?clamp((e-6.)/28.,0.,2.):clamp(1.+(e-34.)/34.,0.,2.); float e0=min(floor(er),1.),fe=er-e0; float base=float(k)*6.+bare*3.; 
  vec2 g=vec2(q.x*.5+.5,q.y*.5+.5); vec2 cs=vec2(1./16.,1./uAt.y); 
  #define CELL(aa,ee) ((vec2(mod(aa,8.)+(base+ee>=uAt.x?8.:0.),(base+ee>=uAt.x?base+ee-uAt.x:base+ee))+vec2(g.x,1.-g.y)*.985+.0075)*cs)
  { base-=bare*3.; float ar=floor(a+.5),ee=floor(er+.5); vL=CELL(ar,ee); base+=bare*3.; } vU=vec4(CELL(a0,e0),CELL(a0+1.,e0)); vU2=vec4(CELL(a0,e0+1.),CELL(a0+1.,e0+1.)); vW=vec4((1.-fa)*(1.-fe),fa*(1.-fe),(1.-fa)*fe,fa*fe); vQ=q; vGn=vr.w; vW2=rad*(k>5?.55:.80); vR=vec4(fract(iB.w*7.77),iB.y,gy,bare+float(k)*2.); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
@@ -69,7 +69,7 @@ const GV = HGLSL + /* glsl */`
 #ifdef VYSKA
 in float iY;
 #endif
-in vec4 pos4; in vec3 nor; in vec2 uv2; in vec4 iA; in vec4 iB; uniform vec4 uVar[9]; uniform float uBare; out vec3 vP; out vec3 vN; out vec2 vU; flat out vec4 vR; out float vAO; out vec2 vK; flat out float vSo; flat out float vKh; flat out vec4 vUl; void main(){ int k=int(iB.x+.5); vUl=vec4(floor(fract(iB.x+.004)*100.+.1),iB.z>50.?min(2.15+.5*fract(iB.w*31.),iA.z*.45):0.,iA.xy); float leaf=step(.0001,pos4.w); float bare=(iB.y<.5&&uBare>iB.w&&k<8&&(uSeason<3.5||fract(iB.x+.004)<.05))?1.:0.; float H=iA.z; float sx=clamp(iA.w/(uVar[k].x*H),.72,1.75); vec3 p=pos4.xyz*2.; float tr=leaf>.5?sx:mix(.72,sx,smoothstep(.030,.12,length(p.xz))); p*=H*vec3(tr,1.,tr); float ca=cos(iB.z),sa=sin(iB.z); p.xz=mat2(ca,sa,-sa,ca)*p.xz; vec3 n=nor; n.xz=mat2(ca,sa,-sa,ca)*n.xz; 
+in vec4 pos4; in vec3 nor; in vec2 uv2; in vec4 iA; in vec4 iB; uniform vec4 uVar[9]; uniform float uBare; out vec3 vP; out vec3 vN; out vec2 vU; flat out vec4 vR; out float vAO; out vec2 vK; flat out float vSo; flat out float vKh; flat out vec4 vUl; flat out float vBr; void main(){ int k=int(iB.x+.5); vBr=step(.4,fract(iB.x+.004)); vUl=vec4(floor(mod(fract(iB.x+.004),.4)*100.+.1),iB.z>50.?min(2.15+.5*fract(iB.w*31.),iA.z*.45):0.,iA.xy); float leaf=step(.0001,pos4.w); float bare=(iB.y<.5&&uBare>iB.w&&k<8&&(uSeason<3.5||mod(fract(iB.x+.004),.4)<.05))?1.:0.; float H=iA.z; float sx=clamp(iA.w/(uVar[k].x*H),.72,1.75); vec3 p=pos4.xyz*2.; float tr=leaf>.5?sx:mix(.72,sx,smoothstep(.030,.12,length(p.xz))); p*=H*vec3(tr,1.,tr); float ca=cos(iB.z),sa=sin(iB.z); p.xz=mat2(ca,sa,-sa,ca)*p.xz; vec3 n=nor; n.xz=mat2(ca,sa,-sa,ca)*n.xz; 
 #ifdef VYSKA
  float gy=iY;
 #else
@@ -77,9 +77,16 @@ in vec4 pos4; in vec3 nor; in vec2 uv2; in vec4 iA; in vec4 iB; uniform vec4 uVa
 #endif
  float w=length(uWind),h=p.y/H; float ph=iA.x*.13+iA.y*.17; p.xz+=uWind*.0042*H*h*h*(1.+.6*sin(uTime*1.25+ph)+.25*sin(uTime*2.9+ph*2.)); { float rv=length(p.xz),ky=sin(uTime*(1.45+.5*fract(ph))+ph+dot(pos4.xyz,vec3(11.,6.,9.)))*(.4+w)*.0052*max(rv-.05*H,0.); p+=vec3(-p.z/max(rv,.01),.8,p.x/max(rv,.01))*ky; }      /* kmen stojí, větve se kývou tím víc, čím dál od něj jsou */
  if(leaf>.5){ float f=sin(uTime*(4.+w*.5)+pos4.x*90.+pos4.z*70.)*(.008+.006*w); p+=n*f*(1.-.7*bare); } vKh=fract(sin(dot(nor,vec3(127.1,311.7,74.7))+pos4.w*51.)*43758.5453); if(leaf*bare>.5)p=vec3(0,-9.,0); vP=vec3(iA.x,gy-.06,iA.y)+p; vN=n; vU=uv2; vAO=leaf>.5?pos4.w*2.*.5:1.; vR=vec4(fract(iB.w*7.77),iB.y,gy,uVar[k].z); vK=vec2(leaf*(1.+bare),h); vSo=iA.w*.75; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const GF = WX + LEAF + VETV + /* glsl */`in vec3 vP; in vec3 vN; in vec2 vU; flat in vec4 vR; in float vAO; in vec2 vK; flat in float vSo; flat in float vKh; flat in vec4 vUl; uniform sampler2D tL; void main(){ vec2 gx=dFdx(vU),gy=dFdy(vU); if(vP.y-vR.z<vUl.y+.16*sin(vP.x*5.+vP.z*3.)&&distance(vP.xz,vUl.zw)>.16+.25*step(vK.x,.5))discard; vec3 a; vec3 N=normalize(vN); float ny=-1.; vec3 V=uCam-vP; float d=length(V); V/=d; if(vK.x>.5&&d<45.){ float h=abs(dot(normalize(cross(dFdx(vP),dFdy(vP))),V)),r=fract(vKh*7.31); if(d<mix(1.,1.9,r)||h<mix(.13,.27,r))discard; } Mat m;    // karta listí viděná z hrany by byla roztažená čmouha
+const GF = WX + LEAF + VETV + /* glsl */`in vec3 vP; in vec3 vN; in vec2 vU; flat in vec4 vR; in float vAO; in vec2 vK; flat in float vSo; flat in float vKh; flat in vec4 vUl; flat in float vBr; uniform sampler2D tL;
+/* borka: svislé klikaté hřebeny po 4 cm přetržené příčnými spárami; q = (po obvodu, výška) v metrech */
+float borka(vec2 q){ float w=vn(q*vec2(7.,2.3))*1.6+vn(q*vec2(19.,6.))*.8,r=abs(fract(q.x*19.+w)-.5)*2.,c=vn(vec2(q.x*23.,q.y*11.)+w); return smoothstep(.05,.62,r)*(.55+.45*smoothstep(.22,.42,c)); }
+void main(){ vec2 gx=dFdx(vU),gy=dFdy(vU); if(vP.y-vR.z<vUl.y+.16*sin(vP.x*5.+vP.z*3.)&&distance(vP.xz,vUl.zw)>.16+.25*step(vK.x,.5))discard; vec3 a; vec3 N=normalize(vN); float ny=-1.; vec3 V=uCam-vP; float d=length(V); V/=d; if(vK.x>.5&&d<45.){ float h=abs(dot(normalize(cross(dFdx(vP),dFdy(vP))),V)),r=fract(vKh*7.31); if(d<mix(1.,1.9,r)||h<mix(.13,.27,r))discard; } Mat m;    // karta listí viděná z hrany by byla roztažená čmouha
  m.em=vec3(0); m.so=vSo; m.f0=.04; if(vK.x>.5){ vec2 u=clamp(vU,.004,.996); float lt=floor(vR.w),lg=(vR.w-lt)*10.; vec4 t=textureGrad(tL,vec2((lt+u.x)*.25,(1.-u.y)*.5),gx*vec2(.25,-.5),gy*vec2(.25,-.5)); if(t.a<.42)discard; a=leafCol(toLin(t.rgb)*lg,vR.x,vR.y,uSeason,vP.xz,vUl.x); m.sss=.8; m.r=.80; m.ao=mix(.30,1.,vAO); m.sh=mix(.55,1.,vAO); if(!gl_FrontFacing)N=normalize(mix(N,-N,.12)); }
- else { float lt=floor(vR.w); vec2 u=vU*vec2(2.,3.6); vec2 g=vec2(fract(u.x),fract(u.y)); vec2 dx=gx*vec2(.5,1.8),dy=gy*vec2(.5,1.8); vec4 t=textureGrad(tL,vec2((lt+clamp(g.x,.01,.99))*.25,.5+clamp(g.y,.01,.99)*.5),dx,dy); a=toLin(t.rgb); { float l_=dot(a,vec3(.3,.6,.1)); a=mix(a,l_*vec3(1.08,.98,.86),.62)*.78+.006; } m.sss=0.; m.r=.95; m.ao=mix(.5,1.,clamp(vK.y*3.+.3,0.,1.))*.8; m.sh=1.; }
+ else { float lt=floor(vR.w); vec2 u=vU*vec2(2.,3.6); vec2 g=vec2(fract(u.x),fract(u.y)); vec2 dx=gx*vec2(.5,1.8),dy=gy*vec2(.5,1.8); vec4 t=textureGrad(tL,vec2((lt+clamp(g.x,.01,.99))*.25,.5+clamp(g.y,.01,.99)*.5),dx,dy); a=toLin(t.rgb); { float l_=dot(a,vec3(.3,.6,.1)); a=mix(a,l_*vec3(1.08,.98,.86),.62)*.78+.006; } m.sss=0.; m.r=.95; m.ao=mix(.5,1.,clamp(vK.y*3.+.3,0.,1.))*.8; m.sh=1.;
+  float bl=smoothstep(26.,9.,d),hz=vP.y-vR.z,od=length(vP.xz-vUl.zw),sl=step(abs(N.z),abs(N.x)); vec3 T=normalize(vec3(N.z,0.,-N.x)+1e-4); vec2 q=vec2(mix(vP.x,vP.z,sl),hz);
+  if(bl>.01&&vBr<.5){ float h=borka(q),hx=borka(q+vec2(.008,0.)),hy=borka(q+vec2(0.,.012)); vec3 X=mix(vec3(1.,0.,0.),vec3(0.,0.,1.),sl); N=normalize(N-(X*(hx-h)+vec3(0.,1.,0.)*(hy-h)*.7)*1.1*bl); a*=mix(1.,.42+.86*h,bl*(1.-.5*smoothstep(.6,2.,od))); m.ao*=mix(1.,.55+.45*h,bl); }
+  float li=smoothstep(.35,.8,vn(q*5.)*.6+vn(q*21.)*.4+.22*N.z*-1.+.25*smoothstep(1.2,0.,hz))*smoothstep(4.5,1.,hz)*(1.-vBr*.7); a=mix(a,vec3(.088,.100,.052)*(.7+.6*vn(q*60.)),li*.62);
+  if(vBr>.5){ float tv=1.-smoothstep(.35,1.1,od),ca=smoothstep(.70,.80,vn(vec2(q.x*7.+floor(hz*23.)*.37,hz*46.)))*smoothstep(.35,.6,vn(vec2(q.x*9.,hz*23.))),ro=smoothstep(.56,.74,vn(q*vec2(6.,3.1)+3.)+.55*smoothstep(1.1,0.,hz)-.06),sk=vn(q*vec2(31.,90.)); vec3 b=mix(vec3(.60,.585,.545)*(.84+.2*sk),vec3(.050,.045,.040),max(ca*.9,ro*(.75+.25*sk))); a=mix(vec3(.060,.045,.038),b,tv); m.r=mix(.95,.7,tv); } }
  { float les=fract(vR.y)*2.5,sp=mix(1.,mix(.28,1.,smoothstep(.8,9.,vP.y-vR.z)),les); m.ao*=sp; m.sh*=mix(1.,sp,.6); } m.a=a*(1.-.25*uWet); m.n=N; float sn=uSnow*smoothstep(.35,.8,ny<0.?N.y:ny); m.a=mix(m.a,vec3(.82,.85,.9),sn*.8); fin(lit(m,vP,V,vR.z),vP,-.55); }`;
 export class Veg {
   constructor(B) { this.B = B; }

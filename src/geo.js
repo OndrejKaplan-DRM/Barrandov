@@ -20,7 +20,7 @@ in vec4 iP; in vec4 iC;
 #endif
 out vec3 vP; out vec3 vN; out vec3 vC; out vec4 vM; out float vG; out vec3 vL; void main(){ vec3 p=position,n=normal; vec3 c=col; vec4 m=mt;
 #ifdef INST
- if(mt.w>8.5&&mt.w<9.5){ p.y+=iC.r-1.; m.w=0.; } /* druh 9: díl, který se zvedá s výškou (lampy) */ float a=cos(iP.w),b=sin(iP.w); p=vec3(a*p.x+b*p.z,p.y,-b*p.x+a*p.z)+iP.xyz; n=vec3(a*n.x+b*n.z,n.y,-b*n.x+a*n.z); if(mt.w>.5&&mt.w<1.5)c*=iC.rgb; m.z*=iC.a; vG=iP.y;
+ if(mt.w>8.5&&mt.w<9.5){ p.y+=iC.r-1.; m.w=0.; } /* druh 9: díl, který se zvedá s výškou (lampy) */ float a=cos(iP.w),b=sin(iP.w); p=vec3(a*p.x+b*p.z,p.y,-b*p.x+a*p.z); { /* nic nestojí úplně svisle */ float nk=floor(iP.w/62.83185307+.5); if(nk>.5){ vec2 h=fract(sin(vec2(dot(iP.xz,vec2(1.271,3.117)),dot(iP.xz,vec2(2.695,1.833))))*437.585)*2.-1.; p.xz+=h*abs(h)*(nk<1.5?.016:.055)*max(p.y,0.); } } p+=iP.xyz; n=vec3(a*n.x+b*n.z,n.y,-b*n.x+a*n.z); if(mt.w>.5&&mt.w<1.5)c*=iC.rgb; m.z*=iC.a; vG=iP.y;
 #else
  vG=hAt(p.xz);
 #endif
@@ -30,6 +30,11 @@ export const PF = WX + /* glsl */`in vec3 vP; in vec3 vN; in vec3 vC; in vec4 vM
  if(k>2.5&&k<3.5){ /* sklo, plexisklo */ vec3 R=reflect(-V,N); float F=.05+.95*pow(clamp(1.-dot(V,N),0.,1.),5.); vec3 e=skyLut(normalize(vec3(R.x,abs(R.y)+.02,R.z))); e=mix(e,vec3(dot(e,vec3(.25,.6,.15))),.5); float tu=uTuN>.5?tunel(vP):1.; vec3 c=e*F*.9*tu+amb(N)/PI*vC*.14*tu; oCol=vec4(min(c,vec3(60.)),clamp(F+.16+.3*(1.-dot(vC,vec3(.33))),0.,.9)); return; }
  if(k>4.5&&k<5.5){ /* štěrkové lože s pražci */ float s=vC.x,l=vC.y,dd=smoothstep(70.,20.,d); vec2 q=vP.xz*17.; vec2 i=floor(q); float h1=h21(i),h2=vn(vP.xz*31.); vec3 st=mix(vec3(.21,.195,.175),vec3(.115,.105,.095),mix(.5,h1*.6+h2*.4,dd))*(.85+.3*fbm(vP.xz*.6)); st=mix(st,vec3(.16,.115,.08),.30*(1.-smoothstep(.1,.5,abs(abs(l)-.72)))); float f=abs(fract(s/.62)-.5)*.62,e=max(dCx,.004); float sl=smoothstep(.13+e,.13-e,f)*step(abs(l),1.22)*smoothstep(.5,.2,e); m.a=mix(st,vec3(.36,.35,.33)*(.86+.2*h2),sl*.9); m.ao*=mix(.75+.25*h2,1.,sl); if(e>.25)m.a=mix(m.a,vec3(.22,.21,.195),.5); m.n=normalize(vec3((h1-.5)*.5*dd*(1.-sl),1.,(h2-.5)*.5*dd*(1.-sl))); }
  if(k>3.5&&k<4.5){ /* plot z tyčí */ vec2 td=normalize(vec2(-vN.z,vN.x)+1e-5); float t=dot(vP.xz,td),e=max(abs(dot(dPx.xz,td))+abs(dot(dPy.xz,td)),.002); float g=abs(fract(t/.13)-.5)*.13; float a=smoothstep(.052-e,.052+e,g)*1.,c=smoothstep(.0,e*1.2,.022-abs(ho-.14))+smoothstep(.0,e*1.2,.022-abs(fract(ho/1.45)*1.45-1.38)); a=max(a,min(c,1.)); if(e>.05)a=.24; if(a<ign(gl_FragCoord.xy)*.9+.05)discard; }
+ #ifdef INST
+ if(k<1.5||k>5.5&&k<6.5){ /* venku nic není jako z výroby: pole svislých stékanců, splash od země, prach na vodorovných plochách; druh 6 = vybledlý odřený plast */ float pl=step(5.5,k),n1=vn(vP.xz*9.+vL.y*.6),n2=vn(vec2(vL.x+vL.z,vL.y)*3.1+floor(vP.xz*.1)),l=dot(m.a,vec3(.25,.6,.15));
+  m.a=mix(m.a,vec3(l),pl*(.16+.22*n2)); m.a*=1.-(.10+.16*pl)*smoothstep(.45,.95,n1)*(1.-abs(N.y)); float sp=smoothstep(.55,.0,ho+(n1-.5)*.35)*(.35+.3*pl)*(1.-abs(N.y)*.5)+smoothstep(.6,1.,N.y)*(.10+.16*pl)*n2; m.a=mix(m.a,vec3(.155,.135,.11),clamp(sp,0.,.7)*(1.-step(.01,vM.z))); m.r=mix(m.r,.9,sp*.8);
+  if(pl>.5){ float od=smoothstep(.80,.90,vn(vec2((vL.x+vL.z)*6.1+vL.y*3.,vL.y*71.)))*smoothstep(.45,.8,vn(vL.xy*4.7+3.)); m.a=mix(m.a,vec3(l*.6+.10),od*.45); } }
+ #endif
  float rf; wx(m,vP,.6,0.,0.,rf); fin(lit(m,vP,V,vG),vP,0.); }`;
 export const propMat = (U, q, inst) => mat(U, PV, PF, {}, { defines: { SHQ: q.shq, ...(inst ? { INST: 1 } : {}) }, p: { side: THREE.DoubleSide } });
 export const depthMat = inst => new THREE.ShaderMaterial({ vertexShader: inst ? 'attribute vec4 iP;attribute vec4 iC;attribute vec4 mt;void main(){float a=cos(iP.w),b=sin(iP.w);vec3 p=vec3(a*position.x+b*position.z,position.y+(mt.w>8.5&&mt.w<9.5?iC.r-1.:0.),-b*position.x+a*position.z)+iP.xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}' : 'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', side: THREE.DoubleSide });

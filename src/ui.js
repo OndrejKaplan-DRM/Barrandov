@@ -4,7 +4,7 @@ import { kartaDomu } from './dum.js';
 import * as THREE from 'three';
 import { astro, pragueOffset } from './sky.js';
 import { Mapa } from './mapa.js';
-import { DEN } from './trams.js';
+import { odjezdy } from './odjezdy.js';
 import { NASTROJE } from './kamera.js';
 import { kopiruj } from './vyvoj.js';
 import { BUILD_INFO } from './sestaveni.js';
@@ -100,8 +100,7 @@ export class UI {
   // střed obrazovky: co se dá udělat s tím, na co se díváš
   mireni() { const { B } = this, K = B.kam, e = $('#zamer'), on = K.lock && !this.mapa.open; e.hidden = !on; if (!on) return; const P = B.cam.position, d = K.dir(); let t = '', ne = false; if (K.mode === 'pesky') { const zk = (x, y, z, R) => { const vx = x - P.x, vy = y - P.y, vz = z - P.z, s = vx * d.x + vy * d.y + vz * d.z; return s > .3 && s < 13 && Math.hypot(vx - d.x * s, vy - d.y * s, vz - d.z * s) < R; }; for (const v of B.trams.list) if (v.pos && Math.hypot(v.pos.x - P.x, v.pos.z - P.z) < 45) for (let f = 2; f < 30; f += 3) { const a = B.trams.at(v.k, v.s - f); if (a && zk(a.x, a.y + 1.8, a.z, 1.9)) { const n = v.open && B.srazky.nejblizsiDvere(v, P.x, P.z).d < 3.2; ne = !n; t = n ? `Nastoupit do linky ${v.trip.l}` : v.v > 1 ? '' : `Linka ${v.trip.l}: ${v.open ? 'dojdi k otevřeným dveřím' : 'dveře jsou zavřené'}`; break; } } if (!t) for (const c of B.traffic.cars) if (c.p && Math.abs(c.p.x - P.x) < 14 && Math.abs(c.p.z - P.z) < 14 && zk(c.p.x, c.p.y + .8, c.p.z, c.bus ? 2.6 : 1.5)) { if (c.bus) { const n = c.open && B.srazky.nejblizsiDvere(c, P.x, P.z).d < 3.2; ne = !n; t = n ? `Nastoupit do autobusu ${c.line || ''}` : c.v > 1 ? '' : `Autobus ${c.line || ''}: ${c.open ? 'dojdi k otevřeným dveřím' : 'dveře jsou zavřené'}`; } else t = c.v < 1.5 ? 'Svézt se tímhle autem' : ''; break; } } else if (K.mode === 'jizda') { const v = K.target(); t = v && (v.v || 0) < 1.5 && (v.open || v.loop || !v.bus && K.tg.kind !== 'tram') ? 'Vystoupit' : ''; } $('i', e).innerHTML = t ? ne ? esc(t) : `<kbd>E</kbd> ${esc(t)}` : ''; }
   nastroj(i) { const e = $('#nastroj'), [k, n, p] = NASTROJE[i]; e.innerHTML = NASTROJE.map((q, j) => `<b class="${j === i ? 'on' : ''}">${q[1]}</b>`).join('') + `<span>${p}</span>`; e.classList.add('on'); clearTimeout(this.nt); this.nt = setTimeout(() => e.classList.remove('on'), 1800); document.body.dataset.nastroj = k; }
-  dep(nm, n = 3) { // odjezdy ze zastávky
-    const { B } = this, l = B.env.local(), t = l.h * 3600, O = []; const T = B.trams, D = T.day[DEN(l)].tr; for (const tr of D) { const P = T.P[tr.p], i = P.names.indexOf(nm); if (i < 0 || i === P.names.length - 1) continue; const d = tr.t0 + tr.o[i] - t; if (d > -5 && d < 5400) O.push([d, tr.l, T.T.cile[tr.h], 0]); } const J = B.traffic.J; for (const b of J.jr[DEN(l)]) { const p = J.trasy[b[1]], i = p.n.indexOf(nm); if (i < 0 || i === p.n.length - 1) continue; const d = b[2] + b[3][i] - t; if (d > -5 && d < 5400) O.push([d, b[0], J.cile[b[4]], 1]); } O.sort((a, b) => a[0] - b[0]); return O.slice(0, n); }
+  dep(nm, n = 3) { return odjezdy(this.B, nm, n); }
   rows(L) { return L.length ? `<table class="od">${L.map(([d, l, c, b]) => `<tr><td><span class="ln${b ? ' bus' : ''}">${esc(l)}</span></td><td>${esc(c)}</td><td>${d < 30 ? 'jede' : d < 3600 ? Math.round(d / 60) + ' min' : hm((this.B.env.local().h * 3600 + d) / 3600)}</td></tr>`).join('')}</table>` : '<p>V nejbližší hodině a půl nic nejede.</p>'; }
   card(s, keep) {
     const k = $('#karta'); this.sel = s; if (!s) { k.classList.remove('on'); k.inert = true; return; } const { B } = this, K = B.kam; let h = '', ak = []; const ride = K.mode === 'jizda' && K.tg?.id === s.id, fol = K.mode === 'sleduj' && K.tg?.id === s.id;
