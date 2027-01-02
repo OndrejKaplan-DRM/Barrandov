@@ -22,10 +22,10 @@ def smery():
     return n
 def soubor(p,velikost='sd'):
     f=D+velikost+'/'+p[0]+'.jpg'
-    if not os.path.exists(f):
+    if not os.path.exists(f) or not os.path.getsize(f):
         os.makedirs(D+velikost,exist_ok=True); url={'sd':p[6],'thumb':p[7],'hd':p[8]}[velikost]
         for k in range(4):
-            try: open(f,'wb').write(u.urlopen(u.Request(url,headers=UA),timeout=60).read()); break
+            try: b=u.urlopen(u.Request(url,headers=UA),timeout=60).read(); open(f,'wb').write(b); break      # nejdřív stáhnout, pak zakládat soubor: jinak po chybě zůstane prázdný
             except Exception as e: err=e
         else: print('chyba',err); return None
     return f
