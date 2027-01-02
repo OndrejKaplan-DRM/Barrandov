@@ -1,6 +1,6 @@
 """Hledání v zásobníku fotek (větev `fotky`, popis ulice.csv): podmínky název=hodnota, rozsah název=od..do, text stačí začátek.
 
-python3 -P tools/fotky/hledej.py ulice=Tréglova pocasi=jasno               vypíše nalezené
+python3 -P tools/fotky/hledej.py ulice=Tréglova pocasi=zatazeno             vypíše nalezené
 python3 -P tools/fotky/hledej.py zastavka=Poliklinika mesic=10..11 ostrost=200..9999 razeni=ostrost list=/tmp/v.jpg   složí i mřížku
 python3 -P tools/fotky/hledej.py blizko=128,-166,40 vse=1                  do 40 m od místa scény, i snímky, které nejsou stažené (stáhne je foto.py)
 """

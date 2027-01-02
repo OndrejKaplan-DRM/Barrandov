@@ -7,7 +7,7 @@
    Z porovnání s fotkami zbývá: jas do 12 % sedí na 15 z 21 míst; 07, 08 a 09 jsou na fotce tmavší (telefon ztlumil kvůli nebi, 08 je focená zevnitř auta), 18 a 19 v Hlubočepích má model o 20 % světlejší; sytost pod mrakem je nižší než na fotkách (02, 03, 08, 12).
 2. **Vrstvy:** `node test/vrstvy.mjs` hlásí 188 střetů (mez 190 smí jen klesat): auta v autech 12, skříně hluboko ve zdi 15, stromy ve vozovce 14, lampy ve vozovce 8, zbytek po jednotkách. Opravovat ve výrobě dat.
    Povrch a rastr tříd se místy liší: u Krškovy 790 (−103, −124) se kreslí dlažba, rastr má trávu. Šedé zuby terénu u opěrné zdi pod Chaplinovým náměstím (74–92, −188 až −180): výškový skok 7,6 → 14 m rozložený do dvou metrů před zdí; patří do výroby povrchu.
-3. **Dvě meze na hraně:** lidé v Lamačově se překrývají 0,31 % času (mez 0,30); pes nesedí na zemi 1,8–2,1 % (mez 1,5), hlavně pod mostem (34, −241), kde je i šest známých schůdků z `test/uzly.mjs`.
+3. **Mez na hraně:** lidé v Lamačově se překrývají 0,31 % času (mez 0,30). Šest známých schůdků pod mostem (34, −241) hlásí `test/uzly.mjs`. Psi už drží zem (mimo 0,03 % vzorků, 2. 1. 2027).
 4. **Unreal:** balík ze světa 2.3.1 je hotový (`/home/claude/ue/BarrandovUE.zip`, `sh tools/unreal/sestav_ue.sh`, asi 5 minut), ve skutečném Unrealu nikdy neběžel. Chybí v něm psi, kočárky, zvuky, nové schody a podesty vchodů. Po každé přestavbě `src/` pustit aspoň `node tools/unreal/export_vozy.mjs`.
 5. **Technická mapa** má ještě staré polohy tří lamp (`tools/struktura/vrstvy.py`, pak `texty.py`).
 6. Průběh potrubí a kabelů, až server města odpoví (`python3 -P tools/struktura/stahni_site.py 1`).
