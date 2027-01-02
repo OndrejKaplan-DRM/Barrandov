@@ -24,12 +24,14 @@ export class Obzor {
     // hrubší mřížka 4 m: nejnižší hmota i z okolí jednoho čtverce na každou stranu
     for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { let v = 32767; for (let q = j * 2 - 1; q <= j * 2 + 2; q++) for (let p = i * 2 - 1; p <= i * 2 + 2; p++) { const s = p < 0 || q < 0 || p >= w || q >= h ? NEZNAMO : D[q * w + p]; if (s < v) v = s; } E[j * a + i] = v; }
     for (let i = 0; i < D.length; i++) if (D[i] > m) m = D[i]; this.max = m / 10;                     // nad nejvyšší hmotou světa už úhel neporoste
-    this.H = new Float32Array(N * K); this.hot = new Uint32Array(N); this.gen = 0; this.P = { x: 1e9, y: 1e9, z: 1e9 }; this.v0 = 0; this.vn = N; this.uvnitr = false; this.stat = { paprsku: 0, vypoctu: 0 };
+    this.H = new Float32Array(N * K); this.hot = new Uint32Array(N); this.gen = 0; this.P = { x: 1e9, y: 1e9, z: 1e9 }; this.O = { x: 1e9, y: 1e9, z: 1e9 }; this.v0 = 0; this.vn = N; this.uvnitr = false; this.stat = { paprsku: 0, vypoctu: 0 };
   }
   hmota(x, z) { const i = Math.floor((x - this.x0) / 2), j = Math.floor((z - this.z0) / 2); return i < 0 || j < 0 || i >= this.w || j >= this.h ? -1e9 : this.D[j * this.w + i] / 10; }
   /** Oko a výseč pohledu (směr a polovina šířky v radiánech). Výsledek z předchozího místa platí, dokud oko neopustí jeho okolí. */
   oko(x, y, z, smer, pul) {
-    const P = this.P; if (Math.hypot(x - P.x, z - P.z) > RHO || Math.abs(y - P.y) > RHO_Y) { P.x = x; P.y = y; P.z = z; this.gen++; this.stat.vypoctu++; this.uvnitr = this.hmota(x, z) > y; }
+    const P = this.P; if (Math.hypot(x - P.x, z - P.z) > RHO || Math.abs(y - P.y) > RHO_Y) {
+      // při chůzi a jízdě se střed výpočtu posune po směru pohybu: výsledek pak platí dvakrát tak dlouho. Od oka se nevzdálí víc než o RHO, takže ochrana 2 drží
+      const o = this.O, ux = x - o.x, uy = y - o.y, uz = z - o.z, l = Math.hypot(ux, uz), f = l > 1e-3 && l < 2 * RHO ? .9 * RHO / l : 0, g = f && Math.abs(uy) < 2 * RHO_Y ? Math.max(-.9 * RHO_Y, Math.min(.9 * RHO_Y, uy * f)) : 0; o.x = x; o.y = y; o.z = z; P.x = x + ux * f; P.y = y + g; P.z = z + uz * f; this.gen++; this.stat.vypoctu++; this.uvnitr = this.hmota(x, z) > y; }
     const n = Math.min(N, Math.ceil(pul * 2 / KROK) + 4); this.vn = n; this.v0 = ((Math.floor(smer / KROK - n / 2) % N) + N) % N; this.stat.paprsku = 0;
     for (let q = 0; q < n; q++) { const c = (this.v0 + q) % N; if (this.hot[c] !== this.gen) { this.paprsek(c); this.hot[c] = this.gen; this.stat.paprsku++; } }
   }
