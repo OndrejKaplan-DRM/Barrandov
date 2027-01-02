@@ -51,7 +51,7 @@
       "license": "CC-BY-SA-4.0",
       "source": "https://commons.wikimedia.org",
       "modified": "jen prohlédnuto, tvary a barvy odečtené okem",
-      "attribution": "Wikimedia Commons, seznam snímků v docs/PREDLOHY.md"
+      "attribution": "Wikimedia Commons, seznam snímků v docs/PREDLOHY.md a tools/fotky/commons.csv"
     },
     {
       "path": "data/lide*",

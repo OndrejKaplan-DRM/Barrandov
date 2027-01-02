@@ -8,8 +8,8 @@ Strojově v `credits.json`. Vozidla, výdejní boxy a čerpací stanice jsou vla
 | DMR 5G, DMP 1G, Ortofoto ČR, RÚIAN | © ČÚZK | CC BY 4.0 | https://geoportal.cuzk.cz | terén, výšky stromů, barvy střech, adresy, stáří a druh staveb; v technické mapě vrstevnice, parcely, údaje o stavbách, ulice, chráněná území a měřické body |
 | OpenStreetMap | přispěvatelé OpenStreetMap | ODbL 1.0 | https://www.openstreetmap.org/copyright | síť ulic a cest, místa, podchody, turistické značky a cyklotrasy |
 | Jízdní řády PID (GTFS) | ROPID | otevřená data | https://pid.cz/o-systemu/opendata/ | tramvaje a autobusy |
-| Uliční snímky Panoramax | autoři u snímků, hlavně Ondřej Lopatka | CC BY-SA 4.0 | https://panoramax.xyz | jen k ověření tvarů a měření barev, snímky nejsou součástí programu |
-| Fotografie zastávek a tramvají na Wikimedia Commons | autoři u snímků (seznam v docs/PREDLOHY.md) | CC BY-SA, CC BY | https://commons.wikimedia.org | jen předloha pro tvary a barvy zastávek, lávek a tramvají, snímky nejsou součástí programu |
+| Uliční snímky Panoramax | autoři u snímků, hlavně Ondřej Lopatka | CC BY-SA 4.0 | https://panoramax.xyz | jen k ověření tvarů a měření barev, snímky nejsou součástí programu; 907 kopií beze změny s autorem a odkazem u každé je ve větvi `fotky`, dvojice fotka × model v `docs/faze/` |
+| Fotografie zastávek a tramvají na Wikimedia Commons | autoři u snímků (seznam v docs/PREDLOHY.md) | CC BY-SA, CC BY | https://commons.wikimedia.org | jen předloha pro tvary a barvy zastávek, lávek a tramvají, snímky nejsou součástí programu; 41 odkazů s autorem a licencí v `tools/fotky/commons.csv` |
 | Rocketbox | Microsoft | MIT | https://github.com/microsoft/Microsoft-Rocketbox | postavy a jejich pohyb |
 | EZ-Tree | Daniel Greenheck | MIT | https://github.com/dgreenheck/ez-tree | tvary stromů |
 | Materiály povrchů | Poly Haven | CC0 | https://polyhaven.com | asfalt, dlažba, omítka, tráva: barva, sklon a drsnost |

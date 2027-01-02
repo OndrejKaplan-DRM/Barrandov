@@ -62,7 +62,6 @@ for WS,idx in (seeds2(),seeds1()):
       if c is None: continue
       sh=SH[ri,ci]>127; alb=np.clip(c/(np.array([.0103,.0185,.0212])/.15 if sh else okna.GL),0,.9); out.append((x,n,-th,L,Wd,zz,*alb,el))
 
-from scipy.spatial import cKDTree
 o_=sorted(out,key=lambda c:-c[9]); kept=[]; 
 for c in o_:
     if all((c[0]-k[0])**2+(c[1]-k[1])**2>(1.75 if abs(math.sin(c[2]-k[2]))<.35 else 2.4)**2 for k in kept[-4000:]): kept.append(c)

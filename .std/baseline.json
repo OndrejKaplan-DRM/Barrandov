@@ -1,6 +1,6 @@
 {
  "std_version": "1.4.0",
- "date": "2027-01-02T01:23",
+ "date": "2027-01-02T14:13",
  "stage": "S2",
  "type": "app",
  "eslint": false,
@@ -22,7 +22,7 @@
    "f": 1.0,
    "values": {
     "max_file_mb": 2.3,
-    "tree_mb": 17.2
+    "tree_mb": 21.9
    }
   },
   "A4": {
@@ -33,7 +33,7 @@
     "dir_width": 167,
     "asset_dir_width": 9,
     "root_entries": 21,
-    "files": 540,
+    "files": 564,
     "nonportable_names": 0
    }
   },
@@ -57,7 +57,7 @@
    "values": {
     "max_fn_lines": 558,
     "fns_over_soft": 36,
-    "complex_per_kloc": 2.66
+    "complex_per_kloc": 2.67
    }
   },
   "B3": {
@@ -73,10 +73,10 @@
    }
   },
   "B5": {
-   "f": 0.0,
+   "f": 0.422,
    "values": {
     "commented_blocks": 0,
-    "unused_symbols": 57
+    "unused_symbols": 31
    }
   },
   "C1": {
@@ -90,7 +90,7 @@
    "f": 0.0,
    "values": {
     "shared_literals": 20,
-    "pi_literals": 12
+    "pi_literals": 14
    }
   },
   "C3": {
@@ -118,9 +118,9 @@
    }
   },
   "D2": {
-   "f": 0.68,
+   "f": 0.74,
    "values": {
-    "cycle_growth_pct": 3.2
+    "cycle_growth_pct": 2.6
    }
   },
   "D3": {
@@ -193,8 +193,8 @@
   "F3": {
    "f": 0.0,
    "values": {
-    "draw_calls_low": 327.0,
-    "tris_low_k": 2002.0
+    "draw_calls_low": 471.0,
+    "tris_low_k": 2460.0
    }
   },
   "F4": {
@@ -232,7 +232,7 @@
   "G3": {
    "f": 1.0,
    "values": {
-    "bugs_with_test_pct": 86
+    "bugs_with_test_pct": 84
    }
   },
   "G4": {
@@ -278,9 +278,9 @@
    }
   },
   "I1": {
-   "f": 0.978,
+   "f": 1.0,
    "values": {
-    "asset_credit_pct": 94
+    "asset_credit_pct": 95
    }
   },
   "I2": {
@@ -322,13 +322,13 @@
   "J3": {
    "f": 1.0,
    "values": {
-    "decisions": 50
+    "decisions": 52
    }
   },
   "J4": {
    "f": 1.0,
    "values": {
-    "unsummarized": 1
+    "unsummarized": 9
    }
   },
   "J5": {
@@ -338,7 +338,7 @@
    }
   },
   "K1": {
-   "f": 0.333,
+   "f": 0.3333333333333333,
    "values": {
     "unresolved_imports": 0,
     "unknown_api": 2
@@ -347,7 +347,7 @@
   "K2": {
    "f": 1.0,
    "values": {
-    "dup_blocks_per_kloc": 0.08
+    "dup_blocks_per_kloc": 0.07
    }
   },
   "K3": {

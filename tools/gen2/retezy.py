@@ -8,7 +8,6 @@ import numpy as np
 import shapely
 from scipy.linalg import solveh_banded
 from shapely import STRtree
-from shapely.geometry import LineString
 
 VZORY = [(3., 6., .125), (1.5, 1.5, .25), (3., 1.5, .125), (3., 3., .125), (6., 3., .125), (6., 12., .125), (1., 1., .125), (1.5, 3., .125), (.5, .5, .25)]
 

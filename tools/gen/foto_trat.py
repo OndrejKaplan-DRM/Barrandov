@@ -1,5 +1,5 @@
 # Snímky podél tramvajové trati: seřadí podle staničení a složí archy. python3 foto_trat.py od do krok výstup [smer]
-import sys, json, numpy as np, cv2, math; sys.path.insert(0,'/home/claude/barrandov/gen'); from foto import *
+import sys, json, numpy as np, math; sys.path.insert(0,'/home/claude/barrandov/gen'); from foto import *
 T=json.load(open('/home/claude/barrandov/web/data/tram.json'))['paths']
 def osa(k): p=T[k]; return np.array(p['x']),-np.array(p['n']),np.array(p['y'])
 if __name__=='__main__':

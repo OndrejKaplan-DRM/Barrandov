@@ -9,7 +9,6 @@ from multiprocessing import Pool
 import cv2
 import numpy as np
 import shapely
-from shapely import STRtree
 from shapely.geometry import Polygon
 
 from spolecne import uloz, vystup

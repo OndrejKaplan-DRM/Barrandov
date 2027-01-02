@@ -12,9 +12,9 @@ import cv2
 import numpy as np
 import shapely
 from shapely import STRtree
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import Point, Polygon
 
-from spolecne import DATA, O, OUT, uloz, vystup
+from spolecne import DATA, O, uloz, vystup
 
 WEB = "/home/claude/barrandov/web/data/"
 

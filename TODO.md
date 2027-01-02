@@ -1,7 +1,8 @@
 # TODO: co zbývá
 
 ## Kde přesně pokračovat (2. 1. 2027)
-**Grafická přestavba po fázích** podle `docs/SPEC.md` (pokyn Ondřeje z 1. 1. 2027). Hotové: fáze 0 (2.4.0), fáze 1 (2.5.0), fáze 2 (2.6.0), fáze 3 (2.7.0), fáze 4 (2.8.0), fáze 5 (2.9.0) a fáze 6 (3.0.0). **Všechny fáze jsou hotové a 3.0.0 je vydaná** (stránka 2. 1. 2027 4:23, program z větve `vydani`); další práci určí Ondřejova kontrola (`docs/KONTROLA.md`). Co je ve verzích, je v `CHANGELOG.md`; stejné soubory jako stránka jsou v `/home/claude/w`.
+**Grafická přestavba po fázích** podle `docs/SPEC.md` (pokyn Ondřeje z 1. 1. 2027). Hotové: fáze 0 (2.4.0), fáze 1 (2.5.0), fáze 2 (2.6.0), fáze 3 (2.7.0), fáze 4 (2.8.0), fáze 5 (2.9.0) a fáze 6 (3.0.0). **Všechny fáze jsou hotové a 3.0.0 je vydaná** (stránka 2. 1. 2027 4:23, program z větve `vydani`); další práci určí Ondřejova kontrola (`docs/KONTROLA.md`). Ondřej 2. 1. 2027: „Tohle bude náš výchozí materiál, který budeme dál vylepšovat.“
+**Nová sešna:** `CLAUDE.md` → tento soubor → `docs/PAMET.md`; průběh dosavadní práce je v `docs/predavky/2027-01-02.md`, čti ho jen při nejasnosti. Co je ve verzích, je v `CHANGELOG.md`; stejné soubory jako stránka jsou v `/home/claude/w`.
 1. **Nálezy z Ondřejovy kontroly** mají přednost před vším ostatním.
    Z porovnání s fotkami zbývá: jas do 12 % sedí na 15 z 21 míst; 07, 08 a 09 jsou na fotce tmavší (telefon ztlumil kvůli nebi, 08 je focená zevnitř auta), 18 a 19 v Hlubočepích má model o 20 % světlejší; sytost pod mrakem je nižší než na fotkách (02, 03, 08, 12).
 2. **Vrstvy:** `node test/vrstvy.mjs` hlásí 188 střetů (mez 190 smí jen klesat): auta v autech 12, skříně hluboko ve zdi 15, stromy ve vozovce 14, lampy ve vozovce 8, zbytek po jednotkách. Opravovat ve výrobě dat.
@@ -22,6 +23,14 @@ Připomínky a jejich stav: `docs/ZADANI.md`. Důvody rozhodnutí: `DECISIONS.md
 - [ ] Zvuk poslechem (tramvaj, déšť, ruch ulice)
 - [ ] Telefon a dotykové ovládání na skutečném zařízení
 - [ ] Unreal: první otevření `BarrandovUE.uproject`, překlad HLSL, import, výkon; poslat `Saved/Barrandov/vysledek.txt`
+
+## Standardy (kontrola 2. 1. 2027: etapa S2 splněna, průměr 0,82)
+- [ ] F2: změřit dobu snímku na T460 (jen Ondřej), zapsat `std attest F2 <ms>`
+- [ ] F3: úsporná kvalita má 2,46 mil. trojúhelníků, mez standardu je 1,5 mil.; nejvíc berou stromy a domy
+- [ ] B2: `budovy.py main` má 558 řádků, 36 funkcí nad mezí; dělit jen s porovnáním výstupu bajt po bajtu
+- [ ] A4: `tools/gen2` má 167 souborů, rozdělit do podsložek (fasády, značení, stavby, stanice); mění cesty v `sestav_svet.sh`
+- [ ] C2, E2, K3: sdílená čísla, klávesy technické mapy mimo společný seznam, 51 potichu zahozených chyb
+- [ ] B5: nepoužité místní proměnné v nástrojích (importy jsou vyčištěné 2. 1. 2027)
 
 ## Pět sond (docs/SONDY.md): co zbývá
 - [ ] Zebra bez chodníku na druhé straně: v některých ulicích chodník nezná ani mapa, ani technická mapa

@@ -1,5 +1,5 @@
 # Čtení texturovaného 3D meshe Prahy (I3S, © IPR Praha, CC BY): strom uzlů, geometrie a textury.
-import json,urllib.request as u,gzip,struct,numpy as np,os,pickle,sys,time
+import json,urllib.request as u,gzip,struct,numpy as np,os,time
 from concurrent.futures import ThreadPoolExecutor
 from pyproj import Transformer
 B="https://tiles.arcgis.com/tiles/SBTXIEUGWbqzUecw/arcgis/rest/services/praha2023_merged_WM/SceneServer/layers/0"

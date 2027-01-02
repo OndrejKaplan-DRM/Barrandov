@@ -1,6 +1,6 @@
 """Náhražka modulu unreal vyrobená z popisu rozhraní (PyPI unreal-stub, UE 5.5+). Hlídá jména tříd, funkcí, parametrů, vlastností a výčtů;
 chování jen v míře potřebné pro průchod stavbou a simulací. Neověřuje vykreslení ani import v enginu."""
-import re, sys, types, math, os
+import re, math, os
 _P = '/tmp/ust/x/unreal/unreal.py'
 _L = open(_P, encoding='utf8').read().split('\n')
 _I = {}

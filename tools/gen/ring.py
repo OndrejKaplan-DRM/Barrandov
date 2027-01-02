@@ -1,8 +1,8 @@
 # Okolí sídliště: skutečný 3D mesh Prahy (IPR) v hrubších úrovních, vyříznutý o sídliště. Základ + zjemnění u sídliště a podél tramvaje.
-import sys,os,json,math,pickle,time,numpy as np,cv2,gzip,collections
+import sys,os,json,pickle,time,numpy as np,cv2,gzip,collections
 sys.path.insert(0,"/home/claude/barrandov/gen"); import i3s,okna,geo
 from hero import *
-from shapely.geometry import box,Polygon,LineString,Point
+from shapely.geometry import box,Polygon,Point
 from shapely.ops import unary_union
 from shapely.prepared import prep
 import shapely

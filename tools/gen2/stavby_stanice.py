@@ -6,7 +6,7 @@ from shapely import STRtree
 from plochy import cary
 from spolecne import vystup
 from stavby_mosty import MOSTOVKA
-from stavby_zaklad import CEDULE, G, POCH, UZ, Trat, zabradli_trubky, zblizka, zem
+from stavby_zaklad import CEDULE, G, POCH, UZ, Trat, zabradli_trubky, zem
 
 
 def prihrada(P, N, w=.55, r=.022, barva=(224, 226, 226)):

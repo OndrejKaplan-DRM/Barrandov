@@ -4,7 +4,7 @@ import sys
 import cv2
 import numpy as np
 
-from spolecne import DATA, T, nacti, scena, vystup
+from spolecne import DATA, nacti, scena, vystup
 
 BAR = {"trava": (70, 160, 70), "les": (30, 90, 30), "vozovka": (120, 120, 120), "chodnik": (60, 170, 255), "parkoviste": (200, 140, 90), "trat": (200, 60, 200),
        "zpevnena": (80, 220, 240), "dum": (40, 40, 200), "stavba": (30, 30, 120), "hriste": (200, 200, 60), "voda": (255, 120, 0), "pole": (100, 200, 200), "zeleznice": (90, 90, 60)}

@@ -1,5 +1,5 @@
 # Vybere z PID GTFS spoje projíždějící Barrandovem a uloží kompaktní jízdní řád.
-import csv,json,collections,datetime as dt
+import csv,collections,datetime as dt
 from pyproj import Transformer
 T=Transformer.from_crs(4326,32633,always_xy=True)
 G="gtfs/"

@@ -22,7 +22,7 @@ export function pudorys(o, vytah) {
   if (vytah) S.push(r('v', x + C - 1.6, y + H * .28, 1.35, 1.9), t(x + C - .93, y + H * .28 + 1.3, '↕', 1)); S.push(...N, `<path class="d" d="M${f(cx - .8)} ${f(D)}h1.6"/>`);
   return `<svg class="pud" viewBox="-.4 -1.7 ${f(W + .8)} ${f(D + 3.3)}" role="img" aria-label="Odhad půdorysu typického patra">${S.join('')}</svg>`;
 }
-/** HTML karty domu; f = položka cisla.info [id, x, n, dole, nahoře, podlaží, druh]. */
+/** HTML karty domu; f = položka cisla.info [id, x, z, dole, nahoře, podlaží, druh]. */
 export function kartaDomu(B, f, ulice, hotovo) {
   const u = data?.[f[0]], H = f[4] - f[3], d = u?.d ?? {}, o = u?.o ?? {}, V = B.vchody?.by.get(f[0]); if (!data) uvnitr().then(hotovo);
   const druh = u?.t || { 'bytové domy': 'Bytový dům', 'rodinné domy': 'Rodinný dům' }[f[6]] || (f[6] ? f[6][0].toUpperCase() + f[6].slice(1) : 'Budova'), n = d.podlazi || f[5];

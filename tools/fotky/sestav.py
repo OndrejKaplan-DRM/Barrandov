@@ -8,6 +8,7 @@ import json
 import math
 import os
 import pickle
+import re
 import shutil
 import sys
 from datetime import datetime
@@ -59,12 +60,16 @@ def obraz(f):
     return m, poc, h[..., 2].mean() / 255, h[..., 1].mean() / 255, ostrost
 
 
+def uloz(f, a, volby):
+    """Zápis obrázku, který při neúspěchu spadne (cv2.imwrite jen vrátí False)."""
+    if not cv2.imwrite(f, a, volby):
+        raise OSError("nejde zapsat " + f)
+
+
 def zlomek(t):
-    try:
-        a, b = (t.split("/") + ["1"])[:2]
-        return float(a) / float(b) if float(b) else None
-    except (AttributeError, ValueError):
-        return None
+    """EXIF zapisuje čísla jako zlomek („460/100“); chybějící nebo 0/0 je None."""
+    m = re.fullmatch(r"(\d+)/(\d*[1-9]\d*)", t or "")
+    return round(int(m[1]) / int(m[2]), 2) if m else None
 
 
 def popis(p, polozka, kontext):
@@ -119,7 +124,7 @@ def listy(radky, cil, sl=6, ra=5, w=320, h=240):
             t = "%s %s x%.0f z%.0f az%.0f" % (r["id"][:8], r["datum"], r["x"], r["z"], r["azimut"] or 0)
             cv2.rectangle(o, (x, y), (x + w, y + 15), (0, 0, 0), -1)
             cv2.putText(o, t, (x + 3, y + 11), 0, .36, (255, 255, 255), 1, cv2.LINE_AA)
-        cv2.imwrite("%s/prehled/list_%02d.jpg" % (cil, n), o, [1, 82])
+        uloz("%s/prehled/list_%02d.jpg" % (cil, n), o, [1, 82])
         n += 1
     return n
 
@@ -152,7 +157,7 @@ def fasady(cil, zdroj, mez=60):
             az = math.degrees(math.atan2(w["n"][0], w["n"][1])) % 360
             st.append([x, H - a.shape[0], a.shape[1], a.shape[0], round(az, 1), round(w["z0"] - 300, 2), round(w["z1"] - 300, 2)])
             x += a.shape[1] + 8
-        cv2.imwrite("%s/fasady/%s.webp" % (cil, o["id"]), out, [cv2.IMWRITE_WEBP_QUALITY, 82])
+        uloz("%s/fasady/%s.webp" % (cil, o["id"]), out, [cv2.IMWRITE_WEBP_QUALITY, 82])
         meta[str(o["id"])] = st
     json.dump({"popis": "id domu (technická mapa / domy_info.json): [x, y, šířka, výška v bodech, azimut normály stěny, spodek m, vršek m ve výšce scény]; 1 bod = 8 cm",
                "domy": meta}, open(cil + "/fasady/fasady.json", "w"), ensure_ascii=False, separators=(",", ":"))

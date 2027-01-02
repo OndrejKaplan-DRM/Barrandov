@@ -1,6 +1,6 @@
 # Podklady: co, odkud, jak
 
-Všechno se stahuje bez přihlášení. Ze sandboxu fungují přímo `curl`/`urllib`.
+Všechno se stahuje bez přihlášení. Ze sandboxu fungují přímo `curl`/`urllib`. **Nejdřív se podívej do větví:** `mezivysledky` (složka `v2`, záloha z 2. 1. 2027) ušetří hodiny čtení, `fotky` (`docs/FOTKY.md`) uliční snímky a obrazy stěn.
 
 | Podklad | Služba | Licence | Skript |
 |---|---|---|---|

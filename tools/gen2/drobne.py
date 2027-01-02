@@ -335,7 +335,6 @@ class Drobne:
 
     # --- přístřešky a čerpací stanice ---
     def pristresky(self):
-        import sys as _s
         from zdroje import SKRYTE, PRUCHOD, Zdroje
         Z = Zdroje()
         S, t = Z.plochy

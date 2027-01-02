@@ -1,0 +1,42 @@
+Návrh fází od Gemini, který Ondřej poslal 1. 1. 2027 ve 14:48 (doslova). Závazné zpracování: docs/SPEC.md.
+
+Barrandov je pro 3D simulaci vděčný, ale zároveň architektonicky specifický – není to historické jádro s kočičími hlavami na každém rohu, ale vrstvený organismus: brutalistní/panelákové sídliště na náhorní plošině, prudké zlomy terénu (Barrandovská skála, Prokopské údolí), funkcionalistické vily podél svahu, moderní bytové novostavby a obří dopravní tepna (Barrandovský most / tramvajová estakáda).
+Pokud to chceš zadat autonomnímu agentovi (jako je Opus v dlouhém běhu) nebo si to stavět v iteracích, nedávej mu seznam 30 efektů. Rozděl zadání do architektonických a vizuálních milníků (Sprintů) tak, aby na konci každého kroku existoval funkční, měřitelný a vizuálně ověřitelný výstup.
+Doporučená struktura zadání (6 fází / milníků)
+Fáze 0: Globální kontrakty a rozpočet (System Prompt / Spec)
+Než napíše jediný řádek kódu, zamkni mantinely, aby si agent nerozbil výkon:
+ * Engine & Pipeline: Urči přesný stack (např. Three.js + WebGL2/WebGPU, nebo Godot/Unreal), souřadnicový systém (1 unit = 1 metr) a rozsah mapy (např. 2 × 2 km s Barrandovskou plošinou, sjezdem do Hlubočep a okrajem Prokopského údolí).
+ * Performance Budget: Maximální počet draw calls, cílové FPS (např. 60 FPS na integrované/střední GPU), povinný instancing pro stromy, lampy a okna, a albedo clamp (0.02–0.85).
+ * Kontrolní smyčka: Přikaž agentovi, že po každé fázi musí zkontrolovat konzoli bez chyb, změřit FPS/draw calls a ověřit geometrii před přechodem na další krok.
+Fáze 1: Topografie a makroblok (Kosterní geometrie)
+Na Barrandově dělá 70 % atmosféry výškový profil. Bez něj to bude vypadat jen jako náhodné sídliště v rovině.
+ * Terén a zlomy: Výšková mapa (DEM/heightmap) s výrazným plató sídliště, strmým spádem k Vltavě a hlubokým zářezem Prokopského údolí a železniční trati.
+ * Dopravní páteř: Tramvajová trať (estakáda přes Hlubočepy, smyčka Sídliště Barrandov) s typickými moderními zastávkami a protihlukovými stěnami u hlavních tahů.
+ * Greybox zástavba: Rozmístění hmot paneláků (typické podlouhlé deskové domy i bodové věžáky), nových bytových komplexů a řadovek/vil v okolních částech.
+Fáze 2: Materiály a typická „barrandovská“ architektura
+Tady nasadíš upravený výběr z předchozího seznamu, ale specificky pro tohle místo:
+ * Zonal Weathering & Panelák Entropy: Různobarevné, ale časem nerovnoměrně vybledlé zateplené fasády paneláků; tmavší vlhké sokly, šmouhy od deště pod lodžiemi a náhodná výměna oken (různé odstíny rámů, zatažené žaluzie, sítě proti hmyzu).
+ * Křížová architektura (Barrandov vs. Hlubočepy): Zatímco na sídlišti dominuje beton, umělý kámen, barevný plast a plechové střešní nástavby, směrem dolů k Hlubočepům a vilám přepni na omítku, vápencové podezdívky, měděné/taškové střechy a lokální dlažbu.
+ * Asphalt & Concrete Wear: Místo kočičích hlav (které tam moc nejsou) se soustřeď na lité asfalty s vyjetými kolejemi, zalité spáry v betonu, rezavé kanály a oprýskané obrubníky kolem parkovišť.
+Fáze 3: Okna, interiéry a obchodní parter
+ * Parallax Interior Mapping: Na panelácích je stovek oken – fyzicky je nemodeluj. Použij cubemap-based parallax shader se 4–6 variacemi interiérů (obývák s TV, kuchyně, ložnice se záclonou) a náhodnou mírou osvětlení v podvečerních hodinách.
+ * Window Glass Imperfections: Dvojskla s mírným zkreslením odrazu okolních domů a oblohy.
+ * Parter a obchody: Přízemní pasáže se supermarketem, lékárnou, trafikou a restauracemi – vrstvené průhledné výlohy s polepy a odlišnou teplotou vnitřního světla (studené zářivky v obchodě vs. teplé žárovky v bytech nad nimi).
+Fáze 4: Vegetace a geologie (Klíčové pro kontrast)
+Tady přidávám prvek, který v původním obecném seznamu chyběl, a pro Barrandov je zásadní:
+ * Limestone Cliff Outcrops (Vápencové skály): Exponované vrstvené vápencové stěny (Barrandovská skála, okraj Prokopáku) s hlubokým normal/displacement mapováním, prasklinami a suchomilnou vegetací na římsách.
+ * Layered Foliage & Desire Paths: Kombinuj hustý lesopark v údolí s udržovanými trávníky mezi paneláky, kde nechybí vyšlapané cestičky (desire paths), suchá místa u chodníků a spadané listí.
+ * Wind-Driven Vertex Animation: Hierarchický vítr – kmeny stojí, větve se houpou, listy a vysoká tráva na stráních se chvějí.
+Fáze 5: Doprava, mobiliář a „obyčejný život“
+ * Tramvaje a auta: Instancovaná doprava po hlavních tazích + zaparkovaná auta na sídlištních parkovištích s realistickým road-grime (sůl a prach na prazích, brzdový prach v kolech) a clearcoat lakem.
+ * Sídlištní mobiliář: Dětská hřiště (pískoviště, skluzavky, barevné dopadové plochy), kontejnery na tříděný odpad (často mírně přeplněné nebo posunuté), lavičky, lampy s lehce nesouměrným natočením.
+ * Lidé (Crowd): Pokud tam chceš postavy, neplýtvej výkonem na mikro-póry kůže – v měřítku čtvrti fungují siluety, správné ukotvení k nerovnému terénu (IK / ground snapping), variabilní rychlost chůze a měkký kontaktní stín.
+Fáze 6: Atmosféra, světlo a kamera
+ * Physically Based Sky & Aerial Perspective: Umožni plynulý pohled z Barrandova přes údolí Vltavy na protější břeh (Braník/Modřany) s realistickým namodralým či smogovým oparem, který odděluje plány krajiny.
+ * Dynamic Wetness & Puddle Roughness: Přepínatelný režim „po dešti“, který na asfaltu mezi paneláky a na estakádě vytvoří zrcadlové kaluže odrážející lampy a barevné fasády.
+ * Auto-Exposure & AgX Tone Mapping: Přirozený přechod kontrastu při pohledu ze stínu mezi vysokými domy směrem do otevřeného údolí proti slunci.
+Co bych oproti původním 30 bodům změnila / doplnila
+ * Vyhodit nebo utlumit: Water Caustics (jedině pokud jdeš až přímo k Vltavě) a Eye Cornea Refraction / Dual-Lobe Skin (u simulace celé čtvrti to jen žere výkon, dokud nesedíš kamerou 30 cm od obličeje).
+ * Posílit: Vrstvenou geologii (vápencové skály), topografické zlomy (estakády, schodiště, opěrné zdi), síť tramvajového vedení (troleje dávají Praze okamžitou identitu) a kontrast měřítek (monumentální panelák vs. malé vily a hustý les hned pod kopcem).
+Pokud to chceš hodit přímo do agenta, nejlepší je napsat mu to jako jeden hlavní architektonický dokument (SPEC.md) s těmito 6 fázemi a přikázat mu: „Pracuj striktně po fázích. Dokud Fáze N nesplní akceptační kritéria a nezobrazí čistou scénu bez chyb, nezačínej Fázi N+1.“
+

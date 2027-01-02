@@ -9,7 +9,7 @@ import numpy as np
 import shapely
 from shapely import STRtree
 
-from zdroje import MOSTNI, PODCHODNA, PRUCHOD, UZLY, Zdroje, uroven
+from zdroje import PODCHODNA, PRUCHOD, UZLY, Zdroje, uroven
 
 JADRO = shapely.box(-1500, -760, 1330, 960)
 MALE = {"roof": "pristresek", "carport": "pristresek", "garage": "garaz", "garages": "garaz", "shed": "kulna", "kiosk": "kiosek", "transformer_tower": "trafo", "hut": "kulna", "service": "technicka"}

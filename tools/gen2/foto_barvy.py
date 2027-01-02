@@ -6,7 +6,6 @@ absolutní jas podle asfaltu. Výstup foto_barvy.pkl: {(dům, stěna): (barvy R�
 """
 import ctypes
 import math
-import os
 import pickle
 import sys
 from collections import defaultdict
@@ -16,7 +15,7 @@ from multiprocessing import Pool
 import cv2
 import numpy as np
 
-from spolecne import DATA, O, OUT, nacti, uloz, vystup
+from spolecne import DATA, O, OUT, uloz, vystup
 
 sys.path.insert(0, "/home/claude/barrandov/gen")
 AX, AZ = -2304., -1792.                                  # počátek výškového modelu

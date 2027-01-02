@@ -2,6 +2,19 @@
 
 Stav: ☐ neuděláno, ◐ rozdělané, ☑ hotové (aktualizuj při každé změně).
 
+## 2. 1. 2027, 13:50 – uzavření sešny („tohle bude náš výchozí materiál, který budeme dál vylepšovat“)
+- ☑ Předávka, paměť sešny do repa (`docs/PAMET.md`, `docs/predavky/`), kontrola standardů, zápis do deníku.
+- ☑ Fotky reálného Barrandova uložené na tvorbu předmětů, testy věrohodnosti a zpřesnění struktur (větev `fotky`, `docs/FOTKY.md`).
+- ☐ Ondřejova kontrola verze 3.0.0 (`docs/KONTROLA.md`); nálezy mají přednost.
+
+## 2. 1. 2027, 02:16 – připomínka deníku
+- ☑ Zapisovat hned při události; od 1:22 do 2:10 v deníku nic nebylo.
+
+## 1. 1. 2027, 14:48 – grafika po fázích („nikoli v jedné iteraci, ale ve více“)
+- ☑ Pán tlačí kočárek a vznáší se 5 m nad ním (fáze 0).
+- ☑ Roh Alberta nevypadá jako ve skutečnosti (fáze 0); ověřit má Ondřej na místě.
+- ☑ Práce na grafice po fázích přesně podle návrhu od Gemini: `docs/SPEC.md`, fáze 0 až 6, verze 2.4.0 až 3.0.0.
+
 ## 25. 12. 2026, 03:18 – chodec („teď jsem prošel cizím člověkem“, „šipkou nahoru jsem začal létat“)
 - ☑ Lidmi se nedá projít: jsou pevní, po chvíli tlačení ustoupí, v běhu se leknou (`src/chodec.js`, zkouška `test/chodec.mjs`).
 - ☑ Létání: tlačítko Vystoupit, zmizení vozu a šipka v záběru prohlídky u země přepínaly do letu; teď vždycky končí na zemi.

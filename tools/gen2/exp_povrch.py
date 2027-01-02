@@ -11,7 +11,7 @@ import sys
 import cv2
 import numpy as np
 
-from spolecne import BUNKA, DATA, OUT, T, X0, X1, Z0, Z1
+from spolecne import DATA, OUT, T, X0, X1, Z0, Z1
 
 W = "/home/claude/barrandov/web/data/"
 

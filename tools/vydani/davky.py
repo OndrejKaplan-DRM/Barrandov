@@ -1,5 +1,5 @@
 """Rozdíl mezi vydanou (w) a novou složkou (w2) rozdělí do dávek pro nahrání stránky: /tmp/davka<i>.json."""
-import os,filecmp,json,sys
+import os,filecmp,json
 A,B='/home/claude/w','/home/claude/w2'; Z=[]
 for d,_,F in os.walk(B):
     for f in F:

@@ -1,6 +1,6 @@
 # Rastr tříd povrchu z OSM (0,25 m, hero) – předloha pro zakrytá místa
-import numpy as np,cv2,geo,math
-from shapely.geometry import LineString,Polygon,MultiPolygon
+import numpy as np,cv2,geo
+from shapely.geometry import LineString,Polygon
 from shapely.ops import unary_union
 W0={"primary":7.6,"primary_link":4.6,"trunk":8,"trunk_link":5,"secondary":7,"tertiary":7,"tertiary_link":4.5,"residential":5.8,"unclassified":5.6,"living_street":5,"service":4.4,"pedestrian":4,"footway":2.1,"path":1.6,"steps":2.2,"cycleway":2.6,"track":2.8,"platform":3,"construction":5,"busway":3.6}
 ROAD={"primary","primary_link","trunk","trunk_link","secondary","tertiary","tertiary_link","residential","unclassified","living_street","service","busway"}

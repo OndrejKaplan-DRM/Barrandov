@@ -1,5 +1,5 @@
 # Export země: hrubá barva 0,5 m, buňky 0,125 m, masky, výšky, viditelnost oblohy
-import sys,os,ctypes,json,gzip,base64,numpy as np,cv2,glob,re
+import sys,os,ctypes,json,gzip,numpy as np,cv2
 sys.path.insert(0,"/home/claude/barrandov/gen"); import geo
 from hero import *
 OUT="/home/claude/barrandov/web/data"; I0,I1,J0,J1=-13,10,-8,5; NX,NY=I1-I0+1,J1-J0+1; X0,N1=I0*128,(J1+1)*128

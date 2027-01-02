@@ -11,9 +11,8 @@ from multiprocessing import Pool
 
 import cv2
 import numpy as np
-import shapely
 from shapely import STRtree
-from shapely.geometry import LineString, Polygon, box
+from shapely.geometry import box
 
 from kresli_plochy import orto
 from spolecne import BUNKA, uloz, vystup

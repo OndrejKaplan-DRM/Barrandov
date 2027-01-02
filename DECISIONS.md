@@ -1,5 +1,18 @@
 # Rozhodnutí (nejnovější nahoře; strojově v `.std/journal.jsonl`, druh `dec`)
 
+- **D-022, 2. 1. 2027 – verze 3.0.0 je výchozí materiál** (Ondřej): dál se vylepšuje, nezačíná se znovu.
+- **D-021, 2. 1. 2027 – fotky skutečných míst jen ve větvi `fotky`, nikdy v aplikaci**; jen s jistým autorem a licencí, bez jistoty odkaz místo kopie.
+- **D-020, 2. 1. 2027 – AgX jako volba, výchozí zůstává ACES**: ACES byl naladěný proti uličním fotkám; AgX je klidnější v přepalech.
+- **D-019, 1. 1. 2027 – skála má sklon líce bloku počítaný analyticky**, ne z rozdílu výšek mezi body obrazu: schod výšky dával jednobodové černé a bílé čáry.
+- **D-018, 1. 1. 2027 – výlohy podle bodů OSM jako vlastní vrstva.** Vzor navíc uvnitř shaderu fasády zvedl jeho překlad z 10 na 55 s; letecká textura přízemí je rozmazaná.
+- **D-017, 1. 1. 2027 – asfalt má souřadnice podél osy ulice** (staničení a odstup): stopy kol, překopy, spáry a prach u obrubníku musí jít s ulicí.
+- **D-016, 1. 1. 2027 – grafika po fázích**, `docs/SPEC.md` je závazné zadání; fáze končí vlastní verzí a další nezačne, dokud předchozí nesplní kritéria a rozpočet.
+- **D-015, 1. 1. 2027 – zkoušky a měření jen nad hotovou složkou, která půjde ven.** Verze 2.5.0 vyšla s daty přepočtenými až po zkouškách.
+- **D-014, 25. 12. 2026 – druhý režim „Architektonická 3D struktura“**: vlastní čárový výkres z týchž dat, čtyři odstíny podle jistoty (černá = změřeno, nejsvětlejší = odhad).
+- **D-013, 24. 12. 2026 – reklamy a malby na štítech jako vlastní motivy** bez textu a značek na skutečných místech; cizí loga, grafika, maskoti a plastiky se nekopírují.
+- **D-012, 24. 12. 2026 – patina v shaderech, ne v texturách**: záplaty, trhliny, stékance, řasy na severu; závisí na místě, neopakuje se, nic neváží.
+- **D-011, 23. 12. 2026 – tramvaje a auta čtou dráhu, ne směr**: srážky a uhýbání se počítají po skutečné dráze vozu na 4 s dopředu.
+
 - **D-010, 22. 12. 2026 – víceúrovňová místa řeší nástroj, ne ruční opravy** (`tools/uzly/`): najde místa, složí spis z pěti druhů podkladů, navrhne
   geometrii a zkontroluje pravidla. Posudky člověka nebo AI jsou v souboru, aby další běh rozhodl stejně. Alternativa: opravovat po jednom, 300+ míst.
 - **D-009, 22. 12. 2026 – program pro Windows jako přenosný Electron** z GitHub Actions, data ve větvi `data`, vydání v Releases. Alternativy: Tauri

@@ -1,5 +1,5 @@
 # Stáhne OSM data oblasti (API 0.6) po dlaždicích a sloučí je do jednoho JSON.
-import urllib.request as u, xml.etree.ElementTree as ET, json, sys, time
+import urllib.request as u, xml.etree.ElementTree as ET, json, time
 W,S,E,N = 14.3380,50.0150,14.4200,50.0500
 nodes,ways,rels={}, {}, {}
 def get(b,depth=0):

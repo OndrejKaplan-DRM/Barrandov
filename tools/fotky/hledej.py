@@ -46,7 +46,8 @@ def main():
             cv2.putText(o, "%s %s" % (r["id"][:8], r["datum"]), (8, 22), 0, .6, (0, 255, 255), 2, cv2.LINE_AA)
         while len(m) % 3:
             m.append(np.zeros_like(m[0]))
-        cv2.imwrite(vystup, np.vstack([np.hstack(m[i:i + 3]) for i in range(0, len(m), 3)]), [1, 85])
+        if not cv2.imwrite(vystup, np.vstack([np.hstack(m[i:i + 3]) for i in range(0, len(m), 3)]), [1, 85]):
+            sys.exit("nejde zapsat " + vystup)
 
 
 if __name__ == "__main__":

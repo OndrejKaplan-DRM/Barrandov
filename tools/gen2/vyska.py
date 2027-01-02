@@ -3,7 +3,6 @@
 Výstup vyska.npy (float32, výška − 300 m; řádek 0 = nejmenší z) a trida.npy (0,5 m).
 """
 import ctypes
-import json
 import subprocess
 import time
 

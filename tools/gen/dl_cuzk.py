@@ -1,5 +1,5 @@
 # Stáhne výšky (DMR 5G, DMP OK, DMP 1G) a ortofoto ČÚZK v UTM33N pro jádro oblasti a hrubší data pro okolí.
-import urllib.request as u, urllib.parse as p, numpy as np, tifffile, io, os, sys, time, cv2
+import urllib.request as u, urllib.parse as p, numpy as np, tifffile, io, sys, time, cv2
 O=(455400.0,5542500.0)
 CORE=(O[0]-2160,O[1]-1440,O[0]+2448,O[1]+1440)     # 4608 x 2880 m
 def fetch(url,tries=4):

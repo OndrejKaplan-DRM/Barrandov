@@ -1,5 +1,5 @@
 # Nájezdy na mosty: DMR 5G násypy a rampy u mostů vyhlazuje; tam, kde povrch 2023 plynule navazuje na most, převezme trať výšku povrchu. Spouští se před tunely.py.
-import sys, json, os, shutil, numpy as np, geo
+import json, os, shutil, numpy as np, geo
 from hero import *
 D = '/home/claude/barrandov/data/'; Z = D + 'tram_puvodni0.json'
 if not os.path.exists(Z): shutil.copy(D + 'tram_puvodni.json', Z)

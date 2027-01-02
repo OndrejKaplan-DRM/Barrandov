@@ -1,5 +1,5 @@
 # Niveleta v tunelech: kolej musí být aspoň 5,9 m pod povrchem, sklon nejvýš 5,5 %; spouštět před koleje_teren.py
-import json,numpy as np,os,shutil,math
+import json,numpy as np,os,shutil
 W='/home/claude/barrandov/web/data/'; D='/home/claude/barrandov/data/'
 if not os.path.exists(D+'tram_puvodni.json'): shutil.copy(W+'tram.json',D+'tram_puvodni.json')
 z=json.load(open(W+'zem.json')); d=np.frombuffer(open(D+'teren_puvodni.bin','rb').read(),np.int16).reshape(z['th'],z['tw']).astype(np.int64); v=d.copy(); v[:,0]=np.cumsum(d[:,0]); h=np.cumsum(v,1)*.005-150; X0=z['I0']*128; Z0=-(z['J1']+1)*128

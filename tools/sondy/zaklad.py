@@ -11,8 +11,6 @@ import time
 from functools import cached_property
 
 import numpy as np
-import shapely
-from shapely import STRtree
 
 ZDE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(ZDE, "..", "gen2"), os.path.join(ZDE, "..", "uzly")]

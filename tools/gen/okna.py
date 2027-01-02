@@ -1,5 +1,5 @@
 # Odstranění dobového osvětlení fasád, doplnění zakrytých míst a nalezení oken a lodžií
-import pickle,numpy as np,cv2,math
+import numpy as np,cv2,math
 RES=.08
 GL=np.array([1.20,1.17,1.03],np.float32); GS=np.array([.125,.168,.20],np.float32)   # osvit na slunci / ve stínu (změřeno z meshe)
 def lin(c): c=c.astype(np.float32)/255; return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4).astype(np.float32)

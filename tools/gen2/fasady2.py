@@ -5,8 +5,7 @@ import cv2
 import numpy as np
 
 import fasada as F
-from fasada import RES
-from spolecne import uloz, vystup
+from spolecne import vystup
 
 
 def prumer(L, t):

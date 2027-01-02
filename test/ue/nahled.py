@@ -1,5 +1,5 @@
 # Připraví náhled dat pro Unreal: shadery (GLSL přeložené z HLSL balíčku) a seznam dílů kolem zadaného místa
-import sys, json, math, os; sys.path.insert(0, '/home/claude/barrandov/test/ue'); import prevod as T; M = T.M
+import sys, json; sys.path.insert(0, '/home/claude/barrandov/test/ue'); import prevod as T; M = T.M
 Z = '/home/claude/ue/BarrandovUE/Zdroj/'
 def zdroj(j, z, vs):
     d = z.split(':')

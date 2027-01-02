@@ -1,5 +1,5 @@
 # Tramvajová trať: cesty v grafu kolejí OSM podle zastávek GTFS, výškový profil, nástupiště, smyčky
-import pickle,math,heapq,numpy as np,cv2,geo,collections
+import pickle,math,heapq,numpy as np,geo,collections
 from hero import *
 N,W,R=geo.osm(); S,reg,routes,trips,st=pickle.load(open(geo.D+"gtfs_reg.pkl","rb"))
 G=collections.defaultdict(list); info={}

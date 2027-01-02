@@ -2,18 +2,19 @@
 
 **Barrandov**: chodicí a jezdicí 3D model pražského sídliště Barrandov z otevřených dat, v prohlížeči (Three.js) a jako program pro Windows;
 stejný svět se vyváží do Unreal Engine 5. Zadavatel: Ondřej Kaplan (česky, tyká se, „Ondro“; AI vystupuje jako „Kristína“, ženský rod).
-Cíl, na kterém záleží: **co nejvěrnější a nejrealističtější vzhled a žádné zjevné chyby**. Kritika první verze: `docs/ZADANI.md`.
+Cíl, na kterém záleží: **co nejvěrnější a nejrealističtější vzhled a žádné zjevné chyby**. Všechny Ondřejovy připomínky: `docs/ZADANI.md`.
+**Výchozí materiál je verze 3.0.0** (2. 1. 2027): grafická přestavba po fázích hotová, dál se vylepšuje podle jeho kontroly.
 
-**Než začneš, přečti:** `TODO.md` (stav a plán), `.std/lessons.md`, `.std/digest.md` (Varování), `DECISIONS.md` (proč to tak je),
-podle úkolu `ARCHITECTURE.md`, `docs/PODKLADY.md` (odkud jsou data a jak je stáhnout), `docs/UZLY.md` (mosty, podchody, průchody, garáže),
+**Než začneš, přečti:** `TODO.md` (stav a plán), `docs/PAMET.md` (co z kódu nepoznáš: prostředí, kódování, naladění obrazu, pomůcky), `.std/lessons.md`, `.std/digest.md` (Varování), `DECISIONS.md` (proč to tak je),
+podle úkolu `ARCHITECTURE.md`, `docs/PODKLADY.md` (odkud jsou data a jak je stáhnout), `docs/FOTKY.md` (fotky skutečného Barrandova), `docs/SPEC.md` (fáze a rozpočet), `docs/UZLY.md` (mosty, podchody, průchody, garáže),
 `docs/unreal/POZNATKY.md` (Unreal).
 
 ## Začátek a konec sešny
 1. Připoj `OndrejKaplan-DRM/STANDARDS` (`add_repo`, push) a naklonuj ho; nástroj `python3 <standards>/scripts/std.py`.
 2. `git config core.hooksPath tools/hooks` (uložení kódu bez nového záznamu v deníku neprojde).
-   `std session start "co dnes" --repo .` → práce → `std log exp|dec|bug|warn|win …` při události, ne na konci. Po každém hotovém kroku commit a push.
-3. Konec: `std session end "shrnutí"`, nové lekce do `.std/lessons.md`, aktualizuj `TODO.md`, spoj deník do
-   `STANDARDS/denik/journal/barrandov.jsonl`, `std digest --global`, commit a push obou rep.
+   `std session start "co dnes" --repo .` → práce → `std log exp|dec|bug|warn|win …` při události, ne na konci a ne v dávce. Ondřej to musel připomenout víc než desetkrát. Po každém hotovém kroku commit a push.
+3. Konec: `std session end "shrnutí"`, nové lekce do `.std/lessons.md`, aktualizuj `TODO.md`,
+   `sh tools/vydani/denik.sh` (spojí deník do STANDARDS), po přepočtu dat `sh tools/vydani/zaloha_mezi.sh`, commit a push.
 4. Commituj a posílej často: kontejner se restartuje a co není v Gitu, je pryč.
 
 ## Kde co je
@@ -27,6 +28,8 @@ podle úkolu `ARCHITECTURE.md`, `docs/PODKLADY.md` (odkud jsou data a jak je st�
 | Sondy (kontrola světa proti skutečnosti) | `tools/sondy/`, popis `docs/SONDY.md`, výsledky `docs/sondy/` |
 | Zkoušky | `test/`, svět `test/svet.py` |
 | Běhová data (nejsou v `main`) | větev `data` (jeden commit, přepisuje se) |
+| Mezivýsledky přepočtu a fotky skutečných míst | větve `mezivysledky` a `fotky`, přehled větví v `docs/PAMET.md` |
+| Vydání stránky a programu | `tools/vydani/`, postup v `TODO.md` |
 | Pracovní podklady (GB, jen v kontejneru) | `$BARRANDOV_DATA`, výchozí `/home/claude/barrandov/data` |
 
 ## Souřadnice
@@ -35,7 +38,8 @@ Z = 100·y (cm). Vpravo od směru jízdy (dx, dz) je (−dz, dx). Instance: úhe
 
 ## Pracovní složka v kontejneru
 `/home/claude/barrandov`: `web/` (`js` → `src/`, `data/` vyrobená data, `lib/`, `font/`), `v2/` mezivýsledky, `data/` podklady (`$BARRANDOV_DATA`). V nové sešně:
-`git clone` → data z větve `data` stačí na práci s aplikací; na přepočet světa je nutné znovu stáhnout podklady (`docs/PODKLADY.md`, jednotky GB).
+`git clone` → data z větve `data` stačí na práci s aplikací; na přepočet světa rozbal do `v2/` větev `mezivysledky` a stáhni podklady,
+které krok potřebuje (`docs/PODKLADY.md`, jednotky GB).
 
 ## Zkoušky
 `test/`: `h.mjs` (server a prohlížeč bez grafické karty), `v.mjs` (snímky z daných pohledů), `hra.mjs` (pohyb, čas, vůz, auto, tunel, rozhraní), `volani.mjs`

@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 import shapely
 
-from zdroje import MOSTNI, PILIR, PODCHODNA, PORTAL, PRUCHOD, SCHODY, SKRYTE, SLOUP, UZLY, Zdroje, nacti_obraz, uroven
+from zdroje import PILIR, PODCHODNA, PORTAL, PRUCHOD, SKRYTE, SLOUP, UZLY, Zdroje, nacti_obraz, uroven
 
 BARVY = {"trava": (120, 190, 120), "les": (90, 150, 90), "vozovka": (150, 150, 150), "chodnik": (150, 205, 250), "parkoviste": (205, 170, 140), "trat": (205, 140, 205),
          "zpevnena": (160, 225, 235), "dum": (130, 130, 215), "stavba": (140, 140, 190), "hriste": (210, 210, 130), "voda": (240, 180, 110), "pole": (150, 210, 210), "zeleznice": (150, 150, 120),

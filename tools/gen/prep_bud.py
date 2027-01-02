@@ -1,7 +1,7 @@
 # Dávka: odstínění, doplnění zakrytých míst, okna → data/fas2/<id>.pkl
 import sys,pickle,os,glob,time,numpy as np,cv2
 sys.path.insert(0,"/home/claude/barrandov/gen"); import okna,geo
-from okna import RES,LW
+from okna import RES
 from concurrent.futures import ProcessPoolExecutor
 OUT=geo.D+"fas2"; os.makedirs(OUT,exist_ok=True)
 def pull(a,ok):

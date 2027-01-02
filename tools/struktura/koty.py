@@ -11,7 +11,7 @@ import shapely
 import shapely.ops
 from shapely import STRtree
 
-from vykres import DATA, KATASTR, O, OUT, WEB, X0, X1, Z0, Z1, Vysky, v_oblasti, vystup
+from vykres import DATA, O, OUT, WEB, X0, X1, Z0, Z1, Vysky, v_oblasti, vystup
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "uzly"))       # třídy uložené v reseni.pkl
 KCT = {"red": "Č", "blue": "M", "green": "Z", "yellow": "Ž"}

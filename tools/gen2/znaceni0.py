@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 
 from kresli_plochy import orto
-from spolecne import T, vystup
+from spolecne import vystup
 
 PX = 10            # bodů na metr
 

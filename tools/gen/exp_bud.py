@@ -1,7 +1,6 @@
 # Export budov: geometrie + atlasy fasád (základní 0,25 m/px pro celé sídliště, podrobné 0,08 m/px po buňkách 128 m) + tabulka oken
-import sys,pickle,glob,os,math,json,struct,time,numpy as np,cv2
+import sys,pickle,glob,os,math,json,numpy as np,cv2
 sys.path.insert(0,"/home/claude/barrandov/gen"); import geo,okna
-from concurrent.futures import ThreadPoolExecutor
 OUT="/home/claude/barrandov/web/data"; os.makedirs(OUT,exist_ok=True); C=128
 B0,A0=pickle.load(open(geo.D+"bud3d.pkl","rb")); ox,oy=geo.O
 BUD=[]; 

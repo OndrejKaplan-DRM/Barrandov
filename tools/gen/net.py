@@ -1,8 +1,8 @@
 # Sítě: tramvaje (cesty, smyčky, jízdní řád), silnice, chodníky, autobusy; výškové profily
-import pickle,math,json,heapq,collections,numpy as np,datetime as dt,csv,re
+import pickle,math,json,collections,numpy as np,datetime as dt,csv,re
 import geo,tram,osmras
 from hero import *
-from shapely.geometry import LineString,Point,box
+from shapely.geometry import LineString,Point
 from shapely import contains_xy
 from scipy.ndimage import gaussian_filter1d as gf, median_filter
 OUT="/home/claude/barrandov/web/data/"

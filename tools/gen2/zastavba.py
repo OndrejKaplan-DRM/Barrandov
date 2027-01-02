@@ -11,12 +11,12 @@ import sys
 import numpy as np
 import shapely
 from shapely import STRtree
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, "/home/claude/barrandov/gen")
 import geo  # noqa: E402
 
-from spolecne import O, OUT, X0, X1, Z0, Z1, nacti, uloz, vystup  # noqa: E402
+from spolecne import O, OUT, X0, Z0, Z1, nacti, uloz, vystup  # noqa: E402
 
 PESI = ("footway", "path", "pedestrian", "steps", "cycleway")
 NEZPEV = ("ground", "grass", "dirt", "earth", "unpaved", "sand", "mud", "woodchips")

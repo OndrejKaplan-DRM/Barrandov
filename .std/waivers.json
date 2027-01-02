@@ -13,5 +13,10 @@
     "reason": "kontrola WebGL 2 s českou hláškou je ve src/start.js kvalita(), nástroj ji nepozná (chybí klíčové slovo boot)",
     "until": "2027-06-30",
     "date": "2026-12-23"
+  },
+  "K1": {
+    "reason": "falešný poplach: v src/traffic.js je A místní konstanta (pruh silnice), která zakrývá import * as A z assets.js; jména b a length na ní existují",
+    "until": "2027-06-30",
+    "date": "2027-01-02"
   }
 }
