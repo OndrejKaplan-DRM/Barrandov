@@ -11,9 +11,10 @@ export const TECHNIKY = {
   gLem: ['Fresnel Rim Light', 'světlý obrys lidí a okrajů korun proti slunci'],
   gMlha: ['Volumetric Fog', 'paprsky mezi domy, prach ve slunci, kužele lamp, ranní mlha v údolí (od kvality Střední)'],
   gZare: ['Emissive Bloom', 'záře lamp, oken, světlometů a slunce, za deště a v mlze větší'],
-  gAces: ['ACES Tone Mapping', 'filmové převedení jasů; vypnuté = křivka fotoaparátu']
+  gAces: ['ACES Tone Mapping', 'filmové převedení jasů; vypnuté = křivka fotoaparátu'],
+  gAgx: ['AgX Tone Mapping', 'jemnější přechod do světel a klidnější barvy; zapnuté má přednost před ACES', false]
 };
 /** Přenese volby (chybějící = zapnuto) do shaderů a závěrečného zpracování obrazu. */
 export function pouzij(B, st = {}) {
-  const z = k => (st[k] === false ? 0 : 1), U = B.U; U.uEfA.value.set(z('gStin'), z('gSss'), z('gLem'), z('gDrsn')); U.uEfB.value.set(z('gNorm'), z('gSum'), z('gKaus'), z('gZrc')); B.post.tech = { aces: z('gAces'), zare: z('gZare'), ao: z('gAo'), mlha: z('gMlha') }; if (B.env) B.env.mlhaVyp = !z('gMlha'); if (B.props?.bodyLamp) B.props.bodyLamp.material.uniforms.uZar.value = z('gZare');
+  const z = k => (st[k] === false ? 0 : 1), U = B.U; U.uEfA.value.set(z('gStin'), z('gSss'), z('gLem'), z('gDrsn')); U.uEfB.value.set(z('gNorm'), z('gSum'), z('gKaus'), z('gZrc')); B.post.tech = { aces: st.gAgx === true ? 2 : z('gAces'), zare: z('gZare'), ao: z('gAo'), mlha: z('gMlha') }; if (B.env) B.env.mlhaVyp = !z('gMlha'); if (B.props?.bodyLamp) B.props.bodyLamp.material.uniforms.uZar.value = z('gZare');
 }

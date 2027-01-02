@@ -122,7 +122,7 @@ export class Odjezdy {
   update(P, dt) {
     if (!this.L.length) return;
     this.t -= dt;
-    if (this.t > 0) return;
+    if (this.t > 0 && !this.B.env.jump) return;
     this.t = 0.5;
     const d = Math.min(...this.L.map(q => Math.hypot(q.p[0] - P.x, q.p[2] - P.z)));
     this.m.visible = d < 140;

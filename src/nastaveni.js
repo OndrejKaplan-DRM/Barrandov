@@ -15,7 +15,7 @@ export const SCHEMA = {
   srazky: { v: true, n: 'Auta a tramvaje tě mohou srazit', z: true },
   nazvy: { v: false, n: 'Názvy ulic a zastávek', z: true },
   fps: { v: false, n: 'Snímky za sekundu', z: true },
-  ...Object.fromEntries(Object.entries(TECHNIKY).map(([k, [n, t]]) => [k, { v: true, n, t }])),
+  ...Object.fromEntries(Object.entries(TECHNIKY).map(([k, [n, t, v = true]]) => [k, { v, n, t }])),
   zvuk: { v: true }, rych: { v: 1 }, poc: { v: 'polojasno' }, obd: { v: 'auto' }, pauza: { v: false, nove: true }
 };
 const K = Object.entries(SCHEMA);
