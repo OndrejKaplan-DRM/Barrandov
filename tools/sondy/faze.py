@@ -91,6 +91,8 @@ def mira(a):
 
 
 def main():
+    if len(sys.argv) < 2 or sys.argv[1].startswith("-"):
+        raise SystemExit("použití: python3 -P tools/sondy/faze.py jméno [usporna|stredni|vysoka] [jen=02,03]; jméno s podtržítkem se ukládá jen do /tmp")
     jm, kv = sys.argv[1], next((a for a in sys.argv[2:] if "=" not in a), "vysoka")
     jen = next((a[4:].split(",") for a in sys.argv[2:] if a.startswith("jen=")), None)
     P = pickle.load(open(PX + "p.pkl", "rb"))
