@@ -1,6 +1,4 @@
-# Lekce projektu Barrandov
-
-Formát: `- [rozsah] pravidlo. (důkaz, datum)`. Bez důkazu sem nic nepatří.
+# Lekce projektu Barrandov (`- [rozsah] pravidlo. (důkaz, datum)`; bez důkazu sem nic nepatří)
 
 - [mapová data] U každé vrstvy se nejdřív ptát, jestli je to pohled shora, nebo stav na zemi. Technická mapa, ortofoto i model povrchu jsou pohled shora: dlažba mostovky se otiskla na zem pod 48 mosty a jela po ní auta. (`tools/uzly/`, 2026-12-22)
 - [3D modely města] Orientaci stěn ověřit paritou průsečíků paprsku, ne věřit pořadí vrcholů: 2 728 domů mimo sídliště mělo stěny naruby a chyběla jim čela. (`budovy0.orientuj`, pravidlo v `kontrola.py`, 2026-12-22)
@@ -11,7 +9,7 @@ Formát: `- [rozsah] pravidlo. (důkaz, datum)`. Bez důkazu sem nic nepatří.
 - [vývoz pro Unreal] Vývoz musí spadnout na neplatném čísle (125 lamp mělo polohu `null`) a zkouška proti náhražce enginu musí projít i noc, sníh, kabinu a zrychlení; samotná stavba bez chyby nic neříká o běhu. (`export_vozy.mjs`, `test/ue/zkus.py`, 2026-12-22)
 - [dlouhý řetěz výpočtů] Roura `krok | tail` skryje pád kroku a další kroky pak běží nad starými daty; návratové kódy sledovat zvlášť. (`stavby.py` bez modulu `schodiste`, 2026-12-22)
 - [3D modely města] Roviny stěn skládat blízko počátku souřadnic: v UTM (5,5 milionu m) dá odchylka normály 0,0001 rozdíl vzdálenosti roviny 550 m, štít se rozpadl na tři stěny s vlastními okny a trhlinou. (`budovy.py`, dům 160500, 2026-12-22) Vzdálenost roviny měřit společnou normálou skupiny trojúhelníků, ne vlastní: jinak vznikne z jedné stěny úhlopříčný klín a okna končí šikmým řezem. (1 527 klínů, `slouceni.py`, 2026-12-23)
-- [Python, víc složek v sys.path] Nový modul nesmí mít jméno staršího v jiné složce na cestě (`prizemi.py`): import vezme cizí soubor. Před dlouhým během zkusit importy všech kroků. (2026-12-22)
+- [stejné jméno, různý význam] Nový modul nesmí mít jméno staršího v jiné složce na cestě (`prizemi.py`), import vezme cizí; ve společném seznamu znamenalo `w` u lidí osobu a u kočárku šířku a dotyk shodil hru. Před dlouhým během zkusit importy všech kroků. (`src/chodec.js`, 2026-12-22 a 26)
 - [mapová data] Než opravíš výsledek, projdi, které vrstvy podkladu ještě nepoužíváš. Plochy technické mapy slučují ulici, parkoviště i chodník do jednoho kódu, obrubníky jsou v liniích: 21 km zaměřených hran leželo ladem a 6,3 km ulic vedlo po dlažbě nebo po trávě. (`plochy.py` DELI, `auto.py`, 2026-12-22)
 - [mapová data] Porovnat model s registrem a s mapou i obráceně: co v nich je a v modelu ne. Podklady zaměření byly starší než zástavba a chybělo 65 domů. (`dron.py chybi`, 2026-12-22)
 - [značení ze snímku] Šířku čáry z rozmazaného snímku neměřit přímo: určit vzor (délka a mezera) a šířku vzít z pravidla. Ze snímku 10 cm vyšla 0,5 m místo 0,125 a 0,25 m. (`retezy.py`, 2026-12-22)
@@ -34,7 +32,6 @@ Formát: `- [rozsah] pravidlo. (důkaz, datum)`. Bez důkazu sem nic nepatří.
 - [čísla tříd a druhů, všude] Číselný kód nikdy z paměti, jen pojmenovaná konstanta na jednom místě. Vozovka je třída 3, já psala 1 (les): psi se vyhýbali lesu a obchůzka směla do silnice, a protože tentýž omyl byl i ve zkoušce, hlásila 0 %. Poznalo se to až na 55 212 „stromech ve vozovce“. (`src/world.js` TRIDA, 2026-12-26)
 - [svět složený z vrstev] Po každé nové vrstvě spočítat střety v hotovém světě, i s úpravami za běhu, a poslední krok načtení nechat ustoupit to, co se nesnese. První běh našel 213 skříní v podestách a 112 aut ve zdech, stromech a dveřích; oko je za čtyři dny nevidělo. (`test/vrstvy.mjs`, `src/srovnani.js`, 2026-12-26)
 - [zkoušky, všude] Falešný úspěch třikrát za dva dny: zkouška stála jinde, než tvrdila (tramvaj ze starého seznamu), měla stejný omyl jako kód, nebo ji umlčel komentář na konci řádku. Zkouška má vypsat, co v dané situaci musí nastat, a počet případů. (`test/nahravky.mjs`, `test/venceni.mjs`, 2026-12-26)
-- [stejné jméno pole, různý význam] V jednom seznamu znamenalo `w` u lidí osobu a u kočárku šířku; dotyk shodil hru. Do společného seznamu dávat pole s jednoznačným jménem. (`src/chodec.js`, 2026-12-26)
 - [měřidlo proti fotkám] Než uvěřím rozdílu, ověřit, že měřidlo fotí současný stav a že v kameře nic nestojí: dvě fáze se ladil jas podle zastaralé oblohy a jedno místo fotilo vnitřek tramvaje. (`test/faze.mjs`, 2027-01-01)
 - [expozice] Odhad osvětlení pro expozici porovnat se skutečnými luxy, hlavně za soumraku (600 lx při západu, 3,6 lx při slunci −6°): hladký vzorec byl při −2,5° čtrnáctkrát mimo a soumrak byl tma. (`src/env.js oblohaE`, `test/expozice.mjs`, 2027-01-02)
 - [mokré povrchy] Drsná mokrá vozovka nesmí odrážet oblohu u obzoru naplno, zakrývají ji domy a stromy; jinak je mokrý asfalt světlejší než suchý. Hladké kaluže naopak ano. (`src/glsl.js lit`, 2027-01-02)
