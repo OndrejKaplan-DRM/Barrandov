@@ -72,7 +72,7 @@ export class Venceni {
     if (bliz) {
       const V = B.walkers.V, A = V.auta(d.x, d.z); for (const o of V.kolem(d.x, d.z)) { if (o === d) continue; if (o.d !== undefined && o.c) { const q = PUDORYS[o.d], c = cos(o.a), s = -sin(o.a); A.push({ x: o.x + c * q.x, y: o.y, z: o.z + s * q.x, a: o.a, l: q.l, w: q.w, h: q.h }); } else A.push({ x: o.x, y: o.y, z: o.z, r: o.r ?? (o === w ? .20 : .26), h: 1 }); }
       const c = cos(d.a), s = -sin(d.a); let [x, z] = B.kolize.vytlac(d.x, d.z, d.r, d.y, max(.45, d.vel), .24, A); const [fx, fz] = B.kolize.vytlac(x + c * d.pul, z + s * d.pul, d.r * .8, d.y, max(.45, d.vel), .24, A); x = fx - c * d.pul; z = fz - s * d.pul; const po = hypot(x - d.x, z - d.z); d.x = x; d.z = z; d.zas = po > .4 * dt && dl > d.l + .25 ? d.zas + dt : max(0, d.zas - dt * .5);
-      if (d.zas > 1.5) { d.zas = 0; d.x = w.x - hx * .6; d.z = w.z - hz * .6; d.a = w.a; this.zapsano.presunu++; }                    // zeď mezi psem a člověkem: vrátí se za něj
+      if (d.zas > 1.5 || dl > d.l + 1.2) { d.zas = 0; d.x = w.x - hx * .6; d.z = w.z - hz * .6; d.a = w.a; this.zapsano.presunu++; }                    // zeď mezi psem a člověkem: vrátí se za něj
     } else if (dl > d.l + 1) { d.x = w.x + hx * .4 - hz * d.str * .5; d.z = w.z + hz * .4 + hx * d.str * .5; }
     const c = cos(d.a), s = -sin(d.a), u = (x, z) => { const h = W.hAt(x, z, max(d.y, w.y - .6) + .2); return abs(h - w.y) < 1.3 ? h : w.y; }, h1 = u(d.x + c * d.pul, d.z + s * d.pul), h2 = u(d.x - c * d.pul, d.z - s * d.pul), sk = atan2(cl(h1 - h2, -.5, .5), 2 * d.pul); d.sk += (sk - d.sk) * min(1, dt * 9); d.y += (cl((h1 + h2) / 2, w.y - 2, w.y + 2) - d.y) * min(1, dt * 14);
     // klip podle rychlosti; otáčení na místě přešlapuje

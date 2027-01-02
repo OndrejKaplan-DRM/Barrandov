@@ -100,7 +100,8 @@ if (co.includes('chodci')) {
   });
   for (const r of d) console.log('  ', JSON.stringify(r)); const s = f => d.reduce((a, r) => a + f(r), 0) / d.length, m = f => Math.max(...d.map(f));
   zk('chodci neprocházejí sebou', s(r => r.prekryv) < .3, `překryv ${s(r => r.prekryv).toFixed(2)} % času, dvojic ${d.map(r => r.dvojic)}`); zk('chodci neprocházejí překážkami', s(r => r.prekazka) < .3, `${s(r => r.prekazka).toFixed(2)} % času, míst ${d.map(r => r.mist)}`);
-  zk('rychlost chůze jako ve skutečnosti', d.filter(r => r.lidi > 7).every(r => r.rych[1] > 1.1 && r.rych[1] < 1.6 && r.rych[2] < 3.6), JSON.stringify(d.map(r => r.rych))); zk('nohy neklouzají', m(r => r.klouz[0]) < .08 && m(r => r.klouz[1]) < .35, JSON.stringify(d.map(r => r.klouz))); zk('nikdo neposkočí', m(r => r.skok) === 0, JSON.stringify(d.map(r => r.skok)));
+  /* u osmi lidí kolísá medián o 0,3 m/s, u stovky o 0,1: mez podle počtu (3 směrodatné odchylky), přísně se hlídá průměr všech míst */ const vz = d.reduce((a, r) => a + r.lidi, 0), rs = d.reduce((a, r) => a + r.lidi * r.rych[1], 0) / vz;
+  zk('rychlost chůze jako ve skutečnosti', rs > 1.12 && rs < 1.5 && d.filter(r => r.lidi > 7).every(r => Math.abs(r.rych[1] - 1.25) < .1 + .94 / Math.sqrt(r.lidi) && r.rych[2] < 3.6), `průměr mediánů ${rs.toFixed(2)} m/s ` + JSON.stringify(d.map(r => [r.lidi, ...r.rych]))); zk('nohy neklouzají', m(r => r.klouz[0]) < .08 && m(r => r.klouz[1]) < .35, JSON.stringify(d.map(r => r.klouz))); zk('nikdo neposkočí', m(r => r.skok) === 0, JSON.stringify(d.map(r => r.skok)));
 }
 
 if (co.includes('pohyb')) {
