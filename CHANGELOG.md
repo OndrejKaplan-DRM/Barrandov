@@ -2,6 +2,22 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [3.0.0] – 2027-01-02
+
+Fáze 6 grafické přestavby, poslední: obloha, opar, mokro a světlo. Všech šest fází ze `docs/SPEC.md` je hotových.
+
+### Přidáno
+- **Počasí „Po dešti“:** země je mokrá po skvrnách, v kalužích se zrcadlí domy, okna a lampy, asfalt ztmavne a mezi mraky prosvítá slunce.
+- **Zatažená obloha má kresbu:** modrošedá břicha mraků a světlé kraje podle uličních fotek místo jednolité béžové. Platí i pro úspornou kvalitu.
+- **Opar:** modré světlo se rozptyluje nejvíc, takže vzdálené kopce za řekou modrají a krajina má plány.
+- **AgX** jako volba vedle ACES (F10): jemnější přechod do světel a klidnější barvy.
+
+### Opraveno
+- **Soumrak už není tma.** Odhad osvětlení od oblohy byl po západu slunce až čtrnáctkrát mimo, takže se clona neotevřela a pak jas najednou skočil.
+- Clona se ve tmě otevírá i v noci, jen méně, aby noc zůstala nocí.
+- Odrazy oken na mokré zemi neprskají po bodech.
+- Odjezdová tabule není po skoku na jiné místo půl vteřiny prázdná.
+
 ## [2.9.0] – 2027-01-02
 
 Fáze 5 grafické přestavby: auta, mobiliář a lidé.

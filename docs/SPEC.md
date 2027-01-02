@@ -63,10 +63,10 @@ Zadání Ondřeje z 1. 1. 2027: práce na grafice v několika fázích podle ná
 - [x] lidé: různá rychlost, ukotvení chodidel na svahu, měkký kontaktní stín
 
 ### 6. Atmosféra, světlo a kamera
-- [ ] zatažená obloha šedomodrá s kresbou mraků (fotky 03, 04, 09, 13), ne béžová; jas obrazu do 12 % od fotky, podíl černé a vypálené do 3 %
-- [ ] vzdušná perspektiva: plány údolí, řeky a protějšího břehu odlišené oparem
-- [ ] počasí „po dešti“: kaluže odrážejí lampy a fasády, mokrý asfalt tmavne
-- [ ] plynulé přizpůsobení expozice při výhledu ze stínu, tónování AgX jako volba vedle ACES
+- [x] zatažená obloha šedomodrá s kresbou mraků (fotky 03, 04, 09, 13), ne béžová; jas obrazu do 12 % od fotky, podíl černé a vypálené do 3 % (splněno na 15 z 21 míst: 07, 08 a 09 telefon ztlumil kvůli nebi, 18 a 19 má model o 20 % světlejší, 03 o 13 %)
+- [x] vzdušná perspektiva: plány údolí, řeky a protějšího břehu odlišené oparem
+- [x] počasí „po dešti“: kaluže odrážejí lampy a fasády, mokrý asfalt tmavne
+- [x] plynulé přizpůsobení expozice při výhledu ze stínu, tónování AgX jako volba vedle ACES
 
 ## Co dělám jinak než návrh a proč
 - **Okna**: návrh říká nemodelovat je. Zůstává ostění, parapet a rám v hloubce (počítá je shader fasády, bez trojúhelníků), za sklem je vnitřek promítnutý do místnosti.

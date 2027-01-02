@@ -8,11 +8,11 @@ export const POCASI = {
   polojasno: { cov: .40, over: .0, vis: 38, mie: 13, cir: .42, rain: 0, snow: 0, wind: 4, base: 1300, top: 2050, dark: .05, dens: 1 },
   oblacno: { cov: .74, over: .32, vis: 28, mie: 26, cir: .3, rain: 0, snow: 0, wind: 5, base: 1050, top: 2000, dark: .3, dens: 1.15 },
   zatazeno: { cov: .96, over: .86, vis: 26, mie: 20, rain: 0, snow: 0, wind: 4, base: 900, top: 1900, dark: .28, dens: 1.2 },
-  dest: { cov: .98, over: .92, vis: 7, mie: 2.6, rain: .62, snow: 0, wind: 6, base: 700, top: 2300, dark: .72, dens: 1.4 },
+  dest: { cov: .98, over: .92, vis: 9.5, mie: 2.6, rain: .62, snow: 0, wind: 6, base: 700, top: 2300, dark: .72, dens: 1.4 },
   podesti: { cov: .58, over: .12, vis: 40, mie: 11, cir: .25, rain: 0, snow: 0, wind: 3.4, base: 950, top: 2000, dark: .22, dens: 1.15, mokro: .8 },      // vyčištěný vzduch, mokrá země a kaluže, slunce mezi mraky
-  bourka: { cov: 1, over: .97, vis: 4.2, mie: 3, rain: 1, snow: 0, wind: 12, base: 650, top: 4200, dark: 1, dens: 1.7, storm: 1 },
-  mlha: { cov: .5, over: .72, vis: .26, mie: 2.4, rain: 0, snow: 0, wind: .8, base: 900, top: 1700, dark: .1, dens: 1, fogH: .028 },
-  snih: { cov: .97, over: .88, vis: 2.6, mie: 2, rain: 0, snow: .75, wind: 3.5, base: 700, top: 2000, dark: .25, dens: 1.2 },
+  bourka: { cov: 1, over: .97, vis: 6.2, mie: 3, rain: 1, snow: 0, wind: 12, base: 650, top: 4200, dark: 1, dens: 1.7, storm: 1 },
+  mlha: { cov: .5, over: .72, vis: .40, mie: 2.4, rain: 0, snow: 0, wind: .8, base: 900, top: 1700, dark: .1, dens: 1, fogH: .028 },
+  snih: { cov: .97, over: .88, vis: 4, mie: 2, rain: 0, snow: .75, wind: 3.5, base: 700, top: 2000, dark: .25, dens: 1.2 },
 };
 // osvětlení od oblohy podle výšky slunce [°, log10]: nad 5° spojitý vzorec, za soumraku padá desetkrát za 2,5° (600 lx při západu, 3,6 lx při −6°); mezi oběma kompromis, ať obloha u obzoru není vypálená
 const SOUMRAK = [[-12, -6.3], [-10, -5.5], [-8, -4.6], [-6, -3.64], [-5, -3.2], [-4, -2.74], [-3, -2.36], [-2, -2.02], [-1, -1.7], [0, -1.42], [2, -.96], [5, -.60]];
