@@ -85,5 +85,6 @@ export class Psi {
     const e = this.vo; if (e.n >= e.cap || Math.hypot(hx - this.cam.x, hz - this.cam.z) > 90) return; const D = Math.hypot(hx - c[0], hy - c[1], hz - c[2]), i = e.n++; let s = l > D ? Math.sqrt(3 * D * (l - D) / 8) : 0; s = cl(s, .01, Math.max(.01, (hy + c[1]) / 2 - zem - .05));
     e.a.iA.array.set([hx, hy, hz, s], i * 4); e.a.iB.array.set([c[0], c[1], c[2], 0], i * 4); e.a.iC.array.set(col, i * 3);
   }
+  stiny(on) { for (const p of this.P) p.S.m.visible = on && p.S.n > 0; }
   end() { const fl = e => { e.G.instanceCount = e.n; e.m.visible = e.n > 0; if (e.n) for (const k in e.a) { const a = e.a[k]; a.clearUpdateRanges(); a.addUpdateRange(0, e.n * a.itemSize); a.needsUpdate = true; } }; for (const p of this.P) { for (const l of p.L) fl(l); fl(p.S); } fl(this.vo); }
 }
