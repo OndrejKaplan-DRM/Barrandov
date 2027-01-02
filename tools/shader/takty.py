@@ -15,7 +15,7 @@ def uprav(t, den, nahr):
     if k: t = t[:k.end()] + ''.join(f'#define {a} {b}\n' for a, b in den.items()) + t[k.end():]
     for a, b in nahr:
         if a in t: t = t.replace(a, b)
-    return re.sub(r'#extension GL_ANGLE_multi_draw[^\n]*', '', t).replace('gl_DrawID', '0')
+    return re.sub(r'#extension GL_ANGLE_multi_draw[^\n]*|#define (gl_DrawID|0 )[^\n]*', '', t).replace('gl_DrawID', '0')
 def zmer(D, n, den, nahr):
     with tempfile.TemporaryDirectory() as T:
         for e in ('vert', 'frag'): open(f'{T}/{e}', 'w').write(uprav(open(f'{D}/{n}.{e}').read(), den if e == 'frag' else {}, nahr))

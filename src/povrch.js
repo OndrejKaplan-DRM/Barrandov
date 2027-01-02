@@ -1,5 +1,6 @@
 // Povrch ze zaměřených ploch: silnice, chodníky, obrubníky a zeleň jako síť se skutečnými hranami, tři úrovně podrobnosti
-import { bloky, obal, pevna, slij } from './slij.js';
+import { bloky, obal, slij } from './slij.js';
+import { naKusy, rozdel, sitKusu, vyber } from './vid/kusy.js';
 import * as THREE from 'three';
 import * as A from './assets.js';
 import { mat, WX } from './spolecne.js';
@@ -166,6 +167,7 @@ void main(){ int id=int(vM+.5); vec4 c0=texelFetch(tMT,ivec2(id,0),0),c1=texelFe
  vec3 nt=svis?vec3(nn.x*Ns.x,nn.y,nn.x*Ns.y):vec3(T.x*nn.x+sn*nn.y,0.,T.y*nn.x-cs*nn.y); gNg=N; N=normalize(N+nt*c1.w*k*.9);
  Mat m; m.a=max(a,vec3(.004)); m.n=N; m.r=clamp(r+nn.z*mix(.55,.95,pv)*k,.05,1.); m.f0=.04; m.ao=(ao*.94+.06)*mix(1.,clamp(dot(b,vec3(.33))*.5+.55,.6,1.),k); m.em=vec3(0); m.sh=1.; m.sss=c2.w; m.so=0.; float rf; wx(m,vP,pv,road,smoothstep(.985,.9995,ny),rf); fin(lit(m,vP,V,vP.y),vP,zel&&rf<.02?-.6:rf); }`;
 
+const KUS = 32;      // strana kusu povrchu v metrech
 const S3 = new THREE.Vector3(1 / 500, 1 / 200, 1 / 500);
 export function geom(g) { const b = new THREE.BufferGeometry(); const ib = new THREE.InterleavedBuffer(g.P, 4); b.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); b.setAttribute('st', new THREE.InterleavedBufferAttribute(ib, 1, 3)); b.setAttribute('nr', new THREE.BufferAttribute(g.N, 4, true)); b.setIndex(new THREE.BufferAttribute(g.I, 1)); b.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9); return b; }
 
@@ -178,29 +180,36 @@ export class Povrch {
     const tn = new THREE.DataArrayTexture(L, N, N, n); tn.format = THREE.RGBAFormat; tn.wrapS = tn.wrapT = THREE.RepeatWrapping; tn.generateMipmaps = true; tn.minFilter = THREE.LinearMipmapLinearFilter; tn.magFilter = THREE.LinearFilter; tn.anisotropy = this.q.aniso; tn.needsUpdate = true; A.uvolni(tn);
     const od = new THREE.DataTexture(tod.d, tod.w, tod.h, THREE.RGBAFormat); od.generateMipmaps = true; od.minFilter = THREE.LinearMipmapLinearFilter; od.magFilter = THREE.LinearFilter; od.needsUpdate = true;
     this.T = { tPB: { value: tb }, tPN: { value: tn }, tOd: { value: od }, tMT: { value: tabulka() }, tHr: { value: prazdna() }, uHr: { value: new THREE.Vector4(1e9, 0, 0, 25) } }; this.m = mat(this.U, PV, this.q.lite ? PFL : PF, this.T, { defines: { SHQ: this.q.shq } });
-    const u8 = new Uint8Array(b); for (const [i, jj, o, y0, y1] of j.bunky) { const g = rozbal(u8, o), x = i * BUNKA, z = jj * BUNKA, m = new THREE.Mesh(geom(g), this.m); m.matrixAutoUpdate = false; m.matrix.makeScale(S3.x, S3.y, S3.z).setPosition(x, -32768 / 200, z); m.matrixWorld.copy(m.matrix); m.frustumCulled = false; m.renderOrder = 5; this.W.scene.add(m);
+    const u8 = new Uint8Array(b); for (const [i, jj, o, y0, y1] of j.bunky) { const g = rozbal(u8, o), x = i * BUNKA, z = jj * BUNKA, m = naKusy(new THREE.Mesh(geom(g), this.m), 32); m.matrixAutoUpdate = false; m.matrix.makeScale(S3.x, S3.y, S3.z).setPosition(x, -32768 / 200, z); m.matrixWorld.copy(m.matrix); m.frustumCulled = false; m.renderOrder = 5; this.W.scene.add(m); m.geometry.K = rozdel(m.geometry, null, KUS, 0, undefined, m.matrix);
       const c = { i, j: jj, x, z, m, g: [null, null, m.geometry], l: 2, box: new THREE.Box3(new THREE.Vector3(x, y0 - 1.5, z), new THREE.Vector3(x + BUNKA, y1 + .5, z + BUNKA)), cx: x + 64, cz: z + 64, cy: (y0 + y1) / 2, d: 1e9 }; this.cells.set(i + ',' + jj, c); }
     // vzdálená krajina: bloky 4 × 4 buněk v jedné dávce, dokud je celý blok v hrubé úrovni
-    this.dalka = bloky([...this.cells.values()], 4).map(L => { const box = obal(L), o = new THREE.Vector3(L[0].x, 0, L[0].z), m = pevna(slij(L.map(c => ({ g: c.g[2], M: c.m.matrix })), o), this.m, o, 5); m.visible = false; this.W.scene.add(m); return { L, box, m }; });
+    this.dalka = bloky([...this.cells.values()], 4).map(L => { const box = obal(L), o = new THREE.Vector3(L[0].x, 0, L[0].z), m = sitKusu(slij(L.map(c => ({ g: c.g[2], M: c.m.matrix })), o), this.m, o, 5, 96); this.W.scene.add(m); return { L, box, m, K: rozdel(m.geometry, o, 64), t: L.reduce((n, c) => n + c.g[2].index.count / 3, 0) }; });
     this.nejdal().catch(e => console.warn('dálka povrchu', e)); return this;
   }
   // ještě hrubší bloky pro velkou vzdálenost (tools/gen2/daleko.mjs, odchylka do 1 m)
   async nejdal() {
     const s = await A.sklad('p_dalka'); for (const b of this.dalka) {
-      const a = Math.floor(b.L[0].i / 4), c = Math.floor(b.L[0].j / 4), e = await A.zeSkladu(s, a + '_' + c); if (!e) continue; const m = b.f = new THREE.Mesh(geom(rozbal(e)), this.m);
-      m.matrixAutoUpdate = false; m.matrix.makeScale(1 / 100, 1 / 200, 1 / 100).setPosition(a * 4 * BUNKA, -32768 / 200, c * 4 * BUNKA); m.matrixWorld.copy(m.matrix); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; this.W.scene.add(m);
+      const a = Math.floor(b.L[0].i / 4), c = Math.floor(b.L[0].j / 4), e = await A.zeSkladu(s, a + '_' + c); if (!e) continue; const m = b.f = naKusy(new THREE.Mesh(geom(rozbal(e)), this.m), 40);
+      m.matrixAutoUpdate = false; m.matrix.makeScale(1 / 100, 1 / 200, 1 / 100).setPosition(a * 4 * BUNKA, -32768 / 200, c * 4 * BUNKA); m.matrixWorld.copy(m.matrix); m.frustumCulled = false; m.renderOrder = 5; this.W.scene.add(m); b.fK = rozdel(m.geometry, null, 128, 0, undefined, m.matrix);
     }
   }
   // blok 2×2 buněk: podrobnější úrovně se stahují podle vzdálenosti
-  async blok(k) { const [a, b] = k.split(',').map(Number); this.nacita++; try { const s = await A.sklad(`p_${a}_${b}`); const o = { s, h: 0 }; this.bl.set(k, o); for (const c of this.cells.values()) if (c.i >> 1 === a && c.j >> 1 === b) { const e = await A.zeSkladu(s, `t1_${c.i}_${c.j}`); if (e) c.g[1] = geom(rozbal(e)); c.b = o; } } catch (e) { console.warn('povrch', k, e); this.bl.set(k, null); } finally { this.nacita--; } }
-  async jemna(c) { c.r = 1; try { const e = await A.zeSkladu(c.b.s, `t0_${c.i}_${c.j}`); if (e) { const g = rozbal(e); c.g[0] = geom(g); c.tin = g; c.gr = null; this.onJemna?.(c, true); } } catch (e) { console.warn('povrch', c.i, c.j, e); } }
+  async blok(k) { const [a, b] = k.split(',').map(Number); this.nacita++; try { const s = await A.sklad(`p_${a}_${b}`); const o = { s, h: 0 }; this.bl.set(k, o); for (const c of this.cells.values()) if (c.i >> 1 === a && c.j >> 1 === b) { const e = await A.zeSkladu(s, `t1_${c.i}_${c.j}`); if (e) c.g[1] = this.kusy(c, rozbal(e)); c.b = o; } } catch (e) { console.warn('povrch', k, e); this.bl.set(k, null); } finally { this.nacita--; } }
+  kusy(c, g) { const G = geom(g); G.K = rozdel(G, null, KUS, 0, undefined, c.m.matrix); return G; }
+  async jemna(c) { c.r = 1; try { const e = await A.zeSkladu(c.b.s, `t0_${c.i}_${c.j}`); if (e) { const g = rozbal(e); c.g[0] = this.kusy(c, g); c.tin = g; c.gr = null; this.onJemna?.(c, true); } } catch (e) { console.warn('povrch', c.i, c.j, e); } }
   update(P) {
     const q = this.q, D0 = q.near, D1 = q.near * 2.6 + 160; let n = this.nacita; const chce = [];
     for (const c of this.cells.values()) { const dx = Math.max(0, Math.abs(P.x - c.cx) - 64), dz = Math.max(0, Math.abs(P.z - c.cz) - 64), dy = Math.max(0, P.y - c.cy - 12), d = c.d = Math.hypot(dx, dz, dy); if (d < D1 + 60 && !c.b) { const k = (c.i >> 1) + ',' + (c.j >> 1); if (!this.bl.has(k)) chce.push([d, k]); }
-      if (c.b && d < D0 + 25 && !c.r) this.jemna(c); if (c.r && d > D0 * 1.6 + 60) { c.g[0]?.dispose(); c.g[0] = null; c.tin = c.gr = null; c.r = 0; this.onJemna?.(c, false); } const l = d < D0 && c.g[0] ? 0 : d < D1 && c.g[1] ? 1 : 2; if (l !== c.l) { c.l = l; c.m.geometry = c.g[l]; } }
+      if (c.b && d < D0 + 25 && !c.r) this.jemna(c); if (c.r && d > D0 * 1.6 + 60) { c.g[0]?.dispose(); c.g[0] = null; c.tin = c.gr = null; c.r = 0; this.onJemna?.(c, false); } const l = d < (c.l === 0 ? D0 * 1.12 : D0) && c.g[0] ? 0 : d < (c.l === 1 ? D1 * 1.06 : D1) && c.g[1] ? 1 : 2;      /* mrtvá zóna: zpět na hrubší až o kus dál, ať se na hranici nepřepíná tam a sem */
+       if (l !== c.l) { c.l = l; c.m.geometry = c.g[l]; } }
     chce.sort((a, b) => a[0] - b[0]); for (const [, k] of chce) { if (n >= q.par + 1) break; if (this.bl.has(k)) continue; this.bl.set(k, undefined); n++; this.blok(k); }
   }
-  cull(fr, P) { for (const b of this.dalka) { const v = fr.intersectsBox(b.box), celek = v && b.L.every(c => c.l === 2), dal = celek && !!b.f && b.box.distanceToPoint(P) > this.q.dalka; if (b.f) b.f.visible = dal; b.m.visible = celek && !dal; for (const c of b.L) c.m.visible = v && !celek && fr.intersectsBox(c.box); } }
+  // blok 512 m → buňka 128 m → kus 32 m: každý stupeň se ptá viditelnosti, kreslí se jen kusy, které prošly, od nejbližšího
+  cull(P) {
+    const v = this.W.vid; for (const b of this.dalka) {
+      if (b.f) b.f.visible = false; b.m.visible = false; for (const c of b.L) c.m.visible = false; if (!v.box(b.box, 0, 'povrch')) { v.pripis(b.L.length, b.t); continue; }
+      if (b.L.every(c => c.l === 2)) { b.dal = !!b.f && b.box.distanceToPoint(P) > this.q.dalka * (b.dal ? .94 : 1); if (b.dal) vyber(b.f, b.fK, v, P, 'povrch'); else vyber(b.m, b.K, v, P, 'povrch'); continue; }
+      for (const c of b.L) { const G = c.m.geometry; if (!v.box(c.box, 0, 'povrch')) { v.pripis(G.K.length, G.index.count / 3); continue; } vyber(c.m, G.K, v, P, 'povrch'); } } }
   // přesná výška na síti; bez podrobné úrovně null
   presne(x, z) {
     const c = this.cells.get(Math.floor(x / BUNKA) + ',' + Math.floor(z / BUNKA)); if (!c?.tin) return null; const g = c.tin, P = g.P, I = g.I, K = 32, u = (x - c.x) * 500, v = (z - c.z) * 500, s = BUNKA * 500 / K;

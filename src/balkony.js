@@ -1,7 +1,6 @@
 // Lodžie a balkony: deska, zábradlí a sloupky jako instance po buňkách; rozměr a barva z tabulky domů
 import * as THREE from 'three';
 import { mat, WX } from './spolecne.js';
-import { BUNKA } from './povrch.js';
 
 // základ: x v podílu šířky (0–1) + pevný posun, z v podílu vyložení + posun; druh povrchu: 0 výplň, 1 kov, 2 beton
 function zaklad() {
@@ -33,15 +32,28 @@ const FS = WX + /* glsl */`in vec3 vP; in vec3 vN; in vec3 vQ; flat in vec3 vC; 
  float rf; wx(m,vP,.5,0.,0.,rf); fin(lit(m,vP,V,vP.y-6.),vP,0.); }`;
 
 export class Balkony {
-  constructor(W) { this.W = W; const L = W.domy.L, C = new Map(); for (let i = 0; i < L.length; i += 8) { const k = Math.floor(L[i] / BUNKA) + ',' + Math.floor(L[i + 2] / BUNKA); (C.get(k) || C.set(k, []).get(k)).push(i); }
-    const z = zaklad(), aP = new THREE.BufferAttribute(z.p, 3), aO = new THREE.BufferAttribute(z.o, 2), aN = new THREE.BufferAttribute(z.n, 3, true), aD = new THREE.BufferAttribute(z.d, 1), ix = new THREE.BufferAttribute(z.I, 1); this.m = mat(W.U, VS, FS, { tPal: W.domy.T.tPal }, { defines: { SHQ: W.q.shq }, p: { side: THREE.DoubleSide } });
+  constructor(W) {
+    this.W = W; const L = this.L = W.domy.L, C = new Map(), P = 32; for (let i = 0; i < L.length; i += 8) { const k = Math.floor(L[i] / P) + ',' + Math.floor(L[i + 2] / P); (C.get(k) || C.set(k, []).get(k)).push(i); }
+    this.m = mat(W.U, VS, FS, { tPal: W.domy.T.tPal }, { defines: { SHQ: W.q.shq }, p: { side: THREE.DoubleSide } }); this.D = { usporna: 130, stredni: 260, vysoka: 420, ultra: 650 }[W.q.id] || 260; W.domy.T.uBal.value = this.D;
     this.dm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: 'in vec2 of; in vec4 iA; in vec4 iB; void main(){ float w=iB.x,pr=max(iB.y,.07); vec3 l=vec3((position.x-.5)*w+of.x,position.y,position.z*pr+of.y); float a=cos(iA.w),b=sin(iA.w); gl_Position=projectionMatrix*viewMatrix*vec4(vec3(a*l.x+b*l.z,l.y,-b*l.x+a*l.z)+iA.xyz,1.); }', fragmentShader: 'out vec4 o; void main(){ o=vec4(1.); }' });
-    this.b = []; for (const [, q] of C) { const n = q.length, a = new Float32Array(n * 4), b = new Float32Array(n * 4), bx = new THREE.Box3(), v = new THREE.Vector3(); q.forEach((i, k) => { a.set([L[i], L[i + 1], L[i + 2], L[i + 3]], k * 4); b.set([L[i + 4], L[i + 5], L[i + 6], L[i + 7]], k * 4); bx.expandByPoint(v.set(L[i], L[i + 1], L[i + 2])); }); bx.expandByScalar(4);
-      const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', aP); g.setAttribute('normal', aN); g.setAttribute('of', aO); g.setAttribute('dr', aD); g.setIndex(ix); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = n; g.boundingSphere = bx.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(g, this.m); m.frustumCulled = false; m.renderOrder = 2; m.matrixAutoUpdate = false; W.scene.add(m); const s = new THREE.Mesh(g, this.dm); s.matrixAutoUpdate = false; s.visible = false; this.b.push({ m, s, bx, c: bx.getCenter(new THREE.Vector3()), n, q }); }
-    this.D = { usporna: 130, stredni: 260, vysoka: 420, ultra: 650 }[W.q.id] || 260; W.domy.T.uBal.value = this.D;
+    const z = this.z = zaklad(); this.t = z.I.length / 3; this.b = [...C.values()].map((q, id) => { const bx = new THREE.Box3(), v = new THREE.Vector3(); let r = 0; for (const i of q) { bx.expandByPoint(v.set(L[i], L[i + 1], L[i + 2])); r = Math.max(r, this.polomer(i)); } bx.expandByScalar(r + .3); bx.max.y += 1; return { id, q, bx }; });
+    this.a = [new THREE.BufferAttribute(z.p, 3), new THREE.BufferAttribute(z.n, 3, true), new THREE.BufferAttribute(z.o, 2), new THREE.BufferAttribute(z.d, 1), new THREE.BufferAttribute(z.I, 1)]; this.o = this.sit(this.m, 1024); W.scene.add(this.o);
+  }
+  /** Nejdelší vodorovný rozměr balkonu od jeho bodu (šířka i hloubka s rezervou na zábradlí). */
+  polomer(i) { return Math.hypot(this.L[i + 4] / 2, this.L[i + 5]) + .4; }
+  /** Síť s vlastním seznamem balkonů: jedna pro obraz, druhá pro stín, protože ve stínu bývají i balkony mimo záběr. */
+  sit(m, n) { const [p, no, of, dr, ix] = this.a, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', p); g.setAttribute('normal', no); g.setAttribute('of', of); g.setAttribute('dr', dr); g.setIndex(ix); for (const k of ['iA', 'iB']) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage)); g.instanceCount = 0; const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.matrixAutoUpdate = false; e.renderOrder = 2; e.visible = false; e.max = n; return e; }
+  napln(e, S) {
+    const n = S.length, L = this.L; if (n > e.max) { e.max = n * 2; for (const k of ['iA', 'iB']) e.geometry.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(e.max * 4), 4).setUsage(THREE.DynamicDrawUsage)); }
+    const A = e.geometry.attributes.iA, B = e.geometry.attributes.iB, a = A.array, b = B.array; for (let k = 0; k < n; k++) { const i = S[k]; for (let c = 0; c < 4; c++) { a[k * 4 + c] = L[i + c]; b[k * 4 + c] = L[i + 4 + c]; } }
+    for (const q of [A, B]) { q.clearUpdateRanges(); q.addUpdateRange(0, n * 4); q.needsUpdate = true; } e.geometry.instanceCount = n; e.visible = n > 0;
   }
   /** Balkony, které by zavazely ve vchodu (čísla řádků seznamu): pryč z kreslení i ze seznamu, aby na nich nezbyly květiny a paraboly. */
-  vyrad(S) { if (!S.size) return; for (const e of this.b) { const A = e.m.geometry.attributes.iA; e.q.forEach((i, k) => { if (S.has(i)) { A.array[k * 4 + 1] = -9e3; A.needsUpdate = true; } }); } const L = this.W.domy.L; this.W.domy.L = L.filter((_, i) => !S.has(i - i % 8)); }
-  stiny(sh) { for (const e of this.b) sh.scene.add(e.s); }
-  cull(fr, P) { for (const e of this.b) { const d = e.bx.distanceToPoint(P); e.m.visible = d < this.D && fr.intersectsBox(e.bx); e.s.visible = d < (this.W.q.shStav || 90); } }
+  vyrad(S) { if (!S.size) return; for (const e of this.b) e.q = e.q.filter(i => !S.has(i)); const L = this.W.domy.L; this.W.domy.L = L.filter((_, i) => !S.has(i - i % 8)); this.klic = 0; }
+  stiny(sh) { const e = this.s = this.sit(this.dm, 1024), S = []; sh.scene.add(e); sh.plni.push((c, F) => { S.length = 0; const P = this.P, D = this.W.q.shStav || 90; if (P && c.i < 2) for (const b of this.b) if (b.bx.distanceToPoint(P) < D && F.intersectsBox(b.bx)) S.push(...b.q); this.napln(e, S); }); }
+  cull(P) {
+    this.P = P; const v = this.W.vid, S = this.S ??= [], L = this.L; S.length = 0; let h = 7;
+    for (const e of this.b) { if (!e.q.length) continue; const t = e.q.length * this.t; if (e.bx.distanceToPoint(P) > this.D) { v.daleko(t); continue; } if (!v.box(e.bx, 0, 'balkony')) { v.pripis(e.q.length, t); continue; } for (const i of e.q) { const r = this.polomer(i), x = L[i], y = L[i + 1], z = L[i + 2]; if (v.kvadr(x - r, y - .4, z - r, x + r, y + 1.4, z + r, this.t, 'balkon')) { S.push(i); h = (h * 31 + i) | 0; } } }
+    if (h === this.klic && S.length === this.n) return; this.klic = h; this.n = S.length; this.napln(this.o, S);
+  }
 }

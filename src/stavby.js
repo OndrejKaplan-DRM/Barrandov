@@ -1,5 +1,8 @@
 // Stavby ze zaměření: mosty, lávky, tunely, stanice, zdi, ploty, zábradlí a koleje; druh povrchu je ve vrcholu
-import { bloky, obal, pevna, slij, vyrez } from './slij.js';
+import { bloky, obal, slij } from './slij.js';
+import { naKusy, rozdel, sitKusu, stin, vyber } from './vid/kusy.js';
+
+const KUS = 32;      // strana kusu v metrech
 import * as THREE from 'three';
 import * as A from './assets.js';
 import { mat, HGLSL, WX } from './spolecne.js';
@@ -58,48 +61,63 @@ export class Stavby {
     const U = this.U; j.tunely.slice(0, 2).forEach((t, i) => { U.uTuA.value[i].set(t[0], t[1], t[2], t[3]); U.uTuB.value[i].set(t[4], t[5], t[6], t[7]); }); U.uTuN.value = Math.min(2, j.tunely.length);
     this.prazce(new Float32Array(pr)); this.cedule(j.cedule); this.odjezdy = j.odjezdy; this.hrube(); return this;
   }
+  /** Buňka zblízka: jedna geometrie, dvě sítě (neprůhledná a průhledná část) a stín; každá má seznam kusů 32 m, kreslí se jen ty viditelné. */
   vyrob(c, u8) {
-    const g = rozbal(u8), s = new THREE.Sphere(), M = new THREE.Matrix4().makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(c.x - 100, -163.84, c.z - 100); c.box.getBoundingSphere(s); s.center.set((s.center.x - c.x + 100) * 200, (s.center.y + 163.84) * 200, (s.center.z - c.z + 100) * 200); s.radius *= 200; c.o = []; g.aP = null;
-    const pr = (a, b, m, ro) => { if (b <= a) return; const e = new THREE.Mesh(geom(g, a, b, s), m); e.matrixAutoUpdate = false; e.matrix.copy(M); e.matrixWorld.copy(M); e.frustumCulled = false; e.renderOrder = ro; this.W.scene.add(e); c.o.push(e); return e; };
-    const e = pr(0, g.to, this.m, 4); pr(g.to, g.t, this.mp, 60); if (e && this.sh) { const q = new THREE.Mesh(e.geometry, this.sm); q.matrixAutoUpdate = false; q.matrix.copy(M); q.matrixWorld.copy(M); this.sh.scene.add(q); c.s = q; }
+    const g = rozbal(u8), M = new THREE.Matrix4().makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(c.x - 100, -163.84, c.z - 100), G = geom(g, 0, g.t, null); c.o = []; c.g = G;
+    const sit = (m, ro, od, po) => { if (po <= od) return null; const e = naKusy(new THREE.Mesh(G, m), 32); e.matrixAutoUpdate = false; e.matrix.copy(M); e.matrixWorld.copy(M); e.frustumCulled = false; e.renderOrder = ro; const o = { e, K: rozdel(G, null, KUS, od * 3, po * 3, M) }; this.W.scene.add(e); c.o.push(o); return o; };
+    const o = sit(this.m, 4, 0, g.to); sit(this.mp, 60, g.to, g.t); c.n = c.o.reduce((n, o) => n + o.K.length, 0); c.t3 = g.t; if (o && this.sh) this.stin(c, o);
   }
-  stiny(sh) { this.sh = sh; for (const c of this.bunky) if (c.o?.[0] && !c.s) { const e = c.o[0]; if ((e.userData.m || e.material) !== this.m) continue; if (c.dily) { c.s = c.dily.map((d, k) => { const s = d.getBoundingSphere(new THREE.Sphere()), q = new THREE.Mesh(vyrez(e.geometry, k, s), this.sm); s.center.sub(e.position.setFromMatrixPosition(e.matrix)); q.matrixAutoUpdate = false; q.matrix.copy(e.matrix); q.matrixWorld.copy(e.matrix); sh.scene.add(q); return q; }); continue; } const q = new THREE.Mesh(e.geometry, this.sm); q.matrixAutoUpdate = false; q.matrix.copy(e.matrix); q.matrixWorld.copy(e.matrix); sh.scene.add(q); c.s = q; } }
+  /** Stínová dvojice sítě: stejná geometrie i kusy, plní ji zaber() pro každou kaskádu. */
+  stin(c, o) { const q = naKusy(new THREE.Mesh(o.e.geometry, this.sm), o.K.length); q.matrixAutoUpdate = false; q.matrix.copy(o.e.matrix); q.matrixWorld.copy(o.e.matrix); q.frustumCulled = false; this.sh.scene.add(q); c.s = { e: q, K: o.K }; }
+  stiny(sh) { this.sh = sh; for (const c of this.bunky) this.doStinu(c); sh.plni.push((k, F) => this.zaber(k, F)); }
+  doStinu(c) { const o = c.o?.[0]; if (o && !c.s && o.e.material === this.m) this.stin(c, o); if (c.f && !c.fs) { const s = {}; this.stin(s, { e: c.f, K: c.fK }); c.fs = s.s; } }
+  /** Kaskáda stínu: zblízka přesné buňky, jinak hrubé bloky bez těch, které přesná buňka zastupuje. Nejvzdálenější kaskádě (bod stínu je skoro dva metry) stačí obrys bez zábradlí. */
+  zaber(k, F) { const S = this.stS ??= new Set(), daleko = k.i === 2; for (const c of this.bunky) { if (!c.s) continue; if (c.fs) c.fs.e.visible = false; c.s.e.visible = false; if (c.bl ? daleko || !c.zs : false) continue; if (!F.intersectsBox(c.box)) continue; if (daleko && c.fs) stin(c.fs.e, c.fs.K, F); else stin(c.s.e, c.s.K, F, c.bl || daleko ? null : q => !S.has(q.kl)); } }
   // vzdálená vrstva: všechny buňky bloku 4 × 4 v jedné dávce (zvlášť neprůhledná a průhledná část)
   async hrube() {
     const s = await A.sklad('s_hrube'), H = this.bunky.filter(c => !c.bl); this.bunky = this.bunky.filter(c => c.bl);
     for (const L of bloky(H, 4)) {
-      const o = new THREE.Vector3(L[0].x, 0, L[0].z), D = []; for (const c of L) { const u = await A.zeSkladu(s, `h_${c.i}_${c.j}`); if (u) { const g = rozbal(u); D.push({ g, box: c.box, kl: c.i + ',' + c.j, M: new THREE.Matrix4().makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(c.x - 100, -163.84, c.z - 100) }); } } if (!D.length) continue;
-      const b = { bl: 0, box: obal(L), o: [] }, dil = (f, m, ro) => { const K = D.map(({ g, M, box, kl }) => { const [od, po] = f(g); return { g: geom(g, 0, g.t, null), M, od: od * 3, po: po * 3, box, kl }; }).filter(k => k.po > k.od); if (!K.length) return; if (m === this.m) b.dily = K.map(k => k.box); const G = slij(K, o); G.boundingSphere = b.box.getBoundingSphere(new THREE.Sphere()); G.boundingSphere.center.sub(o); const e = pevna(G, m, o, ro); e.userData = { m, kl: K.map(k => k.kl) }; this.W.scene.add(e); b.o.push(e); };
-      dil(g => [0, g.to], this.m, 4); dil(g => [g.to, g.t], this.mp, 60); this.bunky.push(b); if (this.sh) this.stiny(this.sh);
-      const F = []; for (const c of L) { const u = await A.zeSkladu(s, `f_${c.i}_${c.j}`); if (u) { const g = rozbal(u); F.push({ g: geom(g, 0, g.t, null), M: new THREE.Matrix4().makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(c.x - 100, -163.84, c.z - 100) }); } }
-      if (F.length) { b.f = pevna(slij(F, o), this.m, o, 4); b.f.visible = false; this.W.scene.add(b.f); }                    // totéž bez zábradlí a drobností, pro velkou vzdálenost
+      const o = new THREE.Vector3(L[0].x, 0, L[0].z), D = []; for (const c of L) { const u = await A.zeSkladu(s, `h_${c.i}_${c.j}`); if (u) { const g = rozbal(u); D.push({ g, kl: c.i + ',' + c.j, M: new THREE.Matrix4().makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(c.x - 100, -163.84, c.z - 100) }); } } if (!D.length) continue;
+      const b = { bl: 0, box: obal(L), o: [], n: 0, t3: 0 }, dil = (f, m, ro) => { const C = D.map(({ g, M, kl }) => { const [od, po] = f(g); return { g: geom(g, 0, g.t, null), M, od: od * 3, po: po * 3, kl }; }).filter(k => k.po > k.od); if (!C.length) return; const G = slij(C, o), K = []; C.forEach((c, i) => { const [od, n] = G.userData.casti[i]; for (const k of rozdel(G, o, KUS, od, od + n)) { k.kl = c.kl; K.push(k); } }); const e = sitKusu(G, m, o, ro, K.length); this.W.scene.add(e); b.o.push({ e, K }); b.n += K.length; b.t3 += G.index.count / 3; };
+      dil(g => [0, g.to], this.m, 4); dil(g => [g.to, g.t], this.mp, 60);
+      const F_ = []; for (const c of L) { const u = await A.zeSkladu(s, `f_${c.i}_${c.j}`); if (u) { const g = rozbal(u); F_.push({ g: geom(g, 0, g.t, null), M: new THREE.Matrix4().makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(c.x - 100, -163.84, c.z - 100) }); } }
+      if (F_.length) { const G = slij(F_, o); b.fK = rozdel(G, o, 64); b.f = sitKusu(G, this.m, o, 4, b.fK.length); this.W.scene.add(b.f); }                    // totéž bez zábradlí a drobností, pro velkou vzdálenost
+      this.bunky.push(b); if (this.sh) this.doStinu(b);
     }
     this.hotovo = true;
-  }
-  /* Buňky z množiny S mají u kamery načtenou celou přesnou stavbu: hrubá podoba téže buňky se v dávce bloku vynechá. */
-  vynech(b, S) {
-    for (const e of b.o) { const G = e.geometry, K = G.userData.casti, L = []; e.userData.kl.forEach((k, i) => { if (S.has(k)) return; const [od, n] = K[i], p = L[L.length - 1]; if (p && p.start + p.count === od) p.count += n; else L.push({ start: od, count: n, materialIndex: 0 }); }); const vse = L.length === 1 && L[0].count === G.index.count; G.groups = vse ? [] : L; e.material = vse ? e.userData.m : [e.userData.m]; e.userData.nic = !L.length; }
   }
   async blok(k) { this.nacita++; try { const s = await A.sklad('s_' + k); for (const c of this.bl.get(k).c) { const u = await A.zeSkladu(s, `s_${c.i}_${c.j}`); if (u && this.bl.get(k).on) this.vyrob(c, u); } } catch (e) { console.warn('stavby', k, e); } finally { this.nacita--; } }
   update(P) {
     if (!this.skup) { this.skup = new Map(); for (const c of this.bunky) if (c.bl) { const k = (c.i >> 1) + '_' + (c.j >> 1); let b = this.skup.get(k); if (!b) this.skup.set(k, b = { k, c: [], x: ((c.i >> 1) * 2 + 1) * BUNKA, z: ((c.j >> 1) * 2 + 1) * BUNKA }); b.c.push(c); } this.bl = this.skup; }
-    const ch = []; for (const b of this.skup.values()) { b.d = Math.hypot(Math.max(0, Math.abs(P.x - b.x) - BUNKA), Math.max(0, Math.abs(P.z - b.z) - BUNKA)); if (!b.on && b.d < this.dal + 40) ch.push(b); else if (b.on && b.d > this.dal * 1.5 + 150) { b.on = false; for (const c of b.c) { for (const o of c.o || []) { this.W.scene.remove(o); o.geometry.dispose(); } if (c.s) { this.sh.scene.remove(c.s); c.s = null; } c.o = null; } } }
+    const ch = []; for (const b of this.skup.values()) { b.d = Math.hypot(Math.max(0, Math.abs(P.x - b.x) - BUNKA), Math.max(0, Math.abs(P.z - b.z) - BUNKA)); if (!b.on && b.d < this.dal + 40) ch.push(b); else if (b.on && b.d > this.dal * 1.5 + 150) { b.on = false; for (const c of b.c) { for (const o of c.o || []) this.W.scene.remove(o.e); c.g?.dispose(); c.g = null; if (c.s) { this.sh.scene.remove(c.s.e); c.s = null; } c.o = null; } } }
     ch.sort((a, b) => a.d - b.d); for (const b of ch) { if (this.nacita >= this.q.par) break; b.on = true; this.blok(b.k); }
   }
-  cull(fr, P) {
-    let zm = false, zs = false; for (const c of this.bunky) if (c.bl) { const a = !!c.o && c.box.distanceToPoint(P) < this.dal; if (a !== !!c.akt) { c.akt = a; zm = true; } } if (this.bunky.length !== this.nb) { this.nb = this.bunky.length; zm = true; }
-    if (zm) { const S = new Set(); for (const c of this.bunky) if (c.bl && c.akt) S.add(c.i + ',' + c.j); for (const b of this.bunky) if (!b.bl) this.vynech(b, S); }
-    for (const c of this.bunky) { if (!c.o) continue; let v = fr.intersectsBox(c.box); if (v && c.bl) v = c.box.distanceToPoint(P) < this.dal; const dal = v && !!c.f && c.box.distanceToPoint(P) > this.q.dalka; if (c.f) c.f.visible = dal; for (const o of c.o) o.visible = v && !dal && !o.userData.nic; if (c.s && c.bl) { const z = !!c.akt && c.box.distanceToPoint(P) < (this.q.shStav || 150); if (z !== c.zs) { c.zs = c.s.visible = z; zs = true; } } else if (c.bl && c.zs) { c.zs = false; zs = true; } }
-    if (zs) { const S = new Set(); for (const c of this.bunky) if (c.bl && c.zs) S.add(c.i + ',' + c.j); for (const b of this.bunky) if (!b.bl && Array.isArray(b.s)) b.s.forEach((q, i) => { q.visible = !S.has(b.o[0].userData.kl[i]); }); }
-    const g = this.pg; if (g) { const d2 = 190 * 190, a = g.attributes.iP.array; if (!this.pp || this.pp.distanceToSquared(P) > 100) { this.pp = P.clone(); let n = 0; const D = this.pd; for (let i = 0; i < D.length; i += 4) { const x = D[i] - P.x, z = D[i + 2] - P.z; if (x * x + z * z > d2) continue; a[n * 4] = D[i]; a[n * 4 + 1] = D[i + 1]; a[n * 4 + 2] = D[i + 2]; a[n * 4 + 3] = D[i + 3]; if (++n >= this.pmax) break; } g.instanceCount = n; g.attributes.iP.needsUpdate = true; this.pm.visible = n > 0; } }
+  /** Přesné buňky kolem kamery, za nimi hrubé bloky bez těch buněk, které přesná zastupuje. Hranice mají mrtvou zónu, ať se podoba nepřepíná tam a sem. */
+  cull(P) {
+    const v = this.W.vid, st = this.q.shStav || 150; let zm = this.bunky.length !== this.nb; this.nb = this.bunky.length;
+    for (const c of this.bunky) if (c.bl) { const d = c.o ? c.box.distanceToPoint(P) : 1e9, a = d < this.dal * (c.akt ? 1.06 : 1), z = a && !!c.s && d < st * (c.zs ? 1.08 : 1); if (a !== !!c.akt || z !== !!c.zs) { c.akt = a; c.zs = z; zm = true; } }
+    if (zm) { this.S = new Set(); this.stS = new Set(); for (const c of this.bunky) if (c.bl) { const k = c.i + ',' + c.j; if (c.akt) this.S.add(k); if (c.zs) this.stS.add(k); } } const S = this.S, nech = k => !S.has(k.kl);
+    for (const c of this.bunky) { if (!c.o) continue; for (const o of c.o) o.e.visible = false; if (c.f) c.f.visible = false; if (c.bl && !c.akt) continue; if (!v.box(c.box, 0, 'stavby')) { v.pripis(c.n, c.t3); continue; }
+      if (c.f) { c.dal = c.box.distanceToPoint(P) > this.q.dalka * (c.dal ? .94 : 1); if (c.dal) { vyber(c.f, c.fK, v, P, 'stavby'); continue; } }
+      for (const o of c.o) vyber(o.e, o.K, v, P, 'stavby', o.e.material === this.mp ? -1 : 1, c.bl ? null : nech); }
+    this.prazceVidet(P);
+  }
+  /** Pražce po pásech 16 m: do 190 m od kamery a jen ty, které nejsou mimo záběr ani schované. */
+  prazceVidet(P) {
+    const g = this.pg, v = this.W.vid, D = this.pd; if (!g) return; let n = 0, h = 0; const a = g.attributes.iP.array, V = this.pV ??= []; V.length = 0;
+    for (const k of this.pK) { const b = k.box, x = Math.max(b.min.x - P.x, 0, P.x - b.max.x), z = Math.max(b.min.z - P.z, 0, P.z - b.max.z), t = k.L.length * this.pt; if (x * x + z * z > 36100) { v.daleko(t); continue; } if (v.box(b, t, 'pražce')) { k.d = x * x + z * z; V.push(k); } }
+    V.sort((p, q) => p.d - q.d); for (const k of V) h = (h * 31 + k.id + 1) | 0; if (h === this.ph) return; this.ph = h;
+    for (const k of V) for (const i of k.L) { if (n >= this.pmax) break; a[n * 4] = D[i]; a[n * 4 + 1] = D[i + 1]; a[n * 4 + 2] = D[i + 2]; a[n * 4 + 3] = D[i + 3]; n++; }
+    g.instanceCount = n; g.attributes.iP.needsUpdate = true; this.pm.visible = n > 0;
   }
   // pražce s upevněním; kreslí se jen kolem kamery. Betonový se ke středu a ke koncům snižuje, dřevěný je rovný; štěrk leží až po hranu a místy přes ni
   prazce(D) {
-    this.pd = D; const p = [], n = [], c = [], I = []; const plocha = (Q, col) => { const o = p.length / 3, u = Q[1].map((v, i) => v - Q[0][i]), v = Q[3].map((w, i) => w - Q[0][i]), N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], L = Math.hypot(...N); for (const q of Q) { p.push(...q); n.push(...N.map(q => q / L)); c.push(...col); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+    this.pd = D; { const K = new Map(); for (let i = 0; i < D.length; i += 4) { const k = Math.floor(D[i] / 16) + ',' + Math.floor(D[i + 2] / 16); let b = K.get(k); if (!b) K.set(k, b = { id: K.size, L: [], box: new THREE.Box3() }); b.L.push(i); b.box.expandByPoint(new THREE.Vector3(D[i], D[i + 1], D[i + 2])); } this.pK = [...K.values()]; for (const k of this.pK) { k.box.min.x -= 1.4; k.box.min.z -= 1.4; k.box.min.y -= .3; k.box.max.x += 1.4; k.box.max.z += 1.4; k.box.max.y += .2; } }
+    const p = [], n = [], c = [], I = []; const plocha = (Q, col) => { const o = p.length / 3, u = Q[1].map((v, i) => v - Q[0][i]), v = Q[3].map((w, i) => w - Q[0][i]), N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], L = Math.hypot(...N); for (const q of Q) { p.push(...q); n.push(...N.map(q => q / L)); c.push(...col); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); };
     const kv = (w, h, d, x, y, z, w2, col) => { const a = w / 2, b = w2 / 2, e = d / 2, Q = [[-a, y, e], [a, y, e], [a, y + h, b], [-a, y + h, b], [a, y, -e], [-a, y, -e], [-a, y + h, -b], [a, y + h, -b]].map(q => [q[0] + x, q[1], q[2] + z]); for (const f of [[0, 1, 2, 3], [4, 5, 6, 7], [1, 4, 7, 2], [5, 0, 3, 6], [3, 2, 7, 6]]) plocha(f.map(i => Q[i]), col); };
     const B = [-1.2, -.95, -.6, 0, .6, .95, 1.2], H = [-.205, -.172, -.170, -.196, -.170, -.172, -.205], S = [.085, .095, .095, .082, .095, .095, .085], G_ = [.228, .212, .174]; for (let i = 0; i < 6; i++) { const a = B[i], b = B[i + 1], ya = H[i], yb = H[i + 1], sa = S[i], sb = S[i + 1]; plocha([[a, ya, sa], [b, yb, sb], [b, yb, -sb], [a, ya, -sa]], G_); plocha([[a, -.30, sa + .055], [b, -.30, sb + .055], [b, yb, sb], [a, ya, sa]], G_); plocha([[b, -.30, -sb - .055], [a, -.30, -sa - .055], [a, ya, -sa], [b, yb, -sb]], G_); }
     for (const s of [1, -1]) plocha([[s * 1.2, -.30, s * .14], [s * 1.2, -.30, -s * .14], [s * 1.2, H[0], -s * S[0]], [s * 1.2, H[0], s * S[0]]], G_); for (const s of [-.7535, .7535]) for (const t of [-.11, .11]) kv(.09, .05, .12, s + t, -.17, 0, .08, [.12, .085, .065]);
-    const g = this.pg = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('nn', new THREE.BufferAttribute(new Float32Array(n), 3)); g.setAttribute('col', new THREE.BufferAttribute(new Float32Array(c), 3)); g.setIndex(I); this.pmax = 1600; g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(this.pmax * 4), 4).setUsage(THREE.DynamicDrawUsage)); g.instanceCount = 0;
+    const g = this.pg = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('nn', new THREE.BufferAttribute(new Float32Array(n), 3)); g.setAttribute('col', new THREE.BufferAttribute(new Float32Array(c), 3)); g.setIndex(I); this.pt = I.length / 3; this.pmax = 1600; g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(this.pmax * 4), 4).setUsage(THREE.DynamicDrawUsage)); g.instanceCount = 0;
     const T = this.W.pov.T, m = mat(this.U, HGLSL + `in vec3 nn,col; in vec4 iP; out vec3 vP,vN,vC,vL; flat out vec2 vS; void main(){ float dr=step(50.,iP.w),w=iP.w-100.*dr,a=cos(w),b=sin(w); vec3 q=position; if(dr>.5&&q.y<-.165){ q.y=q.y<-.25?q.y:-.168; q.z=sign(q.z)*.115; } vec3 p=vec3(b*q.x-a*q.z,q.y,a*q.x+b*q.z)+iP.xyz; vP=p; vN=vec3(b*nn.x-a*nn.z,nn.y,a*nn.x+b*nn.z); vC=dr>.5&&col.x>.2?vec3(.078,.060,.046):col; vL=q; vS=vec2(fract(iP.x*7.3+iP.z*3.1),dr); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`, VZOR + WX + `in vec3 vP,vN,vC,vL; flat in vec2 vS; void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; Mat m; m.n=normalize(vN); vec2 q=vL.xz+vS.x*7.,x=dFdx(vL.xz),y=dFdy(vL.xz); vec3 b=pB(q,23.,1.3,x,y); m.a=vC*mix(vec3(1.),b,.8)*(.78+.40*vS.x); float vl=vn(vec2(vL.x*3.,vL.z*60.)+vS.x*31.); m.a*=mix(1.,.62+.76*vl,vS.y);
  m.a=mix(m.a,vec3(.13,.09,.065),.45*(1.-smoothstep(.0,.35,abs(abs(vL.x)-.75)))); vec3 kb=pB(vP.xz,6.,${STERK_M},dFdx(vP.xz),dFdy(vP.xz)); float kv=clamp((-.196-vL.y)/.05,0.,1.)*.9+smoothstep(.055,.125,abs(vL.z))*.42+smoothstep(.85,1.2,abs(vL.x))*.50,ks=smoothstep(.60,.68,kv+(vn(vP.xz*17.)-.5)*.55+(vn(vP.xz*5.)-.5)*.35); m.a=mix(m.a,${STERK_A}*kb,ks);      /* kameny přes hranu pražce */
  m.r=.9; m.f0=.04; m.ao=textureLod(tAO,heroUv(vP),0.).r*mix(.55,1.,smoothstep(-.26,-.19,vL.y)); m.em=vec3(0); m.sh=1.; m.sss=0.; m.so=0.; float rf; wx(m,vP,.8,0.,0.,rf); fin(lit(m,vP,V,vP.y),vP,0.); }`, { tPB: T.tPB, tPN: T.tPN }, { defines: { SHQ: this.q.shq } });

@@ -80,5 +80,5 @@ export class World {
   // výběr úrovní a dotahování podrobností
   update(cam) { this.ringLod(cam); this.pov.update(cam.position); this.stavby.update(cam.position); }
   get loading() { return this.pov.nacita + this.stavby.nacita + (this.stavby.hotovo ? 0 : 1); }
-  cull(fr, P) { this.pov.cull(fr, P); this.domy.cull(P); this.balkony.cull(fr, P); this.stavby.cull(fr, P); }
+  cull(fr, P) { this.domy.cull(P); this.pov.cull(P); this.balkony.cull(P); this.stavby.cull(P); }
 }
