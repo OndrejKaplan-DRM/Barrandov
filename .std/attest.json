@@ -1,11 +1,11 @@
 {
   "F3": {
     "value": {
-      "draw_calls_low": 471.0,
-      "tris_low_k": 2460.0
+      "draw_calls_low": 296.0,
+      "tris_low_k": 1080.0
     },
     "date": "2027-01-02",
-    "note": "tools/sondy/faze.py, úsporná kvalita, nejhorší z 25 míst, 3.0.0, 2027-01-02"
+    "note": "test/vykon.mjs, úsporná, celý snímek, nejhorší z 25 míst, složka 3.1.0, 2027-01-02"
   },
   "D2": {
     "value": {

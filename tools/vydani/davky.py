@@ -1,5 +1,9 @@
-"""Rozdíl mezi vydanou (w) a novou složkou (w2) rozdělí do dávek pro nahrání stránky: /tmp/davka<i>.json."""
-import os,filecmp,json
+"""Rozdíl mezi vydanou (w) a novou složkou (w2) rozdělí do dávek pro nahrání stránky: /tmp/davka<i>.json.
+Soubory k nahrání kopíruje do dist/ v repu: odjinud je nahrávání nepřijme (2. 1. 2027).
+Když složka w chybí (nový kontejner), sestaví se z posledního vydání: git worktree add /tmp/stara origin/vydani,
+potom v ní python3 tools/sestav.py --data <data> --cil /home/claude/w; otisky porovnat se seznamem souborů živé stránky."""
+import os,filecmp,json,shutil
+REPO=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 A,B='/home/claude/w','/home/claude/w2'; Z=[]
 for d,_,F in os.walk(B):
     for f in F:
@@ -16,4 +20,6 @@ for s,q in [z for z in Z if z[1].startswith("data/")]:
     else: D.append([s,[q]])
 if kod: D.append([sum(s for s,_ in kod),[q for _,q in kod]])
 print('odebrat',R)
-for i,d in enumerate(D): json.dump([{'as':q,'path':B+'/'+q} for q in d[1]],open('/tmp/davka%d.json'%i,'w')); print(i,len(d[1]),'%.1f MB'%(d[0]/1e6))
+if not os.path.isdir(A): raise SystemExit('chybí '+A+', viz začátek souboru')
+for _,q in Z: c=REPO+'/dist/'+q; os.makedirs(os.path.dirname(c),exist_ok=True); shutil.copy(B+'/'+q,c)
+for i,d in enumerate(D): json.dump([{'as':q,'path':REPO+'/dist/'+q} for q in d[1]],open('/tmp/davka%d.json'%i,'w')); print(i,len(d[1]),'%.1f MB'%(d[0]/1e6))
