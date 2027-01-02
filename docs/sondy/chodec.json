@@ -56,12 +56,12 @@
    "pravidlo": "0"
   },
   "porost zakrytý korunami": {
-   "hodnota": 90.39,
+   "hodnota": 90.323,
    "jednotka": " %",
    "pravidlo": "> 90"
   },
   "koruny mimo porost": {
-   "hodnota": 9.364,
+   "hodnota": 9.349,
    "jednotka": " %",
    "pravidlo": "< 15"
   },
@@ -184,8 +184,8 @@
    39
   ],
   "porost bez stromu": [
-   591,
-   229
+   599,
+   230
   ],
   "trasa mimo síť cest": [
    9,

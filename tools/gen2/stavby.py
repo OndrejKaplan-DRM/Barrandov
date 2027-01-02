@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from exp_povrch import sklad  # noqa: E402
 from plochy import cary  # noqa: E402
 from spolecne import OUT, X0, Z0, uloz, vystup  # noqa: E402
-from stanice_foto import ODJEZDY  # noqa: E402
+from stanice_list import ODJEZDY  # noqa: E402
 from stavby_mosty import MOSTOVKA, estakady, mosty  # noqa: E402
 from stavby_stanice import konecna, lavka_pylon, nastupiste, schody, stanice_nova  # noqa: E402
 from stavby_trat import koleje, troleje, tunel_osa, tunely, vlakove_koleje  # noqa: E402

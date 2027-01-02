@@ -4,7 +4,7 @@ Schodiště v zářezu ústí za přístřeškem (stanice_tvary.SCHODY); kde na 
 """
 import numpy as np
 
-from stanice_foto import BARVA, MODRA, PANEL, RUZOVA, ZULA, hladce, plocha_ocel
+from stanice_barvy import BARVA, MODRA, PANEL, RUZOVA, ZULA, hladce, plocha_ocel
 from stanice_tvary import CH, KB, VYSKA
 from stavby_zaklad import G, prekazka, zblizka
 

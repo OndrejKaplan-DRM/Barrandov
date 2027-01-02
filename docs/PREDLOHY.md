@@ -9,7 +9,7 @@ v aplikaci nejsou. Rozměry jsou odhad podle známých předmětů (tramvaj 2,5 
 | Chaplinovo náměstí | tmavě červená | bílé panely, dva červené pruhy, růžovočervená trubka | žebra tvaru C po 2 m, sklo mezi nimi, podélná trubka na předním kraji |
 | K Barrandovu | modrá | bílé panely, dva modré pruhy, modrá trubka | jako Chaplinovo, sklo odráží oblohu; nad schody bílé plachty na modrých příhradových stožárech |
 | Poliklinika Barrandov | světle zelená a tmavě zelená | bílé panely, dva tmavě zelené pruhy, světle zelená žebra, tyrkysová trubka | zahnuté křídlo s modrým sklem na zelených sloupech, lana ze stožárů mezi kolejemi |
-| Geologická | žlutooranžová | není | zahnuté křídlo s čirým sklem na sloupech, lomená ramena s lampami |
+| Geologická | žlutooranžová | není | zahnuté křídlo s namodralým sklem na dvou zužujících se nohách, lana ze stožáru, zuby na okraji, odjezdová tabule s hodinami, lomená ramena s lampami (Panoramax c745310a, 3. 3. 2026) |
 | Sídliště Barrandov | bílá | není | bílé oblouky s kruhovými otvory přes obě koleje, bílé stříšky, nosník z trubek |
 
 - **Oblouk přes nástupiště:** plochý nosník asi 45 × 20 cm s řadou kruhových otvorů po 60 cm, v patě širší; pod vrcholem kulová lampa. Mezi oblouky vede příhradový nosník z bílých trubek (nese trolej).

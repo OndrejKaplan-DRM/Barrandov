@@ -58,9 +58,9 @@ Zadání Ondřeje z 1. 1. 2027: práce na grafice v několika fázích podle ná
 - [x] vítr: kmen stojí, větve se kývou, listí a vysoká tráva se chvějí
 
 ### 5. Doprava, mobiliář, obyčejný život
-- [ ] auta: špína na prazích a zadku, brzdový prach v kolech, lesk laku; rozdíl mezi čistým a špinavým autem je vidět
-- [ ] kontejnery občas přeplněné nebo posunuté, lampy a značky lehce nakloněné, hřiště s herními prvky a barevnými plochami
-- [ ] lidé: různá rychlost, ukotvení chodidel na svahu, měkký kontaktní stín
+- [x] auta: špína na prazích a zadku, brzdový prach v kolech, lesk laku; rozdíl mezi čistým a špinavým autem je vidět
+- [x] kontejnery občas přeplněné nebo posunuté, lampy a značky lehce nakloněné, hřiště s herními prvky a barevnými plochami
+- [x] lidé: různá rychlost, ukotvení chodidel na svahu, měkký kontaktní stín
 
 ### 6. Atmosféra, světlo a kamera
 - [ ] zatažená obloha šedomodrá s kresbou mraků (fotky 03, 04, 09, 13), ne béžová; jas obrazu do 12 % od fotky, podíl černé a vypálené do 3 %

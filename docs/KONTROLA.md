@@ -1,4 +1,4 @@
-# Lidská kontrola verze 2.8.0
+# Lidská kontrola verze 2.9.0
 
 Asi 20 minut. Co stroj neumí posoudit: zvuk, plynulost a dojem. Když něco nesedí, zmáčkni **J** (zkopíruje odkaz na místo) a pošli ho s jednou větou.
 
@@ -7,6 +7,7 @@ Asi 20 minut. Co stroj neumí posoudit: zvuk, plynulost a dojem. Když něco nes
    **Nové ve fázi 2 (4 min).** Hlubočepy u smyčky a staré statky: omítka, tašky, cihlová věž. Lamačova a Krškova: asfalt, obrubníky, nezateplené paneláky. Jsou barvy takové, jak je znáš?
    **Nové ve fázi 3 (4 min).** Čas 18:45: projdi Tilleho náměstí, Lamačovu a náměstí na konci Štěpařské, dívej se do výloh i do oken bytů. Je někde obchod, který tam není, nebo chybí?
    **Nové ve fázi 4 (4 min).** Roční období v panelu nebo datum 18. dubna: sakury u Voskovcovy a ulice Hugo Haase, zlatice u Lohniského. Kvetou tam, kde je znáš? Potom 24. října: aleje podél trati. Barrandovská skála od řeky a zblízka.
+   **Nové ve fázi 5 (4 min).** Zastávka Geologická: souhlasí odjezdová tabule a hodiny s časem v aplikaci a vypadá zastávka jako skutečná? Parkoviště u Kauflandu: čistá a špinavá auta. Kterékoli stání kontejnerů. Lidé na svahu pod mrakem: stojí nohama na zemi?
 1. **Procházka, sluchátka (5 min).** Tilleho náměstí odpoledne: kroky, auta, hovor, ptáci. Zní něco divně, moc nahlas nebo se opakuje?
 2. **Déšť a bouřka (2 min).** Panel počasí → Bouřka. Déšť, hrom, mokrá silnice.
 3. **Tramvaj (3 min).** Nastup klávesou E, poslouchej jízdu, zvonek a dveře. Otoč se dozadu do vozu.

@@ -5,7 +5,8 @@ Mapa má body automatů často u hrany nástupiště nebo až za zdí; bere se z
 import numpy as np
 
 import mobiliar
-from stanice_foto import LISTY, OBLOUKY
+from stanice_foto import OBLOUKY
+from stanice_list import LISTY
 from stanice_tvary import ROZSAH, SB, VYSKA, zadni_oblouk
 from stanice_zebra import ZEBRA, lavicky, otvory
 from stavby_zaklad import G, prekazka, zblizka

@@ -2,6 +2,25 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [2.9.0] – 2027-01-02
+
+Fáze 5 grafické přestavby: auta, mobiliář a lidé.
+
+### Přidáno
+- **Čistá a špinavá auta:** každé auto je jinak dávno umyté. Prach sedí na prazích, za koly a na zádi, v zimě je to bělavá sůl, v kolech brzdový prach. Zrcátka odrážejí ulici, ne jen oblohu.
+- **Kontejnery** mají čtyři podoby řady: srovnané, pootočené, s nedovřeným víkem, s krabicemi a pytli. Plast je vybledlý a odřený.
+- **Nic nestojí úplně svisle:** lampy se odchylují nepatrně, sloupky, tabule a značky víc. Předměty na ulici mají splash od země a stékance.
+- **Lidé a psi mají pod nohama měkký stín**, takže se ani pod mrakem nevznášejí. Na svahu stojí níž to chodidlo, které je níž. Chodí různě rychle, rozdíl je až 30 %.
+- **Zastávka Geologická podle fotky z kabiny:** nohy na koncích nosníku, hustá lana ze stožáru, zuby na okraji střechy, namodralé sklo, zábradlí na betonových patkách, vitríny.
+  **Odjezdové tabule s hodinami** ukazují skutečné odjezdy podle jízdního řádu.
+- **Přejezd za Geologickou** má oranžový sloup lampy, bílé zděné pilířky a zákaz vstupu.
+- **Kůra stromů** má zblízka hřebeny a mech a v parcích stojí břízy s bílou kůrou.
+
+### Opraveno
+- Lidé v oknech tramvají už nejsou ploché obrázky a skla vozů 15T a autobusů jsou tónovaná; v noci vnitřek vozu nepřepaluje obraz.
+- Po spodní hraně aut neběží bílé tečky.
+- Kruhy světlé hlíny kolem stromů v lese zmizely.
+
 ## [2.8.0] – 2027-01-02
 
 Fáze 4 grafické přestavby: zeleň a skály.
