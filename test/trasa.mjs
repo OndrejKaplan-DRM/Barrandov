@@ -1,8 +1,8 @@
 // Zátěžové trasy: kamera jede po pevné trase snímek za snímkem. Počítá trojúhelníky, volání a čas procesoru (po částech); skutečně se nekreslí, takže čas grafiky tu není.
 // node test/trasa.mjs kvalita [výstup.json] [trasa,trasa]   ; WEB=<jiná verze> dá stejnou trasu nad jinou verzí (před a po); KROK=2 vezme každý druhý snímek
-// node test/trasa.mjs navrhni    znovu vyrobí docs/vykon/trasy.json (síť chodníků a kolejí)
-import { open } from './h.mjs'; import fs from 'fs'; import path from 'path';
-const [q = 'usporna', cil = '', jen = ''] = process.argv.slice(2), F = path.join(import.meta.dirname, '../docs/vykon/trasy.json'), navrh = q === 'navrhni';
+// node test/trasa.mjs navrhni    znovu vyrobí src/vid/trasy.js (síť chodníků a kolejí); popis a měřený úsek každé trasy zůstanou
+import { open } from './h.mjs'; import fs from 'fs'; import path from 'path'; import { TRASY } from '../src/vid/trasy.js';
+const [q = 'usporna', cil = '', jen = ''] = process.argv.slice(2), F = path.join(import.meta.dirname, '../src/vid/trasy.js'), navrh = q === 'navrhni';
 const o = await open({ w: 1366, h: 768, q: navrh ? 'usporna' : q, page: 'index.html', init: q => {
   const nic = (o, L) => { for (const k of L) { const f = o[k]; o[k] = function (...a) { if (!window.__nekresli) f.apply(this, a); }; } }; window.__nekresli = true; nic(WebGL2RenderingContext.prototype, ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']);
   const g = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { const e = g.call(this, n); if (n === 'WEBGL_multi_draw' && e && !e.__z) { e.__z = 1; nic(e, ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL']); } return e; };
@@ -25,9 +25,9 @@ if (navrh) {
     const ot = W.hAt(-250, 30) + 1.7, otocka = Array.from({ length: 60 }, (_, i) => [-250, z2(ot), 30, z2(i / 60 * 2 * Math.PI), z2(.1 * Math.sin(i / 9))]);
     return { domu: D.length, T: { estakada: { popis: 'kabina tramvaje ze zářezu přes estakádu do Hlubočep', cas: [2026, 5, 17, 9.5], w: 'polojasno', fov: 62, dt: .25, P: natah(K, 14, 30, 2.3) }, svah: { popis: 'pohled z cesty na svahu na sídliště, hlava se otáčí ze strany na stranu', cas: [2026, 5, 17, 16], w: 'jasno', fov: 62, dt: .05, P: svah }, bloky: { popis: 'chodec mezi bloky: po chodnících od Trnkova náměstí k západu', cas: [2026, 9, 9, 10.5], w: 'polojasno', fov: 70, dt: .25, P: natah(cesta([19, 32], [-149, 165], [-330, 31], [-615, 176]), 7, 9, 1.7) }, otocka: { popis: 'rychlé otočení na náměstí za soumraku', cas: [2026, 9, 20, 18.6], w: 'dest', fov: 70, dt: .033, P: otocka } } };
   }); for (const [k, t] of Object.entries(T.T)) console.log(k, t.P.length, 'snímků', JSON.stringify(t.P[0]), JSON.stringify(t.P.at(-1)));
-  fs.writeFileSync(F, '{\n' + Object.entries(T.T).map(([k, t]) => `"${k}": ${JSON.stringify(t)}`).join(',\n') + '\n}\n'); await o.close(); process.exit(0);
+  const puv = fs.readFileSync(F, 'utf8'); fs.writeFileSync(F, puv.slice(0, puv.indexOf('{') + 1) + '\n' + Object.entries(T.T).map(([k, { P, ...t }]) => { const { P: _, ...h } = { ...TRASY[k], ...t }; let r = `  ${k}: { ...${JSON.stringify(h)}, P: [\n`; for (let i = 0; i < P.length; i += 12) r += '    ' + P.slice(i, i + 12).map(p => JSON.stringify(p)).join(', ') + ',\n'; return r + '  ] },\n'; }).join('') + '};\n'); await o.close(); process.exit(0);
 }
-const T = JSON.parse(fs.readFileSync(F)), K = jen ? jen.split(',') : Object.keys(T), V = {};
+const T = TRASY, K = jen ? jen.split(',') : Object.keys(T), V = {};
 for (const k of K) { const t = T[k], kr = +(process.env.KROK || 1); t.podrobne = !!process.env.PODROBNE; t.P = t.P.filter((_, i) => i % kr === 0); V[k] = await o.pg.evaluate(async ([t, kr]) => {
   const B = __B, K = B.kam, W = B.world, R = B.r, I = R.info, C = window.__C ||= {}, O = []; B.env.setLocal(...t.cas); B.env.set(t.w, true); B.env.jump = true; K.set('let'); const nast = p => { K.p.set(p[0], p[1], p[2]); K.yaw = p[3]; K.pitch = p[4]; if (B.cam.fov !== t.fov) { B.cam.fov = t.fov; B.cam.updateProjectionMatrix(); } };
   const obal = (o, f, jm) => { if (!o?.[f] || o[f].__m) return; const g = o[f]; o[f] = function (...a) { const s = performance.now(), v = g.apply(this, a); C[jm] = (C[jm] || 0) + performance.now() - s; return v; }; o[f].__m = 1; };

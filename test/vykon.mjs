@@ -1,8 +1,8 @@
 // Cena snímku na pevných místech a trasách, po průchodech (obraz, stíny, odraz) a po částech scény. Skutečně se nekreslí (počty dává renderer), proto je to rychlé i bez grafické karty.
-// node test/vykon.mjs kvalita výstup.json [místa: docs/vykon/mista.json | trasa:jméno] [vse=vypnuto]
+// node test/vykon.mjs kvalita výstup.json [místa: docs/vykon/mista.json] [vse=vypnuto]
 import { open } from './h.mjs'; import fs from 'fs'; import path from 'path';
 const [q = 'usporna', cil = '/tmp/vykon.json', co = ''] = process.argv.slice(2), D = path.join(import.meta.dirname, '../docs/vykon/'), BEZV = process.argv.includes('vse=vypnuto');
-const L = co.startsWith('trasa:') ? JSON.parse(fs.readFileSync(D + 'trasy.json'))[co.slice(6)] : JSON.parse(fs.readFileSync(co && !co.includes('=') ? co : D + 'mista.json'));
+const L = JSON.parse(fs.readFileSync(co && !co.includes('=') ? co : D + 'mista.json'));
 const o = await open({ w: 1366, h: 768, q, page: 'index.html', init: q => {
   window.__nekresli = true; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const f = WebGL2RenderingContext.prototype[k]; WebGL2RenderingContext.prototype[k] = function (...a) { if (!window.__nekresli) f.apply(this, a); }; } { const g = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { const e = g.call(this, n); if (n === 'WEBGL_multi_draw' && e && !e.__z) { e.__z = 1; for (const k of ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL']) { const f = e[k]; e[k] = function (...a) { if (!window.__nekresli) f.apply(e, a); }; } } return e; }; }
   window.requestAnimationFrame = f => { window.__dal = f; return 1; }; try { localStorage.setItem('barrandov.v1', JSON.stringify({ kval: q, dyn: false })); } catch { /* bez úložiště */ }

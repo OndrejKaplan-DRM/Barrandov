@@ -32,9 +32,9 @@ export class Viditelnost {
     if (!this._zaber(x0, y0, z0, x1, y1, z1) && !(this.p2 && this.p2.intersectsBox({ min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 } }))) { s.zaber[0]++; this.duvod = 'zaber'; s.zaber[1] += troj; return false; }
     if (this.zap) {
       if (this.vrstvy.bod) { const P = this.P, dx = Math.max(x0 - P.x, 0, P.x - x1), dy = Math.max(y0 - P.y, 0, P.y - y1), dz = Math.max(z0 - P.z, 0, P.z - z1), d2 = dx * dx + dy * dy + dz * dz, a = x1 - x0, b = y1 - y0, c = z1 - z0, k = this.prah / this.bodu; if ((a * a + b * b + c * c) < d2 * k * k) { s.bod[0]++; this.duvod = 'bod'; s.bod[1] += troj; return false; } }
-      if (this.vrstvy.zakryto && this.obzor && this.obzor.skryto(x0, z0, x1, z1, y1)) { s.zakryto[0]++; this.duvod = 'zakryto'; s.zakryto[1] += troj; this.boxy?.pridej(x0, y0, z0, x1, y1, z1, 1); return false; }
+      if (this.vrstvy.zakryto && this.obzor && this.obzor.skryto(x0, z0, x1, z1, y1)) { s.zakryto[0]++; this.duvod = 'zakryto'; s.zakryto[1] += troj; if (troj > 0) this.boxy?.pridej(x0, y0, z0, x1, y1, z1, 1); return false; }
     }
-    s.kresli[0]++; s.kresli[1] += troj; this.boxy?.pridej(x0, y0, z0, x1, y1, z1, 0); return true;
+    s.kresli[0]++; s.kresli[1] += troj; if (troj > 0) this.boxy?.pridej(x0, y0, z0, x1, y1, z1, 0); return true;
   }
   box(b, troj = 0, jm = '') { const a = b.min, c = b.max; return this.kvadr(a.x, a.y, a.z, c.x, c.y, c.z, troj, jm); }
   /** Jen zakrytí, bez započítání: pro věci, které si záběr a dálku hlídají samy. */
