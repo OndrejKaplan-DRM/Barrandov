@@ -19,10 +19,19 @@ vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ return vn(p)*.5+vn(p*2.03+7.1)*.27+vn(p*4.1+3.3)*.15+vn(p*8.3+1.7)*.08; }
 `;
-// Týž šum čtený z tabulky: uzly mřížky jsou v texture a prokládá je grafika, místo čtyř výpočtů náhodného čísla jedno čtení. Povrch ho volá asi čtyřicetkrát na bod.
-const SUM = 'float vn(vec2 p){ if(uEfB.y<.5)return .5; vec2 i=floor(p),f=p-i; return textureLod(tVN,(i+f*f*(3.-2.*f)+.5)*.00390625,0.).r; }';
-/** Tabulka k šumu: h21 v uzlech -128 až 127, opakuje se po 256 uzlech. */
-export function sumTabulka() { const d = new Uint8Array(65536), fr = v => v - Math.floor(v); for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) { const a = fr((i < 128 ? i : i - 256) * .1031), b = fr((j < 128 ? j : j - 256) * .1031), q = a * (b + 33.33) + b * (a + 33.33) + a * (a + 33.33); d[j * 256 + i] = Math.round(fr((a + q + b + q) * (a + q)) * 255); } return d; }
+// Týž šum čtený z tabulky: uzly mřížky jsou v textuře a prokládá je grafika, místo čtyř výpočtů náhodného čísla jedno čtení; fbm je v tabulce už sečtené.
+// Povrch volá šum asi čtyřicetkrát na bod a na grafice v procesoru (HD 520) to byla největší položka snímku (docs/vykon/SHADERY.md).
+const SUM = `float vn(vec2 p){ if(uEfB.y<.5)return .5; vec2 i=floor(p),f=p-i; return textureLod(tVN,(i+f*f*(3.-2.*f)+.5)*.001953125,0.).r; }
+vec3 vn3(vec2 p){ if(uEfB.y<.5)return vec3(.5); vec2 i=floor(p),f=p-i; return textureLod(tVN,(i+f*f*(3.-2.*f)+.5)*.001953125,0.).rba; }      // tři nezávislé šumy jedním čtením
+float fbm(vec2 p){ if(uEfB.y<.5)return .5; return textureLod(tVN,p*.015625,0.).g; }`;
+/** Tabulka k šumu 512 × 512: R, B, A = náhodné hodnoty v uzlech (R stejná jako výpočtem), G = součet čtyř oktáv po osmi bodech na uzel, opakuje se po 64 uzlech. */
+export function sumTabulka() {
+  const S = 512, d = new Uint8Array(S * S * 4), fr = v => v - Math.floor(v), h = (i, j) => { const a = fr(i * .1031), b = fr(j * .1031), q = a * (b + 33.33) + b * (a + 33.33) + a * (a + 33.33); return fr((a + q + b + q) * (a + q)); };
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const o = (j * S + i) * 4, x = i < 256 ? i : i - S, y = j < 256 ? j : j - S; d[o] = h(x, y) * 255 + .5; d[o + 2] = h(x + 1871, y + 977) * 255 + .5; d[o + 3] = h(x + 3319, y + 2741) * 255 + .5; }
+  const okt = (x, y, n, p) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), g = (s, t) => h(((i + s) % p + p) % p + n * 131, ((j + t) % p + p) % p + n * 57); return (g(0, 0) * (1 - a) + g(1, 0) * a) * (1 - b) + (g(0, 1) * (1 - a) + g(1, 1) * a) * b; };
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = (i + .5) / 8, y = (j + .5) / 8; d[(j * S + i) * 4 + 1] = (okt(x, y, 0, 64) * .5 + okt(x * 2, y * 2, 1, 128) * .27 + okt(x * 4, y * 4, 2, 256) * .15 + okt(x * 8, y * 8, 3, 512) * .08) * 255 + .5; }
+  return d;
+}
 // proměnné společné všem materiálům světa
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2DShadow; precision highp sampler2DArray; precision highp sampler3D;
@@ -34,7 +43,7 @@ uniform vec4 uMlz; uniform vec4 uTuA[6],uTuB[6],uTuC[6]; uniform float uTuN; uni
 uniform vec4 uEfA,uEfB;     // techniky obrazu (0 = vypnuto): A = polostín, prosvítání, protisvětlo, mapa drsnosti; B = normály, šum, kaustika, zrcadlení
 `;
 export const LIGHT = /* glsl */`
-${NOISE.replace(/float vn\(vec2 p\)\{[^\n]*/, SUM)}
+${NOISE.replace(/float vn\(vec2 p\)[^]*/, SUM)}
 vec3 skyLut(vec3 d){ float el=asin(clamp(d.y,-1.,1.)); float v=.5+.5*sign(el)*sqrt(abs(el)/(PI*.5)); return textureLod(tSky,vec2(atan(d.z,d.x)/(2.*PI)+.5,clamp(v,.004,.996)),0.).rgb*uSkyK; }
 vec3 amb(vec3 n){ vec3 q=n*n*uAmbK; ivec3 s=ivec3(n.x<0.?1:0,n.y<0.?3:2,n.z<0.?5:4); return texelFetch(tAmb,ivec2(s.x,0),0).rgb*q.x+texelFetch(tAmb,ivec2(s.y,0),0).rgb*q.y+texelFetch(tAmb,ivec2(s.z,0),0).rgb*q.z; }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
@@ -83,7 +92,7 @@ vec3 lit(Mat m,vec3 P,vec3 V,float gy){ m.a=clamp(m.a,vec3(.02),vec3(.85)); /* o
     float bk=pow(max(dot(-V,L),0.),3.); d=mix(d,vec3(clamp(nl*.5+.5,0.,1.)*.62),ss); float mx=max(max(m.a.r,max(m.a.g,m.a.b)),1e-3); d+=ss*mix(pow(m.a/mx,vec3(.8)),vec3(1.18,1.,.42),clamp((m.a.g-max(m.a.r,m.a.b))/mx*2.5,0.,1.))*clamp(.35-.65*nl,0.,1.)*(.12+.95*bk)*m.ao*mix(1.,.72+1.5*(1.-nv)*(1.-nv),uEfA.z); }          // okraj koruny je tenký, proto proti slunci svítí nejvíc
   float tu=uTuN>.5?tunel(P):1.; m.ao*=tu; vec3 up=amb(vec3(0,1,0))*tu; vec3 bo=(uSunCol*max(L.y,0.)*.62*tu+up)*vec3(.36,.345,.31);          // světlo odražené od okolních ploch
   vec3 c=m.a/PI*(uSunCol*d*sh+amb(m.n)*m.ao+bo*(1.-m.ao)*.85+bo*(1.-abs(m.n.y))*.30+lampL(P,m.n,gy)+uFlash*vec3(.8,.85,1.)*(.35+.65*max(m.n.y,0.)));
-  float F=(m.f0+(1.-m.f0)*pow(1.-nv,5.)*(1.-m.r*.75))*mix(1.,.22,smoothstep(.15,.44,m.sss)); vec3 R=reflect(-V,m.n); vec3 e=skyLut(normalize(vec3(R.x,max(R.y,.02),R.z)))*mix(.30,1.,smoothstep(-.05,.18,R.y)); vec3 av=amb(R)/PI; e*=mix(1.,mix(.06,.85,smoothstep(.04,.60,R.y)),smoothstep(.92,.99,m.n.y)*smoothstep(.08,.25,m.r)); /* mokrá vozovka: oblohu u obzoru zakrývají domy a stromy */ e=mix(e,vec3(dot(e,vec3(.25,.6,.15))),.42); e=mix(e,av,smoothstep(.25,.75,m.r)); c+=e*F*mix(m.ao,1.,.2)*(1.-m.r*.55)*tu;
+  float F=(m.f0+(1.-m.f0)*pow(1.-nv,5.)*(1.-m.r*.75))*mix(1.,.22,smoothstep(.15,.44,m.sss)); vec3 R=reflect(-V,m.n); vec3 av=amb(R)/PI,e=av; if(m.r<.75){ /* drsnější povrch odráží jen průměr oblohy, dál by se přesný odraz stejně zahodil */ e=skyLut(normalize(vec3(R.x,max(R.y,.02),R.z)))*mix(.30,1.,smoothstep(-.05,.18,R.y)); e*=mix(1.,mix(.06,.85,smoothstep(.04,.60,R.y)),smoothstep(.92,.99,m.n.y)*smoothstep(.08,.25,m.r)); /* mokrá vozovka: oblohu u obzoru zakrývají domy a stromy */ e=mix(e,vec3(dot(e,vec3(.25,.6,.15))),.42); e=mix(e,av,smoothstep(.25,.75,m.r)); } c+=e*F*mix(m.ao,1.,.2)*(1.-m.r*.55)*tu;
   if(tu<.97)c+=m.a*tunelL(P,m.n)*max(.17,.0042*uExp)*mix(.6,1.,m.ao/max(tu,.01));
   if(nl>0.){ vec3 H=normalize(V+L); float a=max(m.r*m.r,.0025); c+=uSunCol*sh*nl*(m.sss>.4?.10:1.)*D_(a,max(dot(m.n,H),0.))*G_(a,nl,nv)*(m.f0+(1.-m.f0)*pow(clamp(1.-dot(V,H),0.,1.),5.)*mix(1.,.22,smoothstep(.87,.95,m.r))); }
   if(uBat.w>0.){ vec3 l=uCam+vec3(0.,-.18,0.)-P; float d2=dot(l,l); l/=sqrt(d2); float q=dot(-l,uBat.xyz),k=smoothstep(.885,.985,q)*(.7+.3*smoothstep(.985,.998,q))*uBat.w/(.35+d2); c+=(m.a+m.f0*pow(max(dot(reflect(l,m.n),-V),0.),24.)*.9)*max(dot(m.n,l),0.)*vec3(1.,.95,.86)*k; }          // baterka v ruce
