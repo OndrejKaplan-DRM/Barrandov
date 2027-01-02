@@ -1,6 +1,6 @@
 // Zkouška hry přes skutečné rozhraní (index.html): snímky se krokují ručně, kreslí se jen to, co se má vidět.
 // node hra.mjs [kvalita] [pohyb,cas,vuz,auto,tunel,ui]
-import { open } from './h.mjs'; import fs from 'fs';
+import { open } from './h.mjs'; import fs from 'fs'; fs.mkdirSync('/tmp/h', { recursive: true });
 const q = process.argv[2] || 'usporna', co = (process.argv[3] || 'pohyb,cas,vuz,auto,tunel,ui').split(','), W = +(process.env.W || 1000), H = +(process.env.H || 640);
 const o = await open({ w: W, h: H, page: 'index.html', q, init: q => { window.requestAnimationFrame = f => { window.__dal = f; return 1; }; try { localStorage.setItem('barrandov.v1', JSON.stringify({ kval: q, dyn: false })); } catch { /* bez úložiště */ } }, iarg: q, cekej: () => window.__B?.ui && window.__dal });
 const pg = o.pg, ev = async (f, a) => { try { return await pg.evaluate(f, a); } catch (e) { console.log('CHYBA V STRÁNCE', String(e.stack || e).slice(0, 1500)); throw e; } }, zpr = (...a) => console.log(...a);

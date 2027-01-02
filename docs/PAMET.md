@@ -47,7 +47,9 @@ Převedeno z dlouhé sešny 22. 12. 2026 až 2. 1. 2027. Stav a plán: `TODO.md`
 - Mokro: asfalt ztmavne na polovinu a neodráží oblohu u obzoru naplno; kaluže ano. Počasí „po dešti“ má `mokro .8` po skvrnách.
 - Zatažená obloha modrošedá s kresbou, bez hladkých děr; pod mrakem dostávají lidé a psi měkký stín u nohou (`src/kontakt.js`).
 - ACES je výchozí, AgX volba. Jas proti fotkám do 12 % na 15 z 21 míst.
-- Rozpočet na snímek: úsporná 520 volání a 2,6 mil. trojúhelníků, střední 1 170 a 7,7, vysoká 1 430 a 11,6. Verze 3.0.0: 471 / 2,46, 917 / 6,86, 1 071 / 10,73.
+- Meze na celý snímek (nejhorší z 25 míst `docs/vykon/mista.json`): úsporná 340 kreslení a 1,25 mil. △, střední 640 a 3,1, vysoká 750 a 5,2; hlídá `test/vykon.mjs`. Verze 3.1.0: 298 / 1,07, 552 / 2,70, 649 / 4,48.
+- Co se kreslí, rozhoduje jen `src/vid/viditelnost.js`. Nová vrstva světa = kvádr pro každý kus a dotaz tam; kdo si zahazuje po svém, rozbije počty i zmrazený záběr. Po změně hmot domů nebo terénu se musí znovu vyrobit `zaslona.bin` (`tools/gen2/zaslona.mjs`, poslední krok `sestav_svet.sh`), jinak by nová věc za starou hmotou zmizela.
+- Cena shaderu na HD 520 se dá odhadnout i bez karty: `tools/shader/README.md` (překladač skutečného ovladače Mesa). Dva prohlížeče naráz v kontejneru se 4 jádry a 15 GB projdou, ve starém s 8 GB ne.
 
 ## 6. Pravidla pro cizí věci
 - Google, Mapy.cz ani jiné mapy nepřekreslovat. Loga, reklamní grafika, maskoti, umělecké plastiky a texty firem se nekopírují: na stejném místě a ve stejné velikosti je vlastní motiv.
@@ -60,6 +62,8 @@ Převedeno z dlouhé sešny 22. 12. 2026 až 2. 1. 2027. Stav a plán: `TODO.md`
 |---|---|
 | `W=960 H=540 WEB=/home/claude/w2 sh tools/sondy/snimky.sh '[{"pos":[x,1.7,z],"look":[x,1,z],"fov":60,"time":[2026,9,20,13],"w":"podesti"}]'` | snímky z libovolných míst do `/tmp/sk.jpg`; výšky nad zemí, `"abs":true` výšky scény, měsíc od nuly |
 | `node tools/sondy/lide.mjs vysoka '[{"x":…,"z":…,"time":[…],"w":"jasno","svah":1}]'` | nejbližší chodec u místa zblízka |
+| `node test/trasa.mjs kvalita` | čtyři zátěžové trasy (estakáda, svah, bloky, otočka); `WEB=` jiná verze |
+| `node test/shoda.mjs kvalita 24` | nechybí něco? obraz se zahazováním a bez něj bod po bodu na náhodných místech |
 | `python3 -P tools/sondy/faze.py jméno kvalita` | 21 míst proti fotkám, rozpočet; bez jména se ukončí |
 | `from uprav import uprav` (`tools/uprav.py`) | bezpečná náhrada v souboru: spadne, když text nenajde přesně tolikrát |
 | `sh tools/vydani/denik.sh` | deník do STANDARDS |

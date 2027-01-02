@@ -2,6 +2,8 @@
 
 ## Kde přesně pokračovat (2. 1. 2027)
 **Grafická přestavba po fázích** podle `docs/SPEC.md` (pokyn Ondřeje z 1. 1. 2027). Hotové: fáze 0 (2.4.0), fáze 1 (2.5.0), fáze 2 (2.6.0), fáze 3 (2.7.0), fáze 4 (2.8.0), fáze 5 (2.9.0) a fáze 6 (3.0.0). **Všechny fáze jsou hotové a 3.0.0 je vydaná** (stránka 2. 1. 2027 4:23, program z větve `vydani`); další práci určí Ondřejova kontrola (`docs/KONTROLA.md`). Ondřej 2. 1. 2027: „Tohle bude náš výchozí materiál, který budeme dál vylepšovat.“
+**3.1.0 (2. 1. 2027 odpoledne): rychlost vykreslování.** Kreslí se jen to, co je z místa oka vidět; celý snímek v úsporné 2,39 → 0,74 mil. trojúhelníků a 734 → 233 kreslení (průměr 25 míst). Popis, čísla, hraniční případy a co ještě jde: `docs/vykon/README.md`.
+**Čeká na Ondřeje:** Nastavení → Měření vykreslování → Změřit rychlost na T460 a poslat text. Podle něj určit, co brzdí doopravdy (procesor, počet kreslení, nebo body obrazu), a teprve potom ladit dál.
 **Nová sešna:** `CLAUDE.md` → tento soubor → `docs/PAMET.md`; průběh dosavadní práce je v `docs/predavky/2027-01-02.md`, čti ho jen při nejasnosti. Co je ve verzích, je v `CHANGELOG.md`; stejné soubory jako stránka jsou v `/home/claude/w`.
 1. **Nálezy z Ondřejovy kontroly** mají přednost před vším ostatním.
    Z porovnání s fotkami zbývá: jas do 12 % sedí na 15 z 21 míst; 07, 08 a 09 jsou na fotce tmavší (telefon ztlumil kvůli nebi, 08 je focená zevnitř auta), 18 a 19 v Hlubočepích má model o 20 % světlejší; sytost pod mrakem je nižší než na fotkách (02, 03, 08, 12).
@@ -25,8 +27,8 @@ Připomínky a jejich stav: `docs/ZADANI.md`. Důvody rozhodnutí: `DECISIONS.md
 - [ ] Unreal: první otevření `BarrandovUE.uproject`, překlad HLSL, import, výkon; poslat `Saved/Barrandov/vysledek.txt`
 
 ## Standardy (kontrola 2. 1. 2027: etapa S2 splněna, průměr 0,82)
-- [ ] F2: změřit dobu snímku na T460 (jen Ondřej), zapsat `std attest F2 <ms>`
-- [ ] F3: úsporná kvalita má 2,46 mil. trojúhelníků, mez standardu je 1,5 mil.; nejvíc berou stromy a domy
+- [ ] F2: změřit dobu snímku na T460 (jen Ondřej, tlačítko Změřit rychlost), zapsat `std attest F2 <ms>`
+- [x] F3: úsporná kvalita má v nejhorším z 25 míst 1,07 mil. trojúhelníků na celý snímek (mez standardu 1,5 mil.; `test/vykon.mjs`)
 - [ ] B2: `budovy.py main` má 558 řádků, 36 funkcí nad mezí; dělit jen s porovnáním výstupu bajt po bajtu
 - [ ] A4: `tools/gen2` má 167 souborů, rozdělit do podsložek (fasády, značení, stavby, stanice); mění cesty v `sestav_svet.sh`
 - [ ] C2, E2, K3: sdílená čísla, klávesy technické mapy mimo společný seznam, 51 potichu zahozených chyb
