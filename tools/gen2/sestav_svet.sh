@@ -96,4 +96,5 @@ k python3 auta_park.py
 k python3 pocty.py
 k node daleko.mjs                      # hrubá úroveň bez drobných trojúhelníků a bloky pro velkou dálku
 (cd /home/claude/barrandov/gen && python3 pack.py | tail -1) || exit 1
+k node zaslona.mjs                     # plné hmoty pro zakrývání; čte hotové zabalené soubory, proto až po pack.py
 echo KONEC

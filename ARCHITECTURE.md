@@ -10,6 +10,7 @@
 | Obloha a světlo | `env.js` (čas, počasí, expozice), `sky.js` (mraky, řasy, hvězdy, záře města), `shadow.js` (kaskády, polostín), `glsl.js` (společné osvětlení, tunely), `objem.js` (objemová mlha se stíny), `zrcadlo.js` (odraz na hladině, která na obraze zabírá nejvíc), `pocasi.js`, `post.js` (zastínění, záře, měření expozice, ACES), `techniky.js` (dvanáct přepínačů v nastavení) |
 | Pohyb | `trams.js` (poloha = funkce času podle jízdního řádu + zpoždění), `rozestupy.js` (vozy na společné koleji, výhybky, tři odstavné koleje smyček, druhé místo v zastávce), `traffic.js`, `srazky.js` (skříně vozů a jejich dveře, brzdění před lidmi, sražení, úhyby chodců), `vlaky.js`, `walkers.js`, `people.js`, `vehicles.js` (tvary vozů a vnitřek za okny), `interier.js`, `interier_tram.js` (15T a T3R.P podle fotek), `parked.js`, `zivot.js`, `semafory.js` (stožáry s výložníkem; fáze má `traffic.js`: `sigN`, `sigO`) |
 | Hráč a rozhraní | `kamera.js` (chůze, skok, let, chůze jedoucím vozem, pád po srážce), `kolize.js` (zdi, ploty, stromy, sloupy, vozy jako obdélníky), `ui.js`, `mapa.js`, `prohlidka.js`, `zvuk.js` |
+| Viditelnost | `vid/viditelnost.js` (jedno místo, které rozhoduje, co se kreslí, a počítá proč ne), `vid/obzor.js` (zakrývání), `vid/kusy.js`, `vid/rozmisteni.js`, `vid/pevne.js` (velké sítě a předměty po kusech), `vid/panel.js` (měření, zmrazený záběr), `vid/trasy.js`; popis, čísla a hraniční případy `docs/vykon/README.md` |
 | Data a výkon | `assets.js`, `worker.js`, `rozbal.js` (rozdílové kódování sítí, společné s nástroji), `slij.js` (slévání vzdálených dávek), `spolecne.js`, `props.js` (koše, sloupy), `lampy.js` (šest typů lamp a mapa jejich světla), `tabule.js` (nápisy provozoven, malby na štítech, billboardy, portály) |
 
 **Srážky.** `srazky.js` nesahá na jízdní řád: tramvaji před překážkou jen přičte zpoždění (`trams.zp`), `rozestupy.js` ho potom rozdělí na další vozy a postupně dožene.
@@ -34,7 +35,7 @@ Kvality `usporna`, `stredni`, `vysoka`, `ultra`; rozlišení se samo snižuje, k
 
 ## Formáty (`web/data`)
 Binární soubory jsou gzip v base64 (`.bin.txt`), protože hostitel stránky jiné binární typy nepodává. Úrovně povrchu: `t0` do 60–380 m, `t1` do 300–1 150 m, `povrch2` dál, `p_dalka` (bloky 512 m) za hranicí `dalka` v `KVALITA`. Buňky po 128 m: `p_i_j.txt` povrch,
-`s_i_j.txt` stavby (sklad: 1. řádek JSON s odkazy, dál data). `domy.bin` všechny domy, `site.json` síť pro auta a chodce, `tram.json`, `bus.json`.
+`s_i_j.txt` stavby (sklad: 1. řádek JSON s odkazy, dál data). `domy.bin` všechny domy, `zaslona.bin` plné hmoty pro zakrývání (výška po 2 m, zmenšená o metr do stran; vyrábí ji `gen2/zaslona.mjs` po `pack.py`), `site.json` síť pro auta a chodce, `tram.json`, `bus.json`.
 
 ## Výstupy
 `tools/sestav.py` složí `dist/` (jen čtené soubory) pro web, artefakt a program; `shell/` + `.github/workflows/windows.yml` z něj udělá `Barrandov.exe`.

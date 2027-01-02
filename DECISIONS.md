@@ -1,5 +1,8 @@
 # Rozhodnutí (nejnovější nahoře; strojově v `.std/journal.jsonl`, druh `dec`)
 
+- **D-024, 2. 1. 2027 – panel měření je součást aplikace**, ne jen vývojářský režim: rychlost na skutečné kartě umí změřit jen Ondřejův počítač, sandbox grafiku nemá.
+- **D-023, 2. 1. 2027 – zakrývání obzorem z místa oka**, ne dotazy na grafiku ani zmenšenou hloubkou. Dotazy mají zpoždění a při otočce by nechaly díry, čtení hloubky zastaví kartu.
+  Město je výškové pole, takže stačí pro 4 096 směrů vědět, jak vysoko sahá plná hmota. Ochrany a zkoušky: `docs/vykon/README.md`.
 - **D-022, 2. 1. 2027 – verze 3.0.0 je výchozí materiál** (Ondřej): dál se vylepšuje, nezačíná se znovu.
 - **D-021, 2. 1. 2027 – fotky skutečných míst jen ve větvi `fotky`, nikdy v aplikaci**; jen s jistým autorem a licencí, bez jistoty odkaz místo kopie.
 - **D-020, 2. 1. 2027 – AgX jako volba, výchozí zůstává ACES**: ACES byl naladěný proti uličním fotkám; AgX je klidnější v přepalech.

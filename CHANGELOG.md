@@ -2,6 +2,21 @@
 
 Formát podle Keep a Changelog, verze podle SemVer.
 
+## [3.1.0] – 2027-01-02
+
+Rychlost vykreslování: kreslí se jen to, co je z daného místa opravdu vidět. Obraz zůstává stejný.
+
+### Přidáno
+- **Zakrývání:** co je celé schované za domem, skálou nebo kopcem, se nekreslí. Počítá se ve stejném snímku jen z místa oka, takže při otočení hlavy nic nemizí ani nenaskakuje.
+- **Výběr po kusech** pro všechny vrstvy: povrch, domy, stavby, balkony, pražce, předměty, zeleň, auta, lidé, psi, skály, značky i okolní krajina. Co je menší než bod obrazu, odpadne.
+- **Panel Měření vykreslování** v Nastavení: trojúhelníky, kreslení, co a proč odpadlo, čas snímku, procesoru a grafiky, rámečky a zmrazený záběr. Tlačítko **Změřit rychlost** projede čtyři trasy a dá výsledek ke zkopírování.
+
+### Změněno
+- **Trojúhelníků v obraze je v úsporné kvalitě o 69 % míň** (1,19 → 0,37 mil.), ve střední o 63 %, ve vysoké o 54 %. Volání kreslení na celý snímek kleslo na třetinu (úsporná 734 → 233).
+- **Stíny** dostává každá kaskáda jen to, co do ní patří (úsporná 1,20 → 0,36 mil. trojúhelníků).
+- **Lehčí shadery pro úspornou kvalitu:** povrch a fasády dají stejný obraz za zlomek práce. Výlohy a spáry paneláků jsou lehčí ve všech kvalitách.
+- Přepínání podrobnosti má mrtvou zónu, na hranici nic nebliká.
+
 ## [3.0.0] – 2027-01-02
 
 Fáze 6 grafické přestavby, poslední: obloha, opar, mokro a světlo. Všech šest fází ze `docs/SPEC.md` je hotových.

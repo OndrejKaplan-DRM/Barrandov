@@ -1,7 +1,8 @@
-# Lidská kontrola verze 3.0.0
+# Lidská kontrola verze 3.1.0
 
 Asi 20 minut. Co stroj neumí posoudit: zvuk, plynulost a dojem. Když něco nesedí, zmáčkni **J** (zkopíruje odkaz na místo) a pošli ho s jednou větou.
 
+00. **Nové ve 3.1.0 (3 min).** Nastavení → Měření vykreslování → **Změřit rychlost**, počkat 45 sekund a poslat zkopírovaný text. Potom pár minut chodit a otáčet se: nezmizí někde kus domu, strom nebo zem? Klávesa J pošle místo.
 0. **Nové ve fázi 0 (3 min).** Trnkovo náměstí: roh červené věže nad Albertem. Lamačova: výlohy Alberta. Lávky a podchody: nevznáší se nikdo?
    **Nové ve fázi 1 (4 min).** Jízda tramvají ze Sídliště Barrandov do Hlubočep s pohledem dopředu: trať, estakáda, zastávky. Barrandovské skály od řeky (1900, 420). Opěrné zdi u trati: nevyčnívá z nich tráva?
    **Nové ve fázi 2 (4 min).** Hlubočepy u smyčky a staré statky: omítka, tašky, cihlová věž. Lamačova a Krškova: asfalt, obrubníky, nezateplené paneláky. Jsou barvy takové, jak je znáš?

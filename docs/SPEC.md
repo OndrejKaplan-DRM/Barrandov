@@ -9,7 +9,7 @@ Zadání Ondřeje z 1. 1. 2027: práce na grafice v několika fázích podle ná
 | Prostředí | Three.js 0.188, WebGL 2, GLSL 3; program pro Windows je táž stránka v Electronu; Unreal dostává tatáž data |
 | Souřadnice | 1 jednotka = 1 m, UTM 33N, počátek (455400, 5542500), y = výška − 300 m |
 | Rozsah | 4,5 × 2,8 km: sídliště na plošině, Holyně, Hlubočepy, okraj Prokopského údolí, řeka a protější břeh |
-| Rozpočet kreslení (nejhorší místo měřidla) | úsporná ≤ 520 volání a 2,6 mil. trojúhelníků · střední ≤ 1 170 a 7,7 mil. · vysoká ≤ 1 430 a 11,6 mil. (výchozí stav + 5 %) |
+| Rozpočet kreslení (nejhorší místo měřidla) | úsporná ≤ 520 volání a 2,6 mil. trojúhelníků · střední ≤ 1 170 a 7,7 mil. · vysoká ≤ 1 430 a 11,6 mil. (výchozí stav + 5 %); od 3.1.0 platí přísnější meze na celý snímek: úsporná 340 a 1,25 mil. · střední 640 a 3,1 · vysoká 750 a 5,2 (`test/vykon.mjs`, `docs/vykon/README.md`) |
 | Procesor | ≤ 8 ms na snímek v sandboxu (výchozí stav 6,6–8,0) |
 | Cíl plynulosti | 60 snímků/s na běžné grafice ve střední kvalitě; měřit může jen Ondřej, v sandboxu grafika není |
 | Instance | stromy, lampy, auta, okna, mobiliář jen jako instance nebo slité dávky |

@@ -20,7 +20,7 @@ float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2
 float fbm(vec2 p){ return vn(p)*.5+vn(p*2.03+7.1)*.27+vn(p*4.1+3.3)*.15+vn(p*8.3+1.7)*.08; }
 `;
 // Týž šum čtený z tabulky: uzly mřížky jsou v textuře a prokládá je grafika, místo čtyř výpočtů náhodného čísla jedno čtení; fbm je v tabulce už sečtené.
-// Povrch volá šum asi čtyřicetkrát na bod a na grafice v procesoru (HD 520) to byla největší položka snímku (docs/vykon/SHADERY.md).
+// Povrch volá šum asi čtyřicetkrát na bod a na grafice v procesoru (HD 520) to byla největší položka snímku (docs/vykon/README.md).
 const SUM = `float vn(vec2 p){ if(uEfB.y<.5)return .5; vec2 i=floor(p),f=p-i; return textureLod(tVN,(i+f*f*(3.-2.*f)+.5)*.001953125,0.).r; }
 vec3 vn3(vec2 p){ if(uEfB.y<.5)return vec3(.5); vec2 i=floor(p),f=p-i; return textureLod(tVN,(i+f*f*(3.-2.*f)+.5)*.001953125,0.).rba; }      // tři nezávislé šumy jedním čtením
 float fbm(vec2 p){ if(uEfB.y<.5)return .5; return textureLod(tVN,p*.015625,0.).g; }`;
