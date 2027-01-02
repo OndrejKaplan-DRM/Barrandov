@@ -1,7 +1,7 @@
 # TODO: co zbývá
 
-## Kde přesně pokračovat (1. 1. 2027)
-**Grafická přestavba po fázích** podle `docs/SPEC.md` (pokyn Ondřeje z 1. 1. 2027). Hotové: fáze 0 (2.4.0), fáze 1 (2.5.0), fáze 2 (2.6.0), fáze 3 (2.7.0), fáze 4 (2.8.0), fáze 5 (2.9.0) a fáze 6 (3.0.0). **Všechny fáze jsou hotové**; další práci určí Ondřejova kontrola (`docs/KONTROLA.md`). Co je ve verzích, je v `CHANGELOG.md`; stejné soubory jako stránka jsou v `/home/claude/w`.
+## Kde přesně pokračovat (2. 1. 2027)
+**Grafická přestavba po fázích** podle `docs/SPEC.md` (pokyn Ondřeje z 1. 1. 2027). Hotové: fáze 0 (2.4.0), fáze 1 (2.5.0), fáze 2 (2.6.0), fáze 3 (2.7.0), fáze 4 (2.8.0), fáze 5 (2.9.0) a fáze 6 (3.0.0). **Všechny fáze jsou hotové a 3.0.0 je vydaná** (stránka 2. 1. 2027 4:23, program z větve `vydani`); další práci určí Ondřejova kontrola (`docs/KONTROLA.md`). Co je ve verzích, je v `CHANGELOG.md`; stejné soubory jako stránka jsou v `/home/claude/w`.
 1. **Nálezy z Ondřejovy kontroly** mají přednost před vším ostatním.
    Z porovnání s fotkami zbývá: jas do 12 % sedí na 15 z 21 míst; 07, 08 a 09 jsou na fotce tmavší (telefon ztlumil kvůli nebi, 08 je focená zevnitř auta), 18 a 19 v Hlubočepích má model o 20 % světlejší; sytost pod mrakem je nižší než na fotkách (02, 03, 08, 12).
 2. **Vrstvy:** `node test/vrstvy.mjs` hlásí 188 střetů (mez 190 smí jen klesat): auta v autech 12, skříně hluboko ve zdi 15, stromy ve vozovce 14, lampy ve vozovce 8, zbytek po jednotkách. Opravovat ve výrobě dat.
