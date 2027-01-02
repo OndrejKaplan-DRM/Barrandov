@@ -78,7 +78,7 @@ export class Psi {
     const d = Math.hypot(w.x - this.cam.x, w.y - this.cam.y, w.z - this.cam.z); if (d > this.d[2]) return; const [r0, r1, k] = this.radky(w), P = this.P[w.b];
     const put = e => { if (e.n >= e.cap) return false; const o = e.n++ * 4, p = e.a.iP.array, q = e.a.iQ.array, r = e.a.iR.array; p[o] = w.x; p[o + 1] = w.y; p[o + 2] = w.z; p[o + 3] = w.a; q[o] = r0; q[o + 1] = r1; q[o + 2] = k; q[o + 3] = w.vel; r[o] = w.sk || 0; r[o + 1] = w.s; r[o + 2] = w.po ? 1 : 0; r[o + 3] = w.bo; return true; };
     if (d < 45 && vis) this.B.people?.kon?.add(w.x, w.y, w.z, w.a, .44 * w.s, .20 * w.s, .5 * Math.min(1, (45 - d) / 12));
-    if (d < 70) put(P.S); if (vis) { let l = d < this.d[0] ? 0 : d < this.d[1] ? 1 : 2; while (l < 3 && !put(P.L[l])) l++; }
+    if (d < 70) put(P.S); if (vis) { const m = j => w.lod <= j ? 1.1 : 1; let l = d < this.d[0] * m(0) ? 0 : d < this.d[1] * m(1) ? 1 : 2; w.lod = l; if (!this.B.vid.kvadr(w.x - 1.2, w.y - .3, w.z - 1.2, w.x + 1.2, w.y + 1.3, w.z + 1.2, P.L[l].G.index.count / 3, 'pes')) return; while (l < 3 && !put(P.L[l])) l++; }
   }
   /** Vodítko z ruky (hx, hy, hz) k obojku: délka l se prověsí, ale ne pod zem. */
   voditko(hx, hy, hz, c, l, zem, col) {

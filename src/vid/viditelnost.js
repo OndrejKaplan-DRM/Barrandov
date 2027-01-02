@@ -41,5 +41,7 @@ export class Viditelnost {
   skryto(x0, z0, x1, z1, vrch) { return this.kryje && this.obzor.skryto(x0, z0, x1, z1, vrch); }
   /** Zahozený blok: připíše k důvodu, pro který vypadl, všechny kusy uvnitř. */
   pripis(kusu, troj) { const d = this.s[this.duvod]; d[0] += kusu - 1; d[1] += troj; }
+  /** Čtverec vodorovné vzdálenosti kvádru od oka. */
+  vzdal(b) { const P = this.P, x = Math.max(b.min.x - P.x, 0, P.x - b.max.x), z = Math.max(b.min.z - P.z, 0, P.z - b.max.z); return x * x + z * z; }
   daleko(troj = 0) { const s = this.s.dalka; s[0]++; s[1] += troj; }
 }

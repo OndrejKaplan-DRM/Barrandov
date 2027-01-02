@@ -68,5 +68,5 @@ export class Skaly {
     for (const t of this.t) { const d = t.d = t.box.distanceToPoint(P), l = d < d0 ? 1 : d < d1 ? 0 : -1; if (l >= 0 && t.g[l] === null && d < bd) { bd = d; b = [t, l]; } if (d > d0 * 1.6 + 60 && t.g[1]) { t.g[1].dispose(); t.g[1] = null; } const g = l < 0 ? null : t.g[l] || t.g[0]; if (g && !t.m) { t.m = new THREE.Mesh(g, this.m); t.m.position.set(t.x, 0, t.z); t.m.updateMatrix(); t.m.matrixWorld.copy(t.m.matrix); t.m.matrixAutoUpdate = false; t.m.frustumCulled = false; t.m.renderOrder = 4; this.B.world.scene.add(t.m); } if (t.m) { if (g) t.m.geometry = g; t.ma = !!g; } }
     if (!this.pr && b) this.pr = [b, this.sit(b[0], b[1] + 1)]; if (this.pr) { const a = performance.now(); let r; do r = this.pr[1].next(); while (!r.done && performance.now() - a < 2); if (r.done) { const [t, l] = this.pr[0]; t.g[l] = r.value || false; this.pr = null; } }
   }
-  cull(fr) { if (this.t) for (const t of this.t) if (t.m) t.m.visible = t.ma && fr.intersectsBox(t.box); }
+  cull() { if (this.t) for (const t of this.t) if (t.m) t.m.visible = t.ma && this.B.vid.box(t.box, t.m.geometry.index ? t.m.geometry.index.count / 3 : 0, 'skály'); }
 }

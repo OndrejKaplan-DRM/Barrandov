@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Geo } from './geo.js';
 import { Inst } from './props.js';
+import { Rozmisteni } from './vid/rozmisteni.js';
 import * as A from './assets.js';
 const ZEL = [.050, .105, .026], hash = i => { const x = Math.sin(i * 12.9898 + 4.1414) * 43758.5453; return x - Math.floor(x); };
 
@@ -52,5 +53,6 @@ export async function zivot(B) {
   const S = await A.json('strechy_veci.json'), at = q => { const o = []; for (let i = 0; i < q.length; i += 4) o.push({ x: q[i], y: q[i + 1], z: q[i + 2], a: q[i + 3] }); return o; };
   for (const [k, n, c] of [['hlavice2', 2, 0xa7adb0], ['hlavice1', 1, 0xa7adb0], ['hlavice2h', 2, 0x7d4a38], ['hlavice1h', 1, 0x7d4a38]]) if (S[k]?.length) add(hlavice(n, c), at(S[k]), 300, false);
   add(komin(), at(S.komin), 260, false); add(vylez(), at(S.vylez), 260, false); add(antena(), at(S.antena), 420, false); if (S.stozar1) { add(stozarek(1), at(S.stozar1), 900, true); add(stozarek(2), at(S.stozar2), 900, true); add(skrinka(), at(S.skrine), 420, true); } add(parabola(.45), at(S.parabola).map(t => ({ ...t, y: t.y + .75 })), 240, false); add(vzt(), at(S.vzt), 320, true);
-  let lp = null, t = 0; return { I, pocty: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, v.flat().length])), update(cam, dt) { t -= dt; if (lp && t > 0 && lp.distanceToSquared(cam.position) < 36) return; t = 2; (lp ??= new THREE.Vector3()).copy(cam.position); for (const i of I) i.update(lp, 1); } };
+  const M = new Rozmisteni(I); let P = null; B.sh.plni.push((c, F) => M.stin(c, F, P, 1));
+  return { I, pocty: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, v.flat().length])), update(cam) { M.cull(B.vid, P = cam.position, 1); } };
 }
