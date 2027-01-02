@@ -1,5 +1,6 @@
 // Domy: čistá geometrie, fasády počítané z tabulek (patra × sloupce oken, lodžie, barevná pole) – žádné fotografie
-import { bloky, obal, pevna, slij } from './slij.js';
+import { slij } from './slij.js';
+import { rozdel, sitKusu, napln } from './vid/kusy.js';
 import * as THREE from 'three';
 import * as A from './assets.js';
 import { mat, HGLSL, WX } from './spolecne.js';
@@ -148,8 +149,15 @@ export class Domy {
       const ib = new THREE.InterleavedBuffer(P, 4); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('pid', new THREE.InterleavedBufferAttribute(ib, 1, 3)); g.setAttribute('uf', new THREE.BufferAttribute(f, 2)); g.setAttribute('nk', new THREE.BufferAttribute(n, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); { const c = new THREE.Vector3((x0 + x1) / 2 - i * BUNKA + 100, (y0 + y1) / 2 + 163.84, (z0 + z1) / 2 - jj * BUNKA + 100).multiplyScalar(200); g.boundingSphere = new THREE.Sphere(c, Math.hypot(x1 - x0, y1 - y0, z1 - z0) * 100); }
       const m = new THREE.Mesh(g, this.m); m.matrixAutoUpdate = false; m.matrix.makeScale(1 / 200, 1 / 200, 1 / 200).setPosition(i * BUNKA - 100, -163.84, jj * BUNKA - 100); m.matrixWorld.copy(m.matrix); m.frustumCulled = false; m.renderOrder = 1; this.W.scene.add(m); this.b.push({ i, j: jj, m, g, box: new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)) });
     }
-    this.b = bloky(this.b, 2).map(L => { const o = new THREE.Vector3(L[0].i * BUNKA, 0, L[0].j * BUNKA), box = obal(L), g = slij(L.map(e => ({ g: e.g, M: e.m.matrix })), o); g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.center.sub(o); const m = pevna(g, this.m, o, 1); for (const e of L) { this.W.scene.remove(e.m); e.g.dispose(); } this.W.scene.add(m); const r = pevna(g, this.mr, o, 1.5); this.W.scene.add(r); return { i: L[0].i, j: L[0].j, m, r, g, box }; }); this.dr = { usporna: 260, stredni: 500 }[this.q.id] || 900;
-    return this;
+    // všechny domy v jedné síti; kreslí se z ní jen čtverce 32 m, které jsou vidět, od nejbližšího. Blok 2 × 2 buněk slouží k rychlému zahození celé čtvrti
+    const o = new THREE.Vector3(), g = slij(this.b.map(e => ({ g: e.g, M: e.m.matrix })), o); for (const e of this.b) { this.W.scene.remove(e.m); e.g.dispose(); }
+    const K = this.kusy = rozdel(g, o, 32), B = new Map(); for (const k of K) { const c = Math.floor(k.x / BUNKA / 2) + ',' + Math.floor(k.z / BUNKA / 2); let e = B.get(c); if (!e) B.set(c, e = { K: [], box: k.box.clone() }); e.K.push(k); e.box.union(k.box); } this.b = [...B.values()]; this.g = g;
+    this.m1 = sitKusu(g, this.m, o, 1, K.length); this.r1 = sitKusu(g, this.mr, o, 1.5, K.length); this.W.scene.add(this.m1, this.r1); this.dr = { usporna: 260, stredni: 500 }[this.q.id] || 900; this.S = []; return this;
   }
-  cull(fr, P) { for (const e of this.b) { const v = e.m.visible = fr.intersectsBox(e.box); e.r.visible = v && e.box.distanceToPoint(P) < this.dr; } }
+  /** Stíny: do každé kaskády jen čtverce, které v ní opravdu leží. */
+  stiny(sh, dm) { const e = this.s1 = sitKusu(this.g, dm, new THREE.Vector3(), 0, this.kusy.length), L = []; sh.scene.add(e); sh.plni.push((c, F) => { let n = 0; for (const b of this.b) if (F.intersectsBox(b.box)) for (const k of b.K) if (F.intersectsBox(k.box)) L[n++] = k; napln(e, L, n); }); }
+  cull(P) {
+    const v = this.W.vid, S = this.S; let n = 0; for (const b of this.b) { if (b.K.length > 1 && !v.box(b.box, 0, 'domy')) { let t = 0; for (const k of b.K) t += k.po; v.pripis(b.K.length, t / 3); continue; } for (const k of b.K) if (v.box(k.box, k.po / 3, 'dům')) { k.d = k.box.distanceToPoint(P); S[n++] = k; } }
+    S.length = n; S.sort((a, b) => a.d - b.d); napln(this.m1, S, n); let r = 0; while (r < n && S[r].d < this.dr) r++; napln(this.r1, S, r);
+  }
 }

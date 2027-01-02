@@ -3,7 +3,7 @@
 import { open } from './h.mjs'; import fs from 'fs'; import path from 'path';
 const [q = 'usporna', kt = '06,11,15'] = process.argv.slice(2), BEZV = process.argv.includes('vse=vypnuto'); const V = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../docs/vykon/mista.json'))), L = kt.split(',').map(k => V.find(m => m.k === k));
 const o = await open({ w: 1366, h: 768, q, page: 'index.html', init: q => {
-  window.__nekresli = true; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const f = WebGL2RenderingContext.prototype[k]; WebGL2RenderingContext.prototype[k] = function (...a) { if (!window.__nekresli) f.apply(this, a); }; }
+  window.__nekresli = true; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const f = WebGL2RenderingContext.prototype[k]; WebGL2RenderingContext.prototype[k] = function (...a) { if (!window.__nekresli) f.apply(this, a); }; } { const g = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { const e = g.call(this, n); if (n === 'WEBGL_multi_draw' && e && !e.__z) { e.__z = 1; for (const k of ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL']) { const f = e[k]; e[k] = function (...a) { if (!window.__nekresli) f.apply(e, a); }; } } return e; }; }
   window.requestAnimationFrame = f => { window.__dal = f; return 1; }; try { localStorage.setItem('barrandov.v1', JSON.stringify({ kval: q, dyn: false })); } catch { /* bez úložiště */ }
 }, iarg: q, cekej: () => window.__B?.ui && window.__dal });
 for (const s of L) {

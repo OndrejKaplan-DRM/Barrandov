@@ -19,18 +19,22 @@ vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ return vn(p)*.5+vn(p*2.03+7.1)*.27+vn(p*4.1+3.3)*.15+vn(p*8.3+1.7)*.08; }
 `;
+// Týž šum čtený z tabulky: uzly mřížky jsou v texture a prokládá je grafika, místo čtyř výpočtů náhodného čísla jedno čtení. Povrch ho volá asi čtyřicetkrát na bod.
+const SUM = 'float vn(vec2 p){ if(uEfB.y<.5)return .5; vec2 i=floor(p),f=p-i; return textureLod(tVN,(i+f*f*(3.-2.*f)+.5)*.00390625,0.).r; }';
+/** Tabulka k šumu: h21 v uzlech -128 až 127, opakuje se po 256 uzlech. */
+export function sumTabulka() { const d = new Uint8Array(65536), fr = v => v - Math.floor(v); for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) { const a = fr((i < 128 ? i : i - 256) * .1031), b = fr((j < 128 ? j : j - 256) * .1031), q = a * (b + 33.33) + b * (a + 33.33) + a * (a + 33.33); d[j * 256 + i] = Math.round(fr((a + q + b + q) * (a + q)) * 255); } return d; }
 // proměnné společné všem materiálům světa
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2DShadow; precision highp sampler2DArray; precision highp sampler3D;
 #define PI 3.14159265359
 uniform float uTime,uExp,uNight,uFogD,uFogH,uFogY,uWet,uPud,uSnow,uSeason,uLampK,uShadowOn,uCloudSh,uHour,uFlash,uVyp;
 uniform float uAmbK,uSkyK; uniform vec4 uBat,uSvA[6],uSvB[6]; uniform int uSvN; uniform vec3 uSun,uSunCol,uFogCol,uCam,uLampA,uLampB; uniform vec2 uWind,uCloudOff;
-uniform sampler2D tSky,tAmb,tLamp,tAO,tH,tCov; uniform vec4 uRect;    // x0,z0,šířka,hloubka hero oblasti
+uniform sampler2D tSky,tAmb,tLamp,tAO,tH,tCov,tVN; uniform vec4 uRect;    // x0,z0,šířka,hloubka hero oblasti
 uniform vec4 uMlz; uniform vec4 uTuA[6],uTuB[6],uTuC[6]; uniform float uTuN; uniform sampler2DShadow tSh; uniform mat4 uShM[3]; uniform vec4 uShD; uniform vec3 uShB,uShT,uShK,uShU;
 uniform vec4 uEfA,uEfB;     // techniky obrazu (0 = vypnuto): A = polostín, prosvítání, protisvětlo, mapa drsnosti; B = normály, šum, kaustika, zrcadlení
 `;
 export const LIGHT = /* glsl */`
-${NOISE.replace('float vn(vec2 p){', 'float vn(vec2 p){ if(uEfB.y<.5)return .5;')}
+${NOISE.replace(/float vn\(vec2 p\)\{[^\n]*/, SUM)}
 vec3 skyLut(vec3 d){ float el=asin(clamp(d.y,-1.,1.)); float v=.5+.5*sign(el)*sqrt(abs(el)/(PI*.5)); return textureLod(tSky,vec2(atan(d.z,d.x)/(2.*PI)+.5,clamp(v,.004,.996)),0.).rgb*uSkyK; }
 vec3 amb(vec3 n){ vec3 q=n*n*uAmbK; ivec3 s=ivec3(n.x<0.?1:0,n.y<0.?3:2,n.z<0.?5:4); return texelFetch(tAmb,ivec2(s.x,0),0).rgb*q.x+texelFetch(tAmb,ivec2(s.y,0),0).rgb*q.y+texelFetch(tAmb,ivec2(s.z,0),0).rgb*q.z; }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }

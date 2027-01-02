@@ -5,7 +5,7 @@ const N = new THREE.Vector3(0, 1, 0), VC = new THREE.Vector3(), DROBNE = 55;    
 export class Zrcadlo {
   /** V = vodní plochy [{ box, y, A }] z voda.js */
   constructor(B, V) {
-    this.B = B; this.V = V; this.cam = new THREE.PerspectiveCamera(); this.rovina = new THREE.Plane(); this.k = B.q.zrc; const v = x => ({ value: x }); this.u = { tZr: v(null), uZrM: v(new THREE.Matrix4()), uZr: v(new THREE.Vector4()) }; this.kreslilo = 0;
+    this.B = B; this.V = V; this.cam = new THREE.PerspectiveCamera(); this.rovina = new THREE.Plane(); this.k = B.q.zrc; const v = x => ({ value: x }); this.u = { tZr: v(null), uZrM: v(new THREE.Matrix4()), uZr: v(new THREE.Vector4()) }; this.kreslilo = 0; this.PM = new THREE.Matrix4(); this.M4 = new THREE.Matrix4(); this.fr = new THREE.Frustum(); this.w = null;
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true }); this.u.tZr.value = this.rt.texture;
   }
   /** Hladina, která na obraze zabírá nejvíc: velikost proti vzdálenosti, jen v záběru a pod očima. */
@@ -18,13 +18,17 @@ export class Zrcadlo {
     w.z = { x: P.x, y: P.y, z: P.z, q: q.clone(), v }; return v;
   }
   vyber(cam, fr) { let n = null, m = .012; const P = cam.position; for (const w of this.V) { if (P.y < w.y + .02) continue; const d = Math.max(w.box.distanceToPoint(P), 2.5), s = Math.min(w.A, 9e4) / (d * d) * Math.min(1, (P.y - w.y) / d * 6 + .15); if (s > m && fr.intersectsBox(w.box) && this.videt(w, cam)) { m = s; n = w; } } return n; }
-  render(cam, fr) {
-    const { B, u, cam: c } = this, { r, U, world, sky } = B, w = this.k && U.uEfB.value.w > .5 ? this.vyber(cam, fr) : null; u.uZr.value.y = w ? 1 : 0; if (!w) return; this.kreslilo++;
-    const W = Math.max(4, B.post.w * this.k | 0), H = Math.max(4, B.post.h * this.k | 0); if (this.rt.width !== W || this.rt.height !== H) this.rt.setSize(W, H);
+  /** Před ořezem scény: která hladina se bude zrcadlit a co uvidí kamera převrácená pod ni. Vrací její záběr, nebo null. */
+  priprav(cam, fr) {
+    const { B, u, cam: c } = this, w = this.w = this.k && B.U.uEfB.value.w > .5 ? this.vyber(cam, fr) : null; u.uZr.value.y = w ? 1 : 0; if (!w) return null;
     // kamera převrácená podle hladiny: obraz je stranově obrácený, proto se čte projekcí bodu hladiny, ne souřadnicí obrazovky
     const y = w.y, P = cam.position, f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), h = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion); c.position.set(P.x, 2 * y - P.y, P.z); c.up.set(h.x, -h.y, h.z); c.lookAt(P.x + f.x, 2 * y - P.y - f.y, P.z + f.z); c.near = cam.near; c.far = cam.far; c.updateMatrixWorld(true); c.projectionMatrix.copy(cam.projectionMatrix); c.projectionMatrix.elements[0] /= 1.12; c.projectionMatrix.elements[5] /= 1.12;      // o osminu širší záběr: vlnky ohýbají odraz i za kraj obrazu
     u.uZrM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); u.uZr.value.x = y;
-    const PM = c.projectionMatrix.clone();
+    this.PM.copy(c.projectionMatrix); return this.fr.setFromProjectionMatrix(this.M4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+  }
+  render() {
+    const { B, cam: c, w, PM } = this, { r, U, world, sky } = B; if (!w) return; const y = w.y; this.kreslilo++;
+    const W = Math.max(4, B.post.w * this.k | 0), H = Math.max(4, B.post.h * this.k | 0); if (this.rt.width !== W || this.rt.height !== H) this.rt.setSize(W, H);
     // šikmá blízká rovina: co je pod hladinou, do odrazu nepatří (Lengyel 2005)
     const R = this.rovina.setFromNormalAndCoplanarPoint(N, new THREE.Vector3(0, y - .03, 0)).applyMatrix4(c.matrixWorldInverse), M = c.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(R.normal.x) + M[8]) / M[0], (Math.sign(R.normal.y) + M[9]) / M[5], -1, (1 + M[10]) / M[14]), a = new THREE.Vector4(R.normal.x, R.normal.y, R.normal.z, R.constant); a.multiplyScalar(2 / a.dot(q)); M[2] = a.x; M[6] = a.y; M[10] = a.z + 1; M[14] = a.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     const uCam = U.uCam.value.clone(), useC = sky.su.useC.value, inv = sky.cu.inv.value.clone(), skryte = [B.voda, B.trava?.e, B.weather?.mesh].filter(o => o?.isObject3D && o.visible); for (const o of world.scene.children) if (o.visible && o.renderOrder >= DROBNE) skryte.push(o); for (const o of skryte) o.visible = false;
