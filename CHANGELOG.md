@@ -21,6 +21,7 @@ Rychlost vykreslování: kreslí se jen to, co je z daného místa opravdu vidě
 - **Stíny** dostává každá kaskáda jen to, co do ní patří (úsporná 1,20 → 0,36 mil. trojúhelníků).
 - **Lehčí shadery pro úspornou kvalitu:** povrch a fasády dají stejný obraz za zlomek práce. Výlohy a spáry paneláků jsou lehčí ve všech kvalitách.
 - Přepínání podrobnosti má mrtvou zónu, na hranici nic nebliká.
+- Nahodilé skvrny a opadaná omítka jsou na domech jinde než ve 3.0.0 (levnější šum).
 
 ## [3.0.0] – 2027-01-02
 

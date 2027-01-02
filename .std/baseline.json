@@ -1,6 +1,6 @@
 {
  "std_version": "1.4.0",
- "date": "2027-01-02T14:13",
+ "date": "2027-01-02T15:58",
  "stage": "S2",
  "type": "app",
  "eslint": false,
@@ -22,18 +22,18 @@
    "f": 1.0,
    "values": {
     "max_file_mb": 2.3,
-    "tree_mb": 21.9
+    "tree_mb": 22.4
    }
   },
   "A4": {
-   "f": 0.22,
+   "f": 0.213,
    "values": {
     "depth_code": 5,
     "depth_data": 3,
-    "dir_width": 167,
+    "dir_width": 168,
     "asset_dir_width": 9,
     "root_entries": 21,
-    "files": 564,
+    "files": 595,
     "nonportable_names": 0
    }
   },
@@ -45,11 +45,11 @@
    }
   },
   "B1": {
-   "f": 0.267,
+   "f": 0.289,
    "values": {
     "max_lines": 667,
     "files_over_soft": 3,
-    "long_lines_pct": 7.6
+    "long_lines_pct": 7.4
    }
   },
   "B2": {
@@ -57,13 +57,13 @@
    "values": {
     "max_fn_lines": 558,
     "fns_over_soft": 36,
-    "complex_per_kloc": 2.67
+    "complex_per_kloc": 2.66
    }
   },
   "B3": {
    "f": 1.0,
    "values": {
-    "map_coverage": 100
+    "map_coverage": 99
    }
   },
   "B4": {
@@ -89,8 +89,8 @@
   "C2": {
    "f": 0.0,
    "values": {
-    "shared_literals": 20,
-    "pi_literals": 14
+    "shared_literals": 21,
+    "pi_literals": 16
    }
   },
   "C3": {
@@ -118,9 +118,9 @@
    }
   },
   "D2": {
-   "f": 0.74,
+   "f": 0.42,
    "values": {
-    "cycle_growth_pct": 2.6
+    "cycle_growth_pct": 5.8
    }
   },
   "D3": {
@@ -191,18 +191,18 @@
    }
   },
   "F3": {
-   "f": 0.0,
+   "f": 0.42,
    "values": {
-    "draw_calls_low": 471.0,
-    "tris_low_k": 2460.0
+    "draw_calls_low": 296.0,
+    "tris_low_k": 1080.0
    }
   },
   "F4": {
-   "f": null,
+   "f": 0.709,
    "values": {
-    "entry_mb": null,
-    "dist_mb": null,
-    "dist_files": null
+    "entry_mb": 0.7,
+    "dist_mb": 216.5,
+    "dist_files": 335
    }
   },
   "F5": {
@@ -232,13 +232,13 @@
   "G3": {
    "f": 1.0,
    "values": {
-    "bugs_with_test_pct": 84
+    "bugs_with_test_pct": 85
    }
   },
   "G4": {
-   "f": 0.0,
+   "f": 1.0,
    "values": {
-    "boot_check": 0
+    "boot_check": 1
    }
   },
   "G5": {
@@ -322,13 +322,13 @@
   "J3": {
    "f": 1.0,
    "values": {
-    "decisions": 52
+    "decisions": 57
    }
   },
   "J4": {
    "f": 1.0,
    "values": {
-    "unsummarized": 9
+    "unsummarized": 37
    }
   },
   "J5": {
@@ -351,9 +351,9 @@
    }
   },
   "K3": {
-   "f": 0.718,
+   "f": 0.732,
    "values": {
-    "swallowed_per_kloc": 0.99
+    "swallowed_per_kloc": 0.95
    }
   },
   "K6": {
